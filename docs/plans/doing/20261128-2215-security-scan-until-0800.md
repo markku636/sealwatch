@@ -256,3 +256,11 @@ R181 ✅ Bruno Tests 改用全站共用 BrunoRequestEditor — commit `1d7d6a2`�
 - 線上實測：按「Edit request」出現共用編輯器（URL／方法／10 個分頁）；
   「Send request」回 `Passed · CHECK_OK · 191 ms` 且顯示 assertion 與 response body；
   「Save request」送出正確 `stepSources` PUT（network 捕獲確認）。
+
+R182 ✅ Bruno Tests 流程補全 — commit `2824031`。
+- 詳情頁加 Delete suite（含確認對話框）、Export collection（name／collectionId／files／settings／extract）、
+  Steps 表新增「Last」欄顯示最近一次執行結果；i18n 補 4 個 key。
+- unit 293/293、tsc 0、build 0。乾淨 worktree（`uptime-clean2`）打包 artifact `3ee175c8…` →
+  loader `b90ba93` → app `b11c1c0`（**rev619** Healthy/Synced，兩域 200）；worktree 已移除。
+- 線上實測：Export／Delete 按鈕與 Last 欄出現；Run test 後兩步驟 Last 皆 `pass`，
+  報告 `pass · 2 passed / 0 failed · 265 ms`。
