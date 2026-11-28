@@ -138,3 +138,12 @@ R170 ✅ 訂閱退訂連結 — 程式完成，待部署。
 - unit 293/293、typecheck 0、build 成功。
 
 R171 ✅ 敏感端點 no-store — commit `cb82449` 後；部署 rev626，Healthy/Synced，兩域 200。
+
+## 檢查點 06:02 CST
+
+- `deploy_get_status`: revision **626**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200。
+- `git status --short` 無輸出；最近 unit **293 pass / 0 fail**、integration **119 pass / 0 fail / 1 skip**、typecheck 0。
+- 改進：公開訂閱 API／表單新增 honeypot `website` 欄位，機器人填寫時回成功但不入库；OpenAPI 同步。
+- unit 293/293、typecheck 0、build 成功。
+
+R172 🔵 訂閱 honeypot — 程式完成，待部署。

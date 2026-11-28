@@ -135,6 +135,7 @@ const hasLoaded = computed(() => !loading.value)
 
 // Email subscription (double opt-in through the public API)
 const subscribeEmail = ref('')
+const subscribeWebsite = ref('')
 const subscribing = ref(false)
 const subscribeMessage = ref('')
 async function subscribe(): Promise<void> {
@@ -143,7 +144,7 @@ async function subscribe(): Promise<void> {
   subscribeMessage.value = ''
   try {
     const result = await $fetch<any>(`/api/status/${slug.value}/subscribers`, {
-      method: 'POST', body: { email: subscribeEmail.value },
+      method: 'POST', body: { email: subscribeEmail.value, website: subscribeWebsite.value },
     })
     subscribeMessage.value = result?.data?.alreadySubscribed
       ? 'This email is already subscribed.'
@@ -1142,6 +1143,9 @@ function formatLastUpdated(date: Date | null) {
           <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">{{ 'Subscribe to updates' }}</h2>
           <p class="text-sm text-gray-500 mb-3">{{ 'Get an email when an incident is opened, updated or resolved.' }}</p>
           <form class="flex flex-wrap gap-2" @submit.prevent="subscribe">
+            <label aria-hidden="true" class="absolute -left-[9999px]" tabindex="-1">Website
+              <input v-model="subscribeWebsite" type="text" tabindex="-1" autocomplete="off" maxlength="200" />
+            </label>
             <input v-model="subscribeEmail" type="email" required maxlength="320" aria-label="Subscriber email"
               placeholder="you@example.com" class="input-field max-w-sm flex-1" />
             <button type="submit" class="btn btn-primary" :disabled="subscribing || !subscribeEmail">

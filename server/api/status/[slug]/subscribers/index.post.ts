@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '../../../../utils/prisma'
 import { validSubscriberEmail, smtpConfigured, sendSubscriberMail, confirmationText } from '../../../../services/status-page/subscriber-mail'
 
-const bodySchema = z.object({ email: z.string().max(320) }).strict()
+const bodySchema = z.object({ email: z.string().max(320), website: z.string().max(200).optional() }).strict()
 const windows = new Map<string, { time: number; count: number }>()
 const WINDOW_MS = 60_000
 const PER_IP = 5
@@ -23,6 +23,8 @@ export default defineEventHandler(async event => {
 
   const parsed = bodySchema.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, message: 'Invalid email' })
+  // Bots fill the hidden field; respond as if accepted without storing anything.
+  if (parsed.data.website) return { ok: true, data: { pending: true, mail: 'sent' } }
   const email = validSubscriberEmail(parsed.data.email)
   if (!email) throw createError({ statusCode: 400, message: 'Invalid email' })
 
