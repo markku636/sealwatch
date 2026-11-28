@@ -6,9 +6,10 @@ definePageMeta({ middleware: ['auth'] })
 const router = useRouter()
 const toast = useToast()
 const { canManage } = useWorkspace()
-const source = ref<'files' | 'zip' | 'paste'>('files')
+const source = ref<'files' | 'zip' | 'paste' | 'import'>('files')
 const files = ref<BrunoFile[]>([])
 const pasted = ref('')
+const importText = ref('')
 const zipName = ref('')
 const advanced = ref(false)
 const collectionId = ref('collection')
@@ -19,7 +20,26 @@ const busy = ref(false)
 const error = ref('')
 const preview = ref<any>(null)
 
-function setSource(value: string) { source.value = value as 'files' | 'zip' | 'paste'; preview.value = null }
+function setSource(value: string) { source.value = value as 'files' | 'zip' | 'paste' | 'import'; preview.value = null }
+
+function applyImport(): void {
+  try {
+    const data = JSON.parse(importText.value)
+    if (!data || !Array.isArray(data.files) || !data.files.length) throw new Error('JSON must contain a non-empty files array')
+    const normalized = data.files.map((file: any) => {
+      if (!file || typeof file.path !== 'string' || typeof file.content !== 'string') throw new Error('Each file needs path and content')
+      return { path: file.path, content: file.content } as BrunoFile
+    })
+    name.value = String(data.name || '').slice(0, 200)
+    collectionId.value = String(data.collectionId || 'collection').slice(0, 100)
+    files.value = normalized
+    source.value = 'files'
+    preview.value = null
+    error.value = `Imported ${normalized.length} file(s). Review and preview to create.`
+  } catch (e: any) {
+    error.value = e?.message || 'Invalid collection JSON'
+  }
+}
 
 function loadExample() {
   const example = brunoTestExample()
@@ -124,7 +144,7 @@ async function create(andRun = false) {
         </label>
       </div>
       <div class="flex flex-wrap gap-3 items-center">
-        <button v-for="item in [{v:'files',l:'.bru files'},{v:'zip',l:'ZIP collection'},{v:'paste',l:'Paste request'}]" :key="item.v"
+        <button v-for="item in [{v:'files',l:'.bru files'},{v:'zip',l:'ZIP collection'},{v:'paste',l:'Paste request'},{v:'import',l:'Import JSON'}]" :key="item.v"
           class="btn btn-sm" :class="source === item.v ? 'btn-primary' : 'btn-secondary'" @click="setSource(item.v)">{{ item.l }}</button>
         <button class="btn btn-secondary btn-sm" @click="loadExample">Load example</button>
       </div>
@@ -136,8 +156,13 @@ async function create(andRun = false) {
         <input ref="zipInput" type="file" accept=".zip" class="block text-sm" @change="onZip" />
         <p class="text-xs text-secondary mt-1">{{ zipName || 'No ZIP selected' }} · {{ manifestFiles.length }} file(s)</p>
       </div>
-      <div v-else>
+      <div v-else-if="source === 'paste'">
         <textarea v-model="pasted" rows="12" class="input-field w-full font-mono text-xs" placeholder="Paste one .bru request"></textarea>
+      </div>
+      <div v-else>
+        <textarea v-model="importText" rows="12" class="input-field w-full font-mono text-xs" placeholder='{"name":"Checkout","collectionId":"collection","files":[{"path":"01-health.bru","content":"..."}]}'></textarea>
+        <button class="btn btn-secondary btn-sm mt-2" :disabled="!importText.trim()" @click="applyImport">Load collection</button>
+        <p class="text-xs text-secondary mt-1">貼上由 Bruno test 詳情頁「Export collection」産出的 JSON。</p>
       </div>
       <details class="text-sm" :open="advanced">
         <summary class="cursor-pointer text-secondary">Advanced: variables &amp; secrets</summary>
