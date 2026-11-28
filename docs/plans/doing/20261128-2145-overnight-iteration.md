@@ -137,4 +137,4 @@ R170 ✅ 訂閱退訂連結 — 程式完成，待部署。
   subscribers／outbox）統一加 `Cache-Control: no-store`（`server/utils/no-store.ts`）。
 - unit 293/293、typecheck 0、build 成功。
 
-R171 🔵 敏感端點 no-store — 程式完成，待部署。
+R171 ✅ 敏感端點 no-store — commit `cb82449` 後；部署 rev626，Healthy/Synced，兩域 200。
