@@ -264,3 +264,11 @@ R182 ✅ Bruno Tests 流程補全 — commit `2824031`。
   loader `b90ba93` → app `b11c1c0`（**rev619** Healthy/Synced，兩域 200）；worktree 已移除。
 - 線上實測：Export／Delete 按鈕與 Last 欄出現；Run test 後兩步驟 Last 皆 `pass`，
   報告 `pass · 2 passed / 0 failed · 265 ms`。
+
+R183 ✅ Collection 匯入往返 — commit `f9e2878`。
+- `/bruno-tests/new` 新增第四種來源「Import JSON」，可貼上詳情頁「Export collection」的 JSON，
+  解析 name／collectionId／files 並轉為檔案模式，再 Preview／Create。unit 293/293、tsc 0、build 0。
+- 部署：乾淨 worktree `uptime-clean3` 打包 artifact `6365c8a8…` → loader `6b64fa5` → app `0baa388`（**rev621**
+  Healthy/Synced，兩域 200）；worktree 已移除。
+- 線上實測：Import JSON → 貼上彙出的 .bru JSON → Load collection 顯示 1 file → Preview 顯示
+  `Health live GET 01-health.bru`，往返成功（未建立測試資料）。
