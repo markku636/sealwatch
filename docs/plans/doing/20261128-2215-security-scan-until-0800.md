@@ -237,3 +237,22 @@ R179 ✅ Browser flows 上線驗收 —
   對方把 dashboard 標題改成 `$t('dashMonitorOverview')`，zh-TW 為「監控總覽」，屬平行 i18n 變更，
   非本線 browser-flow／security-scan／logo 造成；已如實回報，不代改共用 i18n。
 - 線上 live console 無 CSP violation；rev594 Healthy/Synced、兩域 200。
+
+## 01:30 後：Browser flows 管理與 Bruno 共用編輯器
+
+R180 ✅ Browser flows 管理 UX — commit `eef9fe6`。
+- 步驟 ↑／↓  reorder；已存流程顯示最近執行結果／時間與 interval；新增 Duplicate／Export JSON／Delete；
+  Import flow 可把 Export 的 JSON 載入為草稿。文件同步。unit 290/290、tsc 0。
+
+R181 ✅ Bruno Tests 改用全站共用 BrunoRequestEditor — commit `1d7d6a2`（使用者指定 `/monitors/55/edit` 為參考）。
+- `pages/bruno-tests/[id].vue` 的 raw `.bru` textarea 換成 `components/monitor/BrunoRequestEditor.vue`
+  （含 UI／Raw 模式、Params/Body/Headers/... 分頁、環境變數），並接上 `Send request` →
+  `POST /api/v1/monitors/test` 的單一步驟 trial（trialResult／loading／error 都回饋到共用元件）。
+  i18n 補 `btEditRequest`／`btCloseRequest`／`btSaveRequest`。unit 290/290、tsc 0、build 0。
+- 部署：為避免把另一條 session 未 commit 的 security-rules WIP（含 DB migration）一起上線，
+  用 `git worktree add --detach /tmp/opencode/uptime-clean 1d7d6a2` + hardlink node_modules 乾淨打包，
+  artifact `6fb306dd…` → loader `c88d344` → app `7e2055e`（**rev610** Healthy/Synced，兩域 200），
+  臨時 worktree 已移除。
+- 線上實測：按「Edit request」出現共用編輯器（URL／方法／10 個分頁）；
+  「Send request」回 `Passed · CHECK_OK · 191 ms` 且顯示 assertion 與 response body；
+  「Save request」送出正確 `stepSources` PUT（network 捕獲確認）。
