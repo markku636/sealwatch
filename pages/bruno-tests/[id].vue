@@ -13,6 +13,7 @@ const runs = ref<any[]>([])
 const report = ref<any>(null)
 const busy = ref(false)
 const error = ref('')
+const confirmDelete = ref(false)
 
 const editingStep = ref<string | null>(null)
 const expandedSteps = ref<Set<number>>(new Set())
@@ -123,6 +124,46 @@ async function saveSource(path: string) {
   }
 }
 
+function lastStepResult(index: number): string {
+  const step = (report.value?.steps || []).find((candidate: any) => candidate.stepIndex === index)
+  return step?.status || '—'
+}
+
+function exportCollection(): void {
+  if (!suite.value) return
+  const payload = {
+    name: suite.value.name,
+    collectionId: suite.value.collectionId,
+    files: (suite.value.steps || []).map((step: any) => ({
+      path: step.path, content: sourceDrafts.value[step.path] ?? step.source ?? '',
+    })),
+    settings: {
+      failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec,
+      scheduleIntervalSec: suite.value.scheduleIntervalSec || 0,
+    },
+    extract: drafts.value,
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const link = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = link
+  anchor.download = `bruno-suite-${id.value}.json`
+  anchor.click()
+  URL.revokeObjectURL(link)
+}
+
+async function deleteSuite(): Promise<void> {
+  busy.value = true
+  try {
+    await $fetch(`/api/v1/bruno/tests/${id.value}`, { method: 'DELETE' })
+    toast.add({ title: 'Test suite deleted', color: 'success' })
+    await navigateTo('/bruno-tests')
+  } catch (e: any) {
+    error.value = e.data?.message || 'Delete failed'
+    confirmDelete.value = false
+  } finally { busy.value = false }
+}
+
 async function testRequest(step: any): Promise<void> {
   const source = sourceDrafts.value[step.path]
   if (!source || requestTrialLoading.value) return
@@ -166,7 +207,11 @@ onMounted(load)
         <h1 class="text-2xl font-semibold">{{ suite?.name || 'Bruno test' }}</h1>
         <p v-if="suite" class="text-sm text-secondary">{{ suite.collectionId }} · {{ suite.steps?.length }} steps</p>
       </div>
-      <button class="btn btn-primary" :disabled="busy || !suite" @click="run">{{ busy ? 'Running…' : $t('btRunTest') }}</button>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn btn-secondary" :disabled="!suite" @click="exportCollection">{{ $t('btExportCollection') }}</button>
+        <button class="btn btn-danger" :disabled="busy || !suite" @click="confirmDelete = true">{{ $t('btDeleteSuite') }}</button>
+        <button class="btn btn-primary" :disabled="busy || !suite" @click="run">{{ busy ? 'Running…' : $t('btRunTest') }}</button>
+      </div>
     </div>
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
     <p v-if="!suite">Loading…</p>
@@ -195,20 +240,25 @@ onMounted(load)
       <section class="card p-5 overflow-x-auto">
         <h2 class="font-semibold mb-3">Steps</h2>
         <table class="table">
-          <thead><tr><th>#</th><th>Name</th><th>Method</th><th>Path</th><th>Extract</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>Name</th><th>Method</th><th>Path</th><th>Extract</th><th>Last</th><th></th></tr></thead>
           <tbody>
             <template v-for="(step, index) in suite.steps" :key="step.path">
               <tr>
                 <td>{{ Number(index) + 1 }}</td><td>{{ step.name }}</td><td>{{ step.method }}</td>
                 <td class="font-mono text-xs">{{ step.path }}</td>
                 <td class="text-xs">{{ step.extract.map((rule: any) => rule.name).join(', ') || '—' }}</td>
+                <td class="text-xs">
+                  <span :class="lastStepResult(index) === 'pass' ? 'text-emerald-500' : lastStepResult(index) === 'fail' ? 'text-red-400' : 'text-secondary'">
+                    {{ lastStepResult(index) }}
+                  </span>
+                </td>
                 <td class="text-right space-x-1">
                   <button v-if="typeof step.source === 'string'" class="btn btn-secondary btn-sm" @click="editingSource = editingSource === step.path ? null : step.path">{{ editingSource === step.path ? $t('btCloseRequest') : $t('btEditRequest') }}</button>
                   <button class="btn btn-secondary btn-sm" @click="editingStep = editingStep === step.path ? null : step.path">{{ editingStep === step.path ? 'Close' : 'Edit extract' }}</button>
                 </td>
               </tr>
               <tr v-if="editingSource === step.path">
-                <td colspan="6" class="bg-[var(--bg-secondary)]">
+                <td colspan="7" class="bg-[var(--bg-secondary)]">
                   <div class="space-y-3 py-2">
                     <p class="text-xs text-secondary">使用全站共用的 Bruno request 編輯器；Scripts／Tests 不會執行，變數取自目前環境。</p>
                     <BrunoRequestEditor
@@ -228,7 +278,7 @@ onMounted(load)
                 </td>
               </tr>
               <tr v-if="editingStep === step.path">
-                <td colspan="6" class="bg-[var(--bg-secondary)]">
+                <td colspan="7" class="bg-[var(--bg-secondary)]">
                   <div class="space-y-2 py-2">
                     <div v-for="(rule, ruleIndex) in (drafts[step.path] || [])" :key="ruleIndex" class="flex flex-wrap gap-2 items-center">
                       <input v-model="rule.name" class="input-field" placeholder="variable name" aria-label="Extract variable name" />
@@ -312,5 +362,16 @@ onMounted(load)
         </div>
       </section>
     </template>
+
+    <div v-if="confirmDelete" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="confirmDelete = false">
+      <div class="card card-body max-w-md w-full mx-4 space-y-4">
+        <h3 class="text-lg font-semibold">{{ $t('btDeleteSuite') }}</h3>
+        <p class="text-sm text-secondary">{{ $t('btDeleteSuiteHint') }}</p>
+        <div class="flex justify-end gap-2">
+          <button class="btn btn-secondary" @click="confirmDelete = false">{{ $t('btCancel') }}</button>
+          <button class="btn btn-danger" :disabled="busy" @click="deleteSuite">{{ $t('btDeleteSuite') }}</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
