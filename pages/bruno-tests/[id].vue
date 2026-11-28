@@ -248,8 +248,8 @@ onMounted(load)
                 <td class="font-mono text-xs">{{ step.path }}</td>
                 <td class="text-xs">{{ step.extract.map((rule: any) => rule.name).join(', ') || '—' }}</td>
                 <td class="text-xs">
-                  <span :class="lastStepResult(index) === 'pass' ? 'text-emerald-500' : lastStepResult(index) === 'fail' ? 'text-red-400' : 'text-secondary'">
-                    {{ lastStepResult(index) }}
+                  <span :class="lastStepResult(Number(index)) === 'pass' ? 'text-emerald-500' : lastStepResult(Number(index)) === 'fail' ? 'text-red-400' : 'text-secondary'">
+                    {{ lastStepResult(Number(index)) }}
                   </span>
                 </td>
                 <td class="text-right space-x-1">
