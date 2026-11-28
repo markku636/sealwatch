@@ -272,3 +272,13 @@ R183 ✅ Collection 匯入往返 — commit `f9e2878`。
   Healthy/Synced，兩域 200）；worktree 已移除。
 - 線上實測：Import JSON → 貼上彙出的 .bru JSON → Load collection 顯示 1 file → Preview 顯示
   `Health live GET 01-health.bru`，往返成功（未建立測試資料）。
+
+R184 ✅ active_light 線上端到端驗收 — commit `d34750c`。
+- 新增 `server/routes/.well-known/sealscan-verify.txt.get.ts`：只對 primaryBaseUrl／NUXT_PUBLIC_APP_URL
+  宣告的本站 hostname 回傳目前有效驗證碼；其他 Host 404。補上 allowlist 後即可自我驗證。
+- 部署：乾淨 worktree `uptime-clean4`，artifact `07bbf8e4…` → loader `4e3ffc4` → app `57b7682`
+  （**rev623** Healthy/Synced，兩域 200）；worktree 已移除。
+- 實測：臨時把 usageMode 設 company、primaryBaseUrl 設本站 → 取得驗證碼 →
+  `GET /.well-known/sealscan-verify.txt` 回同一組 token → 選 well-known 跑 active_light：
+  報告 `98/100 · A`、`profile=active_light`、`Probes used 3/6`、無 OWNERSHIP_UNVERIFIED、
+  無暴露路徑 finding。測試後已把兩個設定復原（personal／空值）。
