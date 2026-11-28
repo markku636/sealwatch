@@ -146,4 +146,4 @@ R171 ✅ 敏感端點 no-store — commit `cb82449` 後；部署 rev626，Health
 - 改進：公開訂閱 API／表單新增 honeypot `website` 欄位，機器人填寫時回成功但不入库；OpenAPI 同步。
 - unit 293/293、typecheck 0、build 成功。
 
-R172 🔵 訂閱 honeypot — 程式完成，待部署。
+R172 ✅ 訂閱 honeypot — commit `52ec3b3` 後；部署 rev629，Healthy/Synced，兩域 200。
