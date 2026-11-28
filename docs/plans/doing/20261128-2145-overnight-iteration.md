@@ -147,3 +147,14 @@ R171 ✅ 敏感端點 no-store — commit `cb82449` 後；部署 rev626，Health
 - unit 293/293、typecheck 0、build 成功。
 
 R172 ✅ 訂閱 honeypot — commit `52ec3b3` 後；部署 rev629，Healthy/Synced，兩域 200。
+
+## 最終收尾（2026-11-29 07:58 CST）
+
+- 07:46 檢查：`deploy_get_status` revision **632**、health **Healthy**、sync **Synced**，
+  `uptime.markkulab.net/login` 與 `uptime.226network.com/login` 皆 **200**；`git status --short` 無輸出。
+- 最終驗證：unit **293 pass / 0 fail**、typecheck **0 error**、完整整合
+  **120 pass / 0 fail / 1 skip**（最後一輪發現 i18n 讓 scale-browser 測試仍找英文標題／aria-label，
+  改為接受雙語標題與 `[data-search-input]` 選擇器，非放寬功能斷言；僅測試檔變更，不需重新部署）。
+- 今夜共 R157–R172（使用者提到的 R157–R167 全數包含，另含 R168–R172 延伸）全部 commit；
+  最後部署 rev629，其後其他 session 部署至 rev632，服務穩定。
+- 停在乾淨、已上線狀態，不再部署。
