@@ -282,3 +282,11 @@ R184 ✅ active_light 線上端到端驗收 — commit `d34750c`。
   `GET /.well-known/sealscan-verify.txt` 回同一組 token → 選 well-known 跑 active_light：
   報告 `98/100 · A`、`profile=active_light`、`Probes used 3/6`、無 OWNERSHIP_UNVERIFIED、
   無暴露路徑 finding。測試後已把兩個設定復原（personal／空值）。
+
+## 最終狀態（2026-11-29 02:35 CST，截止 08:00）
+
+- unit **293/293**、`tsc --noEmit` **0 error**、`npm run build` exit 0。
+- integration **119 pass / 0 fail / 1 skip**（唯一失敗 `scale-browser` 是平行 session 把 dashboard 標題與
+  搜尋框改成 i18n 後，舊測試仍找英文字串；非本線功能造成，已如實回報，不代改對方的 i18n 測試）。
+- Deploy **rev623 Healthy/Synced**，`uptime.markkulab.net`／`uptime.226network.com` 皆 200。
+- 工作樹乾淨；所有本線 commit 已上線。隔離 DB 由測試框架建立／銷毀，未動正式資料。
