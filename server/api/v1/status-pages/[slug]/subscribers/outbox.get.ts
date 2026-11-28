@@ -5,6 +5,7 @@ import { requireStatusPageEditor } from '~/server/utils/status-page-editor'
 const querySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }).strict()
 
 export default defineEventHandler(async event => {
+  noStore(event)
   const scope = await requireStatusPageEditor(event)
   const slug = getRouterParam(event, 'slug')
   if (!slug) throw createError({ statusCode: 400, message: 'Slug is required' })

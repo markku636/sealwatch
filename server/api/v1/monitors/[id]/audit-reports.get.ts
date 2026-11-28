@@ -4,6 +4,7 @@ import { redactAuditReport } from '../../../../services/monitor/checkers/site-au
 const querySchema = z.object({ limit: z.coerce.number().int().min(1).max(20).default(10) }).strict()
 
 export default defineEventHandler(async event => {
+  noStore(event)
   const scope = await requireRequestSession(event)
   const id = Number(getRouterParam(event, 'id'))
   if (!Number.isSafeInteger(id) || id <= 0) throw createError({ statusCode: 400, message: 'Invalid monitor ID' })

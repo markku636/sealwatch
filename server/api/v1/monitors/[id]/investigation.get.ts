@@ -3,6 +3,7 @@ import { requireRequestSession } from '../../../../utils/request-session'
 import { buildInvestigationBundle } from '../../../../services/monitor/investigation'
 
 export default defineEventHandler(async event => {
+  noStore(event)
   const scope = await requireRequestSession(event)
   const id = Number(getRouterParam(event, 'id'))
   if (!Number.isSafeInteger(id) || id <= 0) throw createError({ statusCode: 400, message: 'Invalid monitor ID' })

@@ -4,6 +4,7 @@ import { parseBoundedQuery } from '../../../../utils/monitor-query'
 const querySchema = z.object({ limit: z.coerce.number().int().min(1).max(20).default(10) }).strict()
 
 export default defineEventHandler(async (event) => {
+  noStore(event)
   const scope = await requireRequestSession(event)
   const id = parseBoundedQuery(z.coerce.number().int().positive(), getRouterParam(event, 'id'))
   const query = parseBoundedQuery(querySchema, getQuery(event))

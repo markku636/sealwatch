@@ -128,3 +128,13 @@ R170 ✅ 訂閱退訂連結 — 程式完成，待部署。
 - unit **280 pass / 0 fail**、typecheck **0 error**、完整整合 **119 pass / 0 fail / 1 skip**。
 - 工作樹乾淨（自己的檔案皆已 commit；另一條 session 的 WIP 未動）。
 - 後續檢查點：03:00／06:00／07:45，截止 08:00 CST。
+
+## 檢查點 03:02 CST
+
+- `deploy_get_status`: revision **623**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200。
+- `git status --short` 無輸出；最近 unit **290 pass / 0 fail**、integration **119 pass / 0 fail / 1 skip**、typecheck 0。
+- 改進：敏感讀取端點（audit-reports／investigation／visual-artifacts／monitoring export+plan／
+  subscribers／outbox）統一加 `Cache-Control: no-store`（`server/utils/no-store.ts`）。
+- unit 293/293、typecheck 0、build 成功。
+
+R171 🔵 敏感端點 no-store — 程式完成，待部署。

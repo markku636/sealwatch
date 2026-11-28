@@ -2,6 +2,7 @@ import { prisma } from '~/server/utils/prisma'
 import { requireStatusPageEditor } from '~/server/utils/status-page-editor'
 
 export default defineEventHandler(async event => {
+  noStore(event)
   const scope = await requireStatusPageEditor(event)
   const slug = getRouterParam(event, 'slug')
   if (!slug) throw createError({ statusCode: 400, message: 'Slug is required' })
