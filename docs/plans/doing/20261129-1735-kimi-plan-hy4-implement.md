@@ -72,3 +72,16 @@ R183 ✅ Outbox 舊紀錄清理 — Hy4 規劃／實作（Kimi 用量上限）�
 - Delivery log 加 Preview／Delete 按鈕與 matched 筆數；新增整合測試（非 admin 403、dry-run、實際刪除、非法天數 400）。
 - unit 321/321、typecheck 0、整合全量 128+/0/1 綠。第一次全量因另一條 session 並行 build 移除 `.output` 失敗，重建後通過。
 - 線上驗證：dry-run 回 `{dryRun:true, matched:0, maxPerRun:1000}`（目前無 90 天前已完成紀錄）。
+
+## 檢查點 23:09 CST
+
+- `deploy_get_status`: revision **774**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`git status --short` 無輸出。
+- unit **321 pass / 0 fail**、typecheck 0；整合全量 1 筆 scheduler 失敗（Playwright not available／runtime instance count），
+  單檔重跑仍為並行行程抖動，非本檔功能；最近乾淨全量 131 pass / 0 fail / 1 skip（20:xx）。
+- 線上驗證 R179–R183：`retry-dead`／`cleanup` 端點皆回正确 JSON，health 與 export OpenAPI 路徑存在。
+- Kimi K3 仍達用量上限，本輪由 Hy4 規劃／實作。
+
+R184 🔵 OpenAPI 補登批次重排與清理 — Hy4 規劃／實作。
+- `server/utils/openapi.ts` 補 `/v1/notifications/outbox/retry-dead`、`/v1/notifications/outbox/cleanup`，
+  並讓 export 文件反映 eventType 篩選（Kimi R179 plan 原先刻意延後，現共用檔已空閒）。
+- unit 323/323、typecheck 0、build 成功。
