@@ -79,6 +79,24 @@ async function loadChannelHealth(): Promise<void> {
     channelHealth.value = res?.data || []
   } catch { channelHealth.value = [] }
 }
+async function exportOutbox(): Promise<void> {
+  try {
+    const csv = await $fetch<string>('/api/v1/notifications/outbox/export', {
+      query: { status: outboxStatus.value || undefined, search: outboxSearch.value.trim() || undefined },
+      responseType: 'text',
+    })
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `notification-deliveries-${Date.now()}.csv`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    toast.add({ title: 'CSV exported', color: 'success' })
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Could not export CSV', color: 'error' })
+  }
+}
 async function loadChannels(): Promise<void> {
   try {
     const res = await $fetch<any>('/api/v1/notifications')
@@ -234,6 +252,7 @@ async function fetchOutbox(reset = true) {
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
       </select>
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
+      <button class="btn btn-secondary" @click="exportOutbox">Export CSV</button>
     </div>
   </div>
   <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm">

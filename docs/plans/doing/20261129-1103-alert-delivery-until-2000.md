@@ -42,3 +42,16 @@ R176 🔵 通道投遞健康 — 程式完成，待部署。
 - `GET /api/v1/notifications/health`：每通道最近一次投遞狀態／錯誤碼與 24h 成功失敗計數（不回 payload）。
   Settings › Notifications 的 Channel health 區塊顯示表格；OpenAPI 補端點。
 - unit 312/312、typecheck 0、build 成功。
+
+## 檢查點 14:02 CST
+
+- `deploy_get_status`: revision **701**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200。
+- `git status --short` 為空；unit **312 pass / 0 fail**、typecheck 0。
+- 完整整合在並行測試負載下 119 pass / 4 fail（cluster-socket／retention／scheduler）；
+  `profile.integration.test.ts` 單獨重跑 2/2 通過，屬並行 DB 與排程抖動，不干擾別人行程。
+- 最近一次乾淨全量：120 pass / 0 fail / 1 skip（07:58）。
+
+R177 🔵 Delivery log CSV 匯出 — 程式完成，待部署。
+- `GET /api/v1/notifications/outbox/export`：最多 500 筆、沿用 status／search 篩選、
+  CSV 公式注入防護、不回 payload／整合 URL；後台加 Export CSV 按鈕；OpenAPI 補端點。
+- unit 314/314、typecheck 0、build 成功。
