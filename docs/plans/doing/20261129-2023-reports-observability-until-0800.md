@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R148 ✅ Dashboard 重要事件 triage — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用 R147 的 `utils/heartbeat-events.ts`，零新 API／DB。
+- `pages/dashboard/index.vue`：事件 `<details>` 加 Down／Maintenance／最近異常摘要、狀態下拉、關鍵字搜尋、n/25 計數、專用空狀態；表格改渲染篩選結果；兩 locale 補 1 個 key。
+- 第一次 typecheck 因 `beat.monitorId` 為 unknown 失敗（改 `Number(...)`）；第一次 browser 測試因 zh-TW 標題 translated 且 details 預設收合失敗（改用 aria-label 定位並先點 summary）。
+- 驗證：unit 326/326、typecheck 0、build 成功、5 個相關 browser 測試 5/5。
+- 部署：無（隔離 worktree）。
+
 R147 ✅ 重要事件搜尋與摘要 — commit `8635953`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端、重用已載入心跳，無新 API。
 - 新增 `utils/heartbeat-events.ts`（狀態/關鍵字篩選、DOWN/ maintenance/最近 DOWN 摘要，UTC 固定格式）；詳情頁事件面板加狀態下拉、關鍵字輸入、摘要 badge、專用空狀態與篩選後分頁；兩 locale 補 7 個 key。

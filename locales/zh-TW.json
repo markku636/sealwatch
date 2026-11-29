@@ -1239,6 +1239,7 @@
   "Last down (UTC)": "最近異常（UTC）",
   "Search message or code": "搜尋訊息或代碼",
   "No events match these filters": "沒有符合條件的事件",
+  "No recent status changes recorded": "尚無最近的狀態變更紀錄",
   "No downtime": "無停機",
   "Some downtime": "部分停機",
   "Major downtime": "大規模停機",
