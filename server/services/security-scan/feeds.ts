@@ -12,7 +12,7 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
 const NVD_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
 const GH_URL = 'https://api.github.com/advisories?per_page=100&sort=updated&direction=desc'
-const OSV_URL = 'https://api.osv.dev/v1/query'
+const OSV_URL = 'https://api.osv.dev/v1/querybatch'
 
 type Json = Record<string, any>
 const cache = new Map<FeedSource, { at: number; rules: SecurityRuleInput[] }>()
@@ -181,19 +181,19 @@ export async function fetchFeed(source: FeedSource, products: string[] = [], cre
   if (source === 'CISA KEV') rules = parseKevFeed(await fetchJson(KEV_URL))
   else if (source === 'NVD API 2.0') {
     const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
-    const url = `${NVD_URL}?resultsPerPage=500&pubStartDate=${encodeURIComponent(since)}`
+    const until = new Date().toISOString()
+    // NVD 2.0 requires pubStartDate and pubEndDate together.
+    const url = `${NVD_URL}?resultsPerPage=500&pubStartDate=${encodeURIComponent(since)}&pubEndDate=${encodeURIComponent(until)}`
     rules = parseNvdFeed(await fetchJson(url, credentials.nvdApiKey ? { headers: { apiKey: credentials.nvdApiKey } } : {}))
   } else if (source === 'GitHub Advisory') rules = parseGithubFeed(await fetchJson(GH_URL, credentials.githubToken ? {
     headers: { authorization: `Bearer ${credentials.githubToken}`, accept: 'application/vnd.github+json' },
   } : {}))
   else if (source === 'OSV') {
-    const responses: Json[] = []
-    for (const name of products.slice(0, 10)) {
-      const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ package: { name } }) })
-      responses.push(response)
-      await new Promise(resolve => setTimeout(resolve, 150))
-    }
-    rules = parseOsvFeed(responses)
+    // OSV requires an ecosystem; querybatch keeps this to one bounded request.
+    const ecosystems = ['npm', 'PyPI', 'Maven']
+    const queries = products.slice(0, 10).flatMap(name => ecosystems.map(ecosystem => ({ package: { name, ecosystem } })))
+    const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }) })
+    rules = parseOsvFeed(Array.isArray(response?.results) ? response.results : [])
   } else rules = []
   cache.set(source, { at: Date.now(), rules })
   return { rules, cached: false }
