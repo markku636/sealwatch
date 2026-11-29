@@ -12,7 +12,12 @@
 
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="section-title">New flow</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="section-title !mb-0">New flow</h2>
+          <button v-if="canEdit" type="button" class="btn btn-secondary" :disabled="busy" @click="recordingOpen = !recordingOpen">
+            {{ recordingOpen ? 'Close recorder' : 'Record online' }}
+          </button>
+        </div>
         <label class="flex flex-wrap items-center gap-2 text-sm text-toned">
           <span>Load sample</span>
           <select v-model="sampleId" class="select-field" aria-label="Load a sample flow" @change="applySample">
@@ -22,6 +27,44 @@
         </label>
       </div>
       <p v-if="activeSampleDescription" class="text-xs text-tertiary mt-1">{{ activeSampleDescription }}</p>
+
+      <div v-if="recordingOpen && canEdit" class="rounded border border-[var(--border-color)] p-3 mt-3">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <strong class="text-sm">Online recorder</strong>
+          <span class="text-xs text-tertiary">Public http(s) targets only · session expires after 5 minutes</span>
+        </div>
+        <div v-if="!recordSession" class="flex flex-wrap items-end gap-2">
+          <label class="flex-1 min-w-64 text-sm text-toned">Target URL
+            <input v-model="recordUrl" type="url" maxlength="8192" class="input-field mt-1" aria-label="Recording target URL" placeholder="https://example.com" />
+          </label>
+          <button type="button" class="btn btn-primary" :disabled="recordBusy || !recordUrl" @click="startRecordingSession">Start recording</button>
+        </div>
+        <template v-else>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <button v-for="mode in recordModes" :key="mode.value" type="button" class="btn btn-sm"
+              :class="recordMode === mode.value ? 'btn-primary' : 'btn-secondary'" @click="recordMode = mode.value">
+              {{ mode.label }}
+            </button>
+            <input v-if="recordMode === 'fill'" v-model="recordValue" class="input-field w-48 text-sm" aria-label="Recording fill value" placeholder="Text to type" />
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy" @click="recordGoto">Go to URL</button>
+            <input v-if="recordGotoOpen" v-model="recordGotoUrl" class="input-field w-64 text-sm" aria-label="Recording navigation URL" placeholder="https://example.com/next" />
+            <span class="text-xs text-tertiary ml-auto">{{ recordSteps.length }} / 20 steps</span>
+          </div>
+          <p v-if="recordDetail" role="status" class="text-xs text-emerald-400 mb-1">{{ recordDetail }}</p>
+          <img v-if="recordScreenshot" :src="`data:image/jpeg;base64,${recordScreenshot}`" class="record-shot" alt="Recorder live view" @click="onRecordClick" />
+          <ol class="record-steps mt-2">
+            <li v-for="(step, index) in recordSteps" :key="index">
+              #{{ index + 1 }} · {{ step.action }} <span v-if="step.selector" class="font-mono text-xs">{{ step.selector }}</span>
+              <span v-if="step.value" class="text-xs text-secondary">“{{ step.value }}”</span>
+            </li>
+          </ol>
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button type="button" class="btn btn-primary" :disabled="recordBusy || recordSteps.length < 2" @click="useRecordedSteps">Use these steps</button>
+            <button type="button" class="btn btn-secondary" :disabled="recordBusy" @click="stopRecordingSession">Stop &amp; discard</button>
+          </div>
+        </template>
+        <p v-if="recordError" role="alert" class="text-sm text-red-400 mt-2">{{ recordError }}</p>
+      </div>
       <div class="grid gap-3 md:grid-cols-2">
         <label class="block">
           <span class="text-sm text-toned">Name</span>
@@ -311,6 +354,105 @@ const loading = ref(false)
 const formError = ref('')
 const formNotice = ref('')
 const sampleId = ref('')
+
+const recordingOpen = ref(false)
+const recordUrl = ref('')
+const recordSession = ref('')
+const recordScreenshot = ref('')
+const recordSteps = ref<Array<{ action: string; selector?: string; value?: string }>>([])
+const recordMode = ref<'click' | 'fill' | 'assert'>('click')
+const recordModes = [
+  { value: 'click', label: 'Click' }, { value: 'fill', label: 'Fill' }, { value: 'assert', label: 'Assert visible' },
+] as const
+const recordValue = ref('')
+const recordGotoOpen = ref(false)
+const recordGotoUrl = ref('')
+const recordBusy = ref(false)
+const recordError = ref('')
+const recordDetail = ref('')
+
+async function startRecordingSession(): Promise<void> {
+  if (!recordUrl.value || recordBusy.value) return
+  recordBusy.value = true
+  recordError.value = ''
+  try {
+    const response = await $fetch<{ data: { sessionId: string; screenshot: string; steps: typeof recordSteps.value } }>(
+      '/api/v1/browser-flows/record', { method: 'POST', body: { url: recordUrl.value } })
+    recordSession.value = response.data.sessionId
+    recordScreenshot.value = response.data.screenshot
+    recordSteps.value = response.data.steps
+    recordDetail.value = 'Recording started — click the image to add steps.'
+  } catch (error: any) {
+    recordError.value = error?.data?.message || error?.message || 'Could not start recording.'
+  } finally { recordBusy.value = false }
+}
+
+async function sendRecordAction(body: Record<string, unknown>): Promise<void> {
+  if (!recordSession.value || recordBusy.value) return
+  recordBusy.value = true
+  recordError.value = ''
+  try {
+    const response = await $fetch<{ data: { screenshot: string; steps: typeof recordSteps.value; detail: string } }>(
+      `/api/v1/browser-flows/record/${encodeURIComponent(recordSession.value)}/action`, { method: 'POST', body })
+    recordScreenshot.value = response.data.screenshot
+    recordSteps.value = response.data.steps
+    recordDetail.value = response.data.detail
+  } catch (error: any) {
+    recordError.value = error?.data?.message || error?.message || 'Action failed.'
+  } finally { recordBusy.value = false }
+}
+
+function onRecordClick(event: MouseEvent): void {
+  const image = event.currentTarget as HTMLImageElement
+  const rect = image.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const x = Math.round((event.clientX - rect.left) * 1280 / rect.width)
+  const y = Math.round((event.clientY - rect.top) * 800 / rect.height)
+  void sendRecordAction({ type: recordMode.value, x, y, ...(recordMode.value === 'fill' ? { value: recordValue.value } : {}) })
+}
+
+async function recordGoto(): Promise<void> {
+  if (!recordGotoUrl.value) { recordGotoOpen.value = true; return }
+  await sendRecordAction({ type: 'goto', url: recordGotoUrl.value })
+  recordGotoOpen.value = false
+  recordGotoUrl.value = ''
+}
+
+function resetRecorder(): void {
+  recordSession.value = ''
+  recordScreenshot.value = ''
+  recordSteps.value = []
+  recordDetail.value = ''
+  recordError.value = ''
+  recordGotoOpen.value = false
+}
+
+async function stopRecordingSession(): Promise<void> {
+  if (!recordSession.value || recordBusy.value) return
+  recordBusy.value = true
+  try {
+    await $fetch(`/api/v1/browser-flows/record/${encodeURIComponent(recordSession.value)}/stop`, { method: 'POST' })
+    recordingOpen.value = false
+    resetRecorder()
+  } catch (error: any) {
+    recordError.value = error?.data?.message || 'Could not stop recording.'
+  } finally { recordBusy.value = false }
+}
+
+function useRecordedSteps(): void {
+  if (recordSteps.value.length < 2) return
+  steps.value = recordSteps.value.map(step => ({
+    action: step.action as FlowStep['action'],
+    selector: step.selector || '',
+    value: step.value || '',
+    timeoutMs: null,
+  }))
+  url.value = recordUrl.value
+  recordingOpen.value = false
+  resetRecorder()
+  formError.value = ''
+  formNotice.value = 'Loaded recorded steps — review selectors before saving.'
+}
 const trial = ref<TrialResult | null>(null)
 const flows = ref<FlowRow[]>([])
 const importJson = ref('')
@@ -684,5 +826,13 @@ onMounted(load)
 .flow-shot {
   max-height: 220px; max-width: 100%; object-fit: contain;
   border: 1px solid var(--border-color); border-radius: 0.375rem;
+}
+.record-shot {
+  display: block; width: 100%; max-width: 1280px; cursor: crosshair;
+  border: 1px solid var(--border-color); border-radius: 0.375rem;
+}
+.record-steps {
+  max-height: 140px; overflow-y: auto; font-size: 0.8125rem;
+  background: var(--bg-tertiary); border-radius: 0.375rem; padding: 0.5rem 0.75rem 0.5rem 2rem;
 }
 </style>
