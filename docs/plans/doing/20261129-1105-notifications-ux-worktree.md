@@ -21,7 +21,7 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R130 ✅ Delivery log 一鍵複製摘要（11:26–11:30 CST）— commit 待填：
+R130 ✅ Delivery log 一鍵複製摘要（11:26–11:30 CST）— commit `24b1783`：
 - `Copy summary` 把目前篩選後的列複製成 TSV（含表頭與工作區欄），成功以 toast 回饋；無資料時禁用。
 - browser 測試授與 clipboard 權限後驗證內容含表頭、錯誤碼與狀態。
 - 驗證：typecheck 0、build 成功、新 browser 測試 1/1 pass。
