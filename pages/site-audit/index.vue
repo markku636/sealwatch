@@ -259,6 +259,41 @@
       <p class="text-sm text-secondary">Paste up to {{ MAX_URLS }} URLs above, or load the sample list, then click Audit to see scores and findings.</p>
       <button type="button" class="btn btn-secondary mt-4" @click="loadSamples">Load sample URLs</button>
     </div>
+
+    <div class="card card-body mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="section-title !mb-0">Combined audit &amp; security scan</h2>
+          <p class="text-sm text-secondary">Run both bounded checks on the same URLs and sort by the worst score.</p>
+        </div>
+        <button type="button" class="btn btn-primary" :disabled="combinedBusy || !urls.length" @click="runCombined">
+          {{ combinedBusy ? 'Running both…' : `Run both (${urls.length})` }}
+        </button>
+      </div>
+      <p v-if="combinedError" role="alert" class="text-sm text-red-400 mb-2">{{ combinedError }}</p>
+      <template v-if="combined.length">
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead><tr><th>URL</th><th>Audit</th><th>Security</th><th>Risk</th><th>Findings</th><th>Worst</th></tr></thead>
+            <tbody>
+              <tr v-for="row in combined" :key="row.url">
+                <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
+                <td>{{ row.auditScore ?? '—' }} <span class="text-xs text-tertiary">{{ row.auditGrade || '' }}</span></td>
+                <td>{{ row.scanScore ?? '—' }}</td>
+                <td>{{ row.risk || '—' }}</td>
+                <td>{{ row.findings }}</td>
+                <td><span class="badge" :class="row.worst < 60 ? 'badge-danger' : row.worst < 80 ? 'badge-warning' : 'badge-success'">{{ row.worst }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="button" class="btn btn-secondary" @click="copyCombined">Copy combined summary</button>
+          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="openSecurityFromCombined">Open security scan →</button>
+        </div>
+      </template>
+      <p v-else class="text-sm text-secondary">No combined run yet. Paste URLs above, then run both checks.</p>
+    </div>
   </div>
 </template>
 
@@ -304,6 +339,11 @@ const busy = ref(false)
 const batchError = ref('')
 const compareError = ref('')
 const result = ref<BatchResult | null>(null)
+
+interface CombinedRow { url: string; auditScore: number | null; auditGrade: string | null; scanScore: number | null; risk: string | null; findings: number; worst: number }
+const combined = ref<CombinedRow[]>([])
+const combinedBusy = ref(false)
+const combinedError = ref('')
 const pendingUrls = ref<string[]>([])
 const sortKey = ref<'worst' | 'best' | 'slowest' | 'input'>('worst')
 const gradeFilter = ref('all')
@@ -578,6 +618,59 @@ function onRunShortcut(event: KeyboardEvent): void {
     void run()
   }
 }
+async function runCombined(): Promise<void> {
+  if (!urls.value.length || combinedBusy.value) return
+  combinedBusy.value = true
+  combinedError.value = ''
+  combined.value = []
+  try {
+    const [audit, scan] = await Promise.all([
+      $fetch<{ ok: boolean; data: BatchResult }>('/api/v1/site-audit/batch', {
+        method: 'POST',
+        body: {
+          urls: urls.value,
+          checks: Object.fromEntries(checkOptions.map(option => [option.id, enabledChecks.value[option.id] !== false])),
+          ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+          ...(Number.isInteger(expectedStatus.value) && Number(expectedStatus.value) >= 100 && Number(expectedStatus.value) <= 599 ? { expectedStatus: Number(expectedStatus.value) } : {}),
+        },
+      }),
+      $fetch<{ ok: boolean; data: { results: Array<{ url: string; score: number | null; grade: string | null; riskLevel: string | null; findings: number; error: string | null }> } }>('/api/v1/security-scan/batch', {
+        method: 'POST', body: { urls: urls.value },
+      }),
+    ])
+    const scanByUrl = new Map((scan.data?.results || []).map(row => [row.url, row]))
+    const rows: CombinedRow[] = (audit.data?.results || []).map(row => {
+      const sec = scanByUrl.get(row.url)
+      const auditScore = row.score ?? 0
+      const scanScore = sec?.score ?? 0
+      return {
+        url: row.url, auditScore: row.score, auditGrade: row.grade,
+        scanScore: sec?.score ?? null, risk: sec?.riskLevel || sec?.error || null,
+        findings: (findingsOf(row).length) + (sec?.findings || 0),
+        worst: Math.min(auditScore, scanScore),
+      }
+    })
+    rows.sort((a, b) => a.worst - b.worst)
+    combined.value = rows
+  } catch (caught: any) {
+    combinedError.value = caught?.data?.message || caught?.message || 'Combined run failed.'
+  } finally { combinedBusy.value = false }
+}
+
+async function copyCombined(): Promise<void> {
+  if (!combined.value.length) return
+  const lines = combined.value.map(row => `${row.url} · audit ${row.auditScore ?? '—'} (${row.auditGrade || '—'}) · security ${row.scanScore ?? '—'} · ${row.risk || '—'} · ${row.findings} findings · worst ${row.worst}`)
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'))
+    copiedKey.value = 'combined'
+  } catch { copiedKey.value = '' }
+}
+
+function openSecurityFromCombined(): void {
+  if (!combined.value.length) return
+  void router.push({ path: '/security-scan', query: { urls: combined.value.map(row => row.url).join('\n') } })
+}
+
 async function copyAuditLink(): Promise<void> {
   if (!urls.value.length) return
   const link = `${location.origin}/site-audit?urls=${encodeURIComponent(urls.value.join('\n'))}`
