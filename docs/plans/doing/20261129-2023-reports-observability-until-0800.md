@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R178 ✅ 分頁網址可還原 — commit 待填：
+R178 ✅ 分頁網址可還原 — commit `bfb7dcf`：
 - 規劃：Kimi K3.1 Pro；第 2／3 頁重新整理或分享後會回第 1 頁，改為把頁碼寫入 URL。
 - `utils/report-view-state.ts` 加 page 狀態（正整數、上限 1000、序列化非預設、清除舊 query）；`pages/reports.vue` 以 URL 初始化 reportPage、納入同步與 Reset；unit／browser 補驗證。
 - 第一次 unit 因 99999 被夾到 1000 而非拒絕，改為直接忽略超出範圍值。
