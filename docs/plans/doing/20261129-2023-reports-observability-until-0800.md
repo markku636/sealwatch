@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R172 ✅ 修正當日心跳欄位錯置 — commit 待填：
+R172 ✅ 修正當日心跳欄位錯置 — commit `06cd42d`：
 - 規劃：Kimi K3.1 Pro；原本 Status 欄顯示 msg、Message 欄顯示 checkCode，改為 UTC／Status／Ping／Message／Check code 五欄各歸其位。
 - `pages/monitors/[id]/index.vue` 重用 `getStatusText`／`getStatusBadgeClass` 顯示真實狀態徽章；drilldown browser 測試逐格斷言 DOWN／Check failed／5ms／CONNECTION_REFUSED 與五欄標頭。
 - 驗證：unit 360/360、typecheck 0、build 成功、20 個 browser 測試 20/20。
