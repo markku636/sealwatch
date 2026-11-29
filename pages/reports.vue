@@ -406,7 +406,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
           <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
         </template>
       </div>
-      <div class="card overflow-x-auto">
+      <div class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
       <table class="table">
         <thead>
           <tr>
@@ -457,3 +457,27 @@ watch([period, limit, comparePeriod, groupFilter], load)
     </div>
   </div>
 </template>
+
+<style scoped>
+.report-table-scroll {
+  max-height: 70vh;
+  overflow: auto;
+}
+.report-table-scroll :deep(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-card);
+}
+.report-table-scroll :deep(thead th:first-child) {
+  left: 0;
+  z-index: 3;
+}
+.report-table-scroll :deep(tbody tr.hover-row td:first-child) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-card);
+  box-shadow: 1px 0 0 var(--bg-tertiary);
+}
+</style>

@@ -15,6 +15,12 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R180 ✅ 固定報表表頭與 Monitor 欄 — commit 待填：
+- 規劃：Kimi K3.1 Pro；100 列寬表捲動後仍能辨識欄位與監測，不動 API／CSV。
+- `pages/reports.vue` 表格容器改為可鍵盤捲動的具名 region、限高 70vh；scoped CSS 讓表頭吸頂、Monitor 欄吸左（排除群組 colspan）；browser 測試驗桌面/390px 下 sticky、橫捲釘住與分頁無回歸。
+- 驗證：unit 361/361、typecheck 0、build 成功、23 個 browser 測試 23/23。
+- 部署：無（隔離 worktree）。
+
 R179 ✅ 比較狀態正規化 — commit `da84b42`：
 - 規劃：Kimi K3.1 Pro；同時段自我比較會產生假 Δ=0，關閉比較後 Declining／Improving 焦點會變成隱形空篩選。
 - `pages/reports.vue` 新增 normalizeComparison，由初始化／selectPeriod／selectCompare 同批更新；Compare 下拉改 handler；URL watcher 加 immediate 以清掉初始化前的無效 query。

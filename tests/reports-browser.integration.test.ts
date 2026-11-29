@@ -35,6 +35,18 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
 
     const rows = page.locator('table tbody tr.hover-row')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
+    const tableViewport = page.getByLabel('Report table viewport')
+    assert.equal(await tableViewport.evaluate(el => getComputedStyle(el).overflowY), 'auto')
+    assert.equal(await page.locator('table thead th').first().evaluate(el => getComputedStyle(el).position), 'sticky')
+    assert.equal(await rows.first().locator('td').first().evaluate(el => getComputedStyle(el).position), 'sticky')
+    await tableViewport.evaluate(el => { el.scrollTop = 300 })
+    assert.ok(await page.locator('table thead th').first().isVisible(), 'header stays visible while scrolling')
+    await page.setViewportSize({width:390,height:700})
+    await tableViewport.evaluate(el => { el.scrollLeft = 400 })
+    const cellBox = await rows.first().locator('td').first().boundingBox()
+    const viewportBox = await tableViewport.boundingBox()
+    assert.ok(cellBox && viewportBox && cellBox.x >= viewportBox.x - 1, 'monitor column stays pinned on narrow screens')
+    await page.setViewportSize({width:1280,height:900})
     assert.match(await rows.first().innerText(), /BBB bad/, 'worst-first is the default')
     assert.equal(await page.locator('th[aria-sort="ascending"]').count(), 1)
 
