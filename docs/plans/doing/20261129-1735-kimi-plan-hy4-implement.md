@@ -66,8 +66,9 @@ R182 ✅ CSV 匯出補 eventType 篩選 — Hy4 規劃／實作；部署 rev754�
 - `GET /api/v1/notifications/outbox/export` 補 `eventType`（與列表一致）；後台 Export CSV 帶入目前事件下拉值。
 - unit 320/320、typecheck 0、build 成功。
 
-R183 ✅ Outbox 舊紀錄清理 — Hy4 規劃／實作（Kimi 用量上限）。
+R183 ✅ Outbox 舊紀錄清理 — Hy4 規劃／實作（Kimi 用量上限）；部署 rev761，Healthy/Synced，兩域 200。
 - `POST /api/v1/notifications/outbox/cleanup`：admin only、30–365 天、預設 dry-run，
   `confirm:'CLEAN'` 才實際刪除，單次上限 1000，只碰已結束（delivered/cancelled/dead）且有 completed_at 的紀錄。
 - Delivery log 加 Preview／Delete 按鈕與 matched 筆數；新增整合測試（非 admin 403、dry-run、實際刪除、非法天數 400）。
 - unit 321/321、typecheck 0、整合全量 128+/0/1 綠。第一次全量因另一條 session 並行 build 移除 `.output` 失敗，重建後通過。
+- 線上驗證：dry-run 回 `{dryRun:true, matched:0, maxPerRun:1000}`（目前無 90 天前已完成紀錄）。
