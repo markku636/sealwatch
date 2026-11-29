@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
+import { sortReportRows, reportSummary, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
 
 const periods = [
   { value: '24h', label: 'Last 24 hours' },
@@ -14,6 +15,18 @@ const search = ref('')
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const sortKey = ref<ReportSortKey>('uptimeValue')
+const sortDir = ref<ReportSortDirection>('asc')
+const sortedRows = computed(() => sortReportRows(rows.value as ReportRow[], sortKey.value, sortDir.value))
+const summary = computed(() => reportSummary(rows.value as ReportRow[]))
+
+function toggleSort(key: ReportSortKey) {
+  if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  else { sortKey.value = key; sortDir.value = 'asc' }
+}
+function ariaSort(key: ReportSortKey) {
+  return sortKey.value === key ? (sortDir.value === 'asc' ? 'ascending' : 'descending') : 'none'
+}
 
 async function load() {
   loading.value = true
@@ -36,12 +49,17 @@ async function load() {
         name: m.name,
         type: m.type,
         active: m.active,
+        uptimeValue: typeof d.uptime === 'number' ? d.uptime : null,
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
+        downtimeMinutes: d.downtimeMinutes || 0,
         downtime: d.downtimeMinutes ? `${d.downtimeMinutes} min` : '0 min',
+        checksUp: d.upCount || 0,
+        checksTotal: (d.upCount || 0) + (d.downCount || 0),
         checks: `${d.upCount || 0} / ${(d.upCount || 0) + (d.downCount || 0)}`,
+        coverageValue: typeof d.coverage === 'number' ? d.coverage * 100 : null,
         coverage: typeof d.coverage === 'number' ? `${Math.round(d.coverage * 100)}%` : '—',
       }
-    }).sort((a, b) => parseFloat(b.uptime) - parseFloat(a.uptime))
+    })
   } catch (e: any) {
     error.value = e?.data?.message || t('Unable to load report')
   } finally {
@@ -60,7 +78,7 @@ function exportCsv() {
   if (!rows.value.length) return
   const header = ['Monitor', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage']
   const lines = [header.map(csvCell).join(',')]
-  for (const row of rows.value) {
+  for (const row of sortedRows.value) {
     lines.push([row.name, row.type, row.active ? 'active' : 'paused', row.uptime,
       row.downtime, row.checks, row.coverage].map(csvCell).join(','))
   }
@@ -106,32 +124,45 @@ watch([period, limit, search], load)
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
     <p v-if="loading" class="text-secondary">{{$t('Loading report…')}}</p>
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
-    <div v-else class="card overflow-x-auto">
+    <div v-else>
+      <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
+        <span class="badge badge-secondary">{{ summary.monitors }} {{ $t('Monitors') }}</span>
+        <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
+        <span class="badge badge-warning">{{ $t('Below 99%') }}: {{ summary.belowTarget }}</span>
+        <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
+      </div>
+      <div class="card overflow-x-auto">
       <table class="table">
         <thead>
           <tr>
-            <th>{{$t('Monitor')}}</th>
+            <th :aria-sort="ariaSort('name')"><button class="link text-xs" @click="toggleSort('name')">{{$t('Monitor')}} {{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th>{{$t('Type')}}</th>
-            <th>{{$t('Uptime')}}</th>
-            <th>{{$t('Downtime')}}</th>
-            <th>{{$t('Checks (up/total)')}}</th>
-            <th>{{$t('Coverage')}}</th>
+            <th :aria-sort="ariaSort('uptimeValue')"><button class="link text-xs" @click="toggleSort('uptimeValue')">{{$t('Uptime')}} {{ sortKey === 'uptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+            <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+            <th :aria-sort="ariaSort('checksUp')"><button class="link text-xs" @click="toggleSort('checksUp')">{{$t('Checks (up/total)')}} {{ sortKey === 'checksUp' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+            <th :aria-sort="ariaSort('coverageValue')"><button class="link text-xs" @click="toggleSort('coverageValue')">{{$t('Coverage')}} {{ sortKey === 'coverageValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id" class="hover-row">
+          <tr v-for="row in sortedRows" :key="row.id" class="hover-row">
             <td>
               <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
               <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
             </td>
             <td class="text-secondary uppercase text-sm">{{ row.type }}</td>
-            <td class="font-medium">{{ row.uptime }}</td>
+            <td class="font-medium">
+              <span :class="uptimeColorClass(row.uptimeValue)">{{ row.uptime }}</span>
+              <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
+                <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
+              </span>
+            </td>
             <td class="text-secondary">{{ row.downtime }}</td>
             <td class="text-secondary">{{ row.checks }}</td>
             <td class="text-secondary">{{ row.coverage }}</td>
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
   </div>
 </template>

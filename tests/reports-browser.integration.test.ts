@@ -1,0 +1,56 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
+
+test('browser report sorts columns, shows SLA summary and exports in displayed order', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('reports-ui-owner')
+    scope = await workspace(identity, 'Reports UI')
+    const good = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'AAA good',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const bad = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'BBB bad',type:'http',url:'http://127.0.0.1:2/',active:true}))
+    const since = new Date(Date.now() - 2 * 3600_000)
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:good.data.id, status:1, time:since, coverageSeconds:7200, ping:5},
+      {monitorId:bad.data.id, status:0, time:since, coverageSeconds:7200, ping:5},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports`)
+
+    const summary = page.getByLabel('Report summary')
+    await summary.waitFor()
+    assert.match(await summary.innerText(), /2\s+\S+/)
+    assert.match(await summary.innerText(), /99%:\s*1/)
+
+    const rows = page.locator('table tbody tr')
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr').length === 2)
+    assert.match(await rows.first().innerText(), /BBB bad/, 'worst-first is the default')
+    assert.equal(await page.locator('th[aria-sort="ascending"]').count(), 1)
+
+    await page.locator('th[aria-sort] button').nth(1).click()
+    assert.match(await rows.first().innerText(), /AAA good/, 'clicking the header reverses the order')
+    assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1)
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise
+    const stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.ok(csv.indexOf('AAA good') < csv.indexOf('BBB bad'), 'CSV follows the displayed order')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

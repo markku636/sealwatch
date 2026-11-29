@@ -1,0 +1,22 @@
+# 報表與可觀測性迭代（直到 2026-11-30 08:00 CST）
+
+**截止時間：2026-11-30 08:00 CST** — 使用者 2026-11-29 20:23 CST 指示「持續優化到明天早上 8am」。
+**起始時間：2026-11-29 20:23 CST。**
+
+## 範圍與邊界
+
+- 工作目錄：`/home/mark/.local/share/opencode/worktree/c3c48f/uptime-reports-ux`（branch `iterate/uptime-reports-ux`，由 main HEAD `1df4737` 切出）。
+- 範圍：報表與可觀測性（pages/reports.vue 及相關元件／API），不碰主線 session 正在做的通知／狀態頁檔案。
+- 工作流程：每輪先用 Kimi K3（若 credits 不足則用免費模型替代並如實記錄）只讀規劃，再由 Hy4 實作。
+- 交付：只在此 worktree commit；未經使用者授權不合併主線、不部署。
+- 驗證：typecheck／unit／build／針對性 browser 整合；共用 Postgres 連線滿載時如實記錄阻塞。
+
+## 迭代紀錄
+
+`R<n> ✅/❌ 標題 — plan／commit／驗證證據`
+
+R144 ✅ 可用性報表可排序＋SLA 色階總覽 — commit 待填：
+- 規劃：Kimi K3 / K3.1 Pro 因 Models credits 不足無法啟動，`opencode-go/kimi-k3` 又遇 5 小時用量上限；改用免費 `opencode/hy4-flash-free` 子代理做唯讀規劃，仍維持「先規劃、後實作」。
+- `utils/report-sort.ts`：pure 排序（null 視為最差）、總覽統計、與 `CommonUptime` 一致的色階函式；`pages/reports.vue` 讓欄頭可點排序（aria-sort）、uptime 顯示色階與細進度條、表上方總覽（筆數／平均／低於 99%／總停機分）、CSV 依畫面順序輸出；`locales/en.json`、`locales/zh-TW.json` 補 4 個 key。
+- 驗證：排序 unit 4/4、typecheck 0、build 成功、reports browser 1/1（預設 worst-first、點欄頭反轉、總覽、CSV 順序一致）。
+- 部署：無（隔離 worktree，未經授權不合併主線）。

@@ -1,0 +1,53 @@
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name'
+export type ReportSortDirection = 'asc' | 'desc'
+
+export interface ReportRow {
+  id: number
+  name: string
+  uptimeValue: number | null
+  downtimeMinutes: number
+  checksUp: number
+  checksTotal: number
+  coverageValue: number | null
+  [key: string]: unknown
+}
+
+/** Nulls are treated as worst so missing data never hides at the top. */
+export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction: ReportSortDirection): ReportRow[] {
+  const factor = direction === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    const av = a[key], bv = b[key]
+    if (av == null && bv == null) return String(a.name).localeCompare(String(b.name))
+    if (av == null) return factor // null last in asc, first in desc
+    if (bv == null) return -factor
+    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
+    return String(av).localeCompare(String(bv)) * factor
+  })
+}
+
+export function reportSummary(rows: ReportRow[]) {
+  const numeric = rows.filter(row => typeof row.uptimeValue === 'number') as Array<ReportRow & {uptimeValue: number}>
+  const average = numeric.length ? numeric.reduce((sum, row) => sum + row.uptimeValue, 0) / numeric.length : null
+  return {
+    monitors: rows.length,
+    averageUptime: average === null ? null : `${average.toFixed(2)}%`,
+    belowTarget: numeric.filter(row => row.uptimeValue < 99).length,
+    totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
+  }
+}
+
+export function uptimeColorClass(value: number | null) {
+  if (value === null) return 'text-secondary'
+  if (value >= 99) return 'text-green-600 dark:text-green-400'
+  if (value >= 95) return 'text-yellow-600 dark:text-yellow-400'
+  if (value >= 90) return 'text-orange-600 dark:text-orange-400'
+  return 'text-red-600 dark:text-red-400'
+}
+
+export function uptimeBarClass(value: number | null) {
+  if (value === null) return 'bg-gray-400'
+  if (value >= 99) return 'bg-green-500'
+  if (value >= 95) return 'bg-yellow-500'
+  if (value >= 90) return 'bg-orange-500'
+  return 'bg-red-500'
+}
