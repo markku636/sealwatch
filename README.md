@@ -82,6 +82,10 @@ Discord 通知資源（`type: discord`）除了 `webhookUrl`、`username`，可�
 
 Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Test DOWN` 兩個按鈕；
 後者等於 `POST /api/v1/notifications/test` 帶 `eventStatus: 'down'`，可用來驗證 agent 是否被觸發。
+編輯頻道時也可用 `Test event status` 下拉選 UP/DOWN，結果會標示 `DOWN alert → CONNECTION_OK`。
+
+通知資源清單可依名稱／類型搜尋並依啟用狀態篩選；平台管理員的 Delivery log 另有狀態摘要、
+關鍵字搜尋、新舊排序與狀態篩選，錯誤碼以 tooltip 顯示完整內容（payload 與 webhook URL 仍不落地）。
 
 ### 📊 功能亮點
 - 📈 多語言支援 (70+ 語言)
