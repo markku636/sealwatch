@@ -21,7 +21,7 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R136 ✅ OpenAPI 補 outbox workspaceId（12:28–12:31 CST）— commit 待填：
+R136 ✅ OpenAPI 補 outbox workspaceId（12:28–12:32 CST）— commit `d462846`：
 - `server/utils/openapi.ts` 的 `/v1/notifications/outbox` 加上 `workspaceId` 查詢參數；`tests/openapi.test.ts` 驗證 status/workspaceId/cursor/limit 都存在。
 - 驗證（不需 DB）：openapi unit 3/3、typecheck 0。
 - 已排 13:30 自動重試 R135 完整整合回到。
