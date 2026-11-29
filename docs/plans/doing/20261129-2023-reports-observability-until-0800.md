@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R177 ✅ 報表手動更新與快照時間 — commit 待填：
+R177 ✅ 報表手動更新與快照時間 — commit `86b5fd9`：
 - 規劃：Kimi K3.1 Pro；值班者不能只看進頁時的資料，新增 Refresh 與 UTC 最後更新時間。
 - `pages/reports.vue` 新增 Refresh 鈕（載入中停用）與 lastUpdatedAt；僅最新且成功的請求寫入，取消／失敗不改；兩 locale 補 1 個 key。
 - 第一次因 lastUpdatedAt 的 v-if 接上既有 v-else-if／v-else 鏈，導致表格完全不渲染；移到鏈外後修正。browser 測試以新增心跳後點 Refresh 驗證資料與時間更新、條件保留。
