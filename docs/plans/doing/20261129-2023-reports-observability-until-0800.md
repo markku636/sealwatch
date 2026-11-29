@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R194 ✅ 載入失敗不再顯示假空態 — commit 待填：
+R194 ✅ 載入失敗不再顯示假空態 — commit `8aaca3d`：
 - 規劃：Kimi K3.1 Pro；條件切換失敗清空 rows 後會落入「無符合篩選」空態，誤導使用者清條件而非 Retry。
 - `pages/reports.vue` 篩選空態分支加 `!error` 守衛；真正無監測／搜尋無結果與 Refresh 失敗保留快照的行為不變。
 - browser 案例驗證失敗時兩種空態皆不出現、僅 alert／Retry，Retry 後表格恢復；搜尋空態回歸。
