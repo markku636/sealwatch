@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R175 ✅ SLA 切換即時重算預算 — commit 待填：
+R175 ✅ SLA 切換即時重算預算 — commit `f2fd3a1`：
 - 規劃：Kimi K3.1 Pro；原本預算只在 load 算，改目標後色階更新但預算欄／透支焦點／CSV 留舊值。
 - `pages/reports.vue` 新增 budgetedRows computed，按目前 period／slaTarget 重算 errorBudgetMinutes 並餵 searchedRows；load 不再固定寫入預算，無新請求；browser 測試驗切換後預算與 CSV 同步。
 - 驗證：unit 360/360、typecheck 0、build 成功、22 個 browser 測試 22/22。
