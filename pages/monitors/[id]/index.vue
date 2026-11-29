@@ -270,6 +270,9 @@
               <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
               <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
               <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ heartbeatWindow.windowStart }} → {{ heartbeatWindow.windowEnd }} (UTC)</span>
+              <span class="text-secondary" :title="monitor?.interval ? `${$t('Configured interval')}: ${monitor.interval}s` : ''">{{ $t('Observed interval') }}: {{ cadence.intervalSec }}s</span>
+              <span class="text-secondary">{{ $t('Last check age') }}: {{ cadence.ageText }}</span>
+              <span v-if="cadence.delayed" class="badge badge-danger">{{ $t('Delayed checks') }}</span>
             </div>
           </div>
           <div class="text-center lg:text-right">
@@ -671,6 +674,7 @@ import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFil
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
 import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
+import { summarizeCadence } from '~/utils/heartbeat-cadence'
 import { describeHeartbeat, heartbeatEventQuery } from '~/utils/heartbeat-inspector'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
@@ -1152,6 +1156,14 @@ const uptime30dColor = computed(() => {
   return 'text-red-400'
 })
 
+const cadenceNow = ref<number|null>(null)
+let cadenceTimer:ReturnType<typeof setInterval>|undefined
+onMounted(() => {
+  cadenceNow.value = Date.now()
+  cadenceTimer = setInterval(() => { cadenceNow.value = Date.now() }, 30000)
+})
+onUnmounted(() => { if (cadenceTimer) clearInterval(cadenceTimer) })
+const cadence = computed(() => summarizeCadence(heartbeats.value, monitor.value?.interval || 60, cadenceNow.value))
 const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
 const selectedBar = ref<number|null>(null)
