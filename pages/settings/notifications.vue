@@ -58,6 +58,7 @@ onMounted(async()=>{
   await fetchAlertDelay()
   platformAdmin.value=!!(await $fetch<{data?:{platformAdmin?:boolean}}>('/api/auth/session')).data?.platformAdmin
   if (platformAdmin.value) await fetchOutbox()
+  await loadChannels()
 })
 // Delivery log (platform admin only)
 const alertDelay = ref(0)
@@ -67,6 +68,33 @@ const outboxSearch = ref('')
 const outboxEvent = ref('')
 const outboxSummary = ref<Record<string, number>>({})
 const retryingDelivery = ref('')
+const channels = ref<any[]>([])
+const testingAll = ref(false)
+const testResults = ref<Array<{ name: string; ok: boolean; message: string }>>([])
+async function loadChannels(): Promise<void> {
+  try {
+    const res = await $fetch<any>('/api/v1/notifications')
+    channels.value = Array.isArray(res?.data) ? res.data : []
+  } catch { channels.value = [] }
+}
+async function testAllChannels(): Promise<void> {
+  const active = channels.value.filter(row => row.active !== false).slice(0, 10)
+  if (!active.length || testingAll.value) return
+  testingAll.value = true
+  testResults.value = []
+  for (const channel of active) {
+    try {
+      const result = await $fetch<any>('/api/v1/notifications/test', {
+        method: 'POST', body: { id: channel.id, eventStatus: 'up' },
+      })
+      testResults.value.push({ name: channel.name, ok: result?.ok !== false, message: result?.message || 'OK' })
+    } catch (error: any) {
+      testResults.value.push({ name: channel.name, ok: false, message: error?.data?.message || error?.message || 'Failed' })
+    }
+  }
+  testingAll.value = false
+  toast.add({ title: 'Channel tests finished', color: testResults.value.every(row => row.ok) ? 'success' : 'warning' })
+}
 async function retryDelivery(id: string): Promise<void> {
   if (retryingDelivery.value) return
   retryingDelivery.value = id
@@ -141,6 +169,25 @@ async function fetchOutbox(reset = true) {
     <div class="flex flex-wrap gap-2">
       <button class="btn btn-secondary" @click="addTlsExpiryDay">Add day</button>
       <button class="btn btn-primary" @click="saveTlsExpirySettings">Save TLS settings</button>
+    </div>
+  </div>
+</section>
+
+<section class="section-card space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="font-semibold">Channel health</h3>
+      <p class="text-sm text-secondary">{{ channels.length }} channels · {{ channels.filter(row => row.active !== false).length }} active · {{ testResults.filter(row => !row.ok).length }} failed test(s)</p>
+    </div>
+    <button class="btn btn-secondary" :disabled="testingAll || !channels.some(row => row.active !== false)" @click="testAllChannels">
+      {{ testingAll ? 'Testing…' : 'Test all active channels' }}
+    </button>
+  </div>
+  <div v-if="testResults.length" class="mt-3 space-y-1">
+    <div v-for="row in testResults" :key="row.name" class="flex flex-wrap gap-2 text-sm">
+      <span class="font-medium">{{ row.name }}</span>
+      <span :class="row.ok ? 'text-emerald-400' : 'text-red-400'">{{ row.ok ? 'OK' : 'FAIL' }}</span>
+      <span class="text-secondary">{{ row.message }}</span>
     </div>
   </div>
 </section>
