@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R181 ✅ 錯誤預算色階正規化 — commit 待填：
+R181 ✅ 錯誤預算色階正規化 — commit `969f929`：
 - 規劃：Kimi K3.1 Pro；原本固定 288 分黃燈門檻，24h／99% 與 30d／99.9% 即使預算滿額也誤示黃燈。
 - `utils/report-sort.ts` 的 errorBudgetTone 接收 period／target，改為剩餘低於總預算 20% 才黃；`pages/reports.vue` 傳入目前時段／SLA；unit 補滿額／臨界案例，browser 驗證滿額在短窗與嚴格目標下皆綠。
 - 第一次 browser 因色類在內層 span 而非 td 失敗，改定位 span 後通過。
