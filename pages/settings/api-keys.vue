@@ -121,7 +121,7 @@ function copyToClipboard(text: string) {
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Key Name</label>
             <input v-model="newKeyName" type="text" class="input-field" placeholder="e.g., CI/CD Pipeline" />
           </div>
-          <label class="block">Permission<select v-model="newKeyScope" class="input-field mt-2" aria-label="API key permission"><option value="read">Read only</option><option value="write">Read and write monitors</option></select></label>
+          <label class="block">Permission<CommonAppNativeSelect v-model="newKeyScope" class="input-field mt-2" aria-label="API key permission"><option value="read">Read only</option><option value="write">Read and write monitors</option></CommonAppNativeSelect></label>
           <label class="flex items-center gap-2"><input v-model="pinEnvironment" type="checkbox">Limit to {{ environment?.name || 'current environment' }}</label>
           <label class="block">Expiration (optional)<input v-model="newKeyExpiry" type="datetime-local" class="input-field mt-2"></label>
           <div class="flex gap-3 pt-4">

@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { request, data, user, workspace, cleanup, type Identity, type Scope } from './helpers/http'
+import { prisma, request, data, user, workspace, cleanup, type Identity, type Scope } from './helpers/http'
 
 let owner: Identity, scope: Scope
 const custom = {
@@ -30,6 +30,22 @@ test('rules can be enabled and disabled in bulk, with bounded input', async () =
   assert.equal((await request('/api/v1/security-rules/bulk', 'POST', owner, scope, { ids: [], active: true })).status, 400)
   assert.equal((await request('/api/v1/security-rules/bulk', 'POST', undefined, scope, { ids: [id], active: true })).status, 401)
   assert.equal((await request(`/api/v1/security-rules/${id}`, 'DELETE', owner, scope)).status, 200)
+})
+
+test('feed keys are write-only and encrypted at rest', async () => {
+  const before = await data(await request('/api/v1/security-rules/keys', 'GET', owner, scope))
+  assert.equal(before.data.nvdApiKeyConfigured, false)
+  const saved = await data(await request('/api/v1/security-rules/keys', 'PUT', owner, scope, { nvdApiKey: 'nvd-secret-value' }))
+  assert.equal(saved.data.nvdApiKeyConfigured, true)
+  const after = await data(await request('/api/v1/security-rules/keys', 'GET', owner, scope))
+  assert.equal(after.data.nvdApiKeyConfigured, true)
+  assert.ok(!JSON.stringify(after).includes('nvd-secret-value'))
+  const dbRow = await prisma.setting.findUnique({ where: { key: 'securityFeedNvdKey' } })
+  assert.ok(dbRow?.value?.startsWith('enc:v1:'))
+  assert.equal((await request('/api/v1/security-rules/keys', 'PUT', owner, scope, { nvdApiKey: '' })).status, 200)
+  const cleared = await data(await request('/api/v1/security-rules/keys', 'GET', owner, scope))
+  assert.equal(cleared.data.nvdApiKeyConfigured, false)
+  assert.equal((await request('/api/v1/security-rules/keys', 'PUT', undefined, scope, { nvdApiKey: 'x' })).status, 401)
 })
 
 test('rule test matches locally and stays scoped to editors', async () => {

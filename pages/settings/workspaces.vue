@@ -28,7 +28,7 @@
             </div>
             <form class="flex flex-wrap gap-3 mt-3" @submit.prevent="saveMember">
               <input v-model="memberName" required class="field flex-1 min-w-48" placeholder="Existing account username" aria-label="Member username">
-              <select v-model="memberRole" class="field" aria-label="Member role"><option>viewer</option><option>editor</option><option>owner</option></select>
+              <CommonAppNativeSelect v-model="memberRole" class="field" aria-label="Member role"><option>viewer</option><option>editor</option><option>owner</option></CommonAppNativeSelect>
               <UButton type="submit" :loading="busy">Add / update member</UButton>
             </form>
           </div>
@@ -39,9 +39,9 @@
               <input v-model="environmentName" required maxlength="100" class="field flex-1 min-w-48" placeholder="New environment name" aria-label="New environment name">
               <UButton type="submit" :loading="busy">Create environment</UButton>
             </form>
-            <select v-model.number="editingEnvironmentId" class="field mt-3 min-w-52" aria-label="Edit environment" @change="selectEditingEnvironment">
+            <CommonAppNativeSelect v-model.number="editingEnvironmentId" class="field mt-3 min-w-52" aria-label="Edit environment" @change="selectEditingEnvironment">
               <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            </CommonAppNativeSelect>
           </div>
 
           <form class="mt-6 space-y-4" @submit.prevent="saveVariables">

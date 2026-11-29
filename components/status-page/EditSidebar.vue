@@ -78,7 +78,7 @@
       <!-- Items Per Page -->
       <div class="form-group">
         <label for="items-per-page" class="form-label">Items Per Page</label>
-        <select
+        <CommonAppNativeSelect
           id="items-per-page"
           v-model.number="localConfig.perPage"
           class="form-select"
@@ -89,7 +89,7 @@
           <option :value="20">20</option>
           <option :value="25">25</option>
           <option :value="50">50</option>
-        </select>
+        </CommonAppNativeSelect>
         <div class="form-text">
           Number of monitors displayed per page
         </div>
@@ -98,11 +98,11 @@
       <!-- Theme -->
       <div class="form-group">
         <label for="theme" class="form-label">Theme</label>
-        <select id="theme" v-model="localConfig.theme" class="form-select">
+        <CommonAppNativeSelect id="theme" v-model="localConfig.theme" class="form-select">
           <option value="auto">Auto</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
-        </select>
+        </CommonAppNativeSelect>
       </div>
 
       <!-- Show Tags -->

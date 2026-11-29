@@ -499,6 +499,7 @@ test('browser deep links a monitor environment into Settings', {timeout:60000}, 
     await page.goto(`${base}/settings/workspaces?environment=${second.data.id}`)
     const select = page.getByLabel('Edit environment')
     await select.waitFor()
+    await page.waitForFunction(expected => (document.querySelector('select[aria-label="Edit environment"]') as HTMLSelectElement | null)?.value === expected, String(second.data.id))
     assert.equal(await select.inputValue(), String(second.data.id), 'the query parameter selects the requested environment')
 
     await page.getByLabel('Variable name 1').fill('PREVIEW_VAR')

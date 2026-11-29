@@ -145,9 +145,37 @@ async function retryDelivery(id: string): Promise<void> {
   }
 }
 const outboxCursor = ref<string | null>(null)
+const outboxWorkspace = ref('')
 const outboxHasMore = ref(false)
 const outboxLoading = ref(false)
 const outboxError = ref('')
+const logSearch = ref(''), logOrder = ref<'desc' | 'asc'>('desc')
+const outboxCounts = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const row of outbox.value) counts[row.status] = (counts[row.status] || 0) + 1
+  return counts
+})
+async function copyLogSummary() {
+  const header = ['Time', 'Workspace', 'Monitor', 'Channel', 'Event', 'Status', 'Attempts', 'Error']
+  const lines = visibleOutbox.value.map(row => [
+    row.createdAt.slice(0, 19).replace('T', ' '), row.workspace, row.monitor, row.channel,
+    row.eventType, row.status, row.attempts, row.error,
+  ].map(value => String(value ?? '')).join('\t'))
+  try {
+    await navigator.clipboard.writeText([header.join('\t'), ...lines].join('\n'))
+    toast.add({title:'Copied', description:'Delivery log summary copied', color:'success'})
+  } catch {
+    toast.add({title:'Error', description:'Clipboard unavailable', color:'error'})
+  }
+}
+
+const visibleOutbox = computed(() => {
+  const query = logSearch.value.trim().toLowerCase()
+  const rows = query
+    ? outbox.value.filter(row => [row.monitor, row.channel, row.workspace, row.eventType, row.error].some(value => String(value || '').toLowerCase().includes(query)))
+    : outbox.value
+  return logOrder.value === 'asc' ? [...rows].reverse() : rows
+})
 
 async function fetchOutbox(reset = true) {
   outboxLoading.value = true
@@ -158,6 +186,7 @@ async function fetchOutbox(reset = true) {
         status: outboxStatus.value || undefined,
         eventType: outboxEvent.value || undefined,
         search: outboxSearch.value.trim() || undefined,
+        workspaceId: outboxWorkspace.value || undefined,
         cursor: reset ? undefined : outboxCursor.value || undefined,
         limit: 25,
       },
@@ -172,6 +201,7 @@ async function fetchOutbox(reset = true) {
     outboxLoading.value = false
   }
 }
+watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
 
 </script>
 <template>
@@ -255,18 +285,21 @@ async function fetchOutbox(reset = true) {
       <p class="text-sm text-secondary">{{ 'Recent notification attempts. Payloads and integration URLs are never shown.' }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <input v-model="outboxSearch" type="search" maxlength="120" placeholder="Search monitor or channel" aria-label="Search delivery log" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
-      <select v-model="outboxEvent" class="select-field" @change="fetchOutbox()">
+      <input v-model="outboxSearch" type="search" maxlength="120" placeholder="Search monitor, channel or error" aria-label="Search delivery log" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
+      <CommonAppNativeSelect v-model="outboxEvent" class="select-field" aria-label="Filter delivery event" @change="fetchOutbox()">
         <option value="">All events</option><option value="status">Status</option><option value="tls-expiry">TLS expiry</option><option value="response-time">Response time</option><option value="resend">Still down</option>
-      </select>
-      <select v-model="outboxStatus" class="select-field" @change="fetchOutbox()">
+      </CommonAppNativeSelect>
+      <CommonAppNativeSelect v-model="outboxStatus" class="select-field" aria-label="Filter delivery status">
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
-      </select>
+      </CommonAppNativeSelect>
+      <CommonAppNativeSelect v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></CommonAppNativeSelect>
+      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
       <button class="btn btn-secondary" @click="exportOutbox">Export CSV</button>
+      <button class="btn btn-secondary" aria-label="Copy delivery log summary" :disabled="!visibleOutbox.length" @click="copyLogSummary">Copy summary</button>
     </div>
   </div>
-  <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm">
+  <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm" aria-label="Delivery summary">
     <span class="badge badge-success">Delivered {{ outboxSummary.delivered || 0 }}</span>
     <span class="badge badge-danger">Failed {{ outboxSummary.dead || 0 }}</span>
     <span class="badge badge-warning">Pending {{ (outboxSummary.pending || 0) + (outboxSummary.processing || 0) }}</span>
@@ -275,26 +308,27 @@ async function fetchOutbox(reset = true) {
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Time</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Time</th><th>Workspace</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th><th>Actions</th></tr></thead>
       <tbody>
-        <tr v-for="row in outbox" :key="row.id">
+        <tr v-for="row in visibleOutbox" :key="row.id">
           <td class="text-secondary">{{ row.createdAt.slice(0, 19).replace('T', ' ') }}</td>
+          <td class="text-secondary">{{ row.workspace || '—' }}</td>
           <td>{{ row.monitor || '—' }}</td>
           <td>{{ row.channel || '—' }}</td>
           <td class="text-secondary">{{ row.eventType }}</td>
           <td><span :class="row.status === 'dead' ? 'text-red-400' : row.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">{{ row.status }}</span></td>
           <td class="text-secondary">{{ row.attempts }}</td>
-          <td class="text-secondary">{{ row.error || '—' }}</td>
+          <td class="text-secondary max-w-xs truncate" :title="row.error || ''">{{ row.error || '—' }}</td>
           <td>
             <button v-if="row.status === 'dead'" class="btn btn-secondary text-xs" :disabled="!!retryingDelivery" @click="retryDelivery(row.id)">
               {{ retryingDelivery === row.id ? 'Queuing…' : 'Retry' }}
             </button>
           </td>
         </tr>
-        <tr v-if="!outbox.length && !outboxLoading">
-          <td colspan="7" class="text-center text-secondary py-6">
-            <p>{{ outboxSearch || outboxStatus || outboxEvent ? 'No attempts match these filters.' : 'No delivery attempts yet.' }}</p>
-            <p class="text-xs mt-1">{{ outboxSearch || outboxStatus || outboxEvent ? 'Try clearing a filter.' : 'Use Test on a channel above, or wait for a monitor status change.' }}</p>
+        <tr v-if="!visibleOutbox.length && !outboxLoading">
+          <td colspan="9" class="text-center text-secondary py-6">
+            <p>{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace || logOrder ? 'No attempts match these filters.' : 'No delivery attempts yet.' }}</p>
+            <p class="text-xs mt-1">{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace ? 'Try clearing a filter.' : 'Use Test on a channel above, or wait for a monitor status change.' }}</p>
           </td>
         </tr>
       </tbody>

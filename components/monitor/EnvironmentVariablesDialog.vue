@@ -17,9 +17,9 @@
           </p>
           <label class="flex flex-wrap items-center gap-2 text-xs text-secondary" for="env-dialog-environment">
             Environment
-            <select id="env-dialog-environment" v-model.number="editingEnvironmentId" class="env-field min-w-40" aria-label="Environment" @change="populate">
+            <CommonAppNativeSelect id="env-dialog-environment" v-model.number="editingEnvironmentId" class="env-field min-w-40" aria-label="Environment" @change="populate">
               <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            </CommonAppNativeSelect>
           </label>
           <NuxtLink :to="`/settings/workspaces?environment=${editingEnvironmentId || ''}`" class="inline-block text-xs text-primary hover:underline">Open full editor in Settings → Workspaces</NuxtLink>
         </div>

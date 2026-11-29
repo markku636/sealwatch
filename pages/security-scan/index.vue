@@ -44,10 +44,10 @@
           <button type="button" class="btn btn-secondary" :disabled="issuing || !urlValid" @click="issueToken">
             {{ issuing ? 'Issuing…' : 'Get verification code' }}
           </button>
-          <select v-model="verifyMethod" aria-label="Verification method" class="input-field w-auto">
+          <CommonAppNativeSelect v-model="verifyMethod" aria-label="Verification method" class="input-field w-auto">
             <option value="dns-txt">DNS TXT</option>
             <option value="well-known">Well-known file</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <div v-if="issued" class="mt-3 text-sm font-mono space-y-1">
           <p v-for="(line, index) in issued.instructions" :key="index" class="text-secondary break-all">{{ line }}</p>
@@ -98,6 +98,8 @@
           {{ batchBusy ? `Scanning ${batchUrls.length} sites…` : `Scan ${batchUrls.length || ''} sites` }}
         </button>
         <button v-if="batchResult" type="button" class="btn btn-secondary" @click="downloadBatchCsv">Download CSV</button>
+        <button type="button" class="btn btn-secondary" :disabled="!batchUrls.length"
+          aria-label="Website audit these URLs" @click="openInSiteAudit">Website audit these URLs →</button>
       </div>
       <div v-if="batchResult" class="mt-4">
         <div class="flex flex-wrap items-center gap-3 mb-2">
@@ -233,21 +235,64 @@
       </div>
       <p v-if="ruleMessage" role="status" class="text-sm text-emerald-400 mb-2">{{ ruleMessage }}</p>
 
+      <div class="rounded border border-[var(--border-color)] p-3 mb-3">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <strong class="text-sm">Open-source database update</strong>
+          <span class="text-xs text-tertiary">Free public feeds · no key required · optional paid keys raise rate limits</span>
+        </div>
+        <div class="flex flex-wrap gap-3 mb-2">
+          <label v-for="source in feedSources" :key="source" class="flex items-center gap-1 text-xs text-toned">
+            <input v-model="selectedFeeds" type="checkbox" :value="source" :aria-label="`Update from ${source}`" />
+            {{ source }}
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="btn btn-primary btn-sm" :disabled="rulesBusy || !selectedFeeds.length" @click="updateFeeds">
+            {{ rulesBusy ? 'Updating…' : 'Update database from selected sources' }}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" @click="showFeedKeys = !showFeedKeys">
+            {{ showFeedKeys ? 'Hide API keys' : 'API keys (optional)' }}
+            <span v-if="keyStatus.nvdApiKeyConfigured || keyStatus.githubTokenConfigured" class="text-emerald-400">· configured</span>
+          </button>
+          <span v-if="feedResult" role="status" class="text-xs text-tertiary">Fetched at {{ new Date(feedResult.fetchedAt).toLocaleString() }}</span>
+        </div>
+        <ul v-if="feedResult" class="mt-2 space-y-1">
+          <li v-for="item in feedResult.sources" :key="item.source" class="text-xs"
+            :class="item.error ? 'text-red-400' : 'text-emerald-400'">
+            {{ item.source }}: {{ item.error ? item.error : `${item.count} rules${item.cached ? ' (cached)' : ''}` }}
+          </li>
+        </ul>
+        <div v-if="showFeedKeys" class="grid gap-2 sm:grid-cols-2 mt-3">
+          <label class="block text-xs text-toned">NVD API key (optional, write-only)
+            <input v-model="nvdKeyInput" type="password" autocomplete="off" class="input-field mt-1 text-sm"
+              :placeholder="keyStatus.nvdApiKeyConfigured ? 'Saved — leave blank to keep' : 'NVD API 2.0 key'" />
+          </label>
+          <label class="block text-xs text-toned">GitHub token (optional, write-only)
+            <input v-model="githubTokenInput" type="password" autocomplete="off" class="input-field mt-1 text-sm"
+              :placeholder="keyStatus.githubTokenConfigured ? 'Saved — leave blank to keep' : 'github_pat_…'" />
+          </label>
+          <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="rulesBusy" @click="saveFeedKeys">Save keys</button>
+            <span class="text-xs text-tertiary">Encrypted at rest, never returned. Blank fields preserve the saved key.</span>
+          </div>
+        </div>
+      </div>
+
       <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5 mb-3">
         <label class="block text-xs text-toned">Search
           <input v-model="ruleQuery" aria-label="Search rules" class="input-field mt-1 text-sm" placeholder="key, product, signature, title" />
         </label>
         <label class="block text-xs text-toned">Source
-          <select v-model="ruleSourceFilter" aria-label="Filter rules by source" class="input-field mt-1 text-sm"><option value="all">All sources</option><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select>
+          <CommonAppNativeSelect v-model="ruleSourceFilter" aria-label="Filter rules by source" class="input-field mt-1 text-sm"><option value="all">All sources</option><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></CommonAppNativeSelect>
         </label>
         <label class="block text-xs text-toned">Severity
-          <select v-model="ruleSeverityFilter" aria-label="Filter rules by severity" class="input-field mt-1 text-sm"><option value="all">All severities</option><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select>
+          <CommonAppNativeSelect v-model="ruleSeverityFilter" aria-label="Filter rules by severity" class="input-field mt-1 text-sm"><option value="all">All severities</option><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></CommonAppNativeSelect>
         </label>
         <label class="block text-xs text-toned">Status
-          <select v-model="ruleActiveFilter" aria-label="Filter rules by status" class="input-field mt-1 text-sm"><option value="all">All</option><option value="active">Active</option><option value="inactive">Disabled</option></select>
+          <CommonAppNativeSelect v-model="ruleActiveFilter" aria-label="Filter rules by status" class="input-field mt-1 text-sm"><option value="all">All</option><option value="active">Active</option><option value="inactive">Disabled</option></CommonAppNativeSelect>
         </label>
         <label class="block text-xs text-toned">Sort
-          <select v-model="ruleSort" aria-label="Sort rules" class="input-field mt-1 text-sm"><option value="severity">Severity (worst first)</option><option value="key">Key</option><option value="source">Source</option><option value="product">Product</option></select>
+          <CommonAppNativeSelect v-model="ruleSort" aria-label="Sort rules" class="input-field mt-1 text-sm"><option value="severity">Severity (worst first)</option><option value="key">Key</option><option value="source">Source</option><option value="product">Product</option></CommonAppNativeSelect>
         </label>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -454,6 +499,8 @@
 </template>
 
 <script setup lang="ts">
+const route = useRoute()
+const router = useRouter()
 definePageMeta({ middleware: ['auth'] })
 
 interface Finding {
@@ -637,9 +684,16 @@ const ruleForm = ref<VulnRule>(blankRule())
 const editingRuleId = ref<number | null>(null)
 const rulesBusy = ref(false)
 const ruleMessage = ref('')
+const feedSources = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10']
+const selectedFeeds = ref<string[]>([])
+const showFeedKeys = ref(false)
+const feedResult = ref<{ fetchedAt: string; sources: Array<{ source: string; count: number; cached: boolean; error?: string }> } | null>(null)
+const keyStatus = ref({ nvdApiKeyConfigured: false, githubTokenConfigured: false })
+const nvdKeyInput = ref('')
+const githubTokenInput = ref('')
 const ruleTestSample = ref('')
 const ruleTestResult = ref<{ matched: boolean; version?: string; reason: string } | null>(null)
-const ruleSources = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'Custom']
+const ruleSources = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'OSV', 'Custom']
 
 const ruleQuery = ref('')
 const ruleSourceFilter = ref('all')
@@ -767,6 +821,48 @@ async function deleteRule(id?: number) {
   await $fetch(`/api/v1/security-rules/${id}`, { method: 'DELETE' })
   if (editingRuleId.value === id) { ruleForm.value = blankRule(); editingRuleId.value = null }
   await loadRules()
+}
+
+async function loadFeedKeyStatus(): Promise<void> {
+  try {
+    const response = await $fetch<{ data: { nvdApiKeyConfigured: boolean; githubTokenConfigured: boolean } }>('/api/v1/security-rules/keys')
+    keyStatus.value = response.data
+  } catch { /* keep defaults */ }
+}
+
+async function saveFeedKeys(): Promise<void> {
+  const body: Record<string, string> = {}
+  if (nvdKeyInput.value.trim()) body.nvdApiKey = nvdKeyInput.value.trim()
+  if (githubTokenInput.value.trim()) body.githubToken = githubTokenInput.value.trim()
+  if (!Object.keys(body).length) { ruleMessage.value = 'Enter at least one key, or leave blank to keep the saved value.'; return }
+  rulesBusy.value = true
+  ruleMessage.value = ''
+  try {
+    const response = await $fetch<{ data: { nvdApiKeyConfigured: boolean; githubTokenConfigured: boolean } }>('/api/v1/security-rules/keys', { method: 'PUT', body })
+    keyStatus.value = response.data
+    nvdKeyInput.value = ''
+    githubTokenInput.value = ''
+    ruleMessage.value = 'API keys saved (encrypted, write-only).'
+  } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Could not save keys.' }
+  finally { rulesBusy.value = false }
+}
+
+async function updateFeeds(): Promise<void> {
+  if (!selectedFeeds.value.length || rulesBusy.value) return
+  rulesBusy.value = true
+  ruleMessage.value = ''
+  feedResult.value = null
+  try {
+    const result = await $fetch<{
+      created: number; updated: number; version: string
+      live?: { fetchedAt: string; sources: Array<{ source: string; count: number; cached: boolean; error?: string }> }
+    }>('/api/v1/security-rules/update', { method: 'POST', body: { live: true, sources: selectedFeeds.value } })
+    feedResult.value = result.live || null
+    const failed = result.live?.sources.filter(item => item.error).length || 0
+    ruleMessage.value = `資料庫已更新：新增 ${result.created}、更新 ${result.updated}${failed ? `，${failed} 個來源失敗` : ''}。`
+    await loadRules()
+  } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Database update failed.' }
+  finally { rulesBusy.value = false }
 }
 
 async function updateBuiltin() {
@@ -988,7 +1084,16 @@ function onScanShortcut(event: KeyboardEvent): void {
     void run()
   }
 }
-onMounted(() => window.addEventListener('keydown', onScanShortcut))
+function openInSiteAudit(): void {
+  if (!batchUrls.value.length) return
+  void router.push({ path: '/site-audit', query: { urls: batchUrls.value.join('\n') } })
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onScanShortcut)
+  const shared = route.query.urls
+  if (typeof shared === 'string' && shared.trim()) batchRaw.value = shared.slice(0, 20000)
+})
 onUnmounted(() => window.removeEventListener('keydown', onScanShortcut))
 
 async function run(): Promise<void> {
@@ -1175,6 +1280,7 @@ onMounted(async () => {
     if (usageMode.value === 'personal') profile.value = 'passive'
   } catch { /* keep personal defaults */ }
   await loadRules()
+  await loadFeedKeyStatus()
   await loadHistoryMonitors()
 })
 </script>

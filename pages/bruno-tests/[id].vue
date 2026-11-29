@@ -325,12 +325,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
           <label class="flex items-center gap-2 text-sm"><input v-model="suite.failFast" type="checkbox" /> {{ $t('btStopFirst') }}</label>
           <label class="text-sm">Total timeout (s)<input v-model.number="suite.timeoutSec" type="number" min="30" max="180" class="input-field mt-1" /></label>
           <label class="text-sm">Schedule
-            <select v-model.number="suite.scheduleIntervalSec" class="input-field mt-1">
+            <CommonAppNativeSelect v-model.number="suite.scheduleIntervalSec" class="input-field mt-1">
               <option :value="0">Off (manual only)</option>
               <option :value="300">Every 5 minutes</option>
               <option :value="900">Every 15 minutes</option>
               <option :value="3600">Every hour</option>
-            </select>
+            </CommonAppNativeSelect>
           </label>
         </div>
         <p v-if="suite.nextRunAt" class="text-xs text-secondary">Next scheduled run: {{ new Date(suite.nextRunAt).toLocaleString() }}</p>

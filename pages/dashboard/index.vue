@@ -107,19 +107,19 @@
           />
         </div>
         <div class="flex gap-2">
-          <select v-model="statusFilter" class="select-field">
+          <CommonAppNativeSelect v-model="statusFilter" class="select-field">
             <option value="all">{{ $t('dashAllStatus') }}</option>
             <option value="up">Up</option>
             <option value="down">Down</option>
             <option value="maintenance">Maintenance</option>
             <option value="unknown">Pending</option>
             <option value="paused">Paused</option><option value="stale">Stale</option>
-          </select>
-          <select v-model="groupFilter" class="select-field" aria-label="Group filter">
+          </CommonAppNativeSelect>
+          <CommonAppNativeSelect v-model="groupFilter" class="select-field" aria-label="Group filter">
             <option value="">{{ $t('dashAllGroups') }}</option>
             <option v-for="group in groups" :key="group.id" :value="String(group.id)">{{ group.name }}</option>
-          </select>
-          <select v-model="typeFilter" class="select-field">
+          </CommonAppNativeSelect>
+          <CommonAppNativeSelect v-model="typeFilter" class="select-field">
             <option value="all">{{ $t('dashAllTypes') }}</option>
             <option value="http">HTTP(s)</option>
             <option value="tcp">TCP</option>
@@ -127,7 +127,7 @@
             <option value="dns">DNS</option>
             <option value="docker">Docker</option>
             <option value="push">Push</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
       </div>
     </div>

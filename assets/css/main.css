@@ -298,6 +298,20 @@ html:not(.dark) .bg-gray-700 {
   margin-bottom: 0 !important;
 }
 
+/* Shared native select shell (All statuses / All types / language / settings) */
+.app-select {
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+  color: var(--text-primary);
+}
+.app-select:focus {
+  outline: none;
+  border-color: var(--uk-primary);
+  box-shadow: 0 0 0 2px rgba(18, 176, 106, 0.3);
+}
+
 /* Select styles */
 .select-field {
   width: 100% !important;
@@ -317,10 +331,10 @@ html:not(.dark) .bg-gray-700 {
 /* Form select (used in status pages) */
 .form-select {
   padding: 0.5rem 0.75rem;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: 0.375rem;
-  color: #0f172a;
+  color: var(--text-primary);
   font-size: 0.875rem;
 }
 
@@ -331,9 +345,9 @@ html:not(.dark) .bg-gray-700 {
 }
 
 .dark .form-select {
-  background-color: #374151;
-  border-color: #4b5563;
-  color: #f9fafb;
+  background-color: var(--bg-secondary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 /* Button styles */

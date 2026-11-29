@@ -1,0 +1,202 @@
+// 開源資安資料庫整合：全部使用公開、免金鑰的端點，個人模式也能更新。
+// 所有 URL 都是寫死的常數（不接受使用者輸入），抓取有 timeout／大小上限／快取，
+// 產出的規則通過 securityRuleSchema 後才寫入，且只做安全字串＋版本上限比對。
+import type { SecurityRuleInput } from '../../utils/security-rule-input'
+
+export const FEED_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10'] as const
+export type FeedSource = typeof FEED_SOURCES[number]
+
+const MAX_BYTES = 12_000_000
+const MAX_RULES_PER_FEED = 60
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000
+const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
+const NVD_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
+const GH_URL = 'https://api.github.com/advisories?per_page=100&sort=updated&direction=desc'
+const OSV_URL = 'https://api.osv.dev/v1/query'
+
+type Json = Record<string, any>
+const cache = new Map<FeedSource, { at: number; rules: SecurityRuleInput[] }>()
+
+function clean(value: unknown, max = 4000): string {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+function signature(value: unknown): string {
+  return clean(value, 160).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120)
+}
+function key(prefix: string, id: unknown): string {
+  return `${prefix}-${signature(id).slice(0, 100)}`.slice(0, 120)
+}
+function version(value: unknown): string | undefined {
+  const found = /\d+(?:\.\d+){1,3}/.exec(clean(value, 120))
+  if (!found) return undefined
+  const parts = found[0].split('.')
+  return parts.length >= 2 ? parts.slice(0, 4).join('.') : `${found[0]}.0`
+}
+function severity(value: unknown): SecurityRuleInput['severity'] {
+  const v = clean(value, 20).toLowerCase()
+  if (['critical', 'high', 'medium', 'low', 'info'].includes(v)) return v as SecurityRuleInput['severity']
+  return 'high'
+}
+function webUrl(value: unknown, fallback: string): string {
+  try {
+    const url = new URL(clean(value, 512))
+    if (['http:', 'https:'].includes(url.protocol)) return url.href
+  } catch { /* use fallback */ }
+  return fallback
+}
+function refs(items: unknown, fallback: string): string[] {
+  const out = [fallback]
+  for (const item of Array.isArray(items) ? items.slice(0, 19) : []) {
+    try {
+      const url = new URL(String(item))
+      if (['http:', 'https:'].includes(url.protocol)) out.push(url.href)
+    } catch { /* skip */ }
+  }
+  return [...new Set(out)].slice(0, 20)
+}
+function cwes(items: unknown): string[] {
+  return (Array.isArray(items) ? items : []).map(item => {
+    const value = clean(item, 20)
+    return /^CWE-\d+$/.test(value) ? value : ''
+  }).filter(Boolean).slice(0, 20)
+}
+
+function rule(input: Omit<SecurityRuleInput, 'refs' | 'cwe' | 'active'> & Partial<Pick<SecurityRuleInput, 'refs' | 'cwe' | 'active'>>): SecurityRuleInput {
+  return { refs: [], cwe: [], active: true, ...input }
+}
+
+async function fetchJson(url: string, init: RequestInit = {}): Promise<Json> {
+  const response = await fetch(url, {
+    ...init,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(20_000),
+    headers: { accept: 'application/json', 'user-agent': 'SealWatch-OpenSourceFeed/1.0', ...(init.headers || {}) },
+  })
+  if (!response.ok) throw new Error(`Feed HTTP ${response.status}`)
+  const declared = Number(response.headers.get('content-length') || 0)
+  if (declared > MAX_BYTES) throw new Error('Feed exceeds size limit')
+  const text = await response.text()
+  if (text.length > MAX_BYTES) throw new Error('Feed exceeds size limit')
+  return JSON.parse(text) as Json
+}
+
+export function parseKevFeed(json: Json): SecurityRuleInput[] {
+  const rows = Array.isArray(json?.vulnerabilities) ? json.vulnerabilities : []
+  return rows.slice(0, MAX_RULES_PER_FEED).map((item: any) => {
+    const sig = signature(item.product || item.vendorProject)
+    if (!sig) return null
+    return rule({
+      key: key('kev', item.cveID || item.vulnerabilityName),
+      source: 'CISA KEV', sourceUrl: KEV_URL,
+      product: clean(item.product || item.vendorProject, 120), signature: sig,
+      severity: 'critical', title: clean(item.vulnerabilityName || item.cveID, 300),
+      detail: clean(item.notes || item.vulnerabilityName, 4000),
+      recommendation: 'Apply the vendor patch or remove the affected product; this CVE is in CISA KEV.',
+      refs: refs([`https://nvd.nist.gov/vuln/detail/${item.cveID}`], KEV_URL),
+      cwe: cwes(item.cwes),
+    })
+  }).filter(Boolean) as SecurityRuleInput[]
+}
+
+export function parseNvdFeed(json: Json): SecurityRuleInput[] {
+  const rows = Array.isArray(json?.vulnerabilities) ? json.vulnerabilities : []
+  const out: SecurityRuleInput[] = []
+  for (const item of rows) {
+    if (out.length >= MAX_RULES_PER_FEED) break
+    const cve = item?.cve || {}
+    const id = clean(cve.id, 40)
+    const match = Array.isArray(cve.configurations)
+      ? cve.configurations.flatMap((c: any) => Array.isArray(c.nodes) ? c.nodes : []).flatMap((n: any) => Array.isArray(n.cpeMatch) ? n.cpeMatch : []).find((m: any) => m.criteria)
+      : null
+    const parts = String(match?.criteria || '').split(':')
+    const sig = signature(parts[4] || id)
+    if (!sig) continue
+    const metric = cve.metrics?.cvssMetricV31?.[0]?.cvssData || cve.metrics?.cvssMetricV30?.[0]?.cvssData || {}
+    const description = Array.isArray(cve.descriptions) ? cve.descriptions.find((d: any) => d.lang === 'en')?.value : ''
+    out.push(rule({
+      key: key('nvd', id), source: 'NVD', sourceUrl: `https://nvd.nist.gov/vuln/detail/${id}`,
+      product: clean(parts[4] || id, 120), signature: sig,
+      ...(version(match?.versionEndExcluding || match?.versionEndIncluding) ? { maxVersion: version(match.versionEndExcluding || match.versionEndIncluding) } : {}),
+      severity: severity(metric.baseSeverity), title: clean(description || id, 300),
+      detail: clean(description || 'NVD vulnerability record', 4000),
+      recommendation: 'Upgrade to a version outside the affected range.',
+      refs: refs([`https://nvd.nist.gov/vuln/detail/${id}`], 'https://nvd.nist.gov/'),
+      cwe: cwes(Array.isArray(cve.cweConfiguration) ? cve.cweConfiguration.map((c: any) => c.description?.[0]?.value) : []),
+    }))
+  }
+  return out
+}
+
+export function parseGithubFeed(json: Json): SecurityRuleInput[] {
+  const rows = Array.isArray(json) ? json : Array.isArray(json?.advisories) ? json.advisories : []
+  const out: SecurityRuleInput[] = []
+  for (const item of rows) {
+    if (out.length >= MAX_RULES_PER_FEED) break
+    const pkg = item.vulnerabilities?.[0]?.package?.name
+    const sig = signature(pkg || item.ghsa_id)
+    if (!sig) continue
+    const url = webUrl(item.html_url, 'https://github.com/advisories')
+    out.push(rule({
+      key: key('ghsa', item.ghsa_id || item.cve_id), source: 'GitHub Advisory', sourceUrl: url,
+      product: clean(pkg || item.ghsa_id, 120), signature: sig,
+      ...(version(item.vulnerabilities?.[0]?.vulnerable_version_range) ? { maxVersion: version(item.vulnerabilities[0].vulnerable_version_range) } : {}),
+      severity: severity(item.severity), title: clean(item.summary || item.ghsa_id, 300),
+      detail: clean(item.description || item.summary || 'GitHub Security Advisory', 4000),
+      recommendation: 'Upgrade to a patched version listed in the advisory.',
+      refs: refs([item.html_url, item.cve_id ? `https://nvd.nist.gov/vuln/detail/${item.cve_id}` : ''], 'https://github.com/advisories'),
+    }))
+  }
+  return out
+}
+
+export function parseOsvFeed(responses: Json[]): SecurityRuleInput[] {
+  const out: SecurityRuleInput[] = []
+  for (const response of responses) {
+    for (const item of Array.isArray(response?.vulns) ? response.vulns : []) {
+      if (out.length >= MAX_RULES_PER_FEED) break
+      const pkg = item.affected?.[0]?.package?.name
+      const sig = signature(pkg || item.id)
+      if (!sig) continue
+      const fixed = item.affected?.[0]?.ranges?.flatMap((r: any) => Array.isArray(r.events) ? r.events : []).map((e: any) => e.fixed).find(Boolean)
+      out.push(rule({
+        key: key('osv', item.id), source: 'OSV', sourceUrl: `https://osv.dev/vulnerability/${item.id}`,
+        product: clean(pkg || item.id, 120), signature: sig,
+        ...(version(fixed) ? { maxVersion: version(fixed) } : {}),
+        severity: severity(item.database_specific?.severity || item.severity), title: clean(item.summary || item.id, 300),
+        detail: clean(item.details || item.summary || 'OSV vulnerability record', 4000),
+        recommendation: 'Upgrade to the fixed version published in OSV.',
+        refs: refs(item.references?.map((r: any) => r.url), 'https://osv.dev/'),
+      }))
+    }
+  }
+  return out
+}
+
+export interface FeedCredentials { nvdApiKey?: string; githubToken?: string }
+
+export async function fetchFeed(source: FeedSource, products: string[] = [], credentials: FeedCredentials = {}): Promise<{ rules: SecurityRuleInput[]; cached: boolean }> {
+  const hit = cache.get(source)
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return { rules: hit.rules, cached: true }
+  let rules: SecurityRuleInput[]
+  if (source === 'CISA KEV') rules = parseKevFeed(await fetchJson(KEV_URL))
+  else if (source === 'NVD API 2.0') {
+    const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+    const url = `${NVD_URL}?resultsPerPage=500&pubStartDate=${encodeURIComponent(since)}`
+    rules = parseNvdFeed(await fetchJson(url, credentials.nvdApiKey ? { headers: { apiKey: credentials.nvdApiKey } } : {}))
+  } else if (source === 'GitHub Advisory') rules = parseGithubFeed(await fetchJson(GH_URL, credentials.githubToken ? {
+    headers: { authorization: `Bearer ${credentials.githubToken}`, accept: 'application/vnd.github+json' },
+  } : {}))
+  else if (source === 'OSV') {
+    const responses: Json[] = []
+    for (const name of products.slice(0, 10)) {
+      const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ package: { name } }) })
+      responses.push(response)
+      await new Promise(resolve => setTimeout(resolve, 150))
+    }
+    rules = parseOsvFeed(responses)
+  } else rules = []
+  cache.set(source, { at: Date.now(), rules })
+  return { rules, cached: false }
+}
+
+export function clearFeedCache(): void { cache.clear() }

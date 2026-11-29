@@ -12,11 +12,11 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
-          <select v-model="form.type" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
               {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
           <p v-if="!['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno requests are scheduled by the bounded worker. Use a single declarative .bru request below; scripts and tests are ignored.</p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
@@ -194,10 +194,10 @@
         </div>
         <div class="form-group">
           <label class="input-label">基準策略</label>
-          <select v-model="form.visualBaselineStrategy" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.visualBaselineStrategy" class="select-field" :disabled="loading">
             <option value="manual">manual（需人工接受）</option>
             <option value="auto">auto（自動更新失效基準）</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <div class="form-group">
           <label class="input-label">等待超時 (ms)</label>
@@ -240,11 +240,11 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">Method</label>
-          <select v-model="form.method" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.method" class="select-field" :disabled="loading">
             <option v-for="method in httpMethods" :key="method.value" :value="method.value">
               {{ method.label }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <div v-if="form.type === 'http' || form.type === 'keyword'" class="form-group">
@@ -307,12 +307,12 @@
         
         <div v-if="form.useRemoteBrowser" class="mt-2">
           <label class="input-label">Remote Browser</label>
-          <select v-model="form.remoteBrowser" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.remoteBrowser" class="select-field" :disabled="loading">
             <option :value="null">Auto Select</option>
             <option v-for="browser in remoteBrowsers" :key="browser.id" :value="browser.id">
               {{ browser.name }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
           <p class="text-xs text-gray-400 mt-1">
             <NuxtLink to="/settings/remote-browsers" class="text-green-400 hover:underline">Manage Remote Browsers</NuxtLink>
           </p>
@@ -322,10 +322,10 @@
       <!-- Proxy Selection -->
       <div class="mt-4">
         <label class="input-label">Proxy</label>
-        <select v-model="form.proxyId" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.proxyId" class="select-field" :disabled="loading">
           <option :value="null">Direct connection</option>
           <option v-if="form.proxyId" :value="form.proxyId" disabled>Previously configured proxy (unsupported)</option>
-        </select>
+        </CommonAppNativeSelect>
         <p class="text-xs text-gray-400 mt-1">HTTP proxy transport is unavailable in this checker. Clear any previous proxy before saving.</p>
       </div>
 
@@ -416,12 +416,12 @@
       <!-- Authentication Method -->
       <div class="mt-4">
         <label class="input-label">Authentication Method</label>
-        <select v-model="form.authMethod" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.authMethod" class="select-field" :disabled="loading">
           <option value="">None</option>
           <option value="basic">HTTP Basic Auth</option>
           <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>Previously configured authentication (unsupported)</option>
           <option value="oauth2-cc">OAuth2: Client Credentials</option>
-        </select>
+        </CommonAppNativeSelect>
       </div>
 
       <!-- Basic Auth / NTLM -->
@@ -713,11 +713,11 @@
 
         <div class="form-group">
           <label class="input-label">Connection Type</label>
-          <select v-model="form.dockerDaemon" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.dockerDaemon" class="select-field" :disabled="loading">
             <option value="socket">Socket</option>
             <option value="tcp">TCP</option>
             <option value="tls">TCP + TLS</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
       </div>
     </div>
@@ -789,12 +789,12 @@
 
         <div class="form-group md:col-span-2">
           <label class="input-label">SASL Mechanism</label>
-          <select v-model="form.kafkaSaslMechanism" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.kafkaSaslMechanism" class="select-field" :disabled="loading">
             <option value="">None</option>
             <option value="plain">PLAIN</option>
             <option value="scram-sha-256">SCRAM-SHA-256</option>
             <option value="scram-sha-512">SCRAM-SHA-512</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <template v-if="form.kafkaSaslMechanism">
@@ -816,11 +816,11 @@
       
       <div class="form-group">
         <label class="input-label">Game <span class="text-red-400">*</span></label>
-        <select v-model="form.game" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.game" class="select-field" :disabled="loading">
           <option v-for="game in gameTypes" :key="game.value" :value="game.value">
             {{ game.label }}
           </option>
-        </select>
+        </CommonAppNativeSelect>
       </div>
     </div>
 
@@ -855,10 +855,10 @@
 
         <div class="form-group">
           <label class="input-label">SNMP Version</label>
-          <select v-model="form.snmpVersion" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.snmpVersion" class="select-field" :disabled="loading">
             <option value="1">SNMPv1</option>
             <option value="2c">SNMPv2c</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <div class="form-group">
@@ -905,7 +905,7 @@
 
         <div class="form-group">
           <label class="input-label">Record Type</label>
-          <select v-model="form.dnsResolveType" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.dnsResolveType" class="select-field" :disabled="loading">
             <option value="A">A</option>
             <option value="AAAA">AAAA</option>
             <option value="CAA">CAA</option>
@@ -916,7 +916,7 @@
             <option value="SOA">SOA</option>
             <option value="SRV">SRV</option>
             <option value="TXT">TXT</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
       </div>
     </div>
@@ -1101,7 +1101,12 @@
         <NuxtLink to="/settings/notifications" class="text-green-400 hover:underline">Setup Notification</NuxtLink>
       </p>
 
-      <div v-else class="space-y-3">
+      <p v-if="unconfiguredNotificationCount" role="status" class="text-xs text-amber-500 mb-2">
+        {{ unconfiguredNotificationCount }} {{ unconfiguredNotificationCount === 1 ? 'channel needs' : 'channels need' }} configuration before alerts can be delivered.
+        <NuxtLink to="/settings/notifications" class="underline">Open Settings</NuxtLink>
+      </p>
+
+      <div v-if="notifications && notifications.length" class="space-y-3">
         <label 
           v-for="notification in notifications" 
           :key="notification.id" 
@@ -1115,6 +1120,7 @@
             :disabled="loading"
           />
           <span class="text-gray-300 flex-1">{{ notification.name }}</span>
+          <span v-if="!Object.values((notification as any).configured||{}).some(Boolean)" class="text-xs text-amber-500" :aria-label="`${notification.name} not configured`">Not configured</span>
           <label
             v-if="isNotificationSelected(notification.id)"
             class="flex items-center gap-1 text-xs text-gray-400"
@@ -1184,7 +1190,7 @@
     <div class="section-card">
       <h2 class="section-title">Parent Group</h2>
       
-      <select v-model="form.parent" class="select-field" :disabled="loading">
+      <CommonAppNativeSelect v-model="form.parent" class="select-field" :disabled="loading">
         <option :value="null">No Parent (Root)</option>
         <option 
           v-for="group in availableGroups" 
@@ -1193,7 +1199,7 @@
         >
           {{ group.name }}
         </option>
-      </select>
+      </CommonAppNativeSelect>
       <p class="text-xs text-gray-400 mt-1">Assign this monitor to a group</p>
     </div>
 
@@ -1207,7 +1213,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">Primary Node</label>
-          <select v-model="form.nodeId" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.nodeId" class="select-field" :disabled="loading">
             <option :value="null">Auto (Current Node)</option>
             <option 
               v-for="node in clusterNodes" 
@@ -1216,13 +1222,13 @@
             >
               {{ node.name || node.id }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
           <p class="text-xs text-gray-400 mt-1">Stored for compatibility; not used for scheduling</p>
         </div>
 
         <div class="form-group">
           <label class="input-label">Assigned Node (Override)</label>
-          <select v-model="form.assignedNode" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.assignedNode" class="select-field" :disabled="loading">
             <option :value="null">Use Primary Node</option>
             <option 
               v-for="node in clusterNodes" 
@@ -1231,7 +1237,7 @@
             >
               {{ node.name || node.id }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
           <p class="text-xs text-gray-400 mt-1">Stored for compatibility; failover is automatic</p>
         </div>
       </div>
@@ -1308,6 +1314,7 @@ const secretFieldNames=['url','body','headers','basicAuthUser','basicAuthPass','
 
 // Get composables data
 const { notifications, fetchNotifications } = useNotifications()
+const unconfiguredNotificationCount = computed(() => (notifications.value || []).filter(item => !Object.values((item as any).configured || {}).some(Boolean)).length)
 const { tags, fetchTags } = useTags()
 const { proxies, fetchProxies } = useProxies()
 const { remoteBrowsers, fetchRemoteBrowsers } = useRemoteBrowsers()

@@ -7,23 +7,23 @@
         <!-- Display Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Display Timezone</label>
-          <select v-model="form.displayTimezone" class="select-field">
+          <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field">
             <option value="auto">Auto: {{ guessTimezone }}</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <!-- Server Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Server Timezone</label>
-          <select v-model="form.serverTimezone" class="select-field">
+          <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field">
             <option value="UTC">UTC</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
             </option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <!-- Usage mode -->
@@ -89,10 +89,10 @@
               <input v-model="form.entryPage" type="radio" name="entryPage" value="status" class="text-green-500" />
               <span class="text-gray-700 dark:text-gray-200">Status Page</span>
             </label>
-            <select v-if="form.entryPage === 'status'" v-model="form.statusPageSlug" aria-label="Status page" class="input-field">
+            <CommonAppNativeSelect v-if="form.entryPage === 'status'" v-model="form.statusPageSlug" aria-label="Status page" class="input-field">
               <option value="" disabled>Select a status page</option>
               <option v-for="page in statusPages" :key="page.id" :value="page.slug">{{ page.title }}</option>
-            </select>
+            </CommonAppNativeSelect>
           </div>
         </div>
 

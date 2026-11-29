@@ -29,6 +29,8 @@ test('OpenAPI documents notification channels and Discord agent fields', () => {
   const schemaTypes = (openapi.components.schemas as Record<string, any>).Notification.properties.type.enum
   assert.deepEqual(schemaTypes, [...supportedNotificationTypes])
   assert.ok(schemaTypes.includes('email'))
+  const outboxParams = paths['/v1/notifications/outbox'].get.parameters.map((item: any) => item.name)
+  for (const name of ['status', 'eventType', 'search', 'workspaceId', 'cursor', 'limit']) assert.ok(outboxParams.includes(name), `missing outbox param ${name}`)
 })
 
 test('OpenAPI documents escalation and noindex fields', () => {

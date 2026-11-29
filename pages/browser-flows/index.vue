@@ -33,12 +33,12 @@
         </label>
         <label class="block">
           <span class="text-sm text-toned">Run interval</span>
-          <select v-model.number="interval" class="select-field mt-1" aria-label="Flow interval">
+          <CommonAppNativeSelect v-model.number="interval" class="select-field mt-1" aria-label="Flow interval">
             <option :value="60">Every minute</option>
             <option :value="300">Every 5 minutes</option>
             <option :value="900">Every 15 minutes</option>
             <option :value="3600">Every hour (recommended)</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
       </div>
 
@@ -50,9 +50,9 @@
         <div v-for="(step, index) in steps" :key="index" class="flow-step">
           <div class="grid gap-2 md:grid-cols-[40px_190px_1fr_1fr_110px_120px] items-center">
             <span class="step-index">#{{ index + 1 }}</span>
-            <select v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`" :title="step.action">
+            <CommonAppNativeSelect v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`" :title="step.action">
               <option v-for="action in actions" :key="action" :value="action">{{ actionLabel(action) }}</option>
-            </select>
+            </CommonAppNativeSelect>
             <input v-model="step.selector" type="text" maxlength="512" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesSelector(step.action) }"
               :aria-label="`Step ${index + 1} selector`" :placeholder="step.action === 'goto' ? '(uses start URL)' : 'CSS selector'" :disabled="!usesSelector(step.action)" />
             <input v-model="step.value" type="text" maxlength="4096" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesValue(step.action) }"
