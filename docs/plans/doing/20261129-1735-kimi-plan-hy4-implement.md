@@ -1,0 +1,27 @@
+# SealWatch 持續迭代（直到 2026-11-30 08:00 CST）
+
+**截止時間：2026-11-30 08:00 CST（週一早上 8 點）** — 使用者 2026-11-29 17:3x 指示「繼續到明天早上8am、每一 round 用 Kimi K3 規劃／Hy4 實作」。起始：2026-11-29 17:35 CST。
+
+## 工作流程（每輪固定）
+
+1. **Kimi K3 規劃**：以 `subagent`（model `opencode-go/kimi-k3`）只做唯讀調查與規劃，回傳：要改的檔案、具體做法、驗證方式、風險、預估範圍。不改任何檔案。
+2. **Hy4 實作**：我（Hy4）依 plan 改檔、跑 typecheck／unit／build、commit＋GitOps 部署、瀏覽器驗證、寫紀錄。
+3. 每輪只 commit 自己改的檔；共用工作樹有其他 session WIP 時不碰、不 stash／reset／clean。
+4. 部署前後核對 `artifactSha` 與 release 狀態；artifact 用 `ARTIFACT_OUTPUT_DIR=/tmp/opencode/uptime-artifacts` 私用目錄打包。
+5. 紀錄格式：`R<n> ✅/❌ 標題 — Kimi plan 摘要／commit／rev／驗證證據`。
+
+## 範圍與邊界
+
+- 目標：`uptime-iter-20261122`（SealWatch），線上 `uptime.markkulab.net`／`uptime.226network.com`，chart `uptime-api-demo-20261114/uptime-api`（lab）。
+- 延續前一份 `20261129-1103-alert-delivery-until-2000.md`（R173–R178）；本檔從 **R179** 起算。
+- 目前已交付（不重複）：Website audit／Browser flows／Bruno tests／Monitoring as code／Status page 訂閱與 impact／Investigation bundle／JSON Schema 斷言／Alert delivery log（搜尋、摘要、重試、CSV、通道健康、靜音）。
+- 非重疊優先區域：通知／告警營運、狀態頁公開體驗、報表與可觀測性。
+- 禁區：不改其他平台共用 chart／secret／DB；不放寬安全邊界；不新增 migration 除非必要且經完整驗證。
+
+## 檢查點
+
+20:00／23:00／02:00／05:00／07:45 CST。
+
+## 迭代紀錄
+
+（待 R179 開始）
