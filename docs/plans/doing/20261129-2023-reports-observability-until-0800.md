@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R198 ✅ UTC 熱圖補齊 DST 缺日 — commit 待填：
+R198 ✅ UTC 熱圖補齊 DST 缺日 — commit `1b17053`：
 - 規劃：Kimi K3.1 Pro；本地／UTC 混算會在 DST 漏事故日、多帶舊日。
 - `components/monitor/UptimeHistory.vue` 的 calendarDays 改用 Date.UTC／getUTC* 與固定 86400000 步進；browser 以 America/Los_Angeles＋固定 2026-01-01T00:00Z 驗證 90 日唯一、含 2025-11-02、不含 2025-10-03、點日查同 UTC 日。
 - 驗證：unit 368/368、typecheck 0、build 成功、31 個 browser 測試 31/31。
