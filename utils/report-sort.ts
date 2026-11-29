@@ -82,11 +82,12 @@ export function errorBudgetMinutes(uptime: number | null, downtime: number, peri
   return Math.round(allowed - (downtime || 0))
 }
 
-export function errorBudgetTone(remaining: number | null) {
-  if (remaining === null) return 'text-secondary'
+export function errorBudgetTone(remaining: number | null, period = '30d', target = 99) {
+  if (remaining === null || remaining === undefined) return 'text-secondary'
   if (remaining < 0) return 'text-red-600 dark:text-red-400'
-  const minutes = remaining
-  if (minutes < 0.2 * Math.max(1, PERIOD_MINUTES['24h'])) return 'text-yellow-600 dark:text-yellow-400'
+  const minutes = PERIOD_MINUTES[period] || PERIOD_MINUTES['30d']!
+  const allowed = (100 - target) / 100 * minutes
+  if (remaining < 0.2 * allowed) return 'text-yellow-600 dark:text-yellow-400'
   return 'text-green-600 dark:text-green-400'
 }
 

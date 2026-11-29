@@ -442,7 +442,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
                   <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
                 </span>
               </template>
-              <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null)">{{ cellText(row, key) || '—' }}</span>
+              <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null, period, slaTarget)">{{ cellText(row, key) || '—' }}</span>
               <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)">{{ cellText(row, key) }}</span>
               <span v-else>{{ cellText(row, key) }}</span>
             </td>

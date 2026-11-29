@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R181 ✅ 錯誤預算色階正規化 — commit 待填：
+- 規劃：Kimi K3.1 Pro；原本固定 288 分黃燈門檻，24h／99% 與 30d／99.9% 即使預算滿額也誤示黃燈。
+- `utils/report-sort.ts` 的 errorBudgetTone 接收 period／target，改為剩餘低於總預算 20% 才黃；`pages/reports.vue` 傳入目前時段／SLA；unit 補滿額／臨界案例，browser 驗證滿額在短窗與嚴格目標下皆綠。
+- 第一次 browser 因色類在內層 span 而非 td 失敗，改定位 span 後通過。
+- 驗證：unit 362/362、typecheck 0、build 成功、23 個 browser 測試 23/23。
+- 部署：無（隔離 worktree）。
+
 R180 ✅ 固定報表表頭與 Monitor 欄 — commit `c43aa46`：
 - 規劃：Kimi K3.1 Pro；100 列寬表捲動後仍能辨識欄位與監測，不動 API／CSV。
 - `pages/reports.vue` 表格容器改為可鍵盤捲動的具名 region、限高 70vh；scoped CSS 讓表頭吸頂、Monitor 欄吸左（排除群組 colspan）；browser 測試驗桌面/390px 下 sticky、橫捲釘住與分頁無回歸。

@@ -9,7 +9,8 @@ test('browser surfaces error budget in the availability report', {timeout:60000}
   try {
     identity = await user('report-budget-ui')
     scope = await workspace(identity, 'Report budget UI')
-    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Budget target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Budget target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id,status:1,time:new Date(),coverageSeconds:3600,ping:5}})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
@@ -23,6 +24,14 @@ test('browser surfaces error budget in the availability report', {timeout:60000}
     await page.getByText('Budget target').first().waitFor()
 
     assert.equal(await page.locator('th[aria-sort]').filter({hasText:/Budget left|剩餘錯誤預算/}).count(), 1)
+    const budgetIndex = (await page.locator('thead th').allInnerTexts()).findIndex(text => /Budget left|剩餘錯誤預算/.test(text))
+    const budgetCell = page.locator('table tbody tr.hover-row td').nth(budgetIndex).locator('span').first()
+    assert.match(await budgetCell.getAttribute('class') || '', /green/, 'a full 30d budget is green')
+    await page.goto(`${base}/reports?sla=99.9&period=24h`)
+    await page.getByText('Budget target').first().waitFor()
+    assert.match(await budgetCell.getAttribute('class') || '', /green/, 'a full short-window strict budget is green too')
+    await page.goto(`${base}/reports`)
+
     const focus = page.getByLabel('Report focus')
     assert.match(await focus.innerText(), /\d+/)
     await focus.getByRole('button').filter({hasText:/Over budget|預算透支/}).click()
