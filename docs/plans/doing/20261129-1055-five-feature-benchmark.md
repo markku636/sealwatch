@@ -33,6 +33,15 @@
 - **Browser Flows** ✅ 25/25 unit：新增四種宣告式範本、步驟逐項驗證（與 save-time 規則共用）、結果 time-line＋失敗截圖面板、列表搜尋／狀態；`{{variable}}` URL 在 worker 解析後仍走 SSRF 檢查，安全邊界未變。
 - **As Code** ✅ 6/6 unit：plan diff 分群／Before-After JSON／Copy plan、Gilbert 式確認＋reviewedSnapshot 防止舊 diff apply、JSON/YAML 範本與行號錯誤提示、duplicate 在 preview 即攔下；`unmanaged` 僅顯示不刪除。
 
+### 全部五個子代理完成（commit `3a18e3a`，rev656 Healthy/Synced）
+
+- **Bruno Tests**：單步重跑端點、报告的 Extracted／Copy summary／run deep-link、表單驗證與檔案預覽、列表 skeleton；unit 307/307、bruno integration 4/4。
+- **Browser Flows**：四種範本、步驟驗證共用規則、結果 time-line 與失敗截圖、列表搜尋／狀態；unit 25/25。
+- **Bulk website audit**：URL 驗證去重、worst-first 排序、等級／結果篩选、findings 分群與 CSV 擴充；unit 19/19。
+- **As Code**：plan diff 分群／Before-After JSON、reviewedSnapshot 防護、YAML 貼上與行號錯誤、重複名稱提前攔下；unit 6/6。
+- **Security Scan**：風險儀表板／嚴重度分群／來源與建議、rule 搜尋篩選與批量啟停、表單與批次驗證；unit 30/30、security-rules integration 2/2。
+- 統一驗證：build OK、typecheck 0、unit 307/307；完整整合兩輪因併發逾時／他項失敗，五功能目標整合皆綠。
+
 ## 紀律
 
 - 五個子代理各只改自己的檔案；共用檔（openapi、main.css、layouts、locales、prisma）由主代理統一動。
