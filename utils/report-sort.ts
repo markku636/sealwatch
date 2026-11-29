@@ -9,6 +9,8 @@ export interface ReportRow {
   checksUp: number
   checksTotal: number
   coverageValue: number | null
+  groupId?: number | null
+  groupName?: string
   compareUptimeValue?: number | null
   uptimeDelta?: number | null
   [key: string]: unknown
@@ -36,6 +38,19 @@ export function reportSummary(rows: ReportRow[]) {
     belowTarget: numeric.filter(row => row.uptimeValue < 99).length,
     totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
   }
+}
+
+export function groupReportRows(rows: ReportRow[]) {
+  const groups = new Map<string, {key: string; name: string; rows: ReportRow[]}>()
+  for (const row of rows) {
+    const name = row.groupName || 'Ungrouped'
+    const key = row.groupId ? `g-${row.groupId}` : 'ungrouped'
+    if (!groups.has(key)) groups.set(key, {key, name, rows: []})
+    groups.get(key)!.rows.push(row)
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)).map(group => ({
+    ...group, summary: reportSummary(group.rows),
+  }))
 }
 
 export function uptimeDelta(current: number | null, compare: number | null): number | null {

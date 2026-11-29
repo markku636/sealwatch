@@ -33,8 +33,8 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.match(await summary.innerText(), /2\s+\S+/)
     assert.match(await summary.innerText(), /99%:\s*2/)
 
-    const rows = page.locator('table tbody tr')
-    await page.waitForFunction(() => document.querySelectorAll('table tbody tr').length === 2)
+    const rows = page.locator('table tbody tr.hover-row')
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
     assert.match(await rows.first().innerText(), /BBB bad/, 'worst-first is the default')
     assert.equal(await page.locator('th[aria-sort="ascending"]').count(), 1)
 

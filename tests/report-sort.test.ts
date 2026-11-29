@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sortReportRows, reportSummary, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
+import { sortReportRows, reportSummary, groupReportRows, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
 
 const rows: ReportRow[] = [
   { id: 1, name: 'alpha', uptimeValue: 99.9, downtimeMinutes: 1, checksUp: 100, checksTotal: 100, coverageValue: 100 },
@@ -25,6 +25,17 @@ test('summary ignores missing uptime but counts all downtime', () => {
   assert.deepEqual(reportSummary(rows), {
     monitors: 3, averageUptime: '96.95%', belowTarget: 1, totalDowntimeMinutes: 21,
   })
+})
+
+test('grouping produces named subtotals and a fallback bucket', () => {
+  const grouped = groupReportRows([
+    {...rows[0]!, groupId:2, groupName:'Beta'},
+    {...rows[1]!, groupId:1, groupName:'Alpha'},
+    {...rows[2]!},
+  ])
+  assert.deepEqual(grouped.map(group => group.name), ['Alpha', 'Beta', 'Ungrouped'])
+  assert.equal(grouped[0]!.summary.monitors, 1)
+  assert.equal(grouped[2]!.summary.totalDowntimeMinutes, 0)
 })
 
 test('uptime delta is signed, rounded and null-safe', () => {

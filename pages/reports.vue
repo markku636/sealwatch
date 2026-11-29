@@ -1,7 +1,8 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
-import { sortReportRows, reportSummary, reportTrendSummary, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
+import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
+const { flat: groupFlat, load: loadGroups } = useMonitorGroups()
 
 const periods = [
   { value: '24h', label: 'Last 24 hours' },
@@ -15,6 +16,22 @@ const search = ref('')
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const groupFilter = ref('all')
+const groupOptions = computed(() => [
+  {value:'all', label:t('All groups'), depth:0},
+  {value:'none', label:t('Ungrouped'), depth:0},
+  ...groupFlat.value.map(group => ({value:String(group.id), label:group.name, depth:group.depth})),
+])
+const groupedRows = computed(() => groupReportRows((rows.value as ReportRow[]).map(row => ({
+  ...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
+}))))
+const collapsedGroups = ref<Set<string>>(new Set())
+function toggleGroup(key: string) {
+  const next = new Set(collapsedGroups.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  collapsedGroups.value = next
+}
 const comparePeriod = ref<string>('none')
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
 const trend = computed(() => reportTrendSummary(rows.value as ReportRow[]))
@@ -35,7 +52,11 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await $fetch<any>('/api/v1/monitors', { query: { limit: limit.value, ...(search.value.trim() ? { search: search.value.trim() } : {}) } })
+    const result = await $fetch<any>('/api/v1/monitors', { query: {
+      limit: limit.value,
+      ...(search.value.trim() ? { search: search.value.trim() } : {}),
+      ...(groupFilter.value !== 'all' ? { groupId: groupFilter.value } : {}),
+    } })
     const monitors = result?.data || []
     if (!monitors.length) { rows.value = []; return }
     // Batches of 100 keep the endpoint within its bounded fan-out.
@@ -62,6 +83,7 @@ async function load() {
         name: m.name,
         type: m.type,
         active: m.active,
+        groupId: m.groupId ?? null,
         uptimeValue,
         compareUptimeValue,
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
@@ -92,11 +114,12 @@ function csvCell(value: unknown) {
 function exportCsv() {
   if (!rows.value.length) return
   const comparing = comparePeriod.value !== 'none'
-  const header = ['Monitor', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
+  const header = ['Monitor', 'Group', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
     ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
   const lines = [header.map(csvCell).join(',')]
   for (const row of sortedRows.value) {
-    lines.push([row.name, row.type, row.active ? 'active' : 'paused', row.uptime,
+    const groupName = row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')
+    lines.push([row.name, groupName, row.type, row.active ? 'active' : 'paused', row.uptime,
       row.downtime, row.checks, row.coverage,
       ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
         row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
@@ -113,8 +136,8 @@ function exportCsv() {
   URL.revokeObjectURL(url)
 }
 
-onMounted(load)
-watch([period, limit, search, comparePeriod], load)
+onMounted(async () => { await loadGroups().catch(() => {}); await load() })
+watch([period, limit, search, comparePeriod, groupFilter], load)
 </script>
 
 <template>
@@ -126,6 +149,11 @@ watch([period, limit, search, comparePeriod], load)
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <input v-model="search" class="input-field max-w-xs" :placeholder="$t('Search monitors')" aria-label="Search monitors" />
+        <label class="text-sm text-secondary">{{$t('Group')}}
+          <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
+            <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
+          </CommonAppNativeSelect>
+        </label>
         <label class="text-sm text-secondary">{{$t('Compare with')}}
           <CommonAppNativeSelect v-model="comparePeriod" class="select-field ml-2" aria-label="Compare with period">
             <option value="none">{{$t('None')}}</option>
@@ -177,8 +205,16 @@ watch([period, limit, search, comparePeriod], load)
             </template>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="row in sortedRows" :key="row.id" class="hover-row">
+        <tbody v-for="group in groupedRows" :key="group.key">
+          <tr class="bg-gray-100 dark:bg-gray-800">
+            <td :colspan="8 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
+              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
+                {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
+                <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
+              </button>
+            </td>
+          </tr>
+          <tr v-for="row in sortReportRows(group.rows, sortKey, sortDir)" v-show="!collapsedGroups.has(group.key)" :key="`${group.key}-${row.id}`" class="hover-row">
             <td>
               <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
               <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
