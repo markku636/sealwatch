@@ -6,19 +6,48 @@ import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
 import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
+import { parseReportColumns, serializeReportColumns, toggleReportColumn, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
+const selectedColumns = ref<ReportColumn[]>([])
+const visibleColumns = computed(() => REPORT_COLUMNS.filter(key =>
+  selectedColumns.value.includes(key) && (key !== 'compare' || comparePeriod.value !== 'none')))
+function toggleColumn(key:ReportColumn) { selectedColumns.value = toggleReportColumn(selectedColumns.value, key) }
+const columnDefs = [
+  {key:'name', label:'Monitor', csv:'Monitor', sort:'name'}, {key:'group', label:'Group', csv:'Group'},
+  {key:'status', label:'Current status', csv:'Current status'}, {key:'checked', label:'Last checked', csv:'Last checked', sort:'lastCheckedAt'},
+  {key:'type', label:'Type', csv:'Type'}, {key:'uptime', label:'Uptime', csv:'Uptime', sort:'uptimeValue'},
+  {key:'budget', label:'Budget left', csv:'Budget left (min)', sort:'errorBudgetMinutes'}, {key:'downtime', label:'Downtime', csv:'Downtime', sort:'downtimeMinutes'},
+  {key:'checks', label:'Checks (up/total)', csv:'Checks (up/total)', sort:'checksUp'}, {key:'coverage', label:'Coverage', csv:'Coverage', sort:'coverageValue'},
+  {key:'compare', label:'Change', csv:'Change', sort:'uptimeDelta'},
+] as ReadonlyArray<{key: ReportColumn; label: string; csv: string; sort?: ReportSortKey}>
+function columnMeta(key:ReportColumn) { return columnDefs.find(def => def.key === key)! }
+function cellText(row:any, key:ReportColumn) {
+  if (key === 'name') return row.name
+  if (key === 'group') return row.groupName || t('Ungrouped')
+  if (key === 'status') return row.viewStatus || 'pending'
+  if (key === 'checked') return String(row.lastCheckedAt || '')
+  if (key === 'type') return row.type
+  if (key === 'uptime') return row.uptime
+  if (key === 'budget') return row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '' : String(row.errorBudgetMinutes)
+  if (key === 'downtime') return row.downtime
+  if (key === 'checks') return row.checks
+  if (key === 'coverage') return row.coverage
+  return row.uptimeDelta === null || row.uptimeDelta === undefined ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`
+}
 import { parseReportView, serializeReportView, REPORT_VIEW_DEFAULTS } from '~/utils/report-view-state'
 const route = useRoute(), router = useRouter()
 const initialView = parseReportView(route.query as Record<string, unknown>)
+selectedColumns.value = parseReportColumns(initialView.cols)
 let syncingQuery = false
 onMounted(() => {
-  watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir], () => {
+  watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir, selectedColumns], () => {
     if (syncingQuery || !import.meta.client) return
     const state = {
       period: period.value, group: groupFilter.value, sla: slaTarget.value,
       compare: comparePeriod.value, limit: limit.value, focus: focus.value,
       status: statusFilter.value, q: search.value, sort: sortKey.value, dir: sortDir.value,
     }
-    void router.replace({query:serializeReportView(state, route.query as Record<string, unknown>)})
+    const cols = serializeReportColumns(selectedColumns.value)
+    void router.replace({query:serializeReportView({...state, cols}, route.query as Record<string, unknown>)})
   })
 })
 function resetView() {
@@ -27,7 +56,7 @@ function resetView() {
   period.value = '30d'; groupFilter.value = 'all'; slaTarget.value = 99
   comparePeriod.value = 'none'; limit.value = 200; focus.value = 'all'
   statusFilter.value = 'all'; searchInput.value = ''; search.value = ''
-  sortKey.value = 'uptimeValue'; sortDir.value = 'asc'
+  sortKey.value = 'uptimeValue'; sortDir.value = 'asc'; selectedColumns.value = [...REPORT_COLUMNS]
   void router.replace({query:{}}).finally(() => { syncingQuery = false })
 }
 const reportNow = ref<number|null>(null)
@@ -168,18 +197,11 @@ function csvCell(value: unknown) {
 
 function exportCsv() {
   if (!rows.value.length) return
-  const comparing = comparePeriod.value !== 'none'
-  const header = ['Monitor', 'Group', 'Current status', 'Last checked', 'Type', 'Status', 'Uptime', 'Budget left (min)', 'Downtime', 'Checks (up/total)', 'Coverage',
-    ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
-  const lines = [header.map(csvCell).join(',')]
+  const columns = visibleColumns.value
+  const lines = [columns.map(key => csvCell(columnMeta(key).csv)).join(',')]
   for (const row of sortedRows.value) {
-    const groupName = row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')
-    lines.push([row.name, groupName, row.viewStatus || 'pending', String(row.lastCheckedAt || ''), row.type, row.active ? 'active' : 'paused', row.uptime,
-      row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '' : String(row.errorBudgetMinutes),
-      row.downtime, row.checks, row.coverage,
-      ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
-        row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
-    ].map(csvCell).join(','))
+    const rowWithGroup = {...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')}
+    lines.push(columns.map(key => csvCell(cellText(rowWithGroup, key))).join(','))
   }
   const blob = new Blob(['\uFEFF', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -205,6 +227,15 @@ watch([period, limit, comparePeriod, groupFilter], load)
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="btn btn-secondary" @click="resetView">{{ $t('Reset filters') }}</button>
+        <details class="relative">
+          <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
+          <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
+            <label v-for="key in REPORT_COLUMNS" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
+              <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="`Column ${columnMeta(key).label}`" @change="toggleColumn(key)">
+              {{ $t(columnMeta(key).label) }}
+            </label>
+          </div>
+        </details>
         <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
         <span class="text-xs text-secondary">{{ searchedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
@@ -274,24 +305,17 @@ watch([period, limit, comparePeriod, groupFilter], load)
       <table class="table">
         <thead>
           <tr>
-            <th :aria-sort="ariaSort('name')"><button class="link text-xs" @click="toggleSort('name')">{{$t('Monitor')}} {{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th>{{$t('Type')}}</th>
-            <th>{{$t('Current status')}}</th>
-            <th :aria-sort="ariaSort('errorBudgetMinutes')"><button class="link text-xs" @click="toggleSort('errorBudgetMinutes')">{{ $t('Budget left') }} {{ sortKey === 'errorBudgetMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th :aria-sort="ariaSort('lastCheckedAt')"><button class="link text-xs" @click="toggleSort('lastCheckedAt')">{{ $t('Last checked') }} {{ sortKey === 'lastCheckedAt' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th :aria-sort="ariaSort('uptimeValue')"><button class="link text-xs" @click="toggleSort('uptimeValue')">{{$t('Uptime')}} {{ sortKey === 'uptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th :aria-sort="ariaSort('checksUp')"><button class="link text-xs" @click="toggleSort('checksUp')">{{$t('Checks (up/total)')}} {{ sortKey === 'checksUp' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <th :aria-sort="ariaSort('coverageValue')"><button class="link text-xs" @click="toggleSort('coverageValue')">{{$t('Coverage')}} {{ sortKey === 'coverageValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            <template v-if="comparePeriod !== 'none'">
-              <th :aria-sort="ariaSort('compareUptimeValue')"><button class="link text-xs" @click="toggleSort('compareUptimeValue')">{{ $t('Compare uptime') }} ({{ comparePeriod }}) {{ sortKey === 'compareUptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-              <th :aria-sort="ariaSort('uptimeDelta')"><button class="link text-xs" @click="toggleSort('uptimeDelta')">{{ $t('Change') }} {{ sortKey === 'uptimeDelta' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
-            </template>
+            <th v-for="key in visibleColumns" :key="key" :aria-sort="columnMeta(key).sort ? ariaSort(columnMeta(key).sort) : undefined">
+              <button v-if="columnMeta(key).sort" class="link text-xs" @click="toggleSort(columnMeta(key).sort!)">
+                {{ $t(columnMeta(key).label) }} {{ sortKey === columnMeta(key).sort ? (sortDir === 'asc' ? '↑' : '↓') : '' }}
+              </button>
+              <span v-else>{{ $t(columnMeta(key).label) }}</span>
+            </th>
           </tr>
         </thead>
         <tbody v-for="group in groupedRows" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
-            <td :colspan="11 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
+            <td :colspan="visibleColumns.length" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
@@ -299,35 +323,23 @@ watch([period, limit, comparePeriod, groupFilter], load)
             </td>
           </tr>
           <tr v-for="row in sortReportRows(group.rows, sortKey, sortDir)" v-show="!collapsedGroups.has(group.key)" :key="`${group.key}-${row.id}`" class="hover-row">
-            <td>
-              <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
-              <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
+            <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
+              <template v-if="key === 'name'">
+                <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
+                <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
+              </template>
+              <span v-else-if="key === 'status'" :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>
+              <span v-else-if="key === 'checked'" class="text-xs" :class="reportFreshness(row.lastCheckedAt, reportNow).tone" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
+              <template v-else-if="key === 'uptime'">
+                <span :class="uptimeColorClass(row.uptimeValue, slaTarget)" :title="$t('Uptime against current SLA target') + ': ' + slaTarget + '%'">{{ row.uptime }}</span>
+                <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
+                  <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
+                </span>
+              </template>
+              <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null)">{{ cellText(row, key) || '—' }}</span>
+              <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)">{{ cellText(row, key) }}</span>
+              <span v-else>{{ cellText(row, key) }}</span>
             </td>
-            <td class="text-secondary uppercase text-sm">{{ row.type }}</td>
-            <td>
-              <span :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>
-            </td>
-            <td class="text-xs" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">
-              <span :class="reportFreshness(row.lastCheckedAt, reportNow).tone">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
-            </td>
-            <td class="font-medium">
-              <span :class="uptimeColorClass(row.uptimeValue, slaTarget)" :title="$t('Uptime against current SLA target') + ': ' + slaTarget + '%'">{{ row.uptime }}</span>
-              <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
-                <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
-              </span>
-            </td>
-            <td class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null)">
-              {{ row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '—' : `${row.errorBudgetMinutes}m` }}
-            </td>
-            <td class="text-secondary">{{ row.downtime }}</td>
-            <td class="text-secondary">{{ row.checks }}</td>
-            <td class="text-secondary">{{ row.coverage }}</td>
-            <template v-if="comparePeriod !== 'none'">
-              <td class="text-secondary">{{ row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</td>
-              <td :class="uptimeDeltaClass(row.uptimeDelta ?? null)" class="font-medium">
-                {{ row.uptimeDelta === null || row.uptimeDelta === undefined ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}` }}
-              </td>
-            </template>
           </tr>
         </tbody>
       </table>

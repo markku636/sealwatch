@@ -9,6 +9,7 @@ export interface ReportViewState {
   q: string
   sort: string
   dir: 'asc'|'desc'
+  cols?: string
 }
 
 export const REPORT_VIEW_DEFAULTS: ReportViewState = {
@@ -41,6 +42,8 @@ export function parseReportView(query: Record<string, unknown>): ReportViewState
   if (q) state.q = q.slice(0, 120)
   if (sort && sorts.includes(sort)) state.sort = sort
   if (dir === 'asc' || dir === 'desc') state.dir = dir
+  const cols = one(query.cols)
+  if (cols) state.cols = cols.slice(0, 200)
   return state
 }
 
@@ -61,5 +64,6 @@ export function serializeReportView(state: ReportViewState, base: Record<string,
   if (state.q !== d.q) query.q = state.q
   if (state.sort !== d.sort) query.sort = state.sort
   if (state.dir !== d.dir) query.dir = state.dir
+  if (state.cols && state.cols !== d.cols) query.cols = state.cols
   return query
 }

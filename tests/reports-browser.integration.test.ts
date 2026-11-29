@@ -38,7 +38,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.match(await rows.first().innerText(), /BBB bad/, 'worst-first is the default')
     assert.equal(await page.locator('th[aria-sort="ascending"]').count(), 1)
 
-    await page.locator('th[aria-sort] button').nth(3).click()
+    await page.locator('th[aria-sort] button').nth(2).click()
     assert.match(await rows.first().innerText(), /AAA good/, 'clicking the header reverses the order')
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1)
 

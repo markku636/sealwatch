@@ -1,0 +1,17 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { parseReportColumns, serializeReportColumns, toggleReportColumn, DEFAULT_COLUMNS, REPORT_COLUMNS } from '../utils/report-columns'
+
+test('column parsing is whitelisted, deduplicated and falls back to all', () => {
+  assert.deepEqual(parseReportColumns('type,uptime,type,evil'), ['type','uptime'])
+  assert.deepEqual(parseReportColumns('evil,'), DEFAULT_COLUMNS)
+  assert.deepEqual(parseReportColumns(undefined), DEFAULT_COLUMNS)
+  assert.equal(serializeReportColumns(DEFAULT_COLUMNS), undefined)
+  assert.equal(serializeReportColumns(['name','uptime']), 'name,uptime')
+})
+
+test('toggling never leaves zero visible columns', () => {
+  assert.deepEqual(toggleReportColumn(['name'], 'name'), ['name'])
+  assert.deepEqual(toggleReportColumn(['name'], 'uptime'), ['name','uptime'])
+  assert.equal(REPORT_COLUMNS.length, 11)
+})
