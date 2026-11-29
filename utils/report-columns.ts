@@ -1,5 +1,5 @@
 export const REPORT_COLUMNS = [
-  'name','group','status','checked','type','uptime','budget','downtime','checks','coverage','compare',
+  'name','group','status','checked','type','uptime','ping','budget','downtime','checks','coverage','compare',
 ] as const
 export type ReportColumn = typeof REPORT_COLUMNS[number]
 

@@ -17,11 +17,13 @@ const columnDefs = [
   {key:'name', label:'Monitor', csv:'Monitor', sort:'name'}, {key:'group', label:'Group', csv:'Group'},
   {key:'status', label:'Current status', csv:'Current status'}, {key:'checked', label:'Last checked', csv:'Last checked', sort:'lastCheckedAt'},
   {key:'type', label:'Type', csv:'Type'}, {key:'uptime', label:'Uptime', csv:'Uptime', sort:'uptimeValue'},
+  {key:'ping', label:'Avg response', csv:'Avg response (ms)', sort:'avgPing'},
   {key:'budget', label:'Budget left', csv:'Budget left (min)', sort:'errorBudgetMinutes'}, {key:'downtime', label:'Downtime', csv:'Downtime', sort:'downtimeMinutes'},
   {key:'checks', label:'Checks (up/total)', csv:'Checks (up/total)', sort:'checksUp'}, {key:'coverage', label:'Coverage', csv:'Coverage', sort:'coverageValue'},
   {key:'compare', label:'Change', csv:'Change', sort:'uptimeDelta'},
 ] as ReadonlyArray<{key: ReportColumn; label: string; csv: string; sort?: ReportSortKey}>
 function columnMeta(key:ReportColumn) { return columnDefs.find(def => def.key === key)! }
+function pingSuffix(row:any) { return ['site-audit','security-scan'].includes(row.type) ? '/100' : 'ms' }
 function cellText(row:any, key:ReportColumn) {
   if (key === 'name') return row.name
   if (key === 'group') return row.groupName || t('Ungrouped')
@@ -29,6 +31,7 @@ function cellText(row:any, key:ReportColumn) {
   if (key === 'checked') return String(row.lastCheckedAt || '')
   if (key === 'type') return row.type
   if (key === 'uptime') return row.uptime
+  if (key === 'ping') return row.avgPing === null || row.avgPing === undefined ? '' : String(row.avgPing)
   if (key === 'budget') return row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '' : String(row.errorBudgetMinutes)
   if (key === 'downtime') return row.downtime
   if (key === 'checks') return row.checks
@@ -291,6 +294,7 @@ async function load() {
         checks: `${d.upCount || 0} / ${(d.upCount || 0) + (d.downCount || 0)}`,
         coverageValue: typeof d.coverage === 'number' ? d.coverage * 100 : null,
         coverage: typeof d.coverage === 'number' ? `${Math.round(d.coverage * 100)}%` : '—',
+        avgPing: typeof d.avgPing === 'number' ? d.avgPing : null,
       }
     })
     truncated.value = moreAvailable
@@ -460,7 +464,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           </tr>
           <template v-for="row in sortReportRows(group.rows, sortKey, sortDir)" :key="`${group.key}-${row.id}`">
           <tr v-if="!collapsedGroups.has(group.key)" class="hover-row">
-            <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
+            <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'ping' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
               <template v-if="key === 'name'">
                 <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
                 <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
@@ -475,6 +479,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
               </template>
               <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null, period, slaTarget)">{{ cellText(row, key) || '—' }}</span>
               <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)">{{ cellText(row, key) }}</span>
+              <span v-else-if="key === 'ping'">{{ cellText(row, key) || '—' }}{{ row.avgPing == null ? '' : pingSuffix(row) }}</span>
               <span v-else>{{ cellText(row, key) }}</span>
             </td>
           </tr>

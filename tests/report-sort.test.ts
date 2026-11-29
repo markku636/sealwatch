@@ -13,6 +13,16 @@ test('report rows sort worst-first by default and nulls stay last', () => {
   assert.deepEqual(sortReportRows(rows, 'uptimeValue', 'desc').map(r => r.name), ['gamma', 'alpha', 'beta'])
 })
 
+test('average response sorts numerically with unknown values at the bottom', () => {
+  const pings: ReportRow[] = [
+    {...rows[0]!, avgPing: 120},
+    {...rows[1]!, avgPing: 8},
+    {...rows[2]!, avgPing: null},
+  ]
+  assert.deepEqual(sortReportRows(pings, 'avgPing', 'asc').map(r => r.name), ['beta', 'alpha', 'gamma'])
+  assert.deepEqual(sortReportRows(pings, 'avgPing', 'desc').map(r => r.name), ['alpha', 'beta', 'gamma'])
+})
+
 test('sorting does not mutate the source and is stable for equal values', () => {
   const input = [{...rows[0]!}, {...rows[1]!}, {...rows[2]!}]
   const first = sortReportRows(input, 'downtimeMinutes', 'asc')

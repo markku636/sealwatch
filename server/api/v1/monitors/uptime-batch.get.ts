@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   const start = new Date(end.getTime() - periods[period] * 3_600_000)
   const values = await uptimeWindows(allowed, [{ key: period, start, end }])
   const data: Record<string, number | null> = {}
-  const details: Record<string, { uptime: number | null; downtimeMinutes: number; upCount: number; downCount: number; coverage: number }> = {}
+  const details: Record<string, { uptime: number | null; downtimeMinutes: number; upCount: number; downCount: number; coverage: number; avgPing: number | null }> = {}
   for (const id of allowed) {
     const result = values.get(`${id}:${period}`)
     data[String(id)] = result?.uptime ?? null
@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
       upCount: result?.upCount || 0,
       downCount: result?.downCount || 0,
       coverage: result?.coverage || 0,
+      avgPing: result?.avgPing ?? null,
     }
   }
   return { ok: true, data, details }

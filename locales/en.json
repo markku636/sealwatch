@@ -1287,6 +1287,7 @@
   "Comparison": "Comparison",
   "Refresh": "Refresh",
   "Copy link": "Copy link",
+  "Avg response": "Avg response",
   "Link copied": "Link copied",
   "Unable to copy link": "Unable to copy link",
   "Only the first {count} monitors loaded": "Only the first {count} monitors were loaded; more exist. Raise the limit or narrow the group — summary and CSV cover loaded rows only.",

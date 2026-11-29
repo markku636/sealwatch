@@ -1,4 +1,4 @@
-export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt' | 'errorBudgetMinutes'
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt' | 'avgPing' | 'errorBudgetMinutes'
 export type ReportSortDirection = 'asc' | 'desc'
 
 export interface ReportRow {
@@ -13,6 +13,7 @@ export interface ReportRow {
   groupName?: string
   viewStatus?: string | null
   lastCheckedAt?: string | number | null
+  avgPing?: number | null
   errorBudgetMinutes?: number | null
   lastCheckCode?: string | null
   compareUptimeValue?: number | null
@@ -26,8 +27,8 @@ export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction:
   return [...rows].sort((a, b) => {
     const av = a[key], bv = b[key]
     if (av == null && bv == null) return String(a.name).localeCompare(String(b.name))
-    if (av == null) return factor // null last in asc, first in desc
-    if (bv == null) return -factor
+    if (av == null) return key === 'avgPing' ? 1 : factor // ping unknown always sits at the bottom
+    if (bv == null) return key === 'avgPing' ? -1 : -factor
     if (key === 'lastCheckedAt') {
       const at = (value: unknown) => { const time = new Date(String(value)).getTime(); return Number.isFinite(time) ? time : 0 }
       return (at(av) - at(bv)) * factor

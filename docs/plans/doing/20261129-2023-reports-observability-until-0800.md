@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R186 ✅ 報表新增平均回應時間 — commit 待填：
+- 規劃：Kimi K3.1 Pro；100% UP 仍可能很慢，重用 rollup 的 avgPing 無新查詢即可排序找高延遲。
+- `server/api/v1/monitors/uptime-batch.get.ts` details 加 avgPing（rollup 只計 UP ping）；`pages/reports.vue` 加可排序／可切換／CSV 的 Avg response 欄（分數型顯示 /100、無樣本 —）；sort/columns/view-state 白名單同步，未知值排序置底；兩 locale 補 1 key。
+- browser 測試驗證平均值 30ms（排除 DOWN ping 999）、排序、reload、CSV；既有欄數斷言 11→12。
+- 驗證：unit 364/364、typecheck 0、build 成功、27 個 browser 測試 27/27。
+- 部署：無（隔離 worktree）。
+
 R185 ✅ 達 Limit 時明示資料遭截斷 — commit `9a6cec1`：
 - 規劃：Kimi K3.1 Pro；預設僅載 200 筆，摘要／搜尋／CSV 易被誤認全量。
 - `pages/reports.vue` 以最後一頁 monitors 的 page.hasMore 判定 truncated，與 rows 同批寫入、條件切換清空；顯示警示說明僅含已載入資料；兩 locale 補 1 個帶 count 的 key。
