@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { AuditFetchResult, AuditFetcher } from '../server/services/site-audit/audit'
-import { runSecurityScan, scoreFindings, resolveAuditFetcher, SEVERITY_RANK } from '../server/services/security-scan/scan'
+import { runSecurityScan, scoreFindings, resolveAuditFetcher, SEVERITY_RANK, matchRuleSignature } from '../server/services/security-scan/scan'
 import { defaultAuditFetcher } from '../server/services/site-audit/audit'
 import type { SecurityFinding } from '../shared/types/security-scan'
 import { lookup, resolveMx, resolveTxt } from 'node:dns/promises'
@@ -179,6 +179,18 @@ test('SameSite=None 但沒有 Secure 的 cookie 單獨列為 high', async () => 
   const finding = report.findings.find(f => f.rule === 'cookies.samesite_none_without_secure')
   assert.equal(finding?.severity, 'high')
   assert.equal(finding?.location.param, 'session')
+})
+
+test('matchRuleSignature 共用安全比對邏輯且阻擋規則提供的正則', () => {
+  const base = { signature: 'jquery', maxVersion: '3.5.1', active: true }
+  assert.deepEqual(matchRuleSignature(base, 'jquery 3.5.1 detected'), { matched: true, version: '3.5.1', reason: 'Signature and version matched' })
+  assert.equal(matchRuleSignature(base, 'jquery 3.6.0 detected').matched, false)
+  assert.equal(matchRuleSignature(base, 'no match here').matched, false)
+  assert.equal(matchRuleSignature({ ...base, active: false }, 'jquery 3.5.1').matched, false)
+  const regexRule = { signature: '.*', maxVersion: '3.5.1', active: true }
+  assert.equal(matchRuleSignature(regexRule, 'jquery 3.5.1').matched, false)
+  const anyVersion = { signature: 'jquery', active: true }
+  assert.deepEqual(matchRuleSignature(anyVersion, 'JQUERY loaded'), { matched: true, reason: 'Signature matched' })
 })
 
 test('scoreFindings 依嚴重度扣分並給風險等級', () => {

@@ -299,6 +299,15 @@
           <span v-if="ruleErrors.cwe" class="block text-xs text-red-400 mt-1">{{ ruleErrors.cwe }}</span>
         </label>
       </div>
+      <div class="flex flex-wrap items-end gap-2 mb-4">
+        <label class="flex-1 min-w-64 text-sm">Test against sample text
+          <input v-model="ruleTestSample" class="input-field mt-1" aria-label="Rule test sample" placeholder="jquery 3.5.1 detected" />
+        </label>
+        <button type="button" class="btn btn-secondary" :disabled="rulesBusy || !ruleValid || !ruleTestSample.trim()" @click="testRule">Test match</button>
+        <span v-if="ruleTestResult" role="status" class="text-sm" :class="ruleTestResult.matched ? 'text-emerald-400' : 'text-amber-500'">
+          {{ ruleTestResult.matched ? 'MATCH' : 'NO MATCH' }} · {{ ruleTestResult.reason }}<template v-if="ruleTestResult.version"> · v{{ ruleTestResult.version }}</template>
+        </span>
+      </div>
       <div class="flex flex-wrap items-center gap-2 mb-4">
         <button type="button" class="btn btn-primary" :disabled="rulesBusy || !ruleValid" @click="saveRule">{{ editingRuleId ? '更新規則' : '新增規則' }}</button>
         <button v-if="editingRuleId" type="button" class="btn btn-secondary" @click="ruleForm = blankRule(); editingRuleId = null">Cancel</button>
@@ -591,6 +600,8 @@ const ruleForm = ref<VulnRule>(blankRule())
 const editingRuleId = ref<number | null>(null)
 const rulesBusy = ref(false)
 const ruleMessage = ref('')
+const ruleTestSample = ref('')
+const ruleTestResult = ref<{ matched: boolean; version?: string; reason: string } | null>(null)
 const ruleSources = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'Custom']
 
 const ruleQuery = ref('')
@@ -675,6 +686,28 @@ async function loadRules() {
     rules.value = response.data || []
     catalogInfo.value = response.catalog || null
   } catch { rules.value = []; catalogInfo.value = null }
+}
+
+async function testRule() {
+  if (!ruleValid.value || rulesBusy.value || !ruleTestSample.value.trim()) return
+  rulesBusy.value = true
+  ruleTestResult.value = null
+  ruleMessage.value = ''
+  const form = ruleForm.value
+  try {
+    const response = await $fetch<{ data: { matched: boolean; version?: string; reason: string } }>('/api/v1/security-rules/test', {
+      method: 'POST',
+      body: {
+        key: form.key, source: form.source, sourceUrl: form.sourceUrl, product: form.product,
+        signature: form.signature, ...(form.maxVersion ? { maxVersion: form.maxVersion } : {}),
+        severity: form.severity, title: form.title, detail: form.detail, recommendation: form.recommendation,
+        refs: form.refs, cwe: form.cwe, active: form.active, sample: ruleTestSample.value,
+      },
+    })
+    ruleTestResult.value = response.data
+  } catch (caught: any) {
+    ruleMessage.value = caught?.data?.message || caught?.message || 'Rule test failed.'
+  } finally { rulesBusy.value = false }
 }
 
 async function saveRule() {

@@ -331,6 +331,24 @@ export function compareVersion(left: string, right: string): number {
   return 0
 }
 
+/** 安全比對：大小寫不敏感字串＋固定版本上限；不執行規則提供的正則。掃描與規則試算共用，避免規則漂移。 */
+export function matchRuleSignature(
+  rule: { signature: string; maxVersion?: string | null; active?: boolean },
+  text: string,
+): { matched: boolean; version?: string; reason: string } {
+  if (rule.active === false) return { matched: false, reason: 'Rule is disabled' }
+  if (!rule.signature) return { matched: false, reason: 'Signature is empty' }
+  if (!text.toLowerCase().includes(rule.signature.toLowerCase())) return { matched: false, reason: 'Signature not found in sample' }
+  if (!rule.maxVersion) return { matched: true, reason: 'Signature matched' }
+  const escaped = rule.signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const found = new RegExp(`${escaped}[^0-9]{0,16}(\\d+(?:\\.\\d+){1,3})`, 'i').exec(text)
+  if (!found) return { matched: false, reason: 'No version found after signature' }
+  if (compareVersion(found[1]!, rule.maxVersion) > 0) {
+    return { matched: false, version: found[1], reason: `Version ${found[1]} is above the upper bound ${rule.maxVersion}` }
+  }
+  return { matched: true, version: found[1], reason: 'Signature and version matched' }
+}
+
 /** 只做大小寫不敏感的字串比對＋Safety 舊版本比對；不執行規則提供的正則。 */
 export function ruleFindings(page: AuditFetchResult, rules: SecurityRule[], url: string): FindingInput[] {
   const sources = [
@@ -340,16 +358,11 @@ export function ruleFindings(page: AuditFetchResult, rules: SecurityRule[], url:
   const out: FindingInput[] = []
   for (const rule of rules.slice(0, 100)) {
     if (rule.active === false || !rule.signature) continue
-    const needle = rule.signature.toLowerCase()
-    const text = sources.find(source => source.toLowerCase().includes(needle))
+    const text = sources.find(source => source.toLowerCase().includes(rule.signature.toLowerCase()))
     if (!text) continue
-    let matchedVersion: string | undefined
-    if (rule.maxVersion) {
-      const escaped = rule.signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const match = new RegExp(`${escaped}[^0-9]{0,16}(\\d+(?:\\.\\d+){1,3})`, 'i').exec(text)
-      if (!match || compareVersion(match[1]!, rule.maxVersion) > 0) continue
-      matchedVersion = match[1]
-    }
+    const result = matchRuleSignature(rule, text)
+    if (!result.matched) continue
+    const matchedVersion = result.version
     out.push({
       rule: `vuln.${rule.key}`, category: 'vulnerabilities', severity: rule.severity,
       title: rule.title,
