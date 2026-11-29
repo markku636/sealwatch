@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R194 ✅ 載入失敗不再顯示假空態 — commit 待填：
+- 規劃：Kimi K3.1 Pro；條件切換失敗清空 rows 後會落入「無符合篩選」空態，誤導使用者清條件而非 Retry。
+- `pages/reports.vue` 篩選空態分支加 `!error` 守衛；真正無監測／搜尋無結果與 Refresh 失敗保留快照的行為不變。
+- browser 案例驗證失敗時兩種空態皆不出現、僅 alert／Retry，Retry 後表格恢復；搜尋空態回歸。
+- 驗證：unit 368/368、typecheck 0、build 成功、29 個 browser 測試 29/29。
+- 部署：無（隔離 worktree）。
+
 R193 ✅ Pending 報表篩選 — commit `dec7c10`：
 - 規劃：Kimi K3.1 Pro；找出尚未首檢的監測，避免漏檢。
 - `utils/report-sort.ts`／`report-view-state.ts` 加入 pending 型別、計數與 URL 白名單；`pages/reports.vue` 加 Pending chip。

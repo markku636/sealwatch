@@ -416,7 +416,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
     </p>
     <div v-else-if="!rows.length && !error" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
-    <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
+    <div v-else-if="!error && (!statusFilteredRows.length || !focusedRows.length)" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}
       <button type="button" class="link ml-2" @click="clearEmptyFilters()">{{ $t('Reset filters') }}</button>
     </div>

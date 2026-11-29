@@ -218,6 +218,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     assert.equal(await page.getByLabel('Report last updated').count(), 0, 'stale snapshot time is dropped')
     assert.equal(await page.getByRole('button', {name:/CSV/}).isDisabled(), true)
     assert.equal(await page.getByText(/No monitors to report yet|尚無可產生報表/).count(), 0)
+    assert.equal(await page.getByText(/No events match these filters|沒有符合條件的事件/).count(), 0, 'a failed load is not reported as an empty filter result')
     fail30d = false
     await page.getByRole('button', {name:/Retry|重試/}).click()
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
