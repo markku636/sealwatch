@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R154 ✅ 停機事件與 MTTR 摘要 — commit 待填：
+R154 ✅ 停機事件與 MTTR 摘要 — commit `148f700`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入 heartbeats，無 API／DB 異動。
 - 新增 `utils/outage-episodes.ts`（連續 DOWN 合併、歷時、MTTR、最近 3 筆＋UTC 格式）與 unit；詳情頁心跳卡下加事件 badges／小表；事件表補 aria-label 避免與新表混淆；兩 locale 補 8 個 key。
 - 第一次 unit 期望保留最新 checkCode，util 改為每次 DOWN 更新；整合測試因新表改變全域 table 計數，事件表加 aria-label 並限定 selector。
