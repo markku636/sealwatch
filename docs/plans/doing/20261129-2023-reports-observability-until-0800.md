@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R152 ✅ 心跳列即時摘要 — commit 待填：
+R152 ✅ 心跳列即時摘要 — commit `1900b35`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入 heartbeats，無新 API／DB。
 - 新增 `utils/heartbeat-window-summary.ts` 與 unit；詳情頁心跳條下加 UP/DOWN/維護/uptime/連續正常/最長中斷/UTC 時段摘要；兩 locale 補 2 個 key。
 - 第一次 unit 因尾端 padding null 中斷 streak、window 起訖反向失敗，改為略過尾端 null 並用 min/max 時間；完整 unit 曾有 visual-diff 截圖 flaky，重跑全綠。
