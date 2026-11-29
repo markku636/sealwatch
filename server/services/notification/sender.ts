@@ -11,7 +11,7 @@ import { emailProvider } from './providers/email'
 import { webhookProvider } from './providers/webhook'
 import { lineProvider } from './providers/line'
 
-const providers: Record<string, any> = {
+export const notificationProviders: Record<string, any> = {
   discord: discordProvider,
   slack: slackProvider,
   telegram: telegramProvider,
@@ -63,7 +63,7 @@ export async function sendNotification(
   result: CheckResult,
   signal?:AbortSignal
 ): Promise<void> {
-  const provider = providers[notification.type]
+  const provider = notificationProviders[notification.type]
   
   if (!provider) {
     throw new Error('UNSUPPORTED_PROVIDER')
