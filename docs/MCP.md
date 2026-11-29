@@ -1,0 +1,55 @@
+# SealWatch MCP（讓 AI 尋檢監控資料）
+
+SealWatch 在 `/api/v1/mcp` 提供 stateless **Streamable HTTP** MCP endpoint（JSON-RPC 2.0，tools-only）。
+它與 REST API 共用同一套驗證與 workspace/environment 隔离：**不新增金鑰機制、不繞過角色**。
+
+## 連線設定
+
+在 OpenCode / Claude Code 的 MCP 設定加入（把 `SEALWATCH_API_KEY` 設為既有 API key）：
+
+```json
+{
+  "mcpServers": {
+    "sealwatch": {
+      "type": "http",
+      "url": "https://uptime.markkulab.net/api/v1/mcp",
+      "headers": { "x-api-key": "${SEALWATCH_API_KEY}" }
+    }
+  }
+}
+```
+
+- 也可用 `Authorization: Bearer <uk_...>`；`uk_` key 只能看到該 key 綁定的 workspace/environment。
+- `gk_` 全域 key 可讀取平台上的 workspace，角色仍受原 API key 限制。
+- Cookie session（已登入瀏覽器）也能呼叫，但 AI 用戶端建議用 API key。
+- 不支援伺服器主動推送（GET 回 405，`Allow: POST`）；所有工具呼叫都是 POST。
+
+## 協定
+
+- `POST /api/v1/mcp`，`Content-Type: application/json`。
+- `initialize` 協商 `2025-06-18`（也接受 `2025-03-26`／`2024-11-05`）；`tools/list`、`tools/call`、`ping` 可用。
+- notifications（`notifications/initialized` 等）回 `202 Accepted` 且無內容。
+- 工具錯誤以 MCP `isError: true` 的 text content 回傳，內部錯誤訊息不外洩。
+
+```bash
+curl -sS https://uptime.markkulab.net/api/v1/mcp \
+  -H "content-type: application/json" -H "x-api-key: $SEALWATCH_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"monitor_overview","arguments":{}}}'
+```
+
+## 工具（唯讀）
+
+| 工具 | 用途 | 輸入重點 |
+| --- | --- | --- |
+| `search_monitors` | 依名稱／狀態／類型找監控項，回安全摘要與目前狀態 | `query`、`status`、`type`、`limit`（≤100） |
+| `monitor_overview` | 目前 scope 的 up/down/pending/maintenance/paused/stale 總數 | 無 |
+| `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
+
+工具結果為 text content（JSON 字串）。所有查詢都綁在呼叫者的 scope，
+輸出沿用 REST list DTO，**不含**監控 URL、headers/basic auth、通知 payload 或狀態頁密碼雜湊。
+突發大量寫入、管理動作與憑證讀取都不經由 MCP，仍走既有 REST／背景作業。
+
+## 驗證
+
+- 單元：`node --import tsx --test tests/mcp-protocol.test.ts`
+- 整合：`node scripts/test-integration.mjs tests/mcp.integration.test.ts`（需先 `npm run build`）
