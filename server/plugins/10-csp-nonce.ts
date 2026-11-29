@@ -5,6 +5,8 @@
 
 export default defineNitroPlugin(nitro => {
   nitro.hooks.hook('render:response', (response: { body?: unknown }, options: { event?: any }) => {
+    // Nuxt 預設送 x-powered-by: Nuxt；在回傳前拿掉，避免被動指紋直接看到框架。
+    options?.event?.node?.res?.removeHeader?.('x-powered-by')
     const nonce = options?.event?.context?.cspNonce
     if (typeof nonce !== 'string' || !nonce || typeof response.body !== 'string') return
     response.body = response.body.replace(/<script(?![^>]*\snonce=)(?=[\s>])/g, `<script nonce="${nonce}"`)
