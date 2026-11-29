@@ -53,8 +53,8 @@ test('test-by-id hydrates secrets, returns bounded safe classifications and refu
   assert.equal(failure.code,'CONNECTION_FAILED');assert.ok(!JSON.stringify(failure).includes(sentinel))
   // Email channels can now be created, but without operator SMTP relay they cannot report success.
   const placeholder=await data(await request('/api/v1/notifications','POST',owner,a,{name:'SMTP placeholder',type:'email',config:{smtpPassword:sentinel}}))
-  assert.ok(placeholder.id)
-  await prisma.notification.delete({where:{id:placeholder.id}})
+  assert.ok(placeholder.data?.id)
+  await prisma.notification.delete({where:{id:placeholder.data.id}})
   // A legacy provider remains visible/editable as metadata, but cannot report successful delivery.
   const old=await prisma.notification.create({data:{name:'Legacy SMTP',type:'email',config:{smtpPassword:sentinel},workspaceId:a.workspaceId,userId:owner.id}})
   const fake=await data(await request('/api/v1/notifications/test','POST',owner,a,{id:old.id}));assert.equal(fake.code,'UNSUPPORTED_PROVIDER')
