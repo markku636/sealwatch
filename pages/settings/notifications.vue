@@ -68,6 +68,20 @@ const outboxSearch = ref('')
 const outboxEvent = ref('')
 const outboxSummary = ref<Record<string, number>>({})
 const retryingDelivery = ref('')
+const retryingAll = ref(false)
+async function retryAllDead(): Promise<void> {
+  if (retryingAll.value) return
+  retryingAll.value = true
+  try {
+    const result = await $fetch<any>('/api/v1/notifications/outbox/retry-dead', { method: 'POST' })
+    toast.add({ title: 'Retry queued', description: `Queued ${result?.data?.queued ?? 0} deliveries (max 100 per batch).`, color: 'success' })
+    await Promise.all([fetchOutbox(), loadChannelHealth()])
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Could not retry failed deliveries', color: 'error' })
+  } finally {
+    retryingAll.value = false
+  }
+}
 const channels = ref<any[]>([])
 const testingAll = ref(false)
 const testResults = ref<Array<{ name: string; ok: boolean; message: string }>>([])
@@ -296,6 +310,9 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
       <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
       <button class="btn btn-secondary" @click="exportOutbox">Export CSV</button>
+      <button v-if="(outboxSummary.dead || 0) > 0" class="btn btn-secondary" :disabled="retryingAll || outboxLoading" @click="retryAllDead">
+        {{ retryingAll ? 'Queuing…' : `Retry failed (${Math.min(outboxSummary.dead || 0, 100)})` }}
+      </button>
       <button class="btn btn-secondary" aria-label="Copy delivery log summary" :disabled="!visibleOutbox.length" @click="copyLogSummary">Copy summary</button>
     </div>
   </div>

@@ -24,4 +24,12 @@
 
 ## 迭代紀錄
 
-（待 R179 開始）
+R179 ✅ 失敗投遞批次重排 — Kimi K3 規劃／Hy4 實作。
+- **Kimi K3 plan**：候選 A（批次重排 dead）／B（積壓可視化）／C（CSV 篩選一致性）；選 A，
+  因「端點恢復後逐筆 Retry 受 10 次/分限制」是實際營運痛點。刻意不碰 openapi.ts（共用檔解禁後補登）。
+- 新增 `POST /api/v1/notifications/outbox/retry-dead`：admin only、獨立 rate limit 5 次/分、
+  單一 SQL `LIMIT 100` 重排 dead→pending、attempts 歸零、只回筆數。
+- `pages/settings/notifications.vue` Delivery log 加「Retry failed (n)」按鈕（有 dead 才顯示，上限 100）。
+- 新增 `tests/notification-bulk-retry.integration.test.ts`：非 admin 403、3 筆重排、105 筆上限 100、
+  第 6 次 429。單檔 1/1 綠、全量整合 124 pass / 0 fail / 1 skip、unit 318/318、typecheck 0、build 成功。
+- 教訓：整合測試跑 `.output`，新增 route 後必須先 build 再跑（第一次誤判 200 是 SPA fallback）。
