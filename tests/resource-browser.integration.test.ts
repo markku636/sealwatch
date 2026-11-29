@@ -57,6 +57,12 @@ test('resource UI preserves write-only notification and browser settings, tests 
       const cleared=hydrateResource(kind,await (prisma as any)[kind].findUnique({where:{id:stored.id}}))
       assert.deepEqual(kind==='notification'?cleared.config:cleared.url,kind==='notification'?{}:'')
     }
+    await data(await request('/api/v1/notifications','POST',owner,scope,{name:'Empty channel',type:'webhook',active:true}))
+    const notifyTarget=await data(await request('/api/v1/monitors','POST',owner,scope,{name:'Notify target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await page.goto(`${base}/monitors/${notifyTarget.data.id}/edit`)
+    await page.getByLabel('Empty channel not configured').waitFor()
+    await page.getByText(/channels need configuration/).waitFor()
+
     const viewerContext=await context(viewer),viewerPage=await viewerContext.newPage()
     for(const path of ['notifications','proxies','docker-hosts','remote-browsers']){
       await viewerPage.goto(base+'/settings/'+path);await viewerPage.getByRole('columnheader',{name:'Configuration',exact:true}).waitFor()

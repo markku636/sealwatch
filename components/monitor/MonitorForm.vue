@@ -1087,7 +1087,12 @@
         <NuxtLink to="/settings/notifications" class="text-green-400 hover:underline">Setup Notification</NuxtLink>
       </p>
 
-      <div v-else class="space-y-3">
+      <p v-if="unconfiguredNotificationCount" role="status" class="text-xs text-amber-500 mb-2">
+        {{ unconfiguredNotificationCount }} {{ unconfiguredNotificationCount === 1 ? 'channel needs' : 'channels need' }} configuration before alerts can be delivered.
+        <NuxtLink to="/settings/notifications" class="underline">Open Settings</NuxtLink>
+      </p>
+
+      <div v-if="notifications && notifications.length" class="space-y-3">
         <label 
           v-for="notification in notifications" 
           :key="notification.id" 
@@ -1101,6 +1106,7 @@
             :disabled="loading"
           />
           <span class="text-gray-300 flex-1">{{ notification.name }}</span>
+          <span v-if="!Object.values((notification as any).configured||{}).some(Boolean)" class="text-xs text-amber-500" :aria-label="`${notification.name} not configured`">Not configured</span>
           <label
             v-if="isNotificationSelected(notification.id)"
             class="flex items-center gap-1 text-xs text-gray-400"
@@ -1294,6 +1300,7 @@ const secretFieldNames=['url','body','headers','basicAuthUser','basicAuthPass','
 
 // Get composables data
 const { notifications, fetchNotifications } = useNotifications()
+const unconfiguredNotificationCount = computed(() => (notifications.value || []).filter(item => !Object.values((item as any).configured || {}).some(Boolean)).length)
 const { tags, fetchTags } = useTags()
 const { proxies, fetchProxies } = useProxies()
 const { remoteBrowsers, fetchRemoteBrowsers } = useRemoteBrowsers()
