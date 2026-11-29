@@ -473,7 +473,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           <tr v-if="!collapsedGroups.has(group.key)" class="hover-row">
             <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'ping' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
               <template v-if="key === 'name'">
-                <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
+                <NuxtLink :to="{path:`/monitors/${row.id}`, query:{from:route.fullPath}}" class="link font-medium">{{ row.name }}</NuxtLink>
                 <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
               </template>
               <span v-else-if="key === 'status'" :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>

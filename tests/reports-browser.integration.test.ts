@@ -69,6 +69,21 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     for await (const chunk of stream) csv += chunk.toString()
     assert.ok(csv.indexOf('AAA good') < csv.indexOf('BBB bad'), 'CSV follows the displayed order')
     assert.match(csv, /Change/, 'CSV includes the comparison columns when enabled')
+
+    await page.goto(`${base}/reports?q=AAA&period=24h&sort=uptimeValue&dir=desc`)
+    await page.getByText('AAA good').first().waitFor()
+    await page.getByRole('link', {name:/AAA good/}).click()
+    const backToReport = page.getByRole('link', {name:/Back to report|返回報表/})
+    assert.match(await backToReport.getAttribute('href') || '', /^\/reports\?/, 'detail knows where the drilldown started')
+    await backToReport.click()
+    await page.waitForURL(/[?&]q=AAA/)
+    assert.match(page.url(), /period=24h/)
+    assert.match(page.url(), /dir=desc/)
+
+    await page.goto(`${base}/monitors/${good.data.id}?from=${encodeURIComponent('https://evil.example')}`)
+    await page.getByText('AAA good').first().waitFor()
+    const backToDashboard = page.getByRole('link', {name:/Back to Dashboard|返回 Dashboard/})
+    assert.match(await backToDashboard.getAttribute('href') || '', /\/dashboard$/, 'external from is rejected')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R200 ✅ 鑽取返回原報表 — commit 待填：
+- 規劃：Kimi K3.1 Pro；詳情頁只回 Dashboard，返回原篩選／頁碼可加速 triage。
+- `pages/reports.vue` 監測連結帶 `from=目前 fullPath`；`pages/monitors/[id]/index.vue` 用白名單驗證 only `/reports` 內部路徑，否則回 Dashboard；兩 locale 補 2 個 key。
+- browser 驗證 q／period／dir 往返與外部 from 被拒；NuxtLink href 為已解析的 `/reports?...`，調整斷言。
+- 驗證：unit 368/368、typecheck 0、build 成功、31 個 browser 測試 31/31。
+- 部署：無（隔離 worktree）。
+
 R199 ✅ 焦點篩選摘要同步 — commit `3a2e915`：
 - 規劃：Kimi K3.1 Pro；focus 已套用表格／CSV，但主摘要與 n/total 仍含被排除列。
 - `pages/reports.vue` 讓 summary 與顯示筆數改用 focusedRows；trend／狀態與焦點 chip 仍保留 focus 前計數以便切換。

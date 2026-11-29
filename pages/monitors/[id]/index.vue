@@ -9,9 +9,9 @@
     <div v-if="monitor && !loading">
       <!-- Header -->
       <div class="mb-6">
-        <NuxtLink to="/dashboard" class="link inline-flex items-center mb-3 group">
+        <NuxtLink :to="backTarget" class="link inline-flex items-center mb-3 group">
           <UIcon name="i-heroicons-arrow-left" class="w-4 h-4 mr-1 transition-transform group-hover:-translate-x-1" />
-          Back to Dashboard
+          {{ backTarget.startsWith('/reports') ? $t('Back to report') : $t('Back to Dashboard') }}
         </NuxtLink>
         
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -687,6 +687,10 @@ definePageMeta({
 })
 
 const route = useRoute()
+const backTarget = computed(() => {
+  const from = typeof route.query.from === 'string' ? route.query.from : ''
+  return from.startsWith('/reports') && !from.startsWith('//') ? from : '/dashboard'
+})
 const router = useRouter()
 const toast = useToast()
 const { t } = (useI18n as any)()
