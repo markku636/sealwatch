@@ -132,7 +132,13 @@
         <button type="button" class="btn btn-secondary small-btn" @click="copyAllSummary">
           {{ copiedKey === 'all' ? 'Copied' : 'Copy summary' }}
         </button>
+        <button type="button" class="btn btn-secondary small-btn" :disabled="scheduling || !schedulableRows.length"
+          :aria-label="`Schedule ${schedulableRows.length} monitors`" @click="scheduleAll">
+          {{ scheduling ? 'Scheduling…' : `Schedule all (${schedulableRows.length})` }}
+        </button>
       </div>
+      <p v-if="scheduleNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ scheduleNotice }}</p>
+      <p v-if="scheduleError" role="alert" class="text-sm text-red-400 mb-2">{{ scheduleError }}</p>
       <p v-if="!result.results.length" class="text-sm text-secondary">No URLs were audited.</p>
       <p v-else-if="!visibleRows.length" class="text-sm text-secondary">
         No rows match these filters.
@@ -197,7 +203,17 @@
                       </div>
                     </div>
                     <p v-if="!findingsOf(row).length" class="text-sm text-emerald-400">All enabled checks passed for this URL.</p>
-                    <button type="button" class="btn btn-secondary small-btn mt-1" @click.stop="copyRow(row)">Copy report summary</button>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                      <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">Copy report summary</button>
+                      <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
+                        Scheduled · <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
+                      </button>
+                      <button v-else type="button" class="btn btn-secondary small-btn" :disabled="scheduling"
+                        :aria-label="`Schedule monitor for ${row.url}`" @click.stop="scheduleMonitor(row)">
+                        Schedule monitor
+                      </button>
+                      <span class="text-xs text-tertiary">Audits every 5 minutes; score threshold 60.</span>
+                    </div>
                   </template>
                 </div>
               </td>
@@ -280,6 +296,11 @@ const onlyIssues = ref(false)
 const search = ref('')
 const expandedUrls = ref(new Set<string>())
 const copiedKey = ref('')
+const scheduling = ref(false)
+const scheduled = ref<Record<string, number>>({})
+const scheduleNotice = ref('')
+const scheduleError = ref('')
+const schedulableRows = computed(() => (result.value?.results || []).filter(row => row.status !== 'error' && !scheduled.value[row.url]))
 
 const checkOptions = [
   { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' },
@@ -441,6 +462,71 @@ function copyCompare(): void {
   void copyText(lines.join('\n'), 'compare')
 }
 
+function scheduleConfig(): string {
+  return JSON.stringify({
+    minScore: 60,
+    checks: Object.fromEntries(checkOptions.map(option => [option.id, enabledChecks.value[option.id] !== false])),
+    ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+    ...(Number.isInteger(expectedStatus.value) && Number(expectedStatus.value) >= 100 && Number(expectedStatus.value) <= 599
+      ? { expectedStatus: Number(expectedStatus.value) } : {}),
+  })
+}
+
+function schedulePayload(row: BatchRow) {
+  let host = row.url
+  try { host = new URL(row.url).hostname } catch { /* keep raw URL as name */ }
+  return {
+    name: `Site audit · ${host}`,
+    type: 'site-audit',
+    url: row.url,
+    body: scheduleConfig(),
+    interval: 300,
+  }
+}
+
+async function scheduleMonitor(row: BatchRow): Promise<void> {
+  if (scheduling.value || scheduled.value[row.url] || row.status === 'error') return
+  scheduling.value = true
+  scheduleError.value = ''
+  try {
+    const response = await $fetch<{ ok: boolean; data: { id: number } }>('/api/v1/monitors', {
+      method: 'POST', body: schedulePayload(row),
+    })
+    const id = response.data?.id
+    if (id) {
+      scheduled.value = { ...scheduled.value, [row.url]: id }
+      scheduleNotice.value = `Scheduled monitor #${id} for ${row.url}.`
+    }
+  } catch (caught: any) {
+    scheduleError.value = caught?.data?.message || caught?.message || 'Could not schedule the monitor.'
+  } finally {
+    scheduling.value = false
+  }
+}
+
+async function scheduleAll(): Promise<void> {
+  if (scheduling.value || !schedulableRows.value.length) return
+  scheduling.value = true
+  scheduleError.value = ''
+  scheduleNotice.value = ''
+  let created = 0
+  try {
+    for (const row of schedulableRows.value) {
+      const response = await $fetch<{ ok: boolean; data: { id: number } }>('/api/v1/monitors', {
+        method: 'POST', body: schedulePayload(row),
+      })
+      const id = response.data?.id
+      if (id) { scheduled.value = { ...scheduled.value, [row.url]: id }; created++ }
+    }
+    scheduleNotice.value = `Scheduled ${created} monitor(s) — each audits every 5 minutes.`
+  } catch (caught: any) {
+    scheduleError.value = caught?.data?.message || caught?.message || 'Could not schedule all monitors.'
+    if (created) scheduleNotice.value = `Scheduled ${created} monitor(s) before the error.`
+  } finally {
+    scheduling.value = false
+  }
+}
+
 async function run(): Promise<void> {
   if (!urls.value.length || busy.value) return
   busy.value = true
@@ -449,6 +535,9 @@ async function run(): Promise<void> {
   pendingUrls.value = [...urls.value]
   expandedUrls.value = new Set()
   copiedKey.value = ''
+  scheduled.value = {}
+  scheduleNotice.value = ''
+  scheduleError.value = ''
   try {
     const response = await $fetch<{ ok: boolean; data: BatchResult }>('/api/v1/site-audit/batch', {
       method: 'POST',
