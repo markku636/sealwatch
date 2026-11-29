@@ -18,8 +18,11 @@ test('render:response adds the nonce to every script, including the Nuxt payload
   const body = '<html><head><script src="/_nuxt/app.js"></script></head><body>'
     + '<script>window.__NUXT__={}</script>'
     + '<script type="application/json" id="__NUXT_DATA__">{}</script></body></html>'
-  const response: { body?: unknown } = { body }
+  const response: { body?: unknown; headers?: Record<string, unknown> } = {
+    body, headers: { 'content-type': 'text/html;charset=utf-8', 'x-powered-by': 'Nuxt' },
+  }
   hook(response, { event: { context: { cspNonce: 'nonce-123' } } })
+  assert.ok(!('x-powered-by' in (response.headers || {})))
   const html = String(response.body)
   assert.equal((html.match(/nonce="nonce-123"/g) || []).length, 3)
   assert.ok(!html.includes('<script src'))
