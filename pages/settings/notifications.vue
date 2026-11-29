@@ -66,6 +66,20 @@ const outboxStatus = ref('')
 const outboxSearch = ref('')
 const outboxEvent = ref('')
 const outboxSummary = ref<Record<string, number>>({})
+const retryingDelivery = ref('')
+async function retryDelivery(id: string): Promise<void> {
+  if (retryingDelivery.value) return
+  retryingDelivery.value = id
+  try {
+    await $fetch(`/api/v1/notifications/${id}/retry`, { method: 'POST' })
+    toast.add({ title: 'Retry queued', color: 'success' })
+    await fetchOutbox()
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Could not retry', color: 'error' })
+  } finally {
+    retryingDelivery.value = ''
+  }
+}
 const outboxCursor = ref<string | null>(null)
 const outboxHasMore = ref(false)
 const outboxLoading = ref(false)
@@ -157,7 +171,7 @@ async function fetchOutbox(reset = true) {
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Time</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
+      <thead><tr><th>Time</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th><th>Actions</th></tr></thead>
       <tbody>
         <tr v-for="row in outbox" :key="row.id">
           <td class="text-secondary">{{ row.createdAt.slice(0, 19).replace('T', ' ') }}</td>
@@ -167,6 +181,11 @@ async function fetchOutbox(reset = true) {
           <td><span :class="row.status === 'dead' ? 'text-red-400' : row.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">{{ row.status }}</span></td>
           <td class="text-secondary">{{ row.attempts }}</td>
           <td class="text-secondary">{{ row.error || '—' }}</td>
+          <td>
+            <button v-if="row.status === 'dead'" class="btn btn-secondary text-xs" :disabled="!!retryingDelivery" @click="retryDelivery(row.id)">
+              {{ retryingDelivery === row.id ? 'Queuing…' : 'Retry' }}
+            </button>
+          </td>
         </tr>
         <tr v-if="!outbox.length && !outboxLoading">
           <td colspan="7" class="text-center text-secondary py-6">
