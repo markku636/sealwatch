@@ -1,4 +1,4 @@
-export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta'
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt'
 export type ReportSortDirection = 'asc' | 'desc'
 
 export interface ReportRow {
@@ -12,7 +12,7 @@ export interface ReportRow {
   groupId?: number | null
   groupName?: string
   viewStatus?: string | null
-  lastCheckedAt?: string | null
+  lastCheckedAt?: string | number | null
   lastCheckCode?: string | null
   compareUptimeValue?: number | null
   uptimeDelta?: number | null
@@ -27,6 +27,10 @@ export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction:
     if (av == null && bv == null) return String(a.name).localeCompare(String(b.name))
     if (av == null) return factor // null last in asc, first in desc
     if (bv == null) return -factor
+    if (key === 'lastCheckedAt') {
+      const at = (value: unknown) => { const time = new Date(String(value)).getTime(); return Number.isFinite(time) ? time : 0 }
+      return (at(av) - at(bv)) * factor
+    }
     if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
     return String(av).localeCompare(String(bv)) * factor
   })

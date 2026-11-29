@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R160 ✅ 報表最後檢查新鮮度欄 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端重用 `lastCheckedAt`，無 API／DB 異動。
+- 新增 `utils/report-freshness.ts`（<5m 綠／5–30m 黃／>30m 紅、30s 更新、SSR 用固定 UTC 字串）；`utils/report-sort.ts` 加 `lastCheckedAt` 排序；`pages/reports.vue` 加可排序欄、UTC tooltip 含 checkCode、CSV `Last checked`；兩 locale 補 1 個 key。
+- 第一次 unit 期望 SSR fallback 空格改 T，util 改 replace；browser 測試 aria-sort 與欄數 9→10、排序按鈕索引 +1 後全綠。
+- 驗證：unit 348/348、typecheck 0、build 成功、14 個 browser 測試 14/14。
+- 部署：無（隔離 worktree）。
+
 R159 ✅ 狀態篩選真正套用到表格與 CSV — commit `e7740d1`：
 - 規劃：免費模型替代（Kimi 仍受限）；修正 R158 的 derived state 不一致。
 - `pages/reports.vue`：`focusedRows` 改由 `statusFilteredRows` 導出，讓 group／sort／summary／trend／CSV 全部跟隨狀態 chips；空狀態改用既有 key；清焦点同時清狀態。

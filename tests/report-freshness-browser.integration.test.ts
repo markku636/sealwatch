@@ -1,0 +1,52 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
+
+test('browser shows and sorts report last-checked freshness', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-freshness-ui')
+    scope = await workspace(identity, 'Report freshness UI')
+    const fresh = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Fresh monitor',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const old = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Old monitor',type:'http',url:'http://127.0.0.1:2/',active:true}))
+    const now = Date.now()
+    await prisma.monitorState.createMany({data:[
+      {monitorId:fresh.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-60000), statusChangedAt:new Date(now-60000)},
+      {monitorId:old.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-4*3600_000), statusChangedAt:new Date(now-4*3600_000)},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports`)
+    await page.getByText('Fresh monitor').first().waitFor()
+    const rows = page.locator('table tbody tr.hover-row')
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
+    const text = await rows.allInnerTexts().then(values => values.join('\n'))
+    assert.match(text, /ago|just now|小時|分鐘/)
+
+    const header = page.locator('th[aria-sort]').filter({hasText:/Last checked|最後檢查/})
+    assert.equal(await header.count(), 1)
+    await header.locator('button').click()
+    await page.waitForTimeout(150)
+    assert.ok((await header.getAttribute('aria-sort')) === 'ascending' || (await header.getAttribute('aria-sort')) === 'descending', 'sort direction is reflected on the header')
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise, stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.match(csv, /"Last checked"/)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

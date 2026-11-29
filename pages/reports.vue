@@ -4,6 +4,14 @@ const { t } = (useI18n as any)()
 import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
 import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
+import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
+const reportNow = ref<number|null>(null)
+let freshnessTimer:ReturnType<typeof setInterval>|undefined
+onMounted(() => {
+  reportNow.value = Date.now()
+  freshnessTimer = setInterval(() => { reportNow.value = Date.now() }, 30000)
+})
+onUnmounted(() => { if (freshnessTimer) clearInterval(freshnessTimer) })
 const { flat: groupFlat, load: loadGroups } = useMonitorGroups()
 
 const periods = [
@@ -134,12 +142,12 @@ function csvCell(value: unknown) {
 function exportCsv() {
   if (!rows.value.length) return
   const comparing = comparePeriod.value !== 'none'
-  const header = ['Monitor', 'Group', 'Current status', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
+  const header = ['Monitor', 'Group', 'Current status', 'Last checked', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
     ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
   const lines = [header.map(csvCell).join(',')]
   for (const row of sortedRows.value) {
     const groupName = row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')
-    lines.push([row.name, groupName, row.viewStatus || 'pending', row.type, row.active ? 'active' : 'paused', row.uptime,
+    lines.push([row.name, groupName, row.viewStatus || 'pending', String(row.lastCheckedAt || ''), row.type, row.active ? 'active' : 'paused', row.uptime,
       row.downtime, row.checks, row.coverage,
       ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
         row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
@@ -235,6 +243,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
             <th :aria-sort="ariaSort('name')"><button class="link text-xs" @click="toggleSort('name')">{{$t('Monitor')}} {{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th>{{$t('Type')}}</th>
             <th>{{$t('Current status')}}</th>
+            <th :aria-sort="ariaSort('lastCheckedAt')"><button class="link text-xs" @click="toggleSort('lastCheckedAt')">{{ $t('Last checked') }} {{ sortKey === 'lastCheckedAt' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('uptimeValue')"><button class="link text-xs" @click="toggleSort('uptimeValue')">{{$t('Uptime')}} {{ sortKey === 'uptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('checksUp')"><button class="link text-xs" @click="toggleSort('checksUp')">{{$t('Checks (up/total)')}} {{ sortKey === 'checksUp' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
@@ -247,7 +256,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </thead>
         <tbody v-for="group in groupedRows" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
-            <td :colspan="9 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
+            <td :colspan="10 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
@@ -262,6 +271,9 @@ watch([period, limit, comparePeriod, groupFilter], load)
             <td class="text-secondary uppercase text-sm">{{ row.type }}</td>
             <td>
               <span :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>
+            </td>
+            <td class="text-xs" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">
+              <span :class="reportFreshness(row.lastCheckedAt, reportNow).tone">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
             </td>
             <td class="font-medium">
               <span :class="uptimeColorClass(row.uptimeValue)">{{ row.uptime }}</span>
