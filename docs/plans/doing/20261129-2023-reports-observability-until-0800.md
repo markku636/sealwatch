@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R190 ✅ 無資料排除 SLA 違規 — commit 待填：
+R190 ✅ 無資料排除 SLA 違規 — commit `2ee0328`：
 - 規劃：Kimi K3.1 Pro；null 不應造成假未達標／透支，未知改由低覆蓋焦點查找。
 - `utils/report-sort.ts` 的 below99／overBudget 改為只收有限數值，摘要 belowTarget 同步用 Number.isFinite；unit 補 NaN／null，browser 驗焦點計數與摘要一致、透支空態、低覆蓋仍可達。
 - 驗證：unit 367/367、typecheck 0、build 成功、28 個 browser 測試 28/28。
