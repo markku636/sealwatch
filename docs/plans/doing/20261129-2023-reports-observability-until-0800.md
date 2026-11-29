@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R187 ✅ 無資料排序固定置底 — commit 待填：
+- 規劃：Kimi K3.1 Pro；降冪時無心跳列會誤居首位，改為 null 恆置底（雙 null 按名稱），移除 avgPing 特例。
+- `utils/report-sort.ts` 與 unit/browser 預期同步；browser 驗證無回應時間列在升降冪及 CSV 皆置底。
+- 驗證時共用 Postgres port-forward 斷線（ECONNREFUSED），重新建立本機 kubectl port-forward 後全綠。
+- 驗證：unit 365/365、typecheck 0、build 成功、27 個 browser 測試 27/27。
+- 部署：無（隔離 worktree）。
+
 R186 ✅ 報表新增平均回應時間 — commit `54d6054`：
 - 規劃：Kimi K3.1 Pro；100% UP 仍可能很慢，重用 rollup 的 avgPing 無新查詢即可排序找高延遲。
 - `server/api/v1/monitors/uptime-batch.get.ts` details 加 avgPing（rollup 只計 UP ping）；`pages/reports.vue` 加可排序／可切換／CSV 的 Avg response 欄（分數型顯示 /100、無樣本 —）；sort/columns/view-state 白名單同步，未知值排序置底；兩 locale 補 1 key。

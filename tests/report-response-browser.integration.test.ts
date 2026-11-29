@@ -11,6 +11,7 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     scope = await workspace(identity, 'Report response UI')
     const slow = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Slow target',type:'http',url:'http://127.0.0.1:1/',active:false}))
     const fast = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Fast target',type:'http',url:'http://127.0.0.1:2/',active:false}))
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'No data target',type:'http',url:'http://127.0.0.1:3/',active:false}))
     const now = Date.now()
     await prisma.heartbeat.createMany({data:[
       {monitorId:slow.data.id, status:1, time:new Date(now-5*60_000), coverageSeconds:60, ping:10},
@@ -44,6 +45,10 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     await page.getByText('Slow target').first().waitFor()
     assert.equal(await page.locator('th[aria-sort="ascending"] button').filter({hasText:/Avg response|平均回應/}).count(), 1, 'sort survives reload')
 
+    await page.locator('th[aria-sort] button').filter({hasText:/Avg response|平均回應/}).click()
+    await page.waitForFunction(() => location.search.includes('dir=desc'))
+    assert.match(await rows.last().innerText(), /No data target/, 'missing response time stays last when descending')
+
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
     const download = await downloadPromise, stream = await download.createReadStream()
@@ -51,6 +56,7 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     for await (const chunk of stream) csv += chunk.toString()
     assert.match(csv, /"Avg response \(ms\)"/)
     assert.match(csv, /Slow target[^\n]*"30"/)
+    assert.match(csv.trim().split('\n').at(-1) || '', /No data target/, 'CSV keeps unknown rows at the bottom')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

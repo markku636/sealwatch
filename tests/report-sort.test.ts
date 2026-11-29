@@ -10,7 +10,7 @@ const rows: ReportRow[] = [
 
 test('report rows sort worst-first by default and nulls stay last', () => {
   assert.deepEqual(sortReportRows(rows, 'uptimeValue', 'asc').map(r => r.name), ['beta', 'alpha', 'gamma'])
-  assert.deepEqual(sortReportRows(rows, 'uptimeValue', 'desc').map(r => r.name), ['gamma', 'alpha', 'beta'])
+  assert.deepEqual(sortReportRows(rows, 'uptimeValue', 'desc').map(r => r.name), ['alpha', 'beta', 'gamma'], 'missing uptime stays at the bottom in descending order too')
 })
 
 test('average response sorts numerically with unknown values at the bottom', () => {
@@ -21,6 +21,17 @@ test('average response sorts numerically with unknown values at the bottom', () 
   ]
   assert.deepEqual(sortReportRows(pings, 'avgPing', 'asc').map(r => r.name), ['beta', 'alpha', 'gamma'])
   assert.deepEqual(sortReportRows(pings, 'avgPing', 'desc').map(r => r.name), ['alpha', 'beta', 'gamma'])
+})
+
+test('unknown time and response values stay at the bottom in both directions', () => {
+  const timed: ReportRow[] = [
+    {...rows[0]!, lastCheckedAt:'2026-11-30T10:00:00Z', avgPing:100},
+    {...rows[1]!, lastCheckedAt:null, avgPing:null},
+    {...rows[2]!, lastCheckedAt:'2026-11-30T09:00:00Z', avgPing:10},
+  ]
+  assert.deepEqual(sortReportRows(timed, 'lastCheckedAt', 'desc').map(r => r.name), ['alpha','gamma','beta'])
+  assert.deepEqual(sortReportRows(timed, 'lastCheckedAt', 'asc').map(r => r.name), ['gamma','alpha','beta'])
+  assert.deepEqual(sortReportRows(timed, 'avgPing', 'desc').map(r => r.name), ['alpha','gamma','beta'])
 })
 
 test('sorting does not mutate the source and is stable for equal values', () => {

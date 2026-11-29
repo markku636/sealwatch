@@ -27,8 +27,8 @@ export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction:
   return [...rows].sort((a, b) => {
     const av = a[key], bv = b[key]
     if (av == null && bv == null) return String(a.name).localeCompare(String(b.name))
-    if (av == null) return key === 'avgPing' ? 1 : factor // ping unknown always sits at the bottom
-    if (bv == null) return key === 'avgPing' ? -1 : -factor
+    if (av == null) return 1 // unknown values always sit at the bottom, in both directions
+    if (bv == null) return -1
     if (key === 'lastCheckedAt') {
       const at = (value: unknown) => { const time = new Date(String(value)).getTime(); return Number.isFinite(time) ? time : 0 }
       return (at(av) - at(bv)) * factor
