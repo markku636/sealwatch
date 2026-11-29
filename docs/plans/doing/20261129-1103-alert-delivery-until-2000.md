@@ -30,3 +30,6 @@ R173 🔵 Delivery log 可讀性 — 程式完成，待部署。
   篩選與 `summary`（各狀態計數）；分頁游標維持不變。
 - Settings › Notifications 加搜尋框／事件下拉／摘要 badges／引導式空狀態。
 - unit 307/307、typecheck 0、build 成功（第一次與另一條 session 並行 build 撞 cache，重跑通過）。
+
+- 整合測試抓到另一條 session 刻意允許建立 email 頻道（`5995516`）後，
+  `resource-secrets.integration.test.ts` 仍預期 400；更新為預期建立成功並刪除測試頻道（非放寬功能）。
