@@ -13,6 +13,14 @@ test('parse applies a strict whitelist and ignores junk', () => {
   assert.deepEqual(parseReportView({period:'evil', sla:'50', group:'a/b', sort:'drop'}), REPORT_VIEW_DEFAULTS)
 })
 
+test('comparison focuses round-trip through the view state', () => {
+  for (const focus of ['declining','improving'] as const) {
+    assert.equal(parseReportView({focus}).focus, focus)
+    assert.equal(parseReportView(serializeReportView({...REPORT_VIEW_DEFAULTS, focus})).focus, focus)
+  }
+  assert.equal(parseReportView({focus:'decline'}).focus, 'all')
+})
+
 test('serialize omits defaults and round-trips with unrelated query preserved', () => {
   const query = serializeReportView({...REPORT_VIEW_DEFAULTS, group:'12', q:'api'}, {tab:'alerts'})
   assert.deepEqual(query, {tab:'alerts', group:'12', q:'api'})

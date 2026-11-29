@@ -115,6 +115,8 @@ function toggleGroup(key: string) {
 }
 const comparePeriod = ref<string>(initialView.compare)
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
+const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','paused','lowCoverage','overBudget',
+  ...(comparePeriod.value !== 'none' ? ['declining','improving'] as ReportFocus[] : [])])
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
 const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
@@ -285,10 +287,10 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
-        <button v-for="option in (['all','below99','downtime','paused','lowCoverage','overBudget'] as ReportFocus[])" :key="option" type="button"
+        <button v-for="option in focusOptions" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="focus === option" @click="focus = option">
-          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : option === 'overBudget' ? 'Over budget' : 'Paused') }}: {{ focusCounts[option] }}
+          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : option === 'overBudget' ? 'Over budget' : option === 'declining' ? 'Declining' : option === 'improving' ? 'Improving' : 'Paused') }}: {{ focusCounts[option] }}
         </button>
       </div>
       <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
@@ -297,8 +299,8 @@ watch([period, limit, comparePeriod, groupFilter], load)
         <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below') }} {{ slaTarget }}%: {{ summary.belowTarget }}</button>
         <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
         <template v-if="comparePeriod !== 'none'">
-          <span class="badge badge-success">{{ $t('Improving') }}: {{ trend.improving }}</span>
-          <span class="badge badge-danger">{{ $t('Declining') }}: {{ trend.declining }}</span>
+          <button type="button" class="badge badge-success cursor-pointer" :aria-pressed="focus === 'improving'" @click="focus = 'improving'">{{ $t('Improving') }}: {{ trend.improving }}</button>
+          <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
         </template>
       </div>
       <div class="card overflow-x-auto">

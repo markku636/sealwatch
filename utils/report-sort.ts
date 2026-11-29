@@ -90,7 +90,7 @@ export function errorBudgetTone(remaining: number | null) {
   return 'text-green-600 dark:text-green-400'
 }
 
-export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage' | 'overBudget'
+export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage' | 'overBudget' | 'declining' | 'improving'
 
 export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target = 99) {
   if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < target)
@@ -98,6 +98,8 @@ export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target =
   if (focus === 'paused') return rows.filter(row => row.active === false)
   if (focus === 'lowCoverage') return rows.filter(row => row.coverageValue === null || row.coverageValue < LOW_COVERAGE)
   if (focus === 'overBudget') return rows.filter(row => typeof row.errorBudgetMinutes !== 'number' || row.errorBudgetMinutes < 0)
+  if (focus === 'declining') return rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta < 0)
+  if (focus === 'improving') return rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta > 0)
   return rows
 }
 
@@ -109,6 +111,8 @@ export function reportFocusCounts(rows: ReportRow[], target = 99) {
     paused: filterReportRows(rows, 'paused').length,
     lowCoverage: filterReportRows(rows, 'lowCoverage').length,
     overBudget: filterReportRows(rows, 'overBudget').length,
+    declining: filterReportRows(rows, 'declining').length,
+    improving: filterReportRows(rows, 'improving').length,
   }
 }
 
