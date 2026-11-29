@@ -30,3 +30,9 @@ R125 ✅ CSP nonce 化與全站 smoke — commits `91ea950`／`139d644`／`980eb
 - Integration 121 pass / 1 fail / 1 skip：唯一失敗為通知建立驗證（平行 session 的 notifications 領域，
   其 R125 已讓 email 可建立，舊測試仍預期 400）；未代改。
 - 平行 session 部署頻繁，chart 可能被覆蓋；我的部署都在其空檔完成並立即驗證 revision/healthy。
+
+R126 ✅ 弱點回報指引（security.txt） — commit `e465308`。
+- 新增 `SECURITY.md`（回報管道、支援範圍、內建安全邊界）與 `server/routes/.well-known/security.txt.get.ts`
+  （RFC 9116：Contact／Expires／Preferred-Languages／Canonical／Policy）。
+- unit 310/310、tsc 0、build 0。乾净 worktree artifact `4129c414…` → loader `10cd12a` → app `83a804b`
+  （**rev670** Healthy/Synced，兩域 200）；線上 `GET /.well-known/security.txt` 回完整欄位。
