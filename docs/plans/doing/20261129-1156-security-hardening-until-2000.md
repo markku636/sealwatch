@@ -1,0 +1,32 @@
+# 安全加固與全站驗收（直到 2026-11-29 20:00 CST）
+
+**截止：2026-11-29 20:00 CST**（使用者 11:01 更新「持續優化到晚上8pm」）。起始 11:01 CST。
+
+## 邊界
+
+- 另一條 session 正在同一 repo 做五功能 benchmark／通知 UX（R125–R127 寫在 `20261129-1101-until-2000.md`）。
+  本檔是我的獨立紀錄；不改它的計劃檔、不碰它正在改的檔案。
+- artifact 一律用乾净 worktree（`git worktree add --detach ... <commit>` + hardlink node_modules/.playwright）
+  打包，避免把別人的 WIP／未套用 migration 一起上線。
+
+## 迭代紀錄
+
+R125 ✅ CSP nonce 化與全站 smoke — commits `91ea950`／`139d644`／`980eb6b`／`4650bd2`。
+- `server/middleware/10-security-headers.ts`：每請求產生 nonce，`script-src` 去掉 `unsafe-inline`。
+- `server/plugins/10-csp-nonce.ts`：Nitro `render:response` hook 把 nonce 補到所有 SSR `<script>`，
+  包含 Nuxt payload（這些 script 在 `render:html` 之後才加入，故用 response hook）。
+  同時從 `response.headers` 移除 `x-powered-by`。
+- `tests/csp-nonce.test.ts` 2 項（nonce 注入／header 移除與 no-op）。
+- 隔離 DB 本機實測：4/4 script 有 nonce、console 無 CSP violation、建立帳號後 dashboard 與 Vue 互動正常。
+- 全站 10 頁 smoke 抓到 `/api-docs` 的 Swagger UI 從 unpkg 載入被擋 → 只對 `https://unpkg.com`
+  加 script/style/font 白名單；修後 console 0 錯誤。
+- 部署：乾净 worktree artifact 逐步上線 rev650／658／664／666，最終 Healthy/Synced、兩域 200。
+- 線上驗證：`/login` CSP 有 nonce、無 `unsafe-inline`、無 `x-powered-by`；
+  `/security-scan` 自掃本站 **0 findings**（指紋 Nuxt/React）。
+- 驗證：unit 310/310、`tsc --noEmit` 0、`npm run build` exit 0。
+
+## 已知／待處理
+
+- Integration 121 pass / 1 fail / 1 skip：唯一失敗為通知建立驗證（平行 session 的 notifications 領域，
+  其 R125 已讓 email 可建立，舊測試仍預期 400）；未代改。
+- 平行 session 部署頻繁，chart 可能被覆蓋；我的部署都在其空檔完成並立即驗證 revision/healthy。
