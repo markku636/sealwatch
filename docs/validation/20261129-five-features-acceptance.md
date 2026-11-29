@@ -18,6 +18,7 @@
 - 四種宣告式範本（Smoke / Login / Cart & checkout / Search）、Load sample、逐步驗證（與 save-time 規則共用）、n/20 上限。
 - 結果：sticky 摘要、逐步 timeline（before/action/after 語意、狀態、耗時、白話失敗原因）、失敗截圖、config version。
 - **兩次 trace 比較**：Older / Newer 下拉、整體 PASS/FAIL、regression/fixed 計數、逐步 Δ ms（≥5ms）。
+- **線上錄制**（R55）：按 Record online 輸入公開 http(s) 目標，server 端受控 Playwright 啟動工作階段並回傳即時截圖；點圖可選 Click／Fill／Assert visible 自動產生安全 selector 與宣告式 steps，另有 Go to URL、step 列表、「Use these steps」直接帶回編輯器。上限 2 session／60 actions／20 steps／5 分鐘 TTL，目標 URL 走 `assertPublicUrl`，不接受使用者 JS／正則。
 - 結果計數 + **Copy summary**、列表搜尋（名稱/#id/狀態）、Results 按鈕 viewer 也可見（ evidence 仍由 server 依角色過濾）。
 - 安全：`{{variable}}` URL 在 worker 解析後仍由 `assertPublicUrl` 做 SSRF 檢查；非 http(s) 與 malformed template 拒絕。
 - 驗證：unit 25/25、正式站建立 10 秒週期 flow → flow-fail + flow-trace 兩筆 → 比較顯示 FAIL→PASS/1 fixed → 清理。
