@@ -64,6 +64,7 @@ const alertDelay = ref(0)
 const outbox = ref<any[]>([])
 const outboxStatus = ref('')
 const outboxCursor = ref<string | null>(null)
+const outboxWorkspace = ref('')
 const outboxHasMore = ref(false)
 const outboxLoading = ref(false)
 const outboxError = ref('')
@@ -76,7 +77,7 @@ const outboxCounts = computed(() => {
 const visibleOutbox = computed(() => {
   const query = logSearch.value.trim().toLowerCase()
   const rows = query
-    ? outbox.value.filter(row => [row.monitor, row.channel, row.eventType, row.error].some(value => String(value || '').toLowerCase().includes(query)))
+    ? outbox.value.filter(row => [row.monitor, row.channel, row.workspace, row.eventType, row.error].some(value => String(value || '').toLowerCase().includes(query)))
     : outbox.value
   return logOrder.value === 'asc' ? [...rows].reverse() : rows
 })
@@ -86,7 +87,7 @@ async function fetchOutbox(reset = true) {
   outboxError.value = ''
   try {
     const result = await $fetch<any>('/api/v1/notifications/outbox', {
-      query: { status: outboxStatus.value || undefined, cursor: reset ? undefined : outboxCursor.value || undefined, limit: 25 },
+      query: { status: outboxStatus.value || undefined, workspaceId: outboxWorkspace.value || undefined, cursor: reset ? undefined : outboxCursor.value || undefined, limit: 25 },
     })
     outbox.value = reset ? (result?.data || []) : [...outbox.value, ...(result?.data || [])]
     outboxCursor.value = result?.page?.nextCursor || null
@@ -145,6 +146,7 @@ async function fetchOutbox(reset = true) {
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
       </select>
       <select v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
+      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID" @change="fetchOutbox()">
       <input v-model="logSearch" type="search" class="input-field max-w-xs" aria-label="Search delivery log" placeholder="Search monitor, channel, event or error">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
     </div>
@@ -158,10 +160,11 @@ async function fetchOutbox(reset = true) {
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Time</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
+      <thead><tr><th>Time</th><th>Workspace</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
       <tbody>
         <tr v-for="row in visibleOutbox" :key="row.id">
           <td class="text-secondary">{{ row.createdAt.slice(0, 19).replace('T', ' ') }}</td>
+          <td class="text-secondary">{{ row.workspace || '—' }}</td>
           <td>{{ row.monitor || '—' }}</td>
           <td>{{ row.channel || '—' }}</td>
           <td class="text-secondary">{{ row.eventType }}</td>
@@ -169,7 +172,7 @@ async function fetchOutbox(reset = true) {
           <td class="text-secondary">{{ row.attempts }}</td>
           <td class="text-secondary max-w-xs truncate" :title="row.error || ''">{{ row.error || '—' }}</td>
         </tr>
-        <tr v-if="!visibleOutbox.length && !outboxLoading"><td colspan="7" class="text-center text-secondary py-4">{{ logSearch.trim() ? 'No delivery attempts match this search.' : 'No delivery attempts found.' }}</td></tr>
+        <tr v-if="!visibleOutbox.length && !outboxLoading"><td colspan="8" class="text-center text-secondary py-4">{{ logSearch.trim() ? 'No delivery attempts match this search.' : 'No delivery attempts found.' }}</td></tr>
       </tbody>
     </table>
   </div>
