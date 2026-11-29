@@ -170,6 +170,20 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     delay30d = false
     await page.getByRole('button', {name:/Retry|重試/}).click()
     await page.waitForFunction(() => document.body.innerText.includes('66.67%'))
+
+    const timestamp = page.getByLabel('Report last updated')
+    const before = await timestamp.innerText()
+    assert.match(before, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/, 'UTC timestamp is shown')
+    await prisma.heartbeat.create({data:{
+      monitorId:monitor.data.id, status:0, time:new Date(), coverageSeconds:60, ping:5,
+    }})
+    await page.getByRole('button', {name:/Refresh|重新整理/}).click()
+    await page.waitForFunction(() => {
+      const row = document.querySelector('table tbody tr.hover-row')
+      return !!row && row.textContent?.includes('1 / 3')
+    })
+    assert.notEqual(await timestamp.innerText(), before, 'refresh moves the snapshot time')
+    assert.equal(await page.locator('button.ring-2').filter({hasText:/Last 30 days|最近 30 天/}).count(), 1, 'refresh keeps the selected period')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R177 ✅ 報表手動更新與快照時間 — commit 待填：
+- 規劃：Kimi K3.1 Pro；值班者不能只看進頁時的資料，新增 Refresh 與 UTC 最後更新時間。
+- `pages/reports.vue` 新增 Refresh 鈕（載入中停用）與 lastUpdatedAt；僅最新且成功的請求寫入，取消／失敗不改；兩 locale 補 1 個 key。
+- 第一次因 lastUpdatedAt 的 v-if 接上既有 v-else-if／v-else 鏈，導致表格完全不渲染；移到鏈外後修正。browser 測試以新增心跳後點 Refresh 驗證資料與時間更新、條件保留。
+- 驗證：unit 360/360、typecheck 0、build 成功、22 個 browser 測試 22/22。
+- 部署：無（隔離 worktree）。
+
 R176 ✅ 大報表前端分頁（每頁 100）— commit `35255aa`：
 - 規劃：Kimi K3.1 Pro；1000 筆仍全量渲染，改為每頁 100 筆降低 DOM 負擔，CSV 不受影響。
 - `pages/reports.vue` 重用 `CommonPagination`，以排序後的完整結果切頁；群組標頭保留全量小計但只渲染本頁列；條件／排序變動重置頁碼、頁數縮減時夾住；CSV 仍匯出全部篩選列。

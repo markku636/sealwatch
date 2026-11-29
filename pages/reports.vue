@@ -90,6 +90,7 @@ watch(searchInput, value => {
 onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 onUnmounted(() => { loadSeq++; loadAbort?.abort() })
 const loading = ref(true)
+const lastUpdatedAt = ref<string | null>(null)
 const rows = ref<any[]>([])
 const error = ref('')
 const slaTarget = ref(initialView.sla)
@@ -207,7 +208,10 @@ async function load() {
       if (!page.length || !added || !result?.page?.hasMore || !next) break
       cursor = next
     }
-    if (!monitors.length) { if (isLatest()) rows.value = []; return }
+    if (!monitors.length) {
+      if (isLatest()) { rows.value = []; lastUpdatedAt.value = new Date().toISOString() }
+      return
+    }
     // Batches of 100 keep the endpoint within its bounded fan-out.
     const batches: string[] = []
     for (let i = 0; i < monitors.length; i += 100) batches.push(monitors.slice(i, i + 100).map((m: any) => m.id).join(','))
@@ -254,6 +258,7 @@ async function load() {
         coverage: typeof d.coverage === 'number' ? `${Math.round(d.coverage * 100)}%` : '—',
       }
     })
+    lastUpdatedAt.value = new Date().toISOString()
   } catch (e: any) {
     if (!isLatest()) return
     error.value = signal.aborted ? t('Report load cancelled') : (e?.data?.message || t('Unable to load report'))
@@ -305,6 +310,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="btn btn-secondary" @click="resetView">{{ $t('Reset filters') }}</button>
+        <button type="button" class="btn btn-secondary" :disabled="loading" @click="retryLoad">{{ $t('Refresh') }}</button>
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
@@ -347,6 +353,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
       </div>
     </div>
 
+    <p v-if="lastUpdatedAt" class="text-xs text-secondary" aria-label="Report last updated">{{ $t('Last updated') }}: {{ lastUpdatedAt }} (UTC)</p>
     <p v-if="error" role="alert" class="text-red-400">{{ error }} <button type="button" class="link ml-2" @click="retryLoad">{{ $t('Retry') }}</button></p>
     <p v-if="loading" class="text-secondary" aria-label="Report loading progress">
       {{$t('Loading report…')}}
