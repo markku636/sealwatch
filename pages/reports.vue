@@ -286,7 +286,7 @@ async function load() {
         active: m.active,
         groupId: m.groupId ?? null,
         viewStatus: m.viewStatus || null,
-        lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt).slice(0, 16) : null,
+        lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt) : null,
         lastCheckCode: m.state?.checkCode || null,
         uptimeValue,
         compareUptimeValue,

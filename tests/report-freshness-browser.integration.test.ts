@@ -17,7 +17,7 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
       {monitorId:old.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-4*3600_000), statusChangedAt:new Date(now-4*3600_000)},
     ]})
 
-    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    const context = await browser.newContext({viewport:{width:1280,height:900}, timezoneId:'Asia/Taipei'})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
       {name:'workspace_id',value:String(scope.workspaceId),url:base},
       {name:'environment_id',value:String(scope.environmentId),url:base},
@@ -31,6 +31,13 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
     const text = await rows.allInnerTexts().then(values => values.join('\n'))
     assert.match(text, /ago|just now|小時|分鐘/)
+    const checkedIndex = (await page.locator('thead th').allInnerTexts()).findIndex(label => /Last checked|最後檢查/.test(label))
+    assert.ok(checkedIndex >= 0)
+    const freshCell = rows.filter({hasText:'Fresh monitor'}).locator('td').nth(checkedIndex)
+    const oldCell = rows.filter({hasText:'Old monitor'}).locator('td').nth(checkedIndex)
+    assert.match(await freshCell.locator('span').first().innerText(), /just now|1m ago|剛才|1 分鐘前/, 'a one-minute-old check is not reported as hours old in UTC+8')
+    assert.match(await oldCell.locator('span').first().innerText(), /4h ago|4 小時前/)
+    assert.match(await freshCell.locator('span').first().getAttribute('title') || '', /Z/, 'the tooltip keeps the UTC instant')
 
     const header = page.locator('th[aria-sort]').filter({hasText:/Last checked|最後檢查/})
     assert.equal(await header.count(), 1)
@@ -44,6 +51,7 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
     let csv = ''
     for await (const chunk of stream) csv += chunk.toString()
     assert.match(csv, /"Last checked"/)
+    assert.match(csv, /\d{4}-\d{2}-\d{2}T[\d:.]+Z/, 'CSV keeps the full UTC timestamp')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
