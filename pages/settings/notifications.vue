@@ -67,6 +67,19 @@ const outboxCursor = ref<string | null>(null)
 const outboxHasMore = ref(false)
 const outboxLoading = ref(false)
 const outboxError = ref('')
+const logSearch = ref(''), logOrder = ref<'desc' | 'asc'>('desc')
+const outboxCounts = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const row of outbox.value) counts[row.status] = (counts[row.status] || 0) + 1
+  return counts
+})
+const visibleOutbox = computed(() => {
+  const query = logSearch.value.trim().toLowerCase()
+  const rows = query
+    ? outbox.value.filter(row => [row.monitor, row.channel, row.eventType, row.error].some(value => String(value || '').toLowerCase().includes(query)))
+    : outbox.value
+  return logOrder.value === 'asc' ? [...rows].reverse() : rows
+})
 
 async function fetchOutbox(reset = true) {
   outboxLoading.value = true
@@ -127,28 +140,36 @@ async function fetchOutbox(reset = true) {
       <h3 class="font-semibold">{{ 'Delivery log' }}</h3>
       <p class="text-sm text-secondary">{{ 'Recent notification attempts. Payloads and integration URLs are never shown.' }}</p>
     </div>
-    <div class="flex items-center gap-2">
-      <select v-model="outboxStatus" class="select-field" @change="fetchOutbox()">
+    <div class="flex flex-wrap items-center gap-2">
+      <select v-model="outboxStatus" class="select-field" aria-label="Filter delivery status" @change="fetchOutbox()">
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
       </select>
+      <select v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
+      <input v-model="logSearch" type="search" class="input-field max-w-xs" aria-label="Search delivery log" placeholder="Search monitor, channel, event or error">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
     </div>
+  </div>
+  <div class="flex flex-wrap gap-2 text-xs" aria-label="Delivery summary">
+    <span v-for="status in ['delivered','dead','pending','processing','cancelled']" :key="status" class="rounded-full border border-current/15 px-2 py-0.5" :class="status === 'dead' ? 'text-red-400' : status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">
+      {{ status }}: {{ outboxCounts[status] || 0 }}
+    </span>
+    <span class="text-secondary">Loaded: {{ outbox.length }}</span>
   </div>
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
     <table class="table">
       <thead><tr><th>Time</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
       <tbody>
-        <tr v-for="row in outbox" :key="row.id">
+        <tr v-for="row in visibleOutbox" :key="row.id">
           <td class="text-secondary">{{ row.createdAt.slice(0, 19).replace('T', ' ') }}</td>
           <td>{{ row.monitor || '—' }}</td>
           <td>{{ row.channel || '—' }}</td>
           <td class="text-secondary">{{ row.eventType }}</td>
           <td><span :class="row.status === 'dead' ? 'text-red-400' : row.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">{{ row.status }}</span></td>
           <td class="text-secondary">{{ row.attempts }}</td>
-          <td class="text-secondary">{{ row.error || '—' }}</td>
+          <td class="text-secondary max-w-xs truncate" :title="row.error || ''">{{ row.error || '—' }}</td>
         </tr>
-        <tr v-if="!outbox.length && !outboxLoading"><td colspan="7" class="text-center text-secondary py-4">No delivery attempts found.</td></tr>
+        <tr v-if="!visibleOutbox.length && !outboxLoading"><td colspan="7" class="text-center text-secondary py-4">{{ logSearch.trim() ? 'No delivery attempts match this search.' : 'No delivery attempts found.' }}</td></tr>
       </tbody>
     </table>
   </div>
