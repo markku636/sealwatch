@@ -13,6 +13,14 @@ test('parse applies a strict whitelist and ignores junk', () => {
   assert.deepEqual(parseReportView({period:'evil', sla:'50', group:'a/b', sort:'drop'}), REPORT_VIEW_DEFAULTS)
 })
 
+test('page is a positive integer and round-trips only when non-default', () => {
+  assert.equal(parseReportView({page:'3'}).page, 3)
+  for (const bad of ['0','-2','abc','99999','2.5']) assert.equal(parseReportView({page:bad}).page, 1)
+  assert.equal(serializeReportView({...REPORT_VIEW_DEFAULTS, page:3}).page, '3')
+  assert.deepEqual(serializeReportView(REPORT_VIEW_DEFAULTS, {page:'7', tab:'x'}), {tab:'x'})
+  assert.equal(parseReportView(serializeReportView({...REPORT_VIEW_DEFAULTS, page:3})).page, 3)
+})
+
 test('comparison focuses round-trip through the view state', () => {
   for (const focus of ['declining','improving'] as const) {
     assert.equal(parseReportView({focus}).focus, focus)

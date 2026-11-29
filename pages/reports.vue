@@ -39,12 +39,13 @@ const initialView = parseReportView(route.query as Record<string, unknown>)
 selectedColumns.value = parseReportColumns(initialView.cols)
 let syncingQuery = false
 onMounted(() => {
-  watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir, selectedColumns], () => {
+  watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir, selectedColumns, reportPage], () => {
     if (syncingQuery || !import.meta.client) return
     const state = {
       period: period.value, group: groupFilter.value, sla: slaTarget.value,
       compare: comparePeriod.value, limit: limit.value, focus: focus.value,
       status: statusFilter.value, q: search.value, sort: sortKey.value, dir: sortDir.value,
+      page: reportPage.value,
     }
     const cols = serializeReportColumns(selectedColumns.value)
     void router.replace({query:serializeReportView({...state, cols}, route.query as Record<string, unknown>)})
@@ -61,7 +62,7 @@ function resetView() {
   period.value = '30d'; groupFilter.value = 'all'; slaTarget.value = 99
   comparePeriod.value = 'none'; limit.value = 200; focus.value = 'all'
   statusFilter.value = 'all'; searchInput.value = ''; search.value = ''
-  sortKey.value = 'uptimeValue'; sortDir.value = 'asc'; selectedColumns.value = [...REPORT_COLUMNS]
+  sortKey.value = 'uptimeValue'; sortDir.value = 'asc'; selectedColumns.value = [...REPORT_COLUMNS]; reportPage.value = 1
   void router.replace({query:{}}).finally(() => { syncingQuery = false })
 }
 const reportNow = ref<number|null>(null)
@@ -136,7 +137,7 @@ const summary = computed(() => reportSummary(statusFilteredRows.value as ReportR
 
 // Only render a page of rows; group headers keep their full-window subtotals.
 const REPORT_PAGE_SIZE = 100
-const reportPage = ref(1)
+const reportPage = ref(initialView.page)
 const allDisplayRows = computed(() => sortReportRows(groupedRows.value.flatMap(group => group.rows), sortKey.value, sortDir.value))
 const pageCount = computed(() => Math.max(1, Math.ceil(allDisplayRows.value.length / REPORT_PAGE_SIZE)))
 const pagedGroups = computed(() => {

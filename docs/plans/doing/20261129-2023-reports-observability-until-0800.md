@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R178 ✅ 分頁網址可還原 — commit 待填：
+- 規劃：Kimi K3.1 Pro；第 2／3 頁重新整理或分享後會回第 1 頁，改為把頁碼寫入 URL。
+- `utils/report-view-state.ts` 加 page 狀態（正整數、上限 1000、序列化非預設、清除舊 query）；`pages/reports.vue` 以 URL 初始化 reportPage、納入同步與 Reset；unit／browser 補驗證。
+- 第一次 unit 因 99999 被夾到 1000 而非拒絕，改為直接忽略超出範圍值。
+- 驗證：unit 361/361、typecheck 0、build 成功、22 個 browser 測試 22/22。
+- 部署：無（隔離 worktree）。
+
 R177 ✅ 報表手動更新與快照時間 — commit `86b5fd9`：
 - 規劃：Kimi K3.1 Pro；值班者不能只看進頁時的資料，新增 Refresh 與 UTC 最後更新時間。
 - `pages/reports.vue` 新增 Refresh 鈕（載入中停用）與 lastUpdatedAt；僅最新且成功的請求寫入，取消／失敗不改；兩 locale 補 1 個 key。
