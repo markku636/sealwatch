@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam, readBody } from 'h3'
 import { prisma } from './prisma'
 import { requireWorkspace } from './workspace'
 import { applyResourceUpdates, resourceDefinitions, resourceDTO, reserveResourceId, sealResource, type SecretResource } from './resource-secrets'
-export const supportedNotificationTypes=['webhook','discord','slack','telegram','line']
+export const supportedNotificationTypes=['webhook','discord','slack','telegram','line','email']
 const text=z.string().max(8192),name=z.string().trim().min(1).max(200)
 const config=z.record(z.string().max(200),z.unknown()).refine(value=>{
   try{return Object.keys(value).length<=100&&Buffer.byteLength(JSON.stringify(value))<=65536}catch{return false}

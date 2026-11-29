@@ -34,6 +34,17 @@ test('default and linked notifications stay within workspace and omit request/er
   }
 })
 
+test('email channels can be created through the notification API',{timeout:15000},async()=>{
+  let owner:Identity|undefined,a:Scope|undefined
+  try{
+    owner=await user('notification-email-owner');a=await workspace(owner,'Notification email')
+    const created=await data(await request('/api/v1/notifications','POST',owner,a,{name:'Ops email',type:'email',active:true,isDefault:false,config:{to:'ops@example.com'}}))
+    assert.equal(created.data.type,'email')
+    const unsupported=await request('/api/v1/notifications','POST',owner,a,{name:'Unsupported',type:'pagerduty',active:true,isDefault:false,config:{}})
+    assert.equal(unsupported.status,400)
+  }finally{ if(owner&&a)await cleanup([owner],[a]) }
+})
+
 test('notification test endpoint can emit an UP or DOWN probe event',{timeout:15000},async()=>{
   const events:string[]=[]
   const server=http.createServer(async(req,res)=>{
