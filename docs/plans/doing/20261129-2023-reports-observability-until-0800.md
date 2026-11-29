@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R145 ✅ 監測詳情 90 天可用性熱圖 — commit 待填：
+R145 ✅ 監測詳情 90 天可用性熱圖 — commit `3f908d7`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用既有 `/uptime?history=true&historyDays=90` 與未使用的 `UptimeHistory.vue`。
 - `pages/monitors/[id]/index.vue`：uptime fetch 改帶 history，映射每日 `{date,uptime,incidents}`；`components/monitor/UptimeHistory.vue`：色階對齊 R144（99/95/90）、日期 title 固定 `YYYY-MM-DD` 避免 hydration，窄螢可橫向捲動；`locales/*` 補 7/30/60/90 days。
 - `tests/uptime-history-browser.integration.test.ts`：90 格、壞日紅色、Summary、無 pageerror。第一次因等待通用 `[title^=20]` 抓到額外元素、且用 hasText 比對 title 失敗，改 scope 到 `.uptime-history` 並用 title 選擇器後 1/1 pass。
