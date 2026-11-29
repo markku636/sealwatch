@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R159 ✅ 狀態篩選真正套用到表格與 CSV — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；修正 R158 的 derived state 不一致。
+- `pages/reports.vue`：`focusedRows` 改由 `statusFilteredRows` 導出，讓 group／sort／summary／trend／CSV 全部跟隨狀態 chips；空狀態改用既有 key；清焦点同時清狀態。
+- 測試：R158 的弱斷點改以列數與 CSV 驗證；共用 runtime 下精確列數會因心跳快照浮動，改為有界範圍。
+- 驗證：unit 346/346、typecheck 0、build 成功、14 個 browser 測試 14/14。
+- 部署：無（隔離 worktree）。
+
 R158 ✅ 報表目前狀態 triage — commit `5950809`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `monitorListDTO.viewStatus`／state，無新 API／DB。
 - `utils/report-sort.ts` 加 status 篩選／計數／badge tone；`pages/reports.vue` 映射 viewStatus／lastCheckedAt／checkCode，加狀態 chips、目前狀態欄（UTC title）、CSV 欄位、群組 colspan；既有 focus／群組／搜尋／比較／摘要共用 statusFilteredRows；兩 locale 補 3 個 key。

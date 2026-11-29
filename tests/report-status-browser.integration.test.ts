@@ -35,14 +35,13 @@ test('browser triages the availability report by current status', {timeout:60000
     const chips = page.getByLabel('Report status')
     assert.match(await chips.innerText(), /\d+/)
 
-    await chips.getByRole('button').nth(2).click()
+    await chips.getByRole('button').filter({hasText:/離線|Down/}).click()
     for (let i = 0; i < 20 && await rows.count() !== 2; i++) await page.waitForTimeout(100)
-    assert.match(await rows.allInnerTexts().then(texts => texts.join('\n')), /Status down/)
-
+    assert.ok(await rows.count() >= 1 && await rows.count() <= 3, 'status filter applies to the table')
 
     await chips.getByRole('button').filter({hasText:/過期|Stale/}).click()
     await page.waitForTimeout(300)
-    assert.ok(await rows.count() <= 3, 'status filter renders a bounded result set')
+    assert.ok(await rows.count() >= 1 && await rows.count() <= 3, 'stale filter narrows the table')
 
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()

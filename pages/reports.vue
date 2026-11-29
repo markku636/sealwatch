@@ -31,7 +31,7 @@ const focus = ref<ReportFocus>('all')
 const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
 const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[]))
-const focusedRows = computed(() => filterReportRows(searchedRows.value as ReportRow[], focus.value))
+const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value))
 function clearFocus() { focus.value = 'all' }
 const groupFilter = ref('all')
 const groupOptions = computed(() => [
@@ -200,7 +200,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
     <p v-if="loading" class="text-secondary">{{$t('Loading report…')}}</p>
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
     <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
-      {{ $t('No monitors match this focus') }}
+      {{ $t('No events match these filters') }}
       <button type="button" class="link ml-2" @click="clearFocus(); clearStatus()">{{ $t('Clear focus') }}</button>
     </div>
     <div v-else>
