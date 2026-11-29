@@ -41,3 +41,11 @@ R127 ✅ CSP 純函式重構 — commit `227e0c2`。
 - `server/utils/security-headers.ts` 抽出 `buildCsp(nonce)`／`needsFrameGuard(path)`；middleware 改呼叫，
   `tests/security-headers.test.ts` 2 項。行為不變（modifier 已由其他 session 的 rev671 build 帶上線）。
 - 線上最終檢查：CSP 有 nonce、無 unsafe-inline、無 x-powered-by、security.txt 200、兩域 200。
+
+## 整合測試干擾釐清（12:29）
+
+- 12:00 啟動的完整整合測試被背景終止（exit 143），留下 3 項 assertion 失敗：
+  1 項 browser waitForFunction timeout，2 項 `FATAL: sorry, too many clients already`。
+- 查到 11:58–11:59 我這輪留下了 3 個孤兒 test 行程（加上其他 session worktree 的整合測試），
+  DB 連線數曾達 42。已只清掉我自己的 3 個 PID；其他 session 的行程未動。
+- 判定為併發資源爭用，不是功能 regression（同一批 assertion 測試先前通過）。
