@@ -64,3 +64,9 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
   改在乾净 worktree（HEAD `9ee43da`）build 後跑，結果 **121 pass / 1 fail / 1 skip**。
 - 唯一失敗 `resource-secrets.integration.test.ts`：email notification 的 test-by-id 期待 `CONNECTION_FAILED`，
   實際回别的 code；屬平行 session 的 notifications 領域，未代改。
+
+## 13:40 全站 smoke（rev695）
+
+- 11 頁逐頁載入（dashboard／monitors／bruno-tests／browser-flows／site-audit／security-scan／
+  monitoring-as-code／status-pages／settings／api-docs／reports）皆成功，console 0 錯誤。
+- 無 CSP violation；Swagger UI 本地資源仍正常。
