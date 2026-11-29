@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
 import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
+import { matchReportRows } from '~/utils/report-search'
 const { flat: groupFlat, load: loadGroups } = useMonitorGroups()
 
 const periods = [
@@ -12,13 +13,20 @@ const periods = [
 ] as const
 const period = ref<(typeof periods)[number]['value']>('30d')
 const limit = ref(200)
-const search = ref('')
+const search = ref(''), searchInput = ref('')
+let searchTimer:ReturnType<typeof setTimeout>|undefined
+watch(searchInput, value => {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => { search.value = value.trim() }, 300)
+})
+onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
 const focus = ref<ReportFocus>('all')
-const focusCounts = computed(() => reportFocusCounts(rows.value as ReportRow[]))
-const focusedRows = computed(() => filterReportRows(rows.value as ReportRow[], focus.value))
+const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
+const focusCounts = computed(() => reportFocusCounts(searchedRows.value as ReportRow[]))
+const focusedRows = computed(() => filterReportRows(searchedRows.value as ReportRow[], focus.value))
 function clearFocus() { focus.value = 'all' }
 const groupFilter = ref('all')
 const groupOptions = computed(() => [
@@ -38,11 +46,11 @@ function toggleGroup(key: string) {
 }
 const comparePeriod = ref<string>('none')
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
-const trend = computed(() => reportTrendSummary(rows.value as ReportRow[]))
+const trend = computed(() => reportTrendSummary(searchedRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>('uptimeValue')
 const sortDir = ref<ReportSortDirection>('asc')
 const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
-const summary = computed(() => reportSummary(rows.value as ReportRow[]))
+const summary = computed(() => reportSummary(searchedRows.value as ReportRow[]))
 
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
@@ -58,7 +66,6 @@ async function load() {
   try {
     const result = await $fetch<any>('/api/v1/monitors', { query: {
       limit: limit.value,
-      ...(search.value.trim() ? { search: search.value.trim() } : {}),
       ...(groupFilter.value !== 'all' ? { groupId: groupFilter.value } : {}),
     } })
     const monitors = result?.data || []
@@ -141,7 +148,7 @@ function exportCsv() {
 }
 
 onMounted(async () => { await loadGroups().catch(() => {}); await load() })
-watch([period, limit, search, comparePeriod, groupFilter], load)
+watch([period, limit, comparePeriod, groupFilter], load)
 </script>
 
 <template>
@@ -152,7 +159,8 @@ watch([period, limit, search, comparePeriod, groupFilter], load)
         <p class="text-sm text-toned mt-1">{{$t('Uptime, downtime and check counts across your monitors.')}}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <input v-model="search" class="input-field max-w-xs" :placeholder="$t('Search monitors')" aria-label="Search monitors" />
+        <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
+        <span class="text-xs text-secondary">{{ searchedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
           <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>

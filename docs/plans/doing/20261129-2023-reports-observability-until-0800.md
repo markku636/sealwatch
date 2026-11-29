@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R156 ✅ 報表搜尋即時化（本地篩選）— commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；移除每鍵 monitors＋uptime-batch 請求，改本地 AND 关键词篩選。
+- 新增 `utils/report-search.ts`；`pages/reports.vue`：input 300ms debounce、`searchedRows` 置於 focus／分群／排序／摘要／CSV 之前、n/total 顯示、onUnmounted 清 timer；兩 locale 補 1 個 key。
+- 第一次 12 個 browser 測試有 3 項因共用 runtime 503「Runtime not ready」失敗（非程式），重跑 12/12 全綠。
+- 驗證：unit 342/342、typecheck 0、build 成功、12 個 browser 測試 12/12。
+- 部署：無（隔離 worktree）。
+
 R155 ✅ 報表焦點篩選 — commit `abc6240`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端、零新 API／DB，與排序／分群／比較／CSV 疊加。
 - `utils/report-sort.ts` 加 `filterReportRows`／`reportFocusCounts`；`pages/reports.vue` 加焦點 chips（aria-pressed、各類計數）、可點摘要徽章、單一 `focusedRows` 供分群／排序／CSV 共用、空結果清除焦點；兩 locale 補 3 個 key。
