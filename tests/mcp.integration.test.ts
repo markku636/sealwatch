@@ -73,7 +73,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -123,6 +123,16 @@ test('delivery tools keep the platform-admin boundary and channel DTO stays reda
   const channels = await content(await mcp(owner.key, 'tools/call', { name: 'list_notification_channels', arguments: { limit: 5 } }))
   assert.equal(channels.ok, true)
   assert.equal(JSON.stringify(channels).includes('resourceSecrets'), false)
+})
+
+test('unified search returns bounded results per kind and keeps scope', async () => {
+  const body = await content(await mcp(owner.key, 'tools/call', { name: 'search', arguments: { query: 'mcp-secret-probe', kinds: ['monitors', 'status_pages'], limitPerKind: 2 } }))
+  assert.equal(body.ok, true)
+  assert.equal(body.query, 'mcp-secret-probe')
+  assert.equal(body.results.monitors.some((m: any) => m.id === monitorId), true)
+  assert.equal(body.results.status_pages.length <= 2, true)
+  const denied = await mcp(owner.key, 'tools/call', { name: 'search', arguments: { query: 'x', kinds: ['delivery'] } })
+  assert.equal((await denied.json()).result.isError, true)
 })
 
 test('monitor_overview and list_status_pages stay within the caller scope', async () => {

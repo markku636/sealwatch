@@ -61,7 +61,7 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
   const requireAdmin = () => {
     if (!adminSession) throw createError({ statusCode: 403, message: 'Platform administrator session required' })
   }
-  return [
+  const tools: McpTool[] = [
     {
       name: 'search_monitors',
       description: '依名稱／類型／狀態搜尋目前 workspace+environment 的監控項，回傳安全摘要與目前狀態；不包含 URL、憑證或通知設定。',
@@ -309,5 +309,35 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
         return { ok: true, data: rows.map(row => ({ ...row, createdAt: row.createdAt.toISOString() })), count: rows.length }
       },
     },
+    {
+      name: 'search',
+      description: '整合搜尋：同一關鍵字跨監控項、事件、維護、狀態頁、通知通道（管理員另可查投遞紀錄）；每類結果有上限。',
+      schema: z.object({
+        query: z.string().trim().min(1).max(200),
+        kinds: z.array(z.enum(['monitors', 'incidents', 'maintenance', 'status_pages', 'notifications', 'delivery'])).min(1).max(6)
+          .default(['monitors', 'incidents', 'maintenance', 'status_pages', 'notifications']),
+        limitPerKind: boundedLimit(20, 5),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const source: Record<string, string> = {
+          monitors: 'search_monitors', incidents: 'list_incidents', maintenance: 'list_maintenance',
+          status_pages: 'list_status_pages', notifications: 'list_notification_channels', delivery: 'delivery_log',
+        }
+        const result: Record<string, unknown> = {}
+        for (const kind of args.kinds) {
+          const tool = tools.find(entry => entry.name === source[kind])!
+          const raw: any = await tool.run(kind === 'monitors' || kind === 'incidents' || kind === 'maintenance' || kind === 'status_pages'
+            ? { query: args.query, limit: args.limitPerKind }
+            : kind === 'delivery' ? { search: args.query, limit: args.limitPerKind } : { limit: args.limitPerKind })
+          const rows = Array.isArray(raw.data) ? raw.data : []
+          result[kind] = kind === 'notifications'
+            ? rows.filter((row: any) => String(row.name ?? '').toLowerCase().includes(args.query.toLowerCase())).slice(0, args.limitPerKind)
+            : rows.slice(0, args.limitPerKind)
+        }
+        return { ok: true, query: args.query, scope: { workspaceId: scope.workspaceId, environmentId: scope.environmentId }, results: result }
+      },
+    },
   ]
+  return tools
 }

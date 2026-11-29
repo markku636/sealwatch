@@ -53,6 +53,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `delivery_log` | 投遞紀錄與可讀錯誤指引；**僅平台管理員 session** | `status`、`eventType`、`search`、`workspaceId`、`limit`（≤50） |
 | `delivery_health` | 近 24h 通道健康；**僅平台管理員 session** | 無 |
 | `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
+| `search` | 整合搜尋：跨上述資源（管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
 
 工具結果為 text content（JSON 字串）。所有查詢都綁在呼叫者的 scope，
 輸出沿用 REST list DTO，**不含**監控 URL、headers/basic auth、通知 payload 或狀態頁密碼雜湊。
