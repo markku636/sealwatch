@@ -5,9 +5,9 @@ export interface ReportRow {
   id: number
   name: string
   uptimeValue: number | null
-  downtimeMinutes: number
-  checksUp: number
-  checksTotal: number
+  downtimeMinutes: number | null
+  checksUp: number | null
+  checksTotal: number | null
   coverageValue: number | null
   groupId?: number | null
   groupName?: string

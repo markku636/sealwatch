@@ -37,6 +37,12 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     const rows = page.locator('table tbody tr.hover-row')
     const slowRow = rows.filter({hasText:'Slow target'})
     assert.match((await slowRow.locator('td').nth(pingIndex).innerText()).trim(), /^30ms$/, 'DOWN pings are excluded from the average')
+    const noDataRow = rows.filter({hasText:'No data target'})
+    for (const label of [/Downtime|停機/, /Checks|檢查/, /Coverage|覆蓋率/]) {
+      const index = headers.findIndex(text => label.test(text))
+      assert.ok(index >= 0)
+      assert.equal((await noDataRow.locator('td').nth(index).innerText()).trim(), '—', 'unknown values are not shown as zero')
+    }
 
     await page.locator('th[aria-sort] button').filter({hasText:/Avg response|平均回應/}).click()
     await page.waitForFunction(() => location.search.includes('sort=avgPing'))
@@ -56,7 +62,7 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     for await (const chunk of stream) csv += chunk.toString()
     assert.match(csv, /"Avg response \(ms\)"/)
     assert.match(csv, /Slow target[^\n]*"30"/)
-    assert.match(csv.trim().split('\n').at(-1) || '', /No data target/, 'CSV keeps unknown rows at the bottom')
+    assert.match(csv.trim().split('\n').at(-1) || '', /No data target.*"—"/, 'CSV marks unknown downtime and checks as dashes')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

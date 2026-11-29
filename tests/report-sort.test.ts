@@ -23,6 +23,17 @@ test('average response sorts numerically with unknown values at the bottom', () 
   assert.deepEqual(sortReportRows(pings, 'avgPing', 'desc').map(r => r.name), ['alpha', 'beta', 'gamma'])
 })
 
+test('unknown downtime, checks and coverage sort last in both directions', () => {
+  const withNull: ReportRow[] = [
+    {...rows[0]!, downtimeMinutes:10, checksUp:5, coverageValue:100},
+    {...rows[1]!, downtimeMinutes:null, checksUp:null, coverageValue:null},
+  ]
+  for (const key of ['downtimeMinutes','checksUp','coverageValue'] as const) {
+    assert.deepEqual(sortReportRows(withNull, key, 'asc').map(r => r.name), ['alpha','beta'], `${key} asc`)
+    assert.deepEqual(sortReportRows(withNull, key, 'desc').map(r => r.name), ['alpha','beta'], `${key} desc`)
+  }
+})
+
 test('unknown time and response values stay at the bottom in both directions', () => {
   const timed: ReportRow[] = [
     {...rows[0]!, lastCheckedAt:'2026-11-30T10:00:00Z', avgPing:100},
