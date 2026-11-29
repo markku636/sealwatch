@@ -40,6 +40,7 @@ test('security rules can be updated from curated sources, maintained and exporte
   assert.equal(list.catalog.version, updated.version)
   assert.ok(list.catalog.builtInCount >= 5)
   assert.ok(list.catalog.sources.includes('NVD'))
+  assert.ok(list.catalog.lastSyncedAt)
   assert.ok(list.data.some((rule: any) => rule.source === 'NVD'))
   assert.ok(list.data.some((rule: any) => rule.source === 'CISA KEV'))
   assert.ok(list.data.every((rule: any) => rule.sourceUrl))

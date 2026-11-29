@@ -17,6 +17,10 @@ export default defineEventHandler(async event => {
       sources: catalogMeta.sources,
       builtInCount: Array.isArray(catalog) ? catalog.length : 0,
       description: catalogMeta.description,
+      lastSyncedAt: rows.reduce<string | null>((latest, row) => {
+        const value = row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt)
+        return !latest || value > latest ? value : latest
+      }, null),
     },
   }
 })
