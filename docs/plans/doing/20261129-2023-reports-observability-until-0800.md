@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R151 ✅ 監測清單密度與最後檢查可讀性 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端＋localStorage，無 API／DB 異動。
+- 新增 `utils/monitor-list-density.ts`（relativeAge／uptimeTone）；`pages/monitors/index.vue` 加 Compact/Comfortable 鈕（aria-label、持久化、onMounted 讀取避免 hydration）、緊湊模式隱 URL/型別、uptime 色階、最後檢查相對時間（30 秒更新、UTC title）與 checkCode；兩 locale 補 2 個 key。
+- 第一次 browser 測試因 list DTO 的 heartbeats 來自 monitor_states 而非 heartbeats 表，改建立 MonitorState；reload 後 hydraulic 時序改 waitForFunction。
+- 驗證：unit 331/331、typecheck 0、build 成功、7 個 browser 測試 7/7。
+- 部署：無（隔離 worktree）。
+
 R150 ✅ 報表依群組分群與小計 — commit `8cb4cd7`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `useMonitorGroups`、`/api/v1/monitors?groupId`，無新 API／DB。
 - `utils/report-sort.ts` 加 `groupReportRows`；`pages/reports.vue` 加群組下拉（所有群組／未分組／各群）、可折疊群組標頭與小計（筆數／平均／總停機）、CSV Group 欄；兩 locale 補 1 個 key。
