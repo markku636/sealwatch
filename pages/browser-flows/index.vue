@@ -147,6 +147,61 @@
               No step traces yet. Scheduled runs record evidence after they finish (viewers cannot read flow evidence).
             </p>
             <template v-else>
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <button type="button" class="btn btn-secondary" :disabled="flowEvidence.length < 2" @click="toggleCompare">
+                  {{ compareTraces ? 'Hide comparison' : 'Compare traces' }}
+                </button>
+                <span v-if="flowEvidence.length < 2" class="text-xs text-tertiary">Need at least two traces to compare.</span>
+              </div>
+              <div v-if="compareTraces" class="trace-compare">
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                  <label class="text-sm text-toned">Older
+                    <select v-model="compareA" aria-label="Older trace" class="input-field w-auto text-sm">
+                      <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
+                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
+                      </option>
+                    </select>
+                  </label>
+                  <label class="text-sm text-toned">Newer
+                    <select v-model="compareB" aria-label="Newer trace" class="input-field w-auto text-sm">
+                      <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
+                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
+                      </option>
+                    </select>
+                  </label>
+                  <span class="text-xs text-tertiary">Showing status changes and step timing deltas ≥ 5 ms.</span>
+                </div>
+                <p v-if="compareA === compareB" class="text-sm text-secondary">Pick two different traces.</p>
+                <template v-else>
+                  <p class="text-sm mb-2">
+                    Overall:
+                    <span class="badge" :class="selectedTraceA?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceA?.status === 1 ? 'PASS' : 'FAIL' }}</span>
+                    →
+                    <span class="badge" :class="selectedTraceB?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceB?.status === 1 ? 'PASS' : 'FAIL' }}</span>
+                    <span v-if="traceRegressions" class="text-red-400 ml-2">{{ traceRegressions }} regression(s)</span>
+                    <span v-if="traceFixes" class="text-emerald-400 ml-2">{{ traceFixes }} fixed</span>
+                  </p>
+                  <p v-if="!traceDiff.length" class="text-sm text-emerald-400">No meaningful step changes between these traces.</p>
+                  <table v-else class="table">
+                    <thead><tr><th>#</th><th>Step</th><th>Older</th><th>Newer</th><th>Δ ms</th><th>Change</th></tr></thead>
+                    <tbody>
+                      <tr v-for="row in traceDiff" :key="row.index">
+                        <td>{{ row.index }}</td>
+                        <td>{{ actionLabel(row.action) }}</td>
+                        <td>{{ row.a }}</td>
+                        <td>{{ row.b }}</td>
+                        <td>{{ row.delta > 0 ? '+' : '' }}{{ row.delta }}</td>
+                        <td>
+                          <span v-if="row.change === 'regression'" class="text-red-400">Regression</span>
+                          <span v-else-if="row.change === 'fixed'" class="text-emerald-400">Fixed</span>
+                          <span v-else-if="row.change === 'changed'" class="text-amber-500">Changed</span>
+                          <span v-else class="text-tertiary">Slower/faster</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </template>
+              </div>
               <div v-for="artifact in flowEvidence" :key="artifact.id" class="flow-evidence">
                 <div class="flow-summary flex flex-wrap items-center gap-3">
                   <span class="badge" :class="artifact.status === 1 ? 'badge-success' : 'badge-danger'">{{ artifact.status === 1 ? 'PASS' : 'FAIL' }}</span>
@@ -410,9 +465,56 @@ function totalStepMs(artifact: FlowArtifact): number {
   return (artifact.metrics?.flowSteps || []).reduce((sum, step) => sum + (Number(step.elapsedMs) || 0), 0)
 }
 
+interface TraceDiffRow {
+  index: number
+  action: string
+  a: string
+  b: string
+  delta: number
+  change: 'regression' | 'fixed' | 'changed' | 'same'
+}
+const compareTraces = ref(false)
+const compareA = ref('')
+const compareB = ref('')
+const selectedTraceA = computed(() => flowEvidence.value.find(item => item.id === compareA.value) || null)
+const selectedTraceB = computed(() => flowEvidence.value.find(item => item.id === compareB.value) || null)
+const traceDiff = computed<TraceDiffRow[]>(() => {
+  const a = selectedTraceA.value?.metrics?.flowSteps || []
+  const b = selectedTraceB.value?.metrics?.flowSteps || []
+  const rows: TraceDiffRow[] = []
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const left = a[i], right = b[i]
+    const aStatus = left?.status || '—'
+    const bStatus = right?.status || '—'
+    let change: TraceDiffRow['change'] = 'same'
+    if (aStatus !== bStatus) {
+      if (bStatus === 'fail') change = 'regression'
+      else if (aStatus === 'fail' && bStatus === 'pass') change = 'fixed'
+      else change = 'changed'
+    }
+    const delta = (Number(right?.elapsedMs) || 0) - (Number(left?.elapsedMs) || 0)
+    if (change === 'same' && Math.abs(delta) < 5) continue
+    rows.push({ index: i + 1, action: right?.action || left?.action || '—', a: aStatus, b: bStatus, delta, change })
+  }
+  return rows
+})
+const traceRegressions = computed(() => traceDiff.value.filter(row => row.change === 'regression').length)
+const traceFixes = computed(() => traceDiff.value.filter(row => row.change === 'fixed').length)
+
+function toggleCompare(): void {
+  compareTraces.value = !compareTraces.value
+  if (compareTraces.value && flowEvidence.value.length >= 2) {
+    compareA.value = flowEvidence.value[1]?.id || ''
+    compareB.value = flowEvidence.value[0]?.id || ''
+  }
+}
+
 async function toggleResults(id: number): Promise<void> {
-  if (expandedFlowId.value === id) { expandedFlowId.value = null; return }
+  if (expandedFlowId.value === id) { expandedFlowId.value = null; compareTraces.value = false; return }
   expandedFlowId.value = id
+  compareTraces.value = false
+  compareA.value = ''
+  compareB.value = ''
   resultsError.value = ''
   resultsLoading.value = id
   try {
@@ -511,6 +613,11 @@ onMounted(load)
   position: sticky; top: 0; z-index: 1;
   background: var(--bg-secondary); border: 1px solid var(--border-color);
   border-radius: 0.5rem; padding: 0.5rem;
+}
+.trace-compare {
+  border: 1px solid var(--border-color); border-radius: 0.5rem;
+  padding: 0.75rem; margin-bottom: 0.75rem; background: var(--bg-secondary);
+  overflow-x: auto;
 }
 .flow-evidence { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.5rem; margin-bottom: 0.75rem; }
 .flow-timeline { list-style: none; margin: 0; padding: 0; }
