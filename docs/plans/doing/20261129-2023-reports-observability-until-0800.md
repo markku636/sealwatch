@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R201 ✅ 依 stale 修正最後檢查色階 — commit 待填：
+R201 ✅ 依 stale 修正最後檢查色階 — commit `62ee79a`：
 - 規劃：Kimi K3.1 Pro；原本以時間門檻猜新鮮度，會誤紅長間隔、漏紅 stale。
 - `utils/report-freshness.ts` 接收 viewStatus：stale 紅、有效檢查綠、paused/pending 灰，保留時間文字；順手修正 31–59 分顯示 0h ago 的文字；`pages/reports.vue` 傳入 row.viewStatus。
 - browser 以 hourly 40 分鐘綠、default 40 分鐘 stale 紅驗證。
