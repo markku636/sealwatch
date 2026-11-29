@@ -95,3 +95,9 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
   `x-powered-by` **不存在**（curl 該 header 無輸出）。
 - `GET /.well-known/security.txt`：**200**。
 - 以上全數符合預期；未改任何應用程式碼、未部署、未動他人 WIP。
+
+## 20:30 夜間回歸（20:00–08:00 round 1）
+
+- 本站自掃：`100/100 · A`、**0 findings**（HTTP 200、指紋 Nuxt/React、DNS_MAIL_SKIPPED 正常）。
+- 乾净 worktree（HEAD `57d7381`）build + 完整整合：**128 pass / 1 fail / 1 skip**。
+  唯一失敗 `scheduler` 的「500 local monitors」在隔離重跑 **13/13 通過**，判定為全量跑時的時序波動，非 regression。
