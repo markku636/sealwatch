@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R192 ✅ 熱圖鑽取防止跨日舊回應覆蓋 — commit 待填：
+R192 ✅ 熱圖鑽取防止跨日舊回應覆蓋 — commit `615de93`：
 - 規劃：Kimi K3.1 Pro；快速點 A→B 日時，A 的慢回應可能覆蓋 dayBeats，造成標題 B 顯示 A 心跳。
 - `pages/monitors/[id]/index.vue` 的 onDaySelected 加 request id＋AbortController，換日／關閉／unmount 作廢舊請求，僅最新回應寫入資料／錯誤／loading。
 - browser 測試延遲今日、接著點昨日，驗證晚到回應不覆蓋、關閉後不回填。
