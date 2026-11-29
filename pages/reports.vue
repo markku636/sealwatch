@@ -482,9 +482,15 @@ watch([period, limit, comparePeriod, groupFilter], () => {
                 </span>
               </template>
               <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null, period, slaTarget)">{{ cellText(row, key) || '—' }}</span>
-              <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)">{{ cellText(row, key) }}</span>
+              <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)" :title="$t('Comparison') + ': ' + comparePeriod">
+                {{ cellText(row, key) || '—' }}
+                <span class="text-xs text-secondary">vs {{ row.compareUptimeValue == null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</span>
+              </span>
               <span v-else-if="key === 'ping'">{{ cellText(row, key) || '—' }}{{ row.avgPing == null ? '' : pingSuffix(row) }}</span>
-              <span v-else-if="key === 'pingDelta'" :class="pingDeltaClass(row.pingDelta ?? null)">{{ cellText(row, key) || '—' }}{{ row.pingDelta == null ? '' : pingSuffix(row) }}</span>
+              <span v-else-if="key === 'pingDelta'" :class="pingDeltaClass(row.pingDelta ?? null)" :title="$t('Comparison') + ': ' + comparePeriod">
+                {{ cellText(row, key) || '—' }}{{ row.pingDelta == null ? '' : pingSuffix(row) }}
+                <span class="text-xs text-secondary">vs {{ row.compareAvgPing == null ? '—' : `${row.compareAvgPing}${pingSuffix(row)}` }}</span>
+              </span>
               <span v-else>{{ cellText(row, key) }}</span>
             </td>
           </tr>

@@ -58,6 +58,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 13)
     const goodRow = rows.filter({hasText:'AAA good'})
     assert.match(await goodRow.innerText(), /-33\.33/, 'rolling 30d vs 24h delta is shown with a sign')
+    assert.match(await goodRow.innerText(), /vs 100\.00%/, 'the compared uptime baseline is shown')
     assert.ok((await page.getByLabel('Report summary').innerText()).split('\n').filter(line => /:\s*1/.test(line)).length >= 1, 'trend summary appears')
 
     const downloadPromise = page.waitForEvent('download')

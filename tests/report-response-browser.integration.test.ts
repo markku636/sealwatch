@@ -97,12 +97,15 @@ test('browser shows a sortable response change when comparing periods', {timeout
     const rows = page.locator('table tbody tr.hover-row')
     const targetRow = rows.filter({hasText:'Delta target'})
     const deltaCell = targetRow.locator('td').nth(deltaIndex).locator('span').first()
-    assert.match((await deltaCell.innerText()).trim(), /^-45ms$/, 'the slower comparison window shows a negative delta')
+    assert.match((await deltaCell.innerText()).trim(), /-45ms/, 'the slower comparison window shows a negative delta')
+    assert.match(await deltaCell.innerText(), /vs 100ms/, 'the compared baseline is shown')
+    assert.match(await deltaCell.getAttribute('title') || '', /24h/, 'the tooltip names the comparison period')
     assert.match(await deltaCell.getAttribute('class') || '', /green/, 'a faster current window is green')
 
     await page.locator('th[aria-sort] button').filter({hasText:/Response change|回應變化/}).click()
     await page.waitForFunction(() => location.search.includes('sort=pingDelta'))
     assert.match(await rows.last().innerText(), /Delta none/, 'unknown deltas stay at the bottom')
+    assert.match(await rows.last().innerText(), /—\s*vs\s*—/, 'missing baseline is shown as a dash')
 
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
