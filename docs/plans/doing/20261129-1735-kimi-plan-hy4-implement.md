@@ -24,7 +24,7 @@
 
 ## 迭代紀錄
 
-R179 ✅ 失敗投遞批次重排 — Kimi K3 規劃／Hy4 實作。
+R179 ✅ 失敗投遞批次重排 — Kimi K3 規劃／Hy4 實作；部署 rev723，Healthy/Synced，兩域 200。
 - **Kimi K3 plan**：候選 A（批次重排 dead）／B（積壓可視化）／C（CSV 篩選一致性）；選 A，
   因「端點恢復後逐筆 Retry 受 10 次/分限制」是實際營運痛點。刻意不碰 openapi.ts（共用檔解禁後補登）。
 - 新增 `POST /api/v1/notifications/outbox/retry-dead`：admin only、獨立 rate limit 5 次/分、
@@ -33,3 +33,7 @@ R179 ✅ 失敗投遞批次重排 — Kimi K3 規劃／Hy4 實作。
 - 新增 `tests/notification-bulk-retry.integration.test.ts`：非 admin 403、3 筆重排、105 筆上限 100、
   第 6 次 429。單檔 1/1 綠、全量整合 124 pass / 0 fail / 1 skip、unit 318/318、typecheck 0、build 成功。
 - 教訓：整合測試跑 `.output`，新增 route 後必須先 build 再跑（第一次誤判 200 是 SPA fallback）。
+
+- 線上驗證：`POST /api/v1/notifications/outbox/retry-dead` 回 200／`queued:0`（當時無 dead 筆），
+  Delivery log 的 dead badge 為 0，按鈕依設計隱藏。OpenAPI 補登 `/v1/notifications/outbox/retry-dead`
+  待共用檔解禁後處理（Kimi plan 刻意取捨）。
