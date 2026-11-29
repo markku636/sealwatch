@@ -29,6 +29,8 @@ export interface NotificationMessage {
   status: 'up' | 'down'
   /** 合成測試事件（Test DOWN）：不應附上 agent 操作指令，避免 agent 對假告警動作。 */
   isTest?: boolean
+  /** 事件種類：status／response-time／resend／tls-expiry／test-down，讓 webhook Consumer 可路由。 */
+  eventType?: string
   ping: number
   time: string
 }
@@ -52,6 +54,7 @@ export function formatMessage(monitor: any, result: CheckResult): NotificationMe
     monitorUrl: undefined,
     status,
     isTest: (result as any).eventType === 'test-down',
+    eventType: typeof (result as any).eventType === 'string' ? (result as any).eventType : 'status',
     ping: result.ping,
     time: typeof monitor.eventTime==='string'&&!Number.isNaN(Date.parse(monitor.eventTime))?new Date(monitor.eventTime).toISOString():new Date().toISOString(),
   }
