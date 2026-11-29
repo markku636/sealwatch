@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R196 ✅ 群組報表排序、分頁與 CSV 同序 — commit 待填：
+R196 ✅ 群組報表排序、分頁與 CSV 同序 — commit `b0c1586`：
 - 規劃：Kimi K3.1 Pro；表格按群組、分頁與 CSV 各走不同序列，匯出可能與畫面相反。
 - `pages/reports.vue` 讓 groupedRows 逐組依 sort/dir 排序後攤平為 allDisplayRows，分頁切片與 CSV 共用；移除冗餘 sortedRows，保留小計／折疊／跨頁全量匯出。
 - browser 建立兩個群組（其中一組含好／壞兩台），驗證表格、排序反轉與 CSV 同序。
