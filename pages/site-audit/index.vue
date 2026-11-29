@@ -41,7 +41,7 @@
       </div>
       <p v-if="batchError" role="alert" class="text-sm text-red-400 mt-3">
         {{ batchError }}
-        <button type="button" class="underline ml-2" @click="run">Try again</button>
+        <button type="button" class="underline ml-2" @click="lastRecheckRow ? recheckRow(lastRecheckRow) : run()">Try again</button>
       </p>
       <div class="selection-bar">
         <button type="button" class="btn btn-primary" :disabled="busy || !urls.length" title="Ctrl/Cmd + Enter" @click="run">
@@ -308,6 +308,7 @@ const scheduleNotice = ref('')
 const scheduleError = ref('')
 const rechecking = ref('')
 const recheckNotice = ref('')
+const lastRecheckRow = ref<BatchRow | null>(null)
 const schedulableRows = computed(() => (result.value?.results || []).filter(row => row.status !== 'error' && !scheduled.value[row.url]))
 
 const checkOptions = [
@@ -472,6 +473,7 @@ function copyCompare(): void {
 
 async function recheckRow(row: BatchRow): Promise<void> {
   if (rechecking.value || !result.value) return
+  lastRecheckRow.value = row
   rechecking.value = row.url
   recheckNotice.value = ''
   batchError.value = ''
@@ -583,6 +585,7 @@ async function run(): Promise<void> {
   scheduleError.value = ''
   recheckNotice.value = ''
   rechecking.value = ''
+  lastRecheckRow.value = null
   try {
     const response = await $fetch<{ ok: boolean; data: BatchResult }>('/api/v1/site-audit/batch', {
       method: 'POST',
