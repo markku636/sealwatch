@@ -71,12 +71,14 @@ export function statusBadgeTone(status: string | null | undefined) {
   return 'badge-secondary'
 }
 
-export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused'
+export const LOW_COVERAGE = 95
+export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage'
 
 export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target = 99) {
   if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < target)
   if (focus === 'downtime') return rows.filter(row => (row.downtimeMinutes || 0) > 0)
   if (focus === 'paused') return rows.filter(row => row.active === false)
+  if (focus === 'lowCoverage') return rows.filter(row => row.coverageValue === null || row.coverageValue < LOW_COVERAGE)
   return rows
 }
 
@@ -86,6 +88,7 @@ export function reportFocusCounts(rows: ReportRow[], target = 99) {
     below99: filterReportRows(rows, 'below99', target).length,
     downtime: filterReportRows(rows, 'downtime').length,
     paused: filterReportRows(rows, 'paused').length,
+    lowCoverage: filterReportRows(rows, 'lowCoverage').length,
   }
 }
 

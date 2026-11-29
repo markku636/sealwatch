@@ -251,10 +251,10 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
-        <button v-for="option in (['all','below99','downtime','paused'] as ReportFocus[])" :key="option" type="button"
+        <button v-for="option in (['all','below99','downtime','paused','lowCoverage'] as ReportFocus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="focus === option" @click="focus = option">
-          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : 'Paused') }}: {{ focusCounts[option] }}
+          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : 'Paused') }}: {{ focusCounts[option] }}
         </button>
       </div>
       <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">

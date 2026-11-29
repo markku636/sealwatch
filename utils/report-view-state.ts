@@ -4,7 +4,7 @@ export interface ReportViewState {
   sla: number
   compare: string
   limit: number
-  focus: 'all'|'below99'|'downtime'|'paused'
+  focus: 'all'|'below99'|'downtime'|'paused'|'lowCoverage'
   status: 'all'|'up'|'down'|'maintenance'|'stale'|'paused'
   q: string
   sort: string
@@ -17,7 +17,7 @@ export const REPORT_VIEW_DEFAULTS: ReportViewState = {
 }
 
 const periods = ['24h','7d','30d','1y']
-const focuses = ['all','below99','downtime','paused']
+const focuses = ['all','below99','downtime','paused','lowCoverage']
 const statuses = ['all','up','down','maintenance','stale','paused']
 const sorts = ['uptimeValue','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt']
 

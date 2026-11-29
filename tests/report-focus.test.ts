@@ -17,6 +17,11 @@ test('focus filters treat missing uptime as a problem', () => {
 })
 
 test('focus counts match the summary and CSV scope', () => {
-  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1})
+  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1, lowCoverage:2})
   assert.equal(reportFocusCounts(rows).below99, rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99).length)
+})
+
+test('low coverage focus includes missing and sparse coverage', () => {
+  assert.deepEqual(filterReportRows(rows, 'lowCoverage').map(row => row.name), ['bad','unknown'])
+  assert.equal(filterReportRows([{...rows[0]!, coverageValue:100}], 'lowCoverage').length, 0)
 })
