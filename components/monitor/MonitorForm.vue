@@ -14,10 +14,10 @@
           <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
           <select v-model="form.type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
-              {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff'].includes(type.value) ? '' : ' (unsupported)' }}
+              {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
             </option>
           </select>
-          <p v-if="!['http','keyword','json-query','push','bruno','visual-diff'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
+          <p v-if="!['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno requests are scheduled by the bounded worker. Use a single declarative .bru request below; scripts and tests are ignored.</p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
@@ -111,6 +111,20 @@
         :trial-error="trialError"
         @send="handleSubmit(true)"
       />
+    </div>
+
+    <!-- Declarative scored checkers: browser flow / site audit / security scan -->
+    <div v-if="showAdvancedConfig" class="section-card space-y-3">
+      <h2 class="section-title">Checker settings (JSON)</h2>
+      <p class="text-sm text-secondary">This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.</p>
+      <label class="block text-sm">Configuration
+        <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" aria-label="Checker JSON configuration"></textarea>
+      </label>
+      <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">Load example</button>
+        <span class="text-xs text-secondary">{{ advancedExamples[form.type as keyof typeof advancedExamples] || '' }}</span>
+      </div>
     </div>
 
     <!-- Visual diff（網頁跑版） -->
@@ -1495,6 +1509,9 @@ const monitorTypes = [
   { value: 'keyword', label: 'HTTP(s) - Keyword' },
   { value: 'json-query', label: 'HTTP(s) - JSON Query' },
   { value: 'bruno', label: 'Bruno (.bru request)' },
+  { value: 'browser-flow', label: 'Browser flow (declarative steps)' },
+  { value: 'site-audit', label: 'Website audit (scored)' },
+  { value: 'security-scan', label: 'Security scan (scored)' },
   { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
   { value: 'tcp', label: 'TCP Port' },
   { value: 'ping', label: 'Ping' },
@@ -1541,7 +1558,7 @@ const gameTypes = [
 
 // Computed properties for conditional fields
 const showUrlField = computed(() => 
-  ['http', 'keyword', 'json-query', 'visual-diff'].includes(form.type)
+  ['http', 'keyword', 'json-query', 'visual-diff', 'browser-flow', 'site-audit', 'security-scan'].includes(form.type)
 )
 
 const showHostnameField = computed(() => 
@@ -1564,6 +1581,27 @@ const showDatabaseSettings = computed(() =>
 const supportsConditions = computed(() => 
   ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
 )
+
+const advancedConfigTypes = ['browser-flow', 'site-audit', 'security-scan'] as const
+const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
+const advancedConfigError = ref('')
+const advancedExamples: Record<string, string> = {
+  'browser-flow': '宣告式 steps：goto → click → assertVisible',
+  'site-audit': 'minScore + checks（可選）',
+  'security-scan': 'minScore + categories（可選）',
+}
+const advancedDefaults: Record<string, string> = {
+  'browser-flow': JSON.stringify({ steps: [
+    { action: 'goto', value: '{{baseUrl}}' },
+    { action: 'assertVisible', selector: 'body' },
+  ] }, null, 2),
+  'site-audit': JSON.stringify({ minScore: 60 }, null, 2),
+  'security-scan': JSON.stringify({ minScore: 60 }, null, 2),
+}
+function loadAdvancedExample() {
+  form.body = advancedDefaults[form.type] || '{}'
+  advancedConfigError.value = ''
+}
 
 const showVisualSettings = computed(() => form.type === 'visual-diff')
 const visualConfigError = ref('')
@@ -1660,6 +1698,17 @@ const handleSubmit = async (trial=false) => {
   // Bruno monitors keep the declarative .bru request in body even though they
   // have no URL field; assign it unconditionally so create + trial both work.
   if (form.type === 'bruno') data.body = form.body
+  if (showAdvancedConfig.value) {
+    try {
+      const config = JSON.parse(form.body || '{}')
+      if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('root must be an object')
+      data.body = JSON.stringify({ ...config, url: form.url })
+      advancedConfigError.value = ''
+    } catch (error: any) {
+      advancedConfigError.value = `Invalid JSON config: ${error?.message || String(error)}`
+      return
+    }
+  }
 
   // HTTP-based monitors
   if (showUrlField.value) {
