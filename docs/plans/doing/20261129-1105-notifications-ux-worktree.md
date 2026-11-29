@@ -21,6 +21,11 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
+R132 ✅ 文件與完整回歸（11:32–11:37 CST）— commit 待填：
+- README 補 workspace 篩選、TSV 摘要、Last test 欄；worktree `npm test` 294/294、typecheck 0、完整整合 121 pass / 0 fail / 1 skip。
+- 第一次完整整合 cluster-socket 測試短暫 500（port-forward 同時掉線），單獨跑 5/5、重跑完整整合全綠，判定為環境抖動非本輪回歸。
+- 部署：無（隔離 worktree）。
+
 R131 ✅ 資源清單顯示最近測試結果（11:30–11:32 CST）— commit `c916d7a`：
 - `ResourceSettings.vue` 每次 Test／Test DOWN 後在該列 `Last test` 欄顯示結果（含 up/down 標記），不必回頭讀底部訊息。
 - browser 測試驗證按 Test 後出現 `CONNECTION_OK` cell（第一次跑遇到 port-forward 短暫掉線，重啟後通過）。
