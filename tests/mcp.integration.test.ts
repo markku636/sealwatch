@@ -73,7 +73,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'list_status_pages'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_status_pages'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -87,6 +87,21 @@ test('search_monitors is scoped, bounded and never returns credentials', async (
   assert.equal(foreign.data.some((m: any) => m.id === monitorId), false)
   const invalid = await mcp(owner.key, 'tools/call', { name: 'search_monitors', arguments: { limit: 1000 } })
   assert.equal((await invalid.json()).error.code, -32602)
+})
+
+test('monitor detail, heartbeats and uptime follow the same scope and bounds', async () => {
+  const detail = await mcp(owner.key, 'tools/call', { name: 'get_monitor', arguments: { id: monitorId } })
+  assert.equal((await detail.json()).result.isError, false, await detail.clone().text())
+  const foreign = await mcp(stranger.key, 'tools/call', { name: 'get_monitor', arguments: { id: monitorId } })
+  assert.equal((await foreign.json()).result.isError, true)
+  const heartbeats = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, limit: 5, importantOnly: true } }))
+  assert.equal(heartbeats.ok, true)
+  assert.equal(heartbeats.data.length <= 5, true)
+  const badRange = await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, from: '2026-01-02T00:00:00Z', to: '2026-01-01T00:00:00Z' } })
+  assert.equal((await badRange.json()).result.isError, true)
+  const uptime = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_uptime', arguments: { id: monitorId, period: '24h' } }))
+  assert.equal(uptime.data.monitorId, monitorId)
+  assert.ok(uptime.data.uptime)
 })
 
 test('monitor_overview and list_status_pages stay within the caller scope', async () => {
