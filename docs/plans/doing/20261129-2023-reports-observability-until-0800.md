@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R163 ✅ 報表視圖寫入 URL（可分享）— commit 待填：
+R163 ✅ 報表視圖寫入 URL（可分享）— commit `977b474`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端，無 API／DB 異動。
 - 新增 `utils/report-view-state.ts`（白名單 parse／省略預設 serialize）；`pages/reports.vue` 由 query 初始化、mount 後 watch 寫回（router.replace＋guard）、Reset filters 清空；兩 locale 補 1 個 key。
 - 第一次 browser 測試用 `status=down` 把監測本身篩掉，改只用 sla／period query。
