@@ -381,12 +381,13 @@
         <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
         <div v-else class="overflow-x-auto">
           <table class="table" aria-label="Day heartbeats">
-            <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th></tr></thead>
+            <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
             <tbody>
               <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
                 <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
-                <td :class="beat.status === 1 ? 'text-green-500' : 'text-red-400'">{{ beat.msg }}</td>
+                <td><span class="badge" :class="getStatusBadgeClass(beat.status)">{{ getStatusText(beat.status) }}</span></td>
                 <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
+                <td class="text-secondary">{{ beat.msg || '—' }}</td>
                 <td class="text-secondary">{{ beat.checkCode || '—' }}</td>
               </tr>
             </tbody>

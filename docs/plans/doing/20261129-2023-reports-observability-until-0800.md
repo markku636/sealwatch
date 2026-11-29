@@ -15,6 +15,12 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R172 ✅ 修正當日心跳欄位錯置 — commit 待填：
+- 規劃：Kimi K3.1 Pro；原本 Status 欄顯示 msg、Message 欄顯示 checkCode，改為 UTC／Status／Ping／Message／Check code 五欄各歸其位。
+- `pages/monitors/[id]/index.vue` 重用 `getStatusText`／`getStatusBadgeClass` 顯示真實狀態徽章；drilldown browser 測試逐格斷言 DOWN／Check failed／5ms／CONNECTION_REFUSED 與五欄標頭。
+- 驗證：unit 360/360、typecheck 0、build 成功、20 個 browser 測試 20/20。
+- 部署：無（隔離 worktree）。
+
 R171 ✅ 報表空結果一鍵復原 — commit `1ef196a`：
 - 規劃：Kimi K3.1 Pro；空態的「清除焦點」只清 status／focus，搜尋無匹配時按了仍空，改為一鍵清 q／status／focus，保留時段、群組、SLA、比較與欄位。
 - `pages/reports.vue` 新增 `clearEmptyFilters()`（含清 debounce timer），空態按鈕改用既有 `Reset filters` 文案；順手修 `utils/report-view-state.ts` 的 `serializeReportView`：先移除 base query 中的報表鍵，避免已清空的 `q` 留在 URL。
