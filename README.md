@@ -89,6 +89,10 @@ Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Tes
 平台管理員的 Delivery log 另有狀態摘要、關鍵字搜尋、新舊排序、狀態與工作區 ID 篩選、Workspace 欄、
 `Copy summary`（TSV）與錯誤碼 tooltip（payload 與 webhook URL 仍不落地）。
 
+### 🎛️ 表單與選單一致性
+- 全站原生下拉改用 `CommonAppNativeSelect`，與 `All statuses` / `All types` 共用同一樣式（含 focus ring）；`CommonAppSelect`（USelectMenu）補上淺/深色文字色，多語系下拉的選取値清楚可見。
+- 載入頁只保留一處 `Loading...`（spinner 改為 `aria-hidden`），選單 logo 放大到 `h-10`。
+
 ### 📊 功能亮點
 - 📈 多語言支援 (70+ 語言)
 - 🎨 深色/淺色主題
