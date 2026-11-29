@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R183 ✅ 關閉唯一比較欄後不再空白 — commit 待填：
+- 規劃：Kimi K3.1 Pro；只選 compare 再關閉比較（或 `?cols=compare`）會零欄、CSV 空白。
+- `utils/report-columns.ts` 加 normalizeReportColumns，僅在 compare 停用且無其他欄時回退 `['name']`；`pages/reports.vue` 於 toggleColumn／normalizeComparison 套用；unit＋browser 補驗證。
+- 第一次 unit 預期同時有 uptime 時移除 compare，與「只處理無效視圖」的設計不符，修正預期。
+- 驗證：unit 363/363、typecheck 0、build 成功、24 個 browser 測試 24/24。
+- 部署：無（隔離 worktree）。
+
 R182 ✅ 條件切換失敗不錯標舊快照 — commit `9e47cad`：
 - 規劃：Kimi K3.1 Pro；舊條件失敗後仍以新條件標籤呈現舊數值，可能誤判或誤匯 CSV。
 - `pages/reports.vue` 在 period／compare／limit／group 變更時先清空 rows 與 lastUpdatedAt；失敗且無資料時只顯示錯誤與 Retry（不出現空態或舊表），CSV 隨空資料停用；手動 Refresh 失敗保留既有快照。

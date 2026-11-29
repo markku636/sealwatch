@@ -24,3 +24,10 @@ export function toggleReportColumn(columns: ReportColumn[], column: ReportColumn
   const next = columns.includes(column) ? columns.filter(item => item !== column) : [...columns, column]
   return next.length ? next : columns
 }
+
+/** Never leave a table with zero visible columns, esp. a lone disabled Compare column. */
+export function normalizeReportColumns(columns: ReportColumn[], compareEnabled: boolean): ReportColumn[] {
+  const selected = REPORT_COLUMNS.filter(column => columns.includes(column))
+  if (selected.length && (compareEnabled || selected.some(column => column !== 'compare'))) return selected
+  return ['name']
+}

@@ -6,11 +6,13 @@ import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
 import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
-import { parseReportColumns, serializeReportColumns, toggleReportColumn, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
+import { parseReportColumns, serializeReportColumns, toggleReportColumn, normalizeReportColumns, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
 const selectedColumns = ref<ReportColumn[]>([])
 const visibleColumns = computed(() => REPORT_COLUMNS.filter(key =>
   selectedColumns.value.includes(key) && (key !== 'compare' || comparePeriod.value !== 'none')))
-function toggleColumn(key:ReportColumn) { selectedColumns.value = toggleReportColumn(selectedColumns.value, key) }
+function toggleColumn(key:ReportColumn) {
+  selectedColumns.value = normalizeReportColumns(toggleReportColumn(selectedColumns.value, key), comparePeriod.value !== 'none')
+}
 const columnDefs = [
   {key:'name', label:'Monitor', csv:'Monitor', sort:'name'}, {key:'group', label:'Group', csv:'Group'},
   {key:'status', label:'Current status', csv:'Current status'}, {key:'checked', label:'Last checked', csv:'Last checked', sort:'lastCheckedAt'},
@@ -131,6 +133,7 @@ const comparePeriod = ref<string>(initialView.compare)
 function normalizeComparison() {
   if (comparePeriod.value !== 'none' && comparePeriod.value === period.value) comparePeriod.value = 'none'
   if (comparePeriod.value === 'none' && (focus.value === 'declining' || focus.value === 'improving')) focus.value = 'all'
+  selectedColumns.value = normalizeReportColumns(selectedColumns.value, comparePeriod.value !== 'none')
 }
 function selectPeriod(value:(typeof periods)[number]['value']) {
   period.value = value

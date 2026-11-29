@@ -52,3 +52,42 @@ test('browser hides report columns and keeps the choice in the URL', {timeout:60
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser keeps Monitor when only Compare is selected without comparison', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-lone-compare')
+    scope = await workspace(identity, 'Report lone compare')
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Lone compare target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports?cols=compare`)
+    await page.getByText('Lone compare target').first().waitFor()
+    assert.equal(await page.locator('table thead th').count(), 1, 'a Monitor column is always present')
+    assert.match(await page.locator('table thead th').first().innerText(), /Monitor|監測器/)
+    await page.waitForFunction(() => location.search.includes('cols=name'))
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise, stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.match(csv, /Lone compare target/)
+    assert.ok(csv.trim().split('\n').length >= 2, 'CSV is not empty')
+
+    await page.reload()
+    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 1)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
