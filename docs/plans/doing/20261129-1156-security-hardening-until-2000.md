@@ -49,3 +49,10 @@ R127 ✅ CSP 純函式重構 — commit `227e0c2`。
 - 查到 11:58–11:59 我這輪留下了 3 個孤兒 test 行程（加上其他 session worktree 的整合測試），
   DB 連線數曾達 42。已只清掉我自己的 3 個 PID；其他 session 的行程未動。
 - 判定為併發資源爭用，不是功能 regression（同一批 assertion 測試先前通過）。
+
+R128 ✅ Swagger UI 本地化 — commit `1228df2`。
+- `public/vendor/swagger-ui/` 放進 swagger-ui-dist@5.11.0 的 CSS/JS（附 SHA-256 紀錄），
+  `pages/api-docs.vue` 改載本地路徑；CSP 拿掉 unpkg 的 script/style/font 例外。
+- unit 312/312、tsc 0、build 0、security-headers/csp-nonce 4/4。
+- 部署：乾净 worktree artifact `27933c49…` → loader `ff581ff` → app `45f7fa2`（**rev683** Healthy/Synced）。
+- 線上驗證：`/api-docs` 用本地 bundle 渲染 88 個操作、console 0 錯誤；CSP 已無任何外部網域例外。
