@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
-import { sortReportRows, reportSummary, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
+import { sortReportRows, reportSummary, reportTrendSummary, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
 
 const periods = [
   { value: '24h', label: 'Last 24 hours' },
@@ -15,6 +15,9 @@ const search = ref('')
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const comparePeriod = ref<string>('none')
+const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
+const trend = computed(() => reportTrendSummary(rows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>('uptimeValue')
 const sortDir = ref<ReportSortDirection>('asc')
 const sortedRows = computed(() => sortReportRows(rows.value as ReportRow[], sortKey.value, sortDir.value))
@@ -42,14 +45,26 @@ async function load() {
       query: { ids: idsPart, period: period.value, details: 'true' },
     })))
     const details = Object.assign({}, ...responses.map(r => r.details || {}))
+    let compareDetails: Record<string, any> = {}
+    if (comparePeriod.value !== 'none') {
+      const compareResponses = await Promise.all(batches.map(idsPart => $fetch<any>('/api/v1/monitors/uptime-batch', {
+        query: { ids: idsPart, period: comparePeriod.value, details: 'true' },
+      })))
+      compareDetails = Object.assign({}, ...compareResponses.map(r => r.details || {}))
+    }
     rows.value = monitors.map((m: any) => {
       const d = details[String(m.id)] || {}
+      const uptimeValue = typeof d.uptime === 'number' ? d.uptime : null
+      const cd = compareDetails[String(m.id)] || {}
+      const compareUptimeValue = typeof cd.uptime === 'number' ? cd.uptime : null
       return {
         id: m.id,
         name: m.name,
         type: m.type,
         active: m.active,
-        uptimeValue: typeof d.uptime === 'number' ? d.uptime : null,
+        uptimeValue,
+        compareUptimeValue,
+        uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
         downtimeMinutes: d.downtimeMinutes || 0,
         downtime: d.downtimeMinutes ? `${d.downtimeMinutes} min` : '0 min',
@@ -76,11 +91,16 @@ function csvCell(value: unknown) {
 
 function exportCsv() {
   if (!rows.value.length) return
-  const header = ['Monitor', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage']
+  const comparing = comparePeriod.value !== 'none'
+  const header = ['Monitor', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
+    ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
   const lines = [header.map(csvCell).join(',')]
   for (const row of sortedRows.value) {
     lines.push([row.name, row.type, row.active ? 'active' : 'paused', row.uptime,
-      row.downtime, row.checks, row.coverage].map(csvCell).join(','))
+      row.downtime, row.checks, row.coverage,
+      ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
+        row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
+    ].map(csvCell).join(','))
   }
   const blob = new Blob(['\uFEFF', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -94,7 +114,7 @@ function exportCsv() {
 }
 
 onMounted(load)
-watch([period, limit, search], load)
+watch([period, limit, search, comparePeriod], load)
 </script>
 
 <template>
@@ -106,6 +126,12 @@ watch([period, limit, search], load)
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <input v-model="search" class="input-field max-w-xs" :placeholder="$t('Search monitors')" aria-label="Search monitors" />
+        <label class="text-sm text-secondary">{{$t('Compare with')}}
+          <CommonAppNativeSelect v-model="comparePeriod" class="select-field ml-2" aria-label="Compare with period">
+            <option value="none">{{$t('None')}}</option>
+            <option v-for="item in compareOptions" :key="item.value" :value="item.value">{{ $t(item.label) }}</option>
+          </CommonAppNativeSelect>
+        </label>
         <label class="text-sm text-secondary">{{$t('Limit')}}
           <CommonAppNativeSelect v-model.number="limit" class="select-field ml-2" aria-label="Report limit">
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
@@ -130,6 +156,10 @@ watch([period, limit, search], load)
         <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
         <span class="badge badge-warning">{{ $t('Below 99%') }}: {{ summary.belowTarget }}</span>
         <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
+        <template v-if="comparePeriod !== 'none'">
+          <span class="badge badge-success">{{ $t('Improving') }}: {{ trend.improving }}</span>
+          <span class="badge badge-danger">{{ $t('Declining') }}: {{ trend.declining }}</span>
+        </template>
       </div>
       <div class="card overflow-x-auto">
       <table class="table">
@@ -141,6 +171,10 @@ watch([period, limit, search], load)
             <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('checksUp')"><button class="link text-xs" @click="toggleSort('checksUp')">{{$t('Checks (up/total)')}} {{ sortKey === 'checksUp' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('coverageValue')"><button class="link text-xs" @click="toggleSort('coverageValue')">{{$t('Coverage')}} {{ sortKey === 'coverageValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+            <template v-if="comparePeriod !== 'none'">
+              <th :aria-sort="ariaSort('compareUptimeValue')"><button class="link text-xs" @click="toggleSort('compareUptimeValue')">{{ $t('Compare uptime') }} ({{ comparePeriod }}) {{ sortKey === 'compareUptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+              <th :aria-sort="ariaSort('uptimeDelta')"><button class="link text-xs" @click="toggleSort('uptimeDelta')">{{ $t('Change') }} {{ sortKey === 'uptimeDelta' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
+            </template>
           </tr>
         </thead>
         <tbody>
@@ -159,6 +193,12 @@ watch([period, limit, search], load)
             <td class="text-secondary">{{ row.downtime }}</td>
             <td class="text-secondary">{{ row.checks }}</td>
             <td class="text-secondary">{{ row.coverage }}</td>
+            <template v-if="comparePeriod !== 'none'">
+              <td class="text-secondary">{{ row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</td>
+              <td :class="uptimeDeltaClass(row.uptimeDelta ?? null)" class="font-medium">
+                {{ row.uptimeDelta === null || row.uptimeDelta === undefined ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}` }}
+              </td>
+            </template>
           </tr>
         </tbody>
       </table>

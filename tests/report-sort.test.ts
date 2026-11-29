@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sortReportRows, reportSummary, uptimeColorClass, type ReportRow } from '../utils/report-sort'
+import { sortReportRows, reportSummary, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
 
 const rows: ReportRow[] = [
   { id: 1, name: 'alpha', uptimeValue: 99.9, downtimeMinutes: 1, checksUp: 100, checksTotal: 100, coverageValue: 100 },
@@ -25,6 +25,25 @@ test('summary ignores missing uptime but counts all downtime', () => {
   assert.deepEqual(reportSummary(rows), {
     monitors: 3, averageUptime: '96.95%', belowTarget: 1, totalDowntimeMinutes: 21,
   })
+})
+
+test('uptime delta is signed, rounded and null-safe', () => {
+  assert.equal(uptimeDelta(99.123, 98.456), 0.67)
+  assert.equal(uptimeDelta(90, 95), -5)
+  assert.equal(uptimeDelta(null, 95), null)
+  assert.equal(uptimeDelta(95, null), null)
+  assert.match(uptimeDeltaClass(1), /green/)
+  assert.match(uptimeDeltaClass(-1), /red/)
+  assert.equal(uptimeDeltaClass(0), 'text-secondary')
+  assert.equal(uptimeDeltaClass(null), 'text-secondary')
+})
+
+test('trend summary counts improving and declining monitors', () => {
+  const withDelta: ReportRow[] = [
+    {...rows[0]!, uptimeDelta:2}, {...rows[1]!, uptimeDelta:-3}, {...rows[2]!},
+  ]
+  assert.deepEqual(reportTrendSummary(withDelta), {improving:1, declining:1})
+  assert.deepEqual(reportTrendSummary(rows), {improving:0, declining:0})
 })
 
 test('uptime colour thresholds match the shared Uptime component', () => {

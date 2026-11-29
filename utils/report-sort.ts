@@ -1,4 +1,4 @@
-export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name'
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta'
 export type ReportSortDirection = 'asc' | 'desc'
 
 export interface ReportRow {
@@ -9,6 +9,8 @@ export interface ReportRow {
   checksUp: number
   checksTotal: number
   coverageValue: number | null
+  compareUptimeValue?: number | null
+  uptimeDelta?: number | null
   [key: string]: unknown
 }
 
@@ -33,6 +35,23 @@ export function reportSummary(rows: ReportRow[]) {
     averageUptime: average === null ? null : `${average.toFixed(2)}%`,
     belowTarget: numeric.filter(row => row.uptimeValue < 99).length,
     totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
+  }
+}
+
+export function uptimeDelta(current: number | null, compare: number | null): number | null {
+  if (typeof current !== 'number' || typeof compare !== 'number') return null
+  return Math.round((current - compare) * 100) / 100
+}
+
+export function uptimeDeltaClass(delta: number | null) {
+  if (delta === null || delta === 0) return 'text-secondary'
+  return delta > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+}
+
+export function reportTrendSummary(rows: ReportRow[]) {
+  return {
+    improving: rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta > 0).length,
+    declining: rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta < 0).length,
   }
 }
 

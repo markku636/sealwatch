@@ -15,6 +15,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     await prisma.heartbeat.createMany({data:[
       {monitorId:good.data.id, status:1, time:since, coverageSeconds:7200, ping:5},
       {monitorId:bad.data.id, status:0, time:since, coverageSeconds:7200, ping:5},
+      {monitorId:good.data.id, status:0, time:new Date(Date.now() - 48 * 3600_000), coverageSeconds:3600, ping:5},
     ]})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}})
@@ -30,7 +31,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     const summary = page.getByLabel('Report summary')
     await summary.waitFor()
     assert.match(await summary.innerText(), /2\s+\S+/)
-    assert.match(await summary.innerText(), /99%:\s*1/)
+    assert.match(await summary.innerText(), /99%:\s*2/)
 
     const rows = page.locator('table tbody tr')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr').length === 2)
@@ -41,6 +42,12 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.match(await rows.first().innerText(), /AAA good/, 'clicking the header reverses the order')
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1)
 
+    await page.getByLabel('Compare with period').selectOption('24h')
+    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 8)
+    const goodRow = rows.filter({hasText:'AAA good'})
+    assert.match(await goodRow.innerText(), /-33\.33/, 'rolling 30d vs 24h delta is shown with a sign')
+    assert.ok((await page.getByLabel('Report summary').innerText()).split('\n').filter(line => /:\s*1/.test(line)).length >= 1, 'trend summary appears')
+
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
     const download = await downloadPromise
@@ -48,6 +55,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     let csv = ''
     for await (const chunk of stream) csv += chunk.toString()
     assert.ok(csv.indexOf('AAA good') < csv.indexOf('BBB bad'), 'CSV follows the displayed order')
+    assert.match(csv, /Change/, 'CSV includes the comparison columns when enabled')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R149 ✅ 報表雙時段比較（Compare with + Δ）— commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用 `uptime-batch`，無新 API／DB。
+- `utils/report-sort.ts` 新增 delta／trend／色階；`pages/reports.vue` 加 Compare with 下拉（排除當前時段）、並列第二時段 uptime、有號 Δ 可排序欄、改善/惡化摘要，CSV 啟用時增兩欄；兩 locale 補 6 個 key。
+- 第一次 browser 測試因新增舊心跳使 below-99% 與 delta 數值改變（2、-33.33）、摘要標籤為 zh-TW，改為實際值與語言無關比對。
+- 驗證：unit 328/328、typecheck 0、build 成功、5 個 browser 測試 5/5。
+- 部署：無（隔離 worktree）。
+
 R148 ✅ Dashboard 重要事件 triage — commit `1708795`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 R147 的 `utils/heartbeat-events.ts`，零新 API／DB。
 - `pages/dashboard/index.vue`：事件 `<details>` 加 Down／Maintenance／最近異常摘要、狀態下拉、關鍵字搜尋、n/25 計數、專用空狀態；表格改渲染篩選結果；兩 locale 補 1 個 key。
