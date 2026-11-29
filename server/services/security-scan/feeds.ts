@@ -195,8 +195,23 @@ export async function fetchFeed(source: FeedSource, products: string[] = [], cre
     const names = [...new Set([...products.map(name => name.toLowerCase()), 'jquery', 'lodash', 'axios', 'express', 'django', 'flask', 'requests', 'log4j'])]
       .filter(name => /^[a-z0-9._-]+$/.test(name)).slice(0, 10)
     const queries = names.flatMap(name => ecosystems.map(ecosystem => ({ package: { name, ecosystem } })))
-    const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }) })
-    rules = parseOsvFeed(Array.isArray(response?.results) ? response.results : [])
+    let results: Json[]
+    try {
+      const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }) })
+      results = Array.isArray(response?.results) ? response.results : []
+    } catch {
+      // Some runtimes reject large querybatch payloads; fall back to bounded single queries.
+      results = []
+      for (const name of names.slice(0, 8)) {
+        try {
+          results.push(await fetchJson('https://api.osv.dev/v1/query', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ package: { name, ecosystem: 'npm' } }),
+          }))
+        } catch { /* one bad package must not abort the whole feed */ }
+      }
+    }
+    rules = parseOsvFeed(results)
   } else rules = []
   cache.set(source, { at: Date.now(), rules })
   return { rules, cached: false }
