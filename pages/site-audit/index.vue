@@ -133,6 +133,9 @@
         <button type="button" class="btn btn-secondary small-btn" @click="copyAllSummary">
           {{ copiedKey === 'all' ? 'Copied' : 'Copy summary' }}
         </button>
+        <button type="button" class="btn btn-secondary small-btn" aria-label="Copy audit link" @click="copyAuditLink">
+          {{ copiedKey === 'link' ? 'Copied link' : 'Copy link' }}
+        </button>
         <button type="button" class="btn btn-secondary small-btn" :disabled="scheduling || !schedulableRows.length"
           :aria-label="`Schedule ${schedulableRows.length} monitors`" @click="scheduleAll">
           {{ scheduling ? 'Scheduling…' : `Schedule all (${schedulableRows.length})` }}
@@ -575,6 +578,15 @@ function onRunShortcut(event: KeyboardEvent): void {
     void run()
   }
 }
+async function copyAuditLink(): Promise<void> {
+  if (!urls.value.length) return
+  const link = `${location.origin}/site-audit?urls=${encodeURIComponent(urls.value.join('\n'))}`
+  try {
+    await navigator.clipboard.writeText(link)
+    copiedKey.value = 'link'
+  } catch { copiedKey.value = '' }
+}
+
 function openInSecurityScan(): void {
   if (!result.value?.results.length) return
   const urls = result.value.results.map(row => row.url).join('\n')
