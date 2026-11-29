@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R188 ✅ 比較模式新增可排序回應時間 Δ — commit 待填：
+R188 ✅ 比較模式新增可排序回應時間 Δ — commit `c1d490e`：
 - 規劃：Kimi K3.1 Pro；100% UP 仍可能變慢，比較模式重用 avgPing 計算 Δ，無 API／DB 異動。
 - `pages/reports.vue` 映射 compareAvgPing／pingDelta，新增 compare-only 可排序 Response change 欄（正值紅／負值綠／無資料 —）並同步 CSV；sort/columns/view-state 白名單與唯一比較欄保底同步；兩 locale 補 1 key。
 - browser 驗證 Δ -45ms、排序置底、reload 與 CSV；race 測試改 active:false 避免整合 worker 即時心跳干擾。
