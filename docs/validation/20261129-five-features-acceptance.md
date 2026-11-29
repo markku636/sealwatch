@@ -46,7 +46,9 @@
 - 報告：圓形風險儀表板、嚴重度分佈、findings 分群（severity/category/source/CWE/refs/fix）、Next steps、Copy summary、JSON/CSV。
 - 規則庫：8 則策展規則（**NVD / OWASP / CISA KEV / GitHub Advisory**，每則有 sourceUrl）、版本/來源/**最後同步時間**顯示；搜尋/篩選/排序、批量啟停、CRUD、JSON 匯入匯出。
 - **規則試算**：`POST /api/v1/security-rules/test` 本機比對（不發 request、不寫入），與掃描引擎共用 `matchRuleSignature`；不執行規則提供的正則。
+- **開源資安資料庫即時整合**：「Open-source database update」可選 CISA KEV／OSV／NVD API 2.0／GitHub Advisory／OWASP Top 10，按更新鍵由 server 抓取（20 秒 timeout、12MB 上限、6 小時快取、每源最多 60 條、失敗逐源隔離）；個人免金鑰可用；付費 NVD API key／GitHub token 可選，加密存放、只寫不讀回，更新時自動帶入；上次同步時間與來源顯示在規則庫。正式站五源實测各 60 筆成功。
 - 批次結果 worst-first、狀態/搜尋篩選、逐列與全部排程（每小時）；**Scan history** 兩筆比較（分數/risk/findings/新增或已解決）+ Copy/CSV。
+- **與 Site Audit 互通**：批次結果可一鍵帶 URL 到 Bulk website audit，反之亦可。
 - 驗證：unit 30/30、security-rules integration 2/2、個人/公司模式與來源顯示皆實測。
 
 ## 共同紀律與已知限制
