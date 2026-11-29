@@ -4,6 +4,7 @@ const emit=defineEmits<{save:[input:any];cancel:[]}>()
 const form=reactive<Record<string,any>>({}),clear=ref<string[]>([]),replaceConfig=ref(false),headers=ref('{}'),testing=ref(false),result=ref(''),testEvent=ref<'up'|'down'>('up')
 const paths={notification:'notifications',proxy:'proxies',dockerHost:'docker-hosts',remoteBrowser:'remote-browsers'}
 const secretFields=computed(()=>props.kind==='notification'?['config']:props.kind==='proxy'?['host','username','password']:props.kind==='dockerHost'?['dockerDaemon','connectionUrl']:['url'])
+const configPlaceholders:Record<string,string>={webhookUrl:'https://discord.com/api/webhooks/...',url:'https://example.com/notify',agentHint:'例如：請在 5 分鐘內回報處理進度',content:'例如：<@&roleId> 或 <#channelId>',monitorUrlBase:'https://uptime.markkulab.net/monitors/',to:'ops@example.com, oncall@example.com'}
 const configFields=computed(()=>form.type==='webhook'?[['url','Webhook URL'],['body','Custom body (optional)']]:form.type==='discord'?[['webhookUrl','Discord webhook URL'],['username','Bot display name'],['agentHint','Agent instruction (DOWN alerts only)'],['content','Message content (e.g. @mention)'],['monitorUrlBase','Monitor URL base (optional)']]:form.type==='slack'?[['webhookUrl','Slack webhook URL'],['channel','Channel']]:form.type==='telegram'?[['botToken','Bot token'],['chatId','Chat ID']]:form.type==='email'?[['to','Recipient emails (comma separated)']]:[['channelAccessToken','Channel access token'],['userId','User ID']])
 const editing=computed(()=>!!props.resource?.id)
 watch(()=>props.resource,()=>{
@@ -39,7 +40,8 @@ async function test(){testing.value=true;result.value='';try{
     <label class="block">Test event<select v-model="testEvent" aria-label="Test event status" class="select-field mt-1"><option value="up">UP (recovery)</option><option value="down">DOWN (alert)</option></select><span class="text-xs text-secondary">DOWN sends agent instructions and alert-only content.</span></label>
     <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" aria-label="Replace stored configuration" />Replace stored configuration</label>
     <fieldset v-if="replaceConfig" class="space-y-3">
-      <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :type="/token/i.test(field[0]!)?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
+      <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :placeholder="configPlaceholders[field[0]!]||''" :type="/token/i.test(field[0]!)?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
+      <p v-if="form.type==='discord'" class="text-xs text-secondary">Agent instruction 只在 DOWN 告警出現；Message content 可放 @提及；Monitor URL base 會把監測 ID 變成可點擊標題。</p>
       <label v-if="form.type==='discord'" class="flex gap-2 text-sm"><input v-model="form.config.mentionEveryone" type="checkbox" aria-label="Allow everyone mention" />Allow @everyone / @here (off by default)</label>
       <label v-if="form.type==='webhook'" class="block">Headers (JSON)<textarea v-model="headers" aria-label="Headers (JSON)" class="input-field mt-1" rows="3" maxlength="32768" /></label>
     </fieldset>

@@ -21,6 +21,12 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
+R134 ✅ 設定欄位範例與提示（11:52–11:56 CST）— commit 待填：
+- `ResourceEditor.vue` 為 webhook URL、Discord agentHint／content／monitorUrlBase、email to 加入 placeholder，Discord 另加一句欄位用途提示。
+- browser 測試驗證 webhook provider 的 Webhook URL placeholder。
+- 驗證：typecheck 0、build 成功、resource browser 1/1 pass。
+- 部署：無（隔離 worktree）。
+
 R133 ✅ 監測通知清單標示未設定頻道（11:37–11:52 CST）— commit `559ce6d`：
 - `MonitorForm.vue` 在通知清單对沒有設定 config 的頻道顯示 `Not configured`，並在上方显示「N channels need configuration」摘要與 Settings 連結。
 - 第一次跑 typecheck 因 `Notification` 型別沒有 `configured` 欄位失敗（改為 `(item as any).configured`）；第一次 browser 測試因同工作樹另一個頻道也被清空，預期「1 channel」改成「channels」。

@@ -49,7 +49,10 @@ test('resource UI preserves write-only notification and browser settings, tests 
       const stored=await (prisma as any)[kind].findFirst({where:{workspaceId:scope.workspaceId}}),hydrated=hydrateResource(kind,stored)
       assert.ok(JSON.stringify(hydrated).includes('UI_SECRET'));assert.ok(!JSON.stringify(stored).includes('UI_SECRET'));assert.ok(!(await page.locator('body').textContent())?.includes('UI_SECRET'))
       await page.getByRole('button',{name:'Edit',exact:true}).click()
-      if(kind==='notification')await page.getByLabel('Replace stored configuration',{exact:true}).check()
+      if(kind==='notification'){
+        await page.getByLabel('Replace stored configuration',{exact:true}).check()
+        assert.equal(await page.getByLabel('Webhook URL',{exact:true}).getAttribute('placeholder'),'https://example.com/notify')
+      }
       await page.getByLabel(urlField,{exact:true}).fill(origin+'/?token=REPLACED_UI_SECRET')
       await page.getByRole('button',{name:'Save resource',exact:true}).click();await page.getByRole('button',{name:'Save resource',exact:true}).waitFor({state:'hidden'});await page.getByRole('button',{name:'Edit',exact:true}).click()
       await page.getByLabel(kind==='notification'?'Clear config':'Clear url',{exact:true}).check()
