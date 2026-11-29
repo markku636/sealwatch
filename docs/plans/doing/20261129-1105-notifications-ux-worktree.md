@@ -21,7 +21,7 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R134 ✅ 設定欄位範例與提示（11:52–11:56 CST）— commit 待填：
+R134 ✅ 設定欄位範例與提示（11:52–11:56 CST）— commit `b31462a`：
 - `ResourceEditor.vue` 為 webhook URL、Discord agentHint／content／monitorUrlBase、email to 加入 placeholder，Discord 另加一句欄位用途提示。
 - browser 測試驗證 webhook provider 的 Webhook URL placeholder。
 - 驗證：typecheck 0、build 成功、resource browser 1/1 pass。
