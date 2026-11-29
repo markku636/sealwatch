@@ -37,3 +37,9 @@ R179 ✅ 失敗投遞批次重排 — Kimi K3 規劃／Hy4 實作；部署 rev72
 - 線上驗證：`POST /api/v1/notifications/outbox/retry-dead` 回 200／`queued:0`（當時無 dead 筆），
   Delivery log 的 dead badge 為 0，按鈕依設計隱藏。OpenAPI 補登 `/v1/notifications/outbox/retry-dead`
   待共用檔解禁後處理（Kimi plan 刻意取捨）。
+
+R180 🔵 投遞錯誤碼可讀化 — **Kimi K3 已達 5 小時用量上限**，本輪由 Hy4 自行規劃／實作（已告知使用者）。
+- 新增 `utils/notification-error.ts`：`deliveryErrorInfo(code)` 把 `UNSUPPORTED_PROVIDER`／`MAX_ATTEMPTS`／
+  `WEBHOOK_FAILED`／`DESTINATION_DENIED` 等映射為可讀標籤、下一步指引與是否可重試；未知／畸形 code 安全降級。
+- Delivery log 的 Error 欄改顯示標籤＋指引（原始 code 留 tooltip）。新增 2 項 unit。
+- unit 320/320、typecheck 0、build 成功。

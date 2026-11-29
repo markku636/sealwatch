@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { deliveryErrorInfo } from '~/utils/notification-error'
 definePageMeta({middleware:['auth']})
 const toast=useToast()
 const platformAdmin=ref(false)
@@ -335,7 +336,13 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
           <td class="text-secondary">{{ row.eventType }}</td>
           <td><span :class="row.status === 'dead' ? 'text-red-400' : row.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">{{ row.status }}</span></td>
           <td class="text-secondary">{{ row.attempts }}</td>
-          <td class="text-secondary max-w-xs truncate" :title="row.error || ''">{{ row.error || '—' }}</td>
+          <td class="text-secondary max-w-xs">
+            <template v-if="row.error">
+              <span :title="deliveryErrorInfo(row.error)?.hint || ''">{{ deliveryErrorInfo(row.error)?.label || row.error }}</span>
+              <span class="block text-xs text-tertiary">{{ deliveryErrorInfo(row.error)?.hint || '' }}</span>
+            </template>
+            <template v-else>—</template>
+          </td>
           <td>
             <button v-if="row.status === 'dead'" class="btn btn-secondary text-xs" :disabled="!!retryingDelivery" @click="retryDelivery(row.id)">
               {{ retryingDelivery === row.id ? 'Queuing…' : 'Retry' }}
