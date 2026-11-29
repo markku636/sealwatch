@@ -76,8 +76,9 @@
 
       <p v-if="error" role="alert" class="text-sm text-red-400 mt-3">{{ error }}</p>
       <div class="flex flex-wrap gap-2 mt-4">
-        <button type="button" class="btn btn-primary" :disabled="!canRun" @click="run">
+        <button type="button" class="btn btn-primary" :disabled="!canRun" title="Ctrl/Cmd + Enter" @click="run">
           {{ busy ? 'Scanning…' : 'Run scan' }}
+          <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
         <button v-if="report && profile === 'passive'" type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
           {{ scheduling ? 'Scheduling…' : 'Schedule hourly' }}
@@ -910,6 +911,15 @@ async function issueToken(): Promise<void> {
     issuing.value = false
   }
 }
+
+function onScanShortcut(event: KeyboardEvent): void {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault()
+    void run()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onScanShortcut))
+onUnmounted(() => window.removeEventListener('keydown', onScanShortcut))
 
 async function run(): Promise<void> {
   if (!urlValid.value || busy.value) return

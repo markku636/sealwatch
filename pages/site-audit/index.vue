@@ -44,8 +44,9 @@
         <button type="button" class="underline ml-2" @click="run">Try again</button>
       </p>
       <div class="selection-bar">
-        <button type="button" class="btn btn-primary" :disabled="busy || !urls.length" @click="run">
+        <button type="button" class="btn btn-primary" :disabled="busy || !urls.length" title="Ctrl/Cmd + Enter" @click="run">
           {{ busy ? `Auditing ${urls.length} URLs…` : `Audit ${urls.length || ''} URLs` }}
+          <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
         <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">Download CSV</button>
         <span class="text-sm text-toned">Passive checks only · no pages are modified</span>
@@ -559,6 +560,15 @@ async function scheduleAll(): Promise<void> {
     scheduling.value = false
   }
 }
+
+function onRunShortcut(event: KeyboardEvent): void {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault()
+    void run()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onRunShortcut))
+onUnmounted(() => window.removeEventListener('keydown', onRunShortcut))
 
 async function run(): Promise<void> {
   if (!urls.value.length || busy.value) return
