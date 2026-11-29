@@ -1,12 +1,14 @@
 // server/middleware/10-security-headers.ts
 // 基本回應標頭加固。Security scan 對本站的實測發現缺 X-Content-Type-Options／Referrer-Policy／X-Frame-Options。
-// Nuxt 需要 inline script/style，因此 CSP 明確允許 unsafe-inline（仍比完全沒有 CSP 好）。
+// 每個 HTML 請求產生 nonce，由 server/plugins/10-csp-nonce.ts 補到 inline script 上，
+// 因此 script-src 不需要 unsafe-inline。style 仍保留 unsafe-inline（Nuxt 會注入 inline style）。
 // /status/<slug>/embed 供第三方 iframe 嵌入，因此不設 X-Frame-Options／frame-ancestors，其餘標頭仍套用。
 
+import { randomUUID } from 'node:crypto'
+
 const EMBED_PATH = /^\/status\/[^/]+\/embed(?:\/|\?|$)/
-const CSP = [
+const CSP_BASE = [
   "default-src 'self'", "base-uri 'self'", "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -24,8 +26,12 @@ export default defineEventHandler(event => {
     headers.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     headers.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     if (!EMBED_PATH.test(path)) {
+      const nonce = randomUUID()
+      // 給 server/plugins/10-csp-nonce.ts 用；只存在於本次請求的 context。
+      ;(event.context as Record<string, unknown>).cspNonce = nonce
+      const csp = `script-src 'self' 'unsafe-eval' 'nonce-${nonce}' blob:; ${CSP_BASE}`
       headers.setHeader('X-Frame-Options', 'DENY')
-      headers.setHeader('Content-Security-Policy', CSP)
+      headers.setHeader('Content-Security-Policy', csp)
     }
   }
 })
