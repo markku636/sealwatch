@@ -81,7 +81,7 @@ R183 ✅ Outbox 舊紀錄清理 — Hy4 規劃／實作（Kimi 用量上限）�
 - 線上驗證 R179–R183：`retry-dead`／`cleanup` 端點皆回正确 JSON，health 與 export OpenAPI 路徑存在。
 - Kimi K3 仍達用量上限，本輪由 Hy4 規劃／實作。
 
-R184 🔵 OpenAPI 補登批次重排與清理 — Hy4 規劃／實作。
+R184 ✅ OpenAPI 補登批次重排與清理 — Hy4 規劃／實作；部署 rev781，Healthy/Synced，兩域 200。線上 swagger 三條路徑皆存在。
 - `server/utils/openapi.ts` 補 `/v1/notifications/outbox/retry-dead`、`/v1/notifications/outbox/cleanup`，
   並讓 export 文件反映 eventType 篩選（Kimi R179 plan 原先刻意延後，現共用檔已空閒）。
 - unit 323/323、typecheck 0、build 成功。
