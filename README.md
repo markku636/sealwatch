@@ -84,7 +84,8 @@ Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Tes
 後者等於 `POST /api/v1/notifications/test` 帶 `eventStatus: 'down'`，可用來驗證 agent 是否被觸發。
 編輯頻道時也可用 `Test event status` 下拉選 UP/DOWN，結果會標示 `DOWN alert → CONNECTION_OK`。
 
-通知資源清單可依名稱／類型搜尋、依啟用狀態篩選，並在 `Last test` 欄看到該頻道最近一次測試結果；
+監測編輯頁的通知清單會把未設定 config 的頻道標為 `Not configured` 並显示摘要，避免選到無法送達的頻道。
+通知資源清單可依名稱／類型搜尋、依啟用狀態篩選，並在 `Last test` 欄看到該頻道最近一次測試結果；設定欄位附常見範例 placeholder；
 平台管理員的 Delivery log 另有狀態摘要、關鍵字搜尋、新舊排序、狀態與工作區 ID 篩選、Workspace 欄、
 `Copy summary`（TSV）與錯誤碼 tooltip（payload 與 webhook URL 仍不落地）。
 

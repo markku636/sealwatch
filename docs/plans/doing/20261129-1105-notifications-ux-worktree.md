@@ -21,6 +21,12 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
+R135 ❌ 完整回歸與文件（12:00–12:28 CST）— commit 待填：
+- README 補未設定頻道標示與設定欄位 placeholder；unit 294/294、typecheck 0、build 成功。
+- 完整整合第一次 badges 測試短暫失敗（rollup batch false），單獨跑 1/1 通過，判定為時間邊界 flaky。
+- 第二次完整整合在背景被 SIGTERM（FULL=143），cluster-socket 等 6 項因程序中止標失敗；當下共用 Postgres 連線數 60–62/60（平行 session 持續跑測試），連清理本地 idle 連線都無法連上。判定為共享測試環境阻塞，非程式回歸；待 DB 連線恢復後重試。
+- 部署：無（隔離 worktree）。
+
 R134 ✅ 設定欄位範例與提示（11:52–11:56 CST）— commit `b31462a`：
 - `ResourceEditor.vue` 為 webhook URL、Discord agentHint／content／monitorUrlBase、email to 加入 placeholder，Discord 另加一句欄位用途提示。
 - browser 測試驗證 webhook provider 的 Webhook URL placeholder。
