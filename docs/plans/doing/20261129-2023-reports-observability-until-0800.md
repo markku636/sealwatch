@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R155 ✅ 報表焦點篩選 — commit 待填：
+R155 ✅ 報表焦點篩選 — commit `abc6240`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端、零新 API／DB，與排序／分群／比較／CSV 疊加。
 - `utils/report-sort.ts` 加 `filterReportRows`／`reportFocusCounts`；`pages/reports.vue` 加焦點 chips（aria-pressed、各類計數）、可點摘要徽章、單一 `focusedRows` 供分群／排序／CSV 共用、空結果清除焦點；兩 locale 補 3 個 key。
 - 第一次 browser 測試非同步等待用全域 `waitForFunction` 超時，改為 scope 到列數輪詢，並移除 debug log。
