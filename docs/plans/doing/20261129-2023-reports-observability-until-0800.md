@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R165 ✅ 低覆蓋率預警焦點 — commit 待填：
+R165 ✅ 低覆蓋率預警焦點 — commit `1bf749b`：
 - 規劃：免費模型替代（Kimi 仍受限）；opt-in chip，預設 all 不變。
 - `utils/report-sort.ts` 加 `LOW_COVERAGE=95` 與 lowCoverage 焦點／計數；`utils/report-view-state.ts` 白名單同步；`pages/reports.vue` 加 chip；兩 locale 補 1 個 key。
 - 第一次 typecheck 因 view-state 的 focus 白名單型別未含新值失敗；unit 因測試列 pre-existing 80% 覆蓋率修正預期。
