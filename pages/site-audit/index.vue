@@ -107,16 +107,16 @@
         <input v-model="search" type="search" aria-label="Filter results by URL" placeholder="Filter by URL…" class="input-field filter-search" />
         <label class="flex items-center gap-1 text-sm text-toned">
           Sort
-          <select v-model="sortKey" aria-label="Sort results" class="input-field filter-select">
+          <CommonAppNativeSelect v-model="sortKey" aria-label="Sort results" class="input-field filter-select">
             <option value="worst">Worst score first</option>
             <option value="best">Best score first</option>
             <option value="slowest">Slowest first</option>
             <option value="input">Input order</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
           Grade
-          <select v-model="gradeFilter" aria-label="Filter by grade" class="input-field filter-select">
+          <CommonAppNativeSelect v-model="gradeFilter" aria-label="Filter by grade" class="input-field filter-select">
             <option value="all">All grades</option>
             <option value="A">A</option>
             <option value="B">B</option>
@@ -124,7 +124,7 @@
             <option value="D">D</option>
             <option value="F">F</option>
             <option value="errors">Errors</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
           <input v-model="onlyIssues" type="checkbox" aria-label="Only show URLs with findings" />

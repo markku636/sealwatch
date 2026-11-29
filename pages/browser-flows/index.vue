@@ -20,10 +20,10 @@
         </div>
         <label class="flex flex-wrap items-center gap-2 text-sm text-toned">
           <span>Load sample</span>
-          <select v-model="sampleId" class="select-field" aria-label="Load a sample flow" @change="applySample">
+          <CommonAppNativeSelect v-model="sampleId" class="select-field" aria-label="Load a sample flow" @change="applySample">
             <option value="">Choose a template…</option>
             <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.label }}</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
       </div>
       <p v-if="activeSampleDescription" class="text-xs text-tertiary mt-1">{{ activeSampleDescription }}</p>
@@ -207,18 +207,18 @@
               <div v-if="compareTraces" class="trace-compare">
                 <div class="flex flex-wrap items-center gap-3 mb-2">
                   <label class="text-sm text-toned">Older
-                    <select v-model="compareA" aria-label="Older trace" class="input-field w-auto text-sm">
+                    <CommonAppNativeSelect v-model="compareA" aria-label="Older trace" class="input-field w-auto text-sm">
                       <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
                         {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
                       </option>
-                    </select>
+                    </CommonAppNativeSelect>
                   </label>
                   <label class="text-sm text-toned">Newer
-                    <select v-model="compareB" aria-label="Newer trace" class="input-field w-auto text-sm">
+                    <CommonAppNativeSelect v-model="compareB" aria-label="Newer trace" class="input-field w-auto text-sm">
                       <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
                         {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
                       </option>
-                    </select>
+                    </CommonAppNativeSelect>
                   </label>
                   <span class="text-xs text-tertiary">Showing status changes and step timing deltas ≥ 5 ms.</span>
                 </div>

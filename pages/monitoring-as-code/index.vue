@@ -3,7 +3,16 @@
     <div class="mb-6 flex items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">Monitoring as code</h1>
-        <p class="text-secondary mt-1">Load or write a declarative document, preview the diff, then apply. Secrets are never exported or accepted.</p>
+        <p class="text-secondary mt-1">Version your monitors as one JSON/YAML document: declare what should exist, preview the diff, then apply. Secrets are never exported or accepted.</p>
+      <div class="rounded border border-[var(--border-color)] p-3 mt-3 text-sm">
+        <p class="font-semibold mb-1">What this page does</p>
+        <ol class="list-decimal pl-5 space-y-1 text-secondary">
+          <li><strong>Load</strong> the current monitors, or start from a JSON / YAML template.</li>
+          <li><strong>Edit</strong> the declarative document (one entry per monitor).</li>
+          <li><strong>Preview diff</strong> — see what will be created or changed; monitors you omit are never deleted.</li>
+          <li><strong>Confirm &amp; apply</strong> — the change is applied to this workspace/environment in one step.</li>
+        </ol>
+      </div>
         <p class="text-tertiary text-xs mt-1">Workflow: load &rarr; edit &rarr; preview diff &rarr; confirm &amp; apply</p>
       </div>
       <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>

@@ -100,6 +100,8 @@
         <button v-if="batchResult" type="button" class="btn btn-secondary" @click="downloadBatchCsv">Download CSV</button>
         <button type="button" class="btn btn-secondary" :disabled="!batchUrls.length"
           aria-label="Website audit these URLs" @click="openInSiteAudit">Website audit these URLs →</button>
+        <button type="button" class="btn btn-primary" :disabled="!batchUrls.length"
+          aria-label="Open combined audit" @click="openCombined">Combined audit &amp; scan →</button>
       </div>
       <div v-if="batchResult" class="mt-4">
         <div class="flex flex-wrap items-center gap-3 mb-2">
@@ -107,12 +109,12 @@
             <input v-model="batchWorstFirst" type="checkbox" aria-label="Sort batch results worst first" /> Worst first
           </label>
           <label class="flex items-center gap-1 text-sm text-toned">
-            <select v-model="batchStatusFilter" aria-label="Filter batch results" class="input-field w-auto text-sm">
+            <CommonAppNativeSelect v-model="batchStatusFilter" aria-label="Filter batch results" class="input-field w-auto text-sm">
               <option value="all">All results</option>
               <option value="low">Low score (&lt;60)</option>
               <option value="healthy">Healthy (≥60)</option>
               <option value="error">Errors</option>
-            </select>
+            </CommonAppNativeSelect>
           </label>
           <input v-model="batchQuery" aria-label="Search batch results" class="input-field w-auto text-sm" placeholder="Search URL" />
           <span class="text-sm text-tertiary">{{ visibleBatchRows.length }} / {{ batchResult.results.length }} shown</span>
@@ -160,9 +162,9 @@
           <p class="text-sm text-secondary">Compare scheduled security-scan runs: score trend, risk changes and new or resolved findings.</p>
         </div>
         <label v-if="historyMonitors.length" class="text-sm text-toned">Monitor
-          <select v-model.number="historyMonitorId" aria-label="Security scan monitor" class="input-field w-auto text-sm">
+          <CommonAppNativeSelect v-model.number="historyMonitorId" aria-label="Security scan monitor" class="input-field w-auto text-sm">
             <option v-for="monitor in historyMonitors" :key="monitor.id" :value="monitor.id">{{ monitor.name }} · #{{ monitor.id }}</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
       </div>
       <p v-if="historyLoading" class="text-sm text-secondary">Loading scan history…</p>
@@ -177,14 +179,14 @@
           <button type="button" class="btn btn-secondary small-btn" @click="downloadHistoryCsv">Download CSV</button>
           <span v-if="historyCopied" role="status" class="text-xs text-emerald-400">Copied</span>
           <label class="text-sm text-toned">Older
-            <select v-model="historyA" aria-label="Older scan report" class="input-field w-auto text-sm">
+            <CommonAppNativeSelect v-model="historyA" aria-label="Older scan report" class="input-field w-auto text-sm">
               <option v-for="row in history" :key="row.id" :value="row.id">{{ formatScanTime(row.checkedAt) }} · {{ row.score ?? '—' }}</option>
-            </select>
+            </CommonAppNativeSelect>
           </label>
           <label class="text-sm text-toned">Newer
-            <select v-model="historyB" aria-label="Newer scan report" class="input-field w-auto text-sm">
+            <CommonAppNativeSelect v-model="historyB" aria-label="Newer scan report" class="input-field w-auto text-sm">
               <option v-for="row in history" :key="row.id" :value="row.id">{{ formatScanTime(row.checkedAt) }} · {{ row.score ?? '—' }}</option>
-            </select>
+            </CommonAppNativeSelect>
           </label>
         </div>
         <p v-if="historyA === historyB" class="text-sm text-secondary">Pick two different reports to compare.</p>
@@ -314,7 +316,7 @@
           <span v-if="ruleErrors.key" class="block text-xs text-red-400 mt-1">{{ ruleErrors.key }}</span>
         </label>
         <label class="block text-sm">Source
-          <select v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select>
+          <CommonAppNativeSelect v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></CommonAppNativeSelect>
         </label>
         <label class="block text-sm">Source URL
           <input v-model="ruleForm.sourceUrl" class="input-field mt-1" placeholder="https://nvd.nist.gov/vuln/detail/CVE-..." />
@@ -334,7 +336,7 @@
           <span v-if="ruleErrors.maxVersion" class="block text-xs text-red-400 mt-1">{{ ruleErrors.maxVersion }}</span>
         </label>
         <label class="block text-sm">Severity
-          <select v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select>
+          <CommonAppNativeSelect v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></CommonAppNativeSelect>
         </label>
         <label class="block text-sm">Title
           <input v-model="ruleForm.title" class="input-field mt-1" />
@@ -458,16 +460,16 @@
 
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <label class="flex items-center gap-1 text-sm text-toned">Severity
-          <select v-model="findingSeverity" aria-label="Filter findings by severity" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="severity in severityOrder" :key="severity" :value="severity">{{ severity }}</option></select>
+          <CommonAppNativeSelect v-model="findingSeverity" aria-label="Filter findings by severity" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="severity in severityOrder" :key="severity" :value="severity">{{ severity }}</option></CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">Category
-          <select v-model="findingCategory" aria-label="Filter findings by category" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.label }}</option></select>
+          <CommonAppNativeSelect v-model="findingCategory" aria-label="Filter findings by category" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.label }}</option></CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">Source
-          <select v-model="findingSource" aria-label="Filter findings by source" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="source in findingSourceOptions" :key="source" :value="source">{{ source }}</option></select>
+          <CommonAppNativeSelect v-model="findingSource" aria-label="Filter findings by source" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="source in findingSourceOptions" :key="source" :value="source">{{ source }}</option></CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">Sort
-          <select v-model="findingSort" aria-label="Sort findings" class="input-field w-auto text-sm"><option value="severity">Severity (worst first)</option><option value="category">Category</option><option value="source">Source</option><option value="title">Title</option></select>
+          <CommonAppNativeSelect v-model="findingSort" aria-label="Sort findings" class="input-field w-auto text-sm"><option value="severity">Severity (worst first)</option><option value="category">Category</option><option value="source">Source</option><option value="title">Title</option></CommonAppNativeSelect>
         </label>
         <input v-model="findingQuery" aria-label="Search findings" class="input-field w-auto text-sm" placeholder="Search findings" />
         <label class="flex items-center gap-1 text-sm text-toned"><input v-model="showInfo" type="checkbox" aria-label="Show info findings" /> Info</label>
@@ -1111,6 +1113,11 @@ function onScanShortcut(event: KeyboardEvent): void {
 function openInSiteAudit(): void {
   if (!batchUrls.value.length) return
   void router.push({ path: '/site-audit', query: { urls: batchUrls.value.join('\n') } })
+}
+
+function openCombined(): void {
+  if (!batchUrls.value.length) return
+  void router.push({ path: '/site-audit', query: { urls: batchUrls.value.join('\n'), combined: '1' } })
 }
 
 onMounted(() => {

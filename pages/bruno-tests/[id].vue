@@ -409,11 +409,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
             <button class="btn btn-secondary btn-sm" @click="copyLink">Copy link</button>
             <label v-if="runs.length > 1" class="flex items-center gap-1 text-xs text-secondary">
               Compare with
-              <select class="input-field text-xs" aria-label="Baseline run for comparison" :value="baselineRun?.id || ''" @change="changeBaseline">
+              <CommonAppNativeSelect class="input-field text-xs" aria-label="Baseline run for comparison" :model-value="baselineRun?.id || ''" @change="changeBaseline">
                 <option v-for="run in runs.filter(candidate => String(candidate.id) !== String(report?.id))" :key="run.id" :value="run.id">
                   #{{ run.id }} · {{ run.status }}
                 </option>
-              </select>
+              </CommonAppNativeSelect>
             </label>
             <button class="btn btn-secondary btn-sm" :disabled="!baselineRun || compareLoading" @click="toggleCompare">
               {{ compareLoading ? 'Loading…' : showCompare ? 'Hide comparison' : `Compare #${baselineRun?.id || '—'}` }}
