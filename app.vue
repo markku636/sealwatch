@@ -51,7 +51,7 @@ useHead({
   link: [
     { rel: 'manifest', href: '/manifest.json' },
     { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
-    { rel: 'apple-touch-icon', sizes: '180x180', href: '/icon-192.png' }
+    { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }
   ]
 })
 </script>

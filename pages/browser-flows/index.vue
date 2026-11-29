@@ -61,6 +61,7 @@
             <div v-if="canEdit" class="flex items-center gap-1">
               <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} up`" :disabled="index === 0" @click="moveStep(index, -1)">↑</button>
               <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} down`" :disabled="index === steps.length - 1" @click="moveStep(index, 1)">↓</button>
+              <button type="button" class="action-btn" :aria-label="`Duplicate step ${index + 1}`" :disabled="steps.length >= 20" @click="duplicateStep(index)">⧉</button>
               <button type="button" class="action-btn" :aria-label="`Remove step ${index + 1}`" @click="removeStep(index)">&times;</button>
             </div>
           </div>
@@ -366,6 +367,13 @@ function addStep(): void {
 }
 function removeStep(index: number): void {
   steps.value.splice(index, 1)
+  trial.value = null
+}
+function duplicateStep(index: number): void {
+  if (steps.value.length >= 20) return
+  const copy = [...steps.value]
+  copy.splice(index + 1, 0, { ...copy[index]! })
+  steps.value = copy
   trial.value = null
 }
 function payload(): Record<string, unknown> | null {

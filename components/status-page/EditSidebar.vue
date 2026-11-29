@@ -78,18 +78,15 @@
       <!-- Items Per Page -->
       <div class="form-group">
         <label for="items-per-page" class="form-label">Items Per Page</label>
-        <CommonAppNativeSelect
-          id="items-per-page"
-          v-model.number="localConfig.perPage"
-          class="form-select"
-        >
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-          <option :value="15">15</option>
-          <option :value="20">20</option>
-          <option :value="25">25</option>
-          <option :value="50">50</option>
-        </CommonAppNativeSelect>
+        <CommonAppSelect
+          aria-label="Items Per Page"
+          :model-value="localConfig.perPage ?? 5"
+          :items="perPageItems"
+          value-key="value"
+          label-key="label"
+          class="w-full"
+          @update:model-value="(value: any) => localConfig.perPage = Number(value)"
+        />
         <div class="form-text">
           Number of monitors displayed per page
         </div>
@@ -98,11 +95,15 @@
       <!-- Theme -->
       <div class="form-group">
         <label for="theme" class="form-label">Theme</label>
-        <CommonAppNativeSelect id="theme" v-model="localConfig.theme" class="form-select">
-          <option value="auto">Auto</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </CommonAppNativeSelect>
+        <CommonAppSelect
+          aria-label="Theme"
+          :model-value="localConfig.theme"
+          :items="themeItems"
+          value-key="value"
+          label-key="label"
+          class="w-full"
+          @update:model-value="(value: any) => localConfig.theme = value"
+        />
       </div>
 
       <!-- Show Tags -->
@@ -298,6 +299,13 @@
 </template>
 
 <script setup lang="ts">
+const perPageItems = [5, 10, 15, 20, 25, 50].map(value => ({ value, label: String(value) }))
+const themeItems = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 interface StatusPageConfig {
   slug: string
   title: string
