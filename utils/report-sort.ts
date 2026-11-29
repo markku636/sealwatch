@@ -51,7 +51,7 @@ export function reportSummary(rows: ReportRow[], target = 99) {
   }
 }
 
-export type ReportStatus = 'all' | 'up' | 'down' | 'maintenance' | 'stale' | 'paused'
+export type ReportStatus = 'all' | 'up' | 'down' | 'maintenance' | 'stale' | 'paused' | 'pending'
 
 export function filterReportStatus(rows: ReportRow[], status: ReportStatus) {
   if (status === 'all') return rows
@@ -59,7 +59,7 @@ export function filterReportStatus(rows: ReportRow[], status: ReportStatus) {
 }
 
 export function reportStatusCounts(rows: ReportRow[]) {
-  const counts: Record<ReportStatus, number> = {all:rows.length, up:0, down:0, maintenance:0, stale:0, paused:0}
+  const counts: Record<ReportStatus, number> = {all:rows.length, up:0, down:0, maintenance:0, stale:0, paused:0, pending:0}
   for (const row of rows) {
     const status = (row.viewStatus || 'pending') as ReportStatus
     if (status in counts) counts[status]++

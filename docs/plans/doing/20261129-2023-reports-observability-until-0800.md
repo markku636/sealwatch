@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R193 ✅ Pending 報表篩選 — commit 待填：
+- 規劃：Kimi K3.1 Pro；找出尚未首檢的監測，避免漏檢。
+- `utils/report-sort.ts`／`report-view-state.ts` 加入 pending 型別、計數與 URL 白名單；`pages/reports.vue` 加 Pending chip。
+- browser 以固定 DTO 建立 pending 監測，驗證 chip／表格／CSV／reload；201 筆案例改 inactive 避免 worker 即時心跳干擾排序。
+- 驗證：unit 368/368、typecheck 0、build 成功、29 個 browser 測試 29/29。
+- 部署：無（隔離 worktree）。
+
 R192 ✅ 熱圖鑽取防止跨日舊回應覆蓋 — commit `615de93`：
 - 規劃：Kimi K3.1 Pro；快速點 A→B 日時，A 的慢回應可能覆蓋 dayBeats，造成標題 B 顯示 A 心跳。
 - `pages/monitors/[id]/index.vue` 的 onDaySelected 加 request id＋AbortController，換日／關閉／unmount 作廢舊請求，僅最新回應寫入資料／錯誤／loading。

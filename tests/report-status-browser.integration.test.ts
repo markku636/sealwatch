@@ -12,6 +12,7 @@ test('browser triages the availability report by current status', {timeout:60000
     const up = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status up',type:'http',url:'http://127.0.0.1:1/',active:true,interval:60}))
     const down = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status down',type:'http',url:'http://127.0.0.1:2/',active:true,interval:60}))
     const stale = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status stale',type:'http',url:'http://127.0.0.1:3/',active:true,interval:60}))
+    const pending = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status pending',type:'http',url:'http://127.0.0.1:4/',active:true,interval:86400}))
     const now = Date.now()
     await prisma.monitorState.createMany({data:[
       {monitorId:up.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now), statusChangedAt:new Date(now)},
@@ -31,7 +32,7 @@ test('browser triages the availability report by current status', {timeout:60000
     await page.getByText('Status up').first().waitFor()
 
     const rows = page.locator('table tbody tr.hover-row')
-    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 3)
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 4)
     const chips = page.getByLabel('Report status')
     assert.match(await chips.innerText(), /\d+/)
 
@@ -43,13 +44,23 @@ test('browser triages the availability report by current status', {timeout:60000
     await page.waitForTimeout(300)
     assert.ok(await rows.count() >= 1 && await rows.count() <= 3, 'stale filter narrows the table')
 
+    const pendingChip = chips.getByRole('button').filter({hasText:/等待中|Pending/})
+    assert.match(await pendingChip.innerText(), /:\s*1/, 'a monitor without a first check is counted as pending')
+    await pendingChip.click()
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
+    assert.match(await rows.first().innerText(), /Status pending/)
+    await page.waitForFunction(() => location.search.includes('status=pending'))
+    await page.reload()
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
+    assert.match(await rows.first().innerText(), /Status pending/, 'the pending filter survives reload')
+
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
     const download = await downloadPromise, stream = await download.createReadStream()
     let csv = ''
     for await (const chunk of stream) csv += chunk.toString()
     assert.match(csv, /"Current status"/)
-    assert.match(csv, /Status stale/)
+    assert.match(csv, /Status pending/)
     assert.match(csv, /"Current status"/)
     assert.deepEqual(errors, [])
   } finally {

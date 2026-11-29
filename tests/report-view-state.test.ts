@@ -8,6 +8,7 @@ test('parse applies a strict whitelist and ignores junk', () => {
   assert.equal(state.sla, 99.9)
   assert.equal(state.focus, 'below99')
   assert.equal(state.status, 'down')
+  assert.equal(parseReportView({status:'pending'}).status, 'pending')
   assert.equal(state.q, 'api')
   assert.equal(state.dir, 'desc')
   assert.equal(parseReportView({sort:'pingDelta'}).sort, 'pingDelta')

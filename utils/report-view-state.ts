@@ -5,7 +5,7 @@ export interface ReportViewState {
   compare: string
   limit: number
   focus: 'all'|'below99'|'downtime'|'paused'|'lowCoverage'|'overBudget'|'declining'|'improving'
-  status: 'all'|'up'|'down'|'maintenance'|'stale'|'paused'
+  status: 'all'|'up'|'down'|'maintenance'|'stale'|'paused'|'pending'
   q: string
   sort: string
   dir: 'asc'|'desc'
@@ -20,7 +20,7 @@ export const REPORT_VIEW_DEFAULTS: ReportViewState = {
 
 const periods = ['24h','7d','30d','1y']
 const focuses = ['all','below99','downtime','paused','lowCoverage','overBudget','declining','improving']
-const statuses = ['all','up','down','maintenance','stale','paused']
+const statuses = ['all','up','down','maintenance','stale','paused','pending']
 const sorts = ['uptimeValue','avgPing','pingDelta','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt','errorBudgetMinutes']
 
 function one(value: unknown): string | undefined {

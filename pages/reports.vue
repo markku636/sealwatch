@@ -422,10 +422,10 @@ watch([period, limit, comparePeriod, groupFilter], () => {
     </div>
     <div v-else-if="rows.length">
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report status">
-        <button v-for="option in (['all','up','down','maintenance','stale','paused'] as ReportStatus[])" :key="option" type="button"
+        <button v-for="option in (['all','up','down','maintenance','stale','paused','pending'] as ReportStatus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="statusFilter === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="statusFilter === option" @click="statusFilter = option">
-          {{ $t(option === 'all' ? 'All statuses' : option === 'stale' ? 'Stale' : option === 'paused' ? 'Paused' : option === 'up' ? 'Up' : option === 'down' ? 'Down' : 'Maintenance') }}: {{ statusCounts[option] }}
+          {{ $t(option === 'all' ? 'All statuses' : option === 'stale' ? 'Stale' : option === 'paused' ? 'Paused' : option === 'pending' ? 'Pending' : option === 'up' ? 'Up' : option === 'down' ? 'Down' : 'Maintenance') }}: {{ statusCounts[option] }}
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">

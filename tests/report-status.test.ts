@@ -15,7 +15,8 @@ test('status filters and counts handle every viewStatus', () => {
   assert.deepEqual(filterReportStatus(rows, 'down').map(row => row.id), [2])
   assert.deepEqual(filterReportStatus(rows, 'stale').map(row => row.id), [3])
   assert.deepEqual(filterReportStatus(rows, 'paused').map(row => row.id), [4])
-  assert.deepEqual(reportStatusCounts(rows), {all:5, up:1, down:1, maintenance:0, stale:1, paused:1})
+  assert.deepEqual(filterReportStatus(rows, 'pending').map(row => row.id), [5])
+  assert.deepEqual(reportStatusCounts(rows), {all:5, up:1, down:1, maintenance:0, stale:1, paused:1, pending:1})
 })
 
 test('badge tones map to existing Nuxt UI classes', () => {

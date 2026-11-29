@@ -84,7 +84,7 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     scope = await workspace(identity, 'Report paging UI')
     for (let i = 1; i <= 201; i++) {
       await data(await request('/api/v1/monitors', 'POST', identity, scope, {
-        name:`Page monitor ${String(i).padStart(3,'0')}`, type:'http', url:'http://127.0.0.1:1/', active:true,
+        name:`Page monitor ${String(i).padStart(3,'0')}`, type:'http', url:'http://127.0.0.1:1/', active:false,
       }))
     }
 
