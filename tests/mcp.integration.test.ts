@@ -66,6 +66,13 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
   assert.equal(response.headers.get('allow'), 'POST')
 })
 
+test('a read-scoped API key can use the read-only MCP endpoint', async () => {
+  // apiKey() creates the default scope=read key; POST normally requires editor in /api/v1 middleware.
+  const response = await mcp(owner.key, 'tools/call', { name: 'monitor_overview', arguments: {} })
+  assert.equal(response.status, 200, await response.clone().text())
+  assert.equal((await response.json()).result.isError, false)
+})
+
 test('initialize and tools/list work with an API key', async () => {
   const init = await mcp(owner.key, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } })
   const initBody: any = await init.json()
