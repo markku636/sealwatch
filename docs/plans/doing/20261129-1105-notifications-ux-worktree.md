@@ -26,6 +26,12 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
+R139 🔵 下拉封裝時序修正（13:50–13:59 CST）— commit `1d6c4ac`：
+- 完整整合 115 pass / 6 fail：assertion 與 Bruno 環境對話框在 `<CommonAppNativeSelect>` 上讀到舊值；根因是元件把 caller 的 `@change` 直接透傳，Handler 比 `v-model` 更新早跑。
+- 改為 `$attrs` 排除 `onChange`，於 emit 後用 `nextTick` 呼叫外部 handler；新增 select consistency browser 測試（共用 class、文字不透明、與背景有對比、多語系按鈕文字可見）。
+- 驗證：typecheck 0、build 成功；先前失敗的 assertion-browser／assertion-flow／bruno-editor 與新測試單獨跑皆通過；完整整合重跑在背景。
+- 部署：無（隔離 worktree）。
+
 R138 ✅ 下拉選單一致化（13:40–13:50 CST）— commit `9f2b534`：
 - 新增 `CommonAppNativeSelect`：全站 26 個檔案的原生 `<select>` 統一走此元件，保留真 `<select>`／既有 class 與自動化定位，套用與「All statuses」相同的 `.app-select` 樣式（含 focus ring）。
 - 支援 `v-model`、`v-model.number`、`multiple`；`pages/settings/notifications.vue` 改為 watch 過濾條件後拉取，避免元件封裝後 `@change` 時序造成舊值查詢。
