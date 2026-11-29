@@ -77,3 +77,11 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
   全部 scrollWidth = innerWidth = 390，無頁面層級溢出；表格本來就包在 `overflow-x-auto`。
 - `resource-secrets.integration.test.ts` 已通過（4/4）。
 - 乾净 worktree（HEAD `cb2120c`）build 後完整整合：**127 pass / 0 fail / 1 skip**。
+
+## R130 目前 node 刪除守護（18:30）
+
+- Haiku 子代理因 OpenCode Go 5 小時用量上限中止，改由 Kimi 自行實作。
+- `server/api/v1/nodes/[id].delete.ts`：改用共用 prisma，且在刪除前比對 `getCurrentNodeId()`，
+  目前 node 回 400「Cannot delete the current node」；新增 `tests/nodes.integration.test.ts`（1/1 通過）。
+- 驗證：unit 320/320、tsc 0、build 0；整合測試 1/1。
+- 部署：乾净 worktree artifact `228cae79…` → loader `4d84b79` → app `8e6cde2`（**rev742** Healthy/Synced，兩域 200）。
