@@ -11,6 +11,11 @@ const down = {
   time: '2026-11-27T00:00:00.000Z'
 }
 
+test('合成 Test DOWN 不加 agent 指令，避免 agent 對假告警動作', () => {
+  const body = buildDiscordBody({ ...down, isTest: true }, { webhookUrl: 'x', agentHint: 'Hermes agent：請檢查' })
+  assert.equal(body.embeds[0].description, 'DOWN · CHECK_FAILED')
+})
+
 test('agentHint 只在 DOWN 事件附加到描述', () => {
   const body = buildDiscordBody(down, { webhookUrl: 'https://discord.com/api/webhooks/x/y', agentHint: 'Hermes agent：請檢查' })
   assert.equal(body.embeds[0].description, 'DOWN · CHECK_FAILED\n\n🤖 Hermes agent：請檢查')

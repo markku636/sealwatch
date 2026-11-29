@@ -27,6 +27,8 @@ export interface NotificationMessage {
   monitorId?: number
   monitorUrl?: string
   status: 'up' | 'down'
+  /** 合成測試事件（Test DOWN）：不應附上 agent 操作指令，避免 agent 對假告警動作。 */
+  isTest?: boolean
   ping: number
   time: string
 }
@@ -49,6 +51,7 @@ export function formatMessage(monitor: any, result: CheckResult): NotificationMe
     monitorId: typeof monitor.id === 'number' ? monitor.id : undefined,
     monitorUrl: undefined,
     status,
+    isTest: (result as any).eventType === 'test-down',
     ping: result.ping,
     time: typeof monitor.eventTime==='string'&&!Number.isNaN(Date.parse(monitor.eventTime))?new Date(monitor.eventTime).toISOString():new Date().toISOString(),
   }
@@ -78,6 +81,10 @@ export async function sendNotification(
   if ((result as any).eventType === 'resend') {
     message.title = `🔁 ${monitor.name} is still down`
     message.body = `Still down after ${(result as any).downMinutes ?? '?'} minutes`
+  }
+  if (message.isTest) {
+    message.title = `🧪 TEST: ${monitor.name} DOWN probe`
+    message.body = 'Synthetic test — no action required.'
   }
 
   try {

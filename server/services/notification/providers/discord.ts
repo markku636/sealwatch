@@ -44,7 +44,7 @@ function monitorLink(base: unknown, id?: number): string | undefined {
 export function buildDiscordBody(message: NotificationMessage, config: DiscordConfig) {
   const color = message.status === 'up' ? 0x2ecc71 : 0xe74c3c // Green or Red
   const hint = typeof config.agentHint === 'string' ? config.agentHint.trim().slice(0, 1000) : ''
-  const description = hint && message.status === 'down'
+  const description = hint && message.status === 'down' && !message.isTest
     ? `${message.body}\n\n🤖 ${hint}`
     : message.body
 
