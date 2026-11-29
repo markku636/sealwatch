@@ -71,7 +71,7 @@
       <label class="block mt-3">
         <span class="text-sm text-toned">Schedule threshold (0–100)</span>
         <input v-model.number="minScore" type="number" min="0" max="100" aria-label="Schedule threshold" class="input-field mt-1 w-32" />
-        <span class="block text-xs text-tertiary mt-1">Hourly passive runs turn the monitor DOWN when the score is below {{ clampedMinScore }}; the score itself becomes the heartbeat.</span>
+        <span class="block text-xs text-tertiary mt-1">Scheduled passive runs turn the monitor DOWN when the score is below {{ clampedMinScore }}; the score itself becomes the heartbeat.</span>
       </label>
 
       <p v-if="error" role="alert" class="text-sm text-red-400 mt-3">{{ error }}</p>
@@ -80,9 +80,19 @@
           {{ busy ? 'Scanning…' : 'Run scan' }}
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
-        <button v-if="report && profile === 'passive'" type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
-          {{ scheduling ? 'Scheduling…' : 'Schedule hourly' }}
-        </button>
+        <template v-if="report && profile === 'passive'">
+          <label class="flex items-center gap-1 text-sm text-toned">Schedule
+            <CommonAppNativeSelect :model-value="scheduleInterval" aria-label="Schedule interval" class="input-field w-auto text-sm" @change="changeScheduleInterval">
+              <option :value="0">Off (manual only)</option>
+              <option :value="300">Every 5 minutes</option>
+              <option :value="900">Every 15 minutes</option>
+              <option :value="3600">Every hour</option>
+            </CommonAppNativeSelect>
+          </label>
+          <button type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
+            {{ scheduling ? 'Scheduling…' : 'Schedule' }}
+          </button>
+        </template>
       </div>
     </div>
 
@@ -161,16 +171,37 @@
           <h2 class="section-title !mb-0">Scan history</h2>
           <p class="text-sm text-secondary">Compare scheduled security-scan runs: score trend, risk changes and new or resolved findings.</p>
         </div>
-        <label v-if="historyMonitors.length" class="text-sm text-toned">Monitor
-          <CommonAppNativeSelect v-model.number="historyMonitorId" aria-label="Security scan monitor" class="input-field w-auto text-sm">
-            <option v-for="monitor in historyMonitors" :key="monitor.id" :value="monitor.id">{{ monitor.name }} · #{{ monitor.id }}</option>
-          </CommonAppNativeSelect>
-        </label>
+        <div v-if="historyMonitors.length" class="flex flex-wrap items-center gap-3">
+          <label class="text-sm text-toned">Monitor
+            <CommonAppNativeSelect v-model.number="historyMonitorId" aria-label="Security scan monitor" class="input-field w-auto text-sm">
+              <option v-for="monitor in historyMonitors" :key="monitor.id" :value="monitor.id">{{ monitor.name }} · #{{ monitor.id }}</option>
+            </CommonAppNativeSelect>
+          </label>
+          <label class="text-sm text-toned">Schedule
+            <CommonAppNativeSelect
+              :key="`${historyMonitorId}-${historyReloadToken}`"
+              :model-value="selectedHistoryMonitor?.active ? Number(selectedHistoryMonitor.interval) : 0"
+              :disabled="historyScheduleBusy"
+              aria-label="Monitor schedule"
+              class="input-field w-auto text-sm"
+              @change="changeHistorySchedule"
+            >
+              <option :value="0">Off (manual only)</option>
+              <option :value="300">Every 5 minutes</option>
+              <option :value="900">Every 15 minutes</option>
+              <option :value="3600">Every hour</option>
+              <option v-if="selectedHistoryMonitor?.active && !STANDARD_SCAN_INTERVALS.includes(Number(selectedHistoryMonitor.interval))" :value="selectedHistoryMonitor.interval">
+                Current (every {{ selectedHistoryMonitor.interval }}s)
+              </option>
+            </CommonAppNativeSelect>
+          </label>
+          <span v-if="historyScheduleBusy" class="text-xs text-tertiary">Saving…</span>
+        </div>
       </div>
       <p v-if="historyLoading" class="text-sm text-secondary">Loading scan history…</p>
       <p v-else-if="historyError" role="alert" class="text-sm text-red-400">{{ historyError }}</p>
       <p v-else-if="!historyMonitors.length" class="text-sm text-secondary">
-        No scheduled security-scan monitors yet. Run a scan above and use “Schedule hourly” to start recording history.
+        No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.
       </p>
       <p v-else-if="!history.length" class="text-sm text-secondary">No reports recorded for this monitor yet.</p>
       <template v-else>
@@ -591,8 +622,14 @@ interface ScanHistoryRow {
   id: string; checkedAt: string; score: number | null; grade: string | null
   riskLevel: string | null; findingCount: number | null; report: any
 }
-const historyMonitors = ref<{ id: number; name: string }[]>([])
+interface HistoryMonitorRow { id: number; name: string; active: boolean; interval: number }
+const STANDARD_SCAN_INTERVALS: number[] = [0, 300, 900, 3600]
+const historyMonitors = ref<HistoryMonitorRow[]>([])
 const historyMonitorId = ref<number | null>(null)
+const historyScheduleBusy = ref(false)
+// Remount the schedule select after a reload so a rejected PUT cannot linger.
+const historyReloadToken = ref(0)
+const selectedHistoryMonitor = computed(() => historyMonitors.value.find(monitor => monitor.id === historyMonitorId.value) || null)
 const history = ref<ScanHistoryRow[]>([])
 const historyLoading = ref(false)
 const historyError = ref('')
@@ -676,12 +713,39 @@ async function loadHistoryMonitors(): Promise<void> {
   try {
     const response = await $fetch<{ data: any[] }>('/api/v1/monitors')
     historyMonitors.value = (response.data || []).filter((monitor: any) => monitor.type === 'security-scan')
-      .map((monitor: any) => ({ id: Number(monitor.id), name: String(monitor.name) }))
+      .map((monitor: any) => ({
+        id: Number(monitor.id), name: String(monitor.name),
+        active: monitor.active === true || monitor.active === 1,
+        interval: Number(monitor.interval) || 3600,
+      }))
     if (historyMonitors.value.length && !historyMonitorId.value) historyMonitorId.value = historyMonitors.value[0]!.id
     await loadHistory()
   } catch { historyMonitors.value = [] }
+  finally { historyReloadToken.value++ }
 }
 watch(historyMonitorId, () => { void loadHistory() })
+
+async function changeHistorySchedule(event: Event): Promise<void> {
+  const monitor = selectedHistoryMonitor.value
+  const interval = Number((event.target as HTMLSelectElement).value)
+  if (!monitor || historyScheduleBusy.value || !Number.isFinite(interval)) return
+  const current = monitor.active ? Number(monitor.interval) : 0
+  if (interval === current) return
+  historyScheduleBusy.value = true
+  let failure = ''
+  try {
+    // Off means active=false only; the backend rejects interval=0.
+    const body: Record<string, unknown> = interval === 0 ? { active: false } : { active: true, interval }
+    await $fetch(`/api/v1/monitors/${monitor.id}`, { method: 'PUT', body })
+    historyError.value = ''
+  } catch (caught: any) {
+    failure = caught?.data?.message || caught?.message || 'Could not update monitor schedule.'
+  } finally {
+    historyScheduleBusy.value = false
+  }
+  await loadHistoryMonitors()
+  if (failure) historyError.value = failure
+}
 
 interface VulnRule {
   id?: number; key: string; source: string; sourceUrl: string; product: string; signature: string
@@ -950,6 +1014,10 @@ const visibleBatchRows = computed(() => {
 })
 const busy = ref(false)
 const scheduling = ref(false)
+const scheduleInterval = ref(3600)
+function changeScheduleInterval(event: Event): void {
+  scheduleInterval.value = Number((event.target as HTMLSelectElement).value)
+}
 const issuing = ref(false)
 const error = ref('')
 const report = ref<Report | null>(null)
@@ -1248,6 +1316,13 @@ function downloadBatchCsv(): void {
   URL.revokeObjectURL(link)
 }
 
+function intervalLabel(seconds: number): string {
+  if (seconds === 300) return '5 minutes'
+  if (seconds === 900) return '15 minutes'
+  if (seconds === 3600) return 'hour'
+  return `${seconds} seconds`
+}
+
 async function schedule(): Promise<void> {
   if (!urlValid.value || scheduling.value || profile.value !== 'passive') return
   scheduling.value = true
@@ -1259,15 +1334,21 @@ async function schedule(): Promise<void> {
     }
     let name = url.value.trim()
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }
+    const interval = scheduleInterval.value
     await $fetch('/api/v1/monitors', {
       method: 'POST',
       body: {
         name: `Security scan · ${name.slice(0, 160)}`, type: 'security-scan',
         url: url.value.trim(), body: JSON.stringify(config),
-        interval: 3600, timeout: 60, method: 'GET', active: true,
+        // Off creates a paused monitor; interval=0 is rejected by the backend.
+        interval: interval === 0 ? 3600 : interval, timeout: 60, method: 'GET',
+        active: interval !== 0,
       },
     })
-    error.value = 'Scheduled: runs hourly; the score becomes the monitor heartbeat.'
+    error.value = interval === 0
+      ? 'Scheduled monitor is paused; pick a schedule in Scan history to enable it.'
+      : `Scheduled: runs every ${intervalLabel(interval)}; the score becomes the monitor heartbeat.`
+    await loadHistoryMonitors()
   } catch (caught: any) {
     error.value = caught?.data?.message || caught?.message || 'Could not schedule scan.'
   } finally {

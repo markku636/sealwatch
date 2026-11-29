@@ -170,7 +170,25 @@
           <div class="flex flex-wrap items-center gap-3">
             <NuxtLink :to="`/monitors/${flow.id}`" class="link font-medium">{{ flow.name }}</NuxtLink>
             <span class="badge" :class="flowBadge(flow).class">{{ flowBadge(flow).label }}</span>
-            <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.scheduleSupported ? 'scheduled' : 'unsupported' }} · every {{ flow.interval }}s</span>
+            <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.active ? (flow.scheduleSupported ? 'scheduled' : 'unsupported') : 'paused' }}</span>
+            <template v-if="canEdit">
+              <CommonAppNativeSelect
+                :key="`${flow.id}-${flowReloadToken}`"
+                :model-value="flowScheduleValue(flow)"
+                class="input-field w-auto text-xs"
+                :aria-label="`Schedule for ${flow.name}`"
+                :disabled="scheduleSavingId === flow.id"
+                @change="changeFlowSchedule(flow, $event)"
+              >
+                <option :value="0">Off (manual only)</option>
+                <option :value="300">Every 5 minutes</option>
+                <option :value="900">Every 15 minutes</option>
+                <option :value="3600">Every hour</option>
+                <option v-if="flowHasCurrentInterval(flow)" :value="flow.interval">Current (every {{ flow.interval }}s)</option>
+              </CommonAppNativeSelect>
+              <span v-if="scheduleSavingId === flow.id" class="text-xs text-tertiary">Saving…</span>
+            </template>
+            <span v-else class="text-xs text-tertiary">{{ flow.active ? `every ${flow.interval}s` : 'Off (manual only)' }}</span>
             <span v-if="lastRun(flow)" class="text-xs text-tertiary">Last run {{ formatRunTime(lastRun(flow)!.time) }} · {{ lastRun(flow)!.ping }} ms</span>
             <div class="ml-auto flex flex-wrap gap-2">
               <button type="button" class="btn btn-secondary" :disabled="resultsLoading === flow.id" @click="toggleResults(flow.id)">
@@ -315,6 +333,7 @@ interface FlowRow {
   name: string
   viewStatus: string
   scheduleSupported: boolean
+  active: boolean
   interval: number
   heartbeats?: FlowHeartbeat[]
 }
@@ -477,6 +496,18 @@ const resultsByFlow = ref<Record<number, FlowArtifact[]>>({})
 const resultsLoading = ref<number | null>(null)
 const resultsError = ref('')
 
+const STANDARD_FLOW_INTERVALS: number[] = [0, 300, 900, 3600]
+const scheduleSavingId = ref<number | null>(null)
+// Bumping this on every load remounts the native selects so a failed PUT cannot
+// leave them showing an option the server never accepted.
+const flowReloadToken = ref(0)
+function flowScheduleValue(flow: FlowRow): number {
+  return flow.active ? Number(flow.interval) : 0
+}
+function flowHasCurrentInterval(flow: FlowRow): boolean {
+  return flow.active && !STANDARD_FLOW_INTERVALS.includes(Number(flow.interval))
+}
+
 const stepIssues = computed(() => steps.value.map((step, index) => validateBrowserFlowStep(step, index)))
 const stepIssueCount = computed(() => stepIssues.value.filter(Boolean).length)
 const activeSampleDescription = computed(() => templates.find(template => template.id === sampleId.value)?.description || '')
@@ -592,7 +623,24 @@ async function load(): Promise<void> {
     const result = await $fetch<{ ok: boolean; data: FlowRow[] }>('/api/v1/monitors?type=browser-flow&limit=50')
     flows.value = result.data || []
   } catch { flows.value = [] }
-  finally { loading.value = false }
+  finally { loading.value = false; flowReloadToken.value++ }
+}
+async function changeFlowSchedule(flow: FlowRow, event: Event): Promise<void> {
+  const interval = Number((event.target as HTMLSelectElement).value)
+  if (scheduleSavingId.value !== null || !Number.isFinite(interval) || interval === flowScheduleValue(flow)) return
+  scheduleSavingId.value = flow.id
+  formError.value = ''
+  // Off is expressed by active=false only; the backend rejects interval=0.
+  const body: Record<string, unknown> = interval === 0 ? { active: false } : { active: true, interval }
+  try {
+    await $fetch(`/api/v1/monitors/${flow.id}`, { method: 'PUT', body })
+    toast.add({ title: interval === 0 ? 'Flow paused' : 'Flow schedule updated', color: 'success' })
+  } catch (error: any) {
+    formError.value = error?.data?.message || error?.message || 'Could not update flow schedule.'
+  } finally {
+    scheduleSavingId.value = null
+    await load()
+  }
 }
 async function testSaved(id: number): Promise<void> {
   try {
