@@ -25,7 +25,7 @@ test('browser filters and searches the platform delivery log', {timeout:60000}, 
       }})
     }
 
-    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    const context = await browser.newContext({viewport:{width:1280,height:900}, permissions:['clipboard-read','clipboard-write']})
     await context.addCookies([...owner.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
       {name:'workspace_id',value:String(scope.workspaceId),url:base},
       {name:'environment_id',value:String(scope.environmentId),url:base},
@@ -42,6 +42,11 @@ test('browser filters and searches the platform delivery log', {timeout:60000}, 
     const logSection = page.locator('section').filter({has: page.getByRole('heading', {name:'Delivery log', exact:true})})
     const rows = logSection.locator('table tbody tr')
     assert.equal(await rows.count(), 2)
+    await page.getByLabel('Copy delivery log summary').click()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(copied, /Workspace\s+Monitor/)
+    assert.match(copied, /WEBHOOK_FAILED/)
+    assert.match(copied, /delivered/)
     await page.getByLabel('Search delivery log').fill('WEBHOOK_FAILED')
     assert.equal(await rows.count(), 1, 'search narrows the loaded log')
     assert.match(await rows.first().innerText(), /dead/)

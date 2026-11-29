@@ -74,6 +74,20 @@ const outboxCounts = computed(() => {
   for (const row of outbox.value) counts[row.status] = (counts[row.status] || 0) + 1
   return counts
 })
+async function copyLogSummary() {
+  const header = ['Time', 'Workspace', 'Monitor', 'Channel', 'Event', 'Status', 'Attempts', 'Error']
+  const lines = visibleOutbox.value.map(row => [
+    row.createdAt.slice(0, 19).replace('T', ' '), row.workspace, row.monitor, row.channel,
+    row.eventType, row.status, row.attempts, row.error,
+  ].map(value => String(value ?? '')).join('\t'))
+  try {
+    await navigator.clipboard.writeText([header.join('\t'), ...lines].join('\n'))
+    toast.add({title:'Copied', description:'Delivery log summary copied', color:'success'})
+  } catch {
+    toast.add({title:'Error', description:'Clipboard unavailable', color:'error'})
+  }
+}
+
 const visibleOutbox = computed(() => {
   const query = logSearch.value.trim().toLowerCase()
   const rows = query
@@ -149,6 +163,7 @@ async function fetchOutbox(reset = true) {
       <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID" @change="fetchOutbox()">
       <input v-model="logSearch" type="search" class="input-field max-w-xs" aria-label="Search delivery log" placeholder="Search monitor, channel, event or error">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
+      <button class="btn btn-secondary" aria-label="Copy delivery log summary" :disabled="!visibleOutbox.length" @click="copyLogSummary">Copy summary</button>
     </div>
   </div>
   <div class="flex flex-wrap gap-2 text-xs" aria-label="Delivery summary">
