@@ -83,6 +83,18 @@ Discord 通知資源（`type: discord`）除了 `webhookUrl`、`username`，可�
 Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Test DOWN` 兩個按鈕；
 後者等於 `POST /api/v1/notifications/test` 帶 `eventStatus: 'down'`，可用來驗證 agent 是否被觸發。
 
+#### 操作員 runbook（本站實際設定）
+
+1. Settings → Notifications → Add resource，Provider 選 `discord`，勾「Replace stored configuration」。
+2. 填 `webhookUrl`；`agentHint` 填要 agent 做的事；`content` 填目標頻道的提及（例如 `<#channelId>`）；
+   `monitorUrlBase` 填 `https://<本站域名>/monitors/`；`mentionEveryone` 保持不勾。
+3. 按 `Test DOWN`：Settings 应顯示 `CONNECTION_OK (down probe)`，Discord 頻道应出現紅色 embed。
+4. 到 Delivery log 確認該通道最近一筆 `eventType=test-down` 為 `delivered`。
+5. 正式告警只在 monitor 從 UP 轉 DOWN（或持續 DOWN 跨過 resend 間隔）時送出；回復 UP 不會再通知 agent。
+
+現有綁定：monitor 65 `http://esim.226network.com/`、66 `https://blog.markkulab.net/`、
+67 `https://trip-morrow.com/` 皆指向 Discord 頻道 `Discord — Hermes agent`。
+
 ### 📊 功能亮點
 - 📈 多語言支援 (70+ 語言)
 - 🎨 深色/淺色主題

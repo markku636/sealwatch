@@ -13,6 +13,12 @@ watch(()=>props.resource,()=>{
   form.config={};clear.value=[];headers.value='{}';replaceConfig.value=!editing.value;result.value=''
 },{immediate:true})
 watch(()=>form.type,(next,previous)=>{if(previous!==undefined&&next!==previous){form.config={};headers.value='{}';replaceConfig.value=true}})
+const configPlaceholder=(key:string)=>({
+  webhookUrl:'https://discord.com/api/webhooks/…',
+  agentHint:'Hermes agent：請檢查 DNS／TLS／HTTP 並回報處置',
+  content:'<@userId>／<@&roleId>／<#channelId>',
+  monitorUrlBase:'https://uptime.example.com/monitors/'
+} as Record<string,string>)[key]||''
 function payload(){
   const fields=props.kind==='notification'?['name','type','active','isDefault']:props.kind==='proxy'?['protocol','port','auth','active','isDefault']:props.kind==='dockerHost'?['name','dockerType','active']:['name','active']
   const input:any=Object.fromEntries(fields.map(key=>[key,form[key]]))
@@ -36,7 +42,7 @@ async function test(){testing.value=true;result.value='';try{
     <p class="text-sm">Supported delivery: webhook, Discord, Slack, Telegram, LINE Messaging API and email (requires operator-configured SMTP relay). Other providers are unavailable.</p>
     <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" aria-label="Replace stored configuration" />Replace stored configuration</label>
     <fieldset v-if="replaceConfig" class="space-y-3">
-      <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :type="/token/i.test(field[0]!)?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
+      <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :type="/token/i.test(field[0]!)?'password':'text'" :placeholder="configPlaceholder(field[0]!)" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
       <label v-if="form.type==='discord'" class="flex gap-2 text-sm"><input v-model="form.config.mentionEveryone" type="checkbox" aria-label="Allow everyone mention" />Allow @everyone / @here (off by default)</label>
       <label v-if="form.type==='webhook'" class="block">Headers (JSON)<textarea v-model="headers" aria-label="Headers (JSON)" class="input-field mt-1" rows="3" maxlength="32768" /></label>
     </fieldset>
