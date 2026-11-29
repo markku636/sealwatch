@@ -52,3 +52,16 @@ R181 ⚠️ 事件影響公開可見 — Hy4 自行規劃／實作（Kimi 用量
 - 部署受阻：另一條 session 在 18:17–18:36 之間連續 GitOps 部署，並數次把 `artifactSha` 寫回較舊的
   `5677bed9`，loader rollback 兩次與其 sync 碰撞。未強制覆寫，20:00 檢查點再找空檔部署。
   已 commit 的 R179／R180 功能目前也可能不在線上（live `POST /api/v1/notifications/outbox/retry-dead` 回 SPA HTML）。
+
+## 檢查點 20:01 CST
+
+- `deploy_get_status`: revision **751**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=880fbd33…`。
+- `git status --short` 無輸出；unit **320 pass / 0 fail**、typecheck **0 error**、整合 **128 pass / 0 fail / 1 skip**。
+- 線上驗證：`POST /api/v1/notifications/outbox/retry-dead` 回 `{"ok":true,"data":{"queued":0}}`；
+  `/api/v1/notifications/health` 回 1 個通道；`/api/swagger-json` 含 health path。
+  → R179／R180／R181 已全部上線（先前碰撞造成的疑慮已排除）。
+- Kimi K3 仍達 5 小時用量上限，本輪由 Hy4 自行規劃／實作並註記。
+
+R182 🔵 CSV 匯出補 eventType 篩選 — Hy4 規劃／實作。
+- `GET /api/v1/notifications/outbox/export` 補 `eventType`（與列表一致）；後台 Export CSV 帶入目前事件下拉值。
+- unit 320/320、typecheck 0、build 成功。

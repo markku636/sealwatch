@@ -107,7 +107,11 @@ async function loadChannelHealth(): Promise<void> {
 async function exportOutbox(): Promise<void> {
   try {
     const csv = await $fetch<string>('/api/v1/notifications/outbox/export', {
-      query: { status: outboxStatus.value || undefined, search: outboxSearch.value.trim() || undefined },
+      query: {
+        status: outboxStatus.value || undefined,
+        eventType: outboxEvent.value || undefined,
+        search: outboxSearch.value.trim() || undefined,
+      },
       responseType: 'text',
     })
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })

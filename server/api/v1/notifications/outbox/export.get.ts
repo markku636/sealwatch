@@ -12,9 +12,11 @@ export default defineEventHandler(async event => {
   const query = getQuery(event)
   const status = typeof query.status === 'string' && ['pending', 'processing', 'delivered', 'cancelled', 'dead'].includes(query.status) ? query.status : undefined
   const search = typeof query.search === 'string' ? query.search.trim().slice(0, 120) : ''
+  const eventType = typeof query.eventType === 'string' && /^[a-z-]{1,32}$/.test(query.eventType) ? query.eventType : undefined
   const rows = await prisma.notificationOutbox.findMany({
     where: {
       ...(status ? { status } : {}),
+      ...(eventType ? { eventType } : {}),
       ...(search ? { OR: [
         { monitor: { name: { contains: search, mode: 'insensitive' as const } } },
         { notification: { name: { contains: search, mode: 'insensitive' as const } } },
