@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R171 ✅ 報表空結果一鍵復原 — commit 待填：
+R171 ✅ 報表空結果一鍵復原 — commit `1ef196a`：
 - 規劃：Kimi K3.1 Pro；空態的「清除焦點」只清 status／focus，搜尋無匹配時按了仍空，改為一鍵清 q／status／focus，保留時段、群組、SLA、比較與欄位。
 - `pages/reports.vue` 新增 `clearEmptyFilters()`（含清 debounce timer），空態按鈕改用既有 `Reset filters` 文案；順手修 `utils/report-view-state.ts` 的 `serializeReportView`：先移除 base query 中的報表鍵，避免已清空的 `q` 留在 URL。
 - browser 測試改以 `.last()` 定位空態按鈕（getByText 的 parent 會含 7 個按鈕）；unit 補 stale query 移除驗證。
