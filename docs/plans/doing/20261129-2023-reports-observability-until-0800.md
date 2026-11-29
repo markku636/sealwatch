@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R160 ✅ 報表最後檢查新鮮度欄 — commit 待填：
+R160 ✅ 報表最後檢查新鮮度欄 — commit `06c9e99`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用 `lastCheckedAt`，無 API／DB 異動。
 - 新增 `utils/report-freshness.ts`（<5m 綠／5–30m 黃／>30m 紅、30s 更新、SSR 用固定 UTC 字串）；`utils/report-sort.ts` 加 `lastCheckedAt` 排序；`pages/reports.vue` 加可排序欄、UTC tooltip 含 checkCode、CSV `Last checked`；兩 locale 補 1 個 key。
 - 第一次 unit 期望 SSR fallback 空格改 T，util 改 replace；browser 測試 aria-sort 與欄數 9→10、排序按鈕索引 +1 後全綠。
