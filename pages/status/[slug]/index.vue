@@ -27,6 +27,14 @@ function incidentContentHtml(item: any) {
   return item?.content ? DOMPurify.sanitize(marked(String(item.content)) as string) : ''
 }
 
+function impactLabel(impact: string): string {
+  const labels: Record<string, string> = {
+    major: 'Major outage', partial: 'Partial outage', degraded: 'Degraded performance',
+    maintenance: 'Under maintenance', none: 'Informational',
+  }
+  return labels[impact] || impact
+}
+
 function incidentDate(item: any) {
   const value = item?.createdDate || item?.lastUpdatedDate
   if (!value) return ''
@@ -898,6 +906,7 @@ function formatLastUpdated(date: Date | null) {
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium text-gray-900 dark:text-gray-100">{{ item.title }}</h3>
+                <span v-if="item.impact && item.impact !== 'none'" class="text-xs px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">{{ impactLabel(item.impact) }}</span>
                 <span class="text-xs text-gray-500">{{ incidentDate(item) }}</span>
               </div>
               <div

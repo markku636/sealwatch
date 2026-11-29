@@ -42,6 +42,9 @@
       {{ $t('Markdown supported') }}
     </div>
     
+    <!-- Impact (Checkly-style: which component severity this incident declares) -->
+    <div v-if="impactLabel" class="text-xs mt-2 opacity-80">Impact: {{ impactLabel }}</div>
+
     <!-- Date info -->
     <div class="incident-date mt-3">
       <span>{{ $t('Date Created') }}: {{ formatDate(incident.createdDate) }}</span>
@@ -108,6 +111,7 @@ interface Incident {
   title: string
   content: string
   style: 'info' | 'warning' | 'danger' | 'primary' | 'light' | 'dark'
+  impact?: 'none' | 'degraded' | 'partial' | 'major' | 'maintenance'
   createdDate?: string
   lastUpdatedDate?: string
 }
@@ -131,6 +135,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = (useI18n as any)()
+
+const impactLabel = computed(() => {
+  const labels: Record<string, string> = {
+    major: 'Major outage', partial: 'Partial outage', degraded: 'Degraded performance',
+    maintenance: 'Under maintenance', none: 'Informational',
+  }
+  return labels[String(props.incident.impact || '')] || ''
+})
 
 const titleRef = ref<HTMLElement | null>(null)
 const contentRef = ref<HTMLElement | null>(null)

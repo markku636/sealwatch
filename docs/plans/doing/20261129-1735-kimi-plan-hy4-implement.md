@@ -43,3 +43,8 @@ R180 ✅ 投遞錯誤碼可讀化 — **Kimi K3 已達 5 小時用量上限**，
   `WEBHOOK_FAILED`／`DESTINATION_DENIED` 等映射為可讀標籤、下一步指引與是否可重試；未知／畸形 code 安全降級。
 - Delivery log 的 Error 欄改顯示標籤＋指引（原始 code 留 tooltip）。新增 2 項 unit。
 - unit 320/320、typecheck 0、build 成功。
+
+R181 🔵 事件影響公開可見 — Hy4 自行規劃／實作（Kimi 用量上限）。
+- `components/status/IncidentBanner.vue` 與公開狀態頁事件歷史顯示 `impact` 標籤
+  （major／partial／degraded／maintenance／none），`composables/usePublicStatusPage.ts` 的 Incident 型別補欄位。
+- unit 320/320、typecheck 0、build 成功。

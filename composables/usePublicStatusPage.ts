@@ -30,6 +30,7 @@ interface Incident {
   title: string
   content: string
   style: 'info' | 'warning' | 'danger' | 'primary' | 'light' | 'dark'
+  impact?: 'none' | 'degraded' | 'partial' | 'major' | 'maintenance'
   pin: boolean
   createdDate?: string
   lastUpdatedDate?: string
