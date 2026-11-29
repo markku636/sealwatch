@@ -171,6 +171,9 @@
       <p v-else-if="!history.length" class="text-sm text-secondary">No reports recorded for this monitor yet.</p>
       <template v-else>
         <div class="flex flex-wrap items-center gap-3 mb-3">
+          <button type="button" class="btn btn-secondary small-btn" @click="copyHistorySummary">Copy history summary</button>
+          <button type="button" class="btn btn-secondary small-btn" @click="downloadHistoryCsv">Download CSV</button>
+          <span v-if="historyCopied" role="status" class="text-xs text-emerald-400">Copied</span>
           <label class="text-sm text-toned">Older
             <select v-model="historyA" aria-label="Older scan report" class="input-field w-auto text-sm">
               <option v-for="row in history" :key="row.id" :value="row.id">{{ formatScanTime(row.checkedAt) }} · {{ row.score ?? '—' }}</option>
@@ -560,10 +563,43 @@ function formatScanTime(value: string): string {
   const time = new Date(value)
   return Number.isNaN(time.getTime()) ? value : time.toLocaleString()
 }
+const historyCopied = ref(false)
+function historySummaryLines(): string[] {
+  const lines = [`Security scan history · ${historyMonitors.value.find(m => m.id === historyMonitorId.value)?.name || ''}`]
+  for (const row of history.value) {
+    lines.push(`${formatScanTime(row.checkedAt)} · ${row.score ?? '—'} (${row.grade || '—'}) · ${row.riskLevel || '—'} · ${row.findingCount ?? '—'} findings`)
+  }
+  if (selectedHistoryA.value && selectedHistoryB.value) {
+    lines.push(`Compared ${formatScanTime(selectedHistoryA.value.checkedAt)} → ${formatScanTime(selectedHistoryB.value.checkedAt)}`,
+      `New: ${historyNew.value.join(', ') || 'none'} · Resolved: ${historyResolved.value.join(', ') || 'none'}`)
+  }
+  return lines
+}
+async function copyHistorySummary(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(historySummaryLines().join('\n'))
+    historyCopied.value = true
+  } catch { historyCopied.value = false }
+}
+function downloadHistoryCsv(): void {
+  if (!history.value.length) return
+  const lines = [
+    ['checkedAt', 'score', 'grade', 'risk', 'findings'].join(','),
+    ...history.value.map(row => [row.checkedAt, row.score, row.grade, row.riskLevel, row.findingCount].map(csvCell).join(',')),
+  ]
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const link = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = link
+  anchor.download = `security-scan-history-${Date.now()}.csv`
+  anchor.click()
+  URL.revokeObjectURL(link)
+}
 async function loadHistory(): Promise<void> {
   if (!historyMonitorId.value) return
   historyLoading.value = true
   historyError.value = ''
+  historyCopied.value = false
   try {
     const response = await $fetch<{ data: ScanHistoryRow[] }>(`/api/v1/monitors/${historyMonitorId.value}/security-reports`, { query: { limit: 10 } })
     history.value = response.data || []
