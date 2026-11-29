@@ -17,7 +17,7 @@ test('focus filters treat missing uptime as a problem', () => {
 })
 
 test('focus counts match the summary and CSV scope', () => {
-  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1, lowCoverage:2})
+  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1, lowCoverage:2, overBudget:4})
   assert.equal(reportFocusCounts(rows).below99, rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99).length)
 })
 

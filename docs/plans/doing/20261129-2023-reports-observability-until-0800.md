@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R166 ✅ SLA 錯誤預算透支預警 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；把 uptime% 換算成剩餘錯誤預算，opt-in overBudget 焦點。
+- `utils/report-sort.ts` 加 PERIOD_MINUTES／errorBudgetMinutes／tone／sort key／focus；view-state 白名單同步；`pages/reports.vue` 加可排序 Budget left 欄、chip、CSV；兩 locale 補 2 個 key。
+- 第一次 unit/brower 因新 focus count、欄數 10→11 與 aria-sort 索引變動修正；完整 unit 曾有 visual-diff 截圖 flaky，重跑全綠。
+- 驗證：unit 354/354、typecheck 0、build 成功、17 個 browser 測試 17/17。
+- 部署：無（隔離 worktree）。
+
 R165 ✅ 低覆蓋率預警焦點 — commit `1bf749b`：
 - 規劃：免費模型替代（Kimi 仍受限）；opt-in chip，預設 all 不變。
 - `utils/report-sort.ts` 加 `LOW_COVERAGE=95` 與 lowCoverage 焦點／計數；`utils/report-view-state.ts` 白名單同步；`pages/reports.vue` 加 chip；兩 locale 補 1 個 key。

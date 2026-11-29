@@ -1295,6 +1295,8 @@
   "Reset filters": "Reset filters",
   "Uptime against current SLA target": "Uptime against current SLA target",
   "Low coverage": "Low coverage",
+  "Budget left": "Budget left",
+  "Over budget": "Over budget",
   "Last 24 hours": "Last 24 hours",
   "Last 7 days": "Last 7 days",
   "Last 30 days": "Last 30 days",

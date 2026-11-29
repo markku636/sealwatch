@@ -4,7 +4,7 @@ export interface ReportViewState {
   sla: number
   compare: string
   limit: number
-  focus: 'all'|'below99'|'downtime'|'paused'|'lowCoverage'
+  focus: 'all'|'below99'|'downtime'|'paused'|'lowCoverage'|'overBudget'
   status: 'all'|'up'|'down'|'maintenance'|'stale'|'paused'
   q: string
   sort: string
@@ -17,9 +17,9 @@ export const REPORT_VIEW_DEFAULTS: ReportViewState = {
 }
 
 const periods = ['24h','7d','30d','1y']
-const focuses = ['all','below99','downtime','paused','lowCoverage']
+const focuses = ['all','below99','downtime','paused','lowCoverage','overBudget']
 const statuses = ['all','up','down','maintenance','stale','paused']
-const sorts = ['uptimeValue','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt']
+const sorts = ['uptimeValue','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt','errorBudgetMinutes']
 
 function one(value: unknown): string | undefined {
   return typeof value === 'string' ? value : Array.isArray(value) && typeof value[0] === 'string' ? value[0] : undefined

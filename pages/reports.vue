@@ -5,6 +5,7 @@ import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, fil
 import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
+import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
 import { parseReportView, serializeReportView, REPORT_VIEW_DEFAULTS } from '~/utils/report-view-state'
 const route = useRoute(), router = useRouter()
 const initialView = parseReportView(route.query as Record<string, unknown>)
@@ -138,6 +139,7 @@ async function load() {
         lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt).slice(0, 16) : null,
         lastCheckCode: m.state?.checkCode || null,
         uptimeValue,
+        errorBudgetMinutes: errorBudgetMinutes(uptimeValue, d.downtimeMinutes || 0, period.value, slaTarget.value),
         compareUptimeValue,
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
@@ -167,12 +169,13 @@ function csvCell(value: unknown) {
 function exportCsv() {
   if (!rows.value.length) return
   const comparing = comparePeriod.value !== 'none'
-  const header = ['Monitor', 'Group', 'Current status', 'Last checked', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
+  const header = ['Monitor', 'Group', 'Current status', 'Last checked', 'Type', 'Status', 'Uptime', 'Budget left (min)', 'Downtime', 'Checks (up/total)', 'Coverage',
     ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
   const lines = [header.map(csvCell).join(',')]
   for (const row of sortedRows.value) {
     const groupName = row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')
     lines.push([row.name, groupName, row.viewStatus || 'pending', String(row.lastCheckedAt || ''), row.type, row.active ? 'active' : 'paused', row.uptime,
+      row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '' : String(row.errorBudgetMinutes),
       row.downtime, row.checks, row.coverage,
       ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
         row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
@@ -251,10 +254,10 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
-        <button v-for="option in (['all','below99','downtime','paused','lowCoverage'] as ReportFocus[])" :key="option" type="button"
+        <button v-for="option in (['all','below99','downtime','paused','lowCoverage','overBudget'] as ReportFocus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="focus === option" @click="focus = option">
-          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : 'Paused') }}: {{ focusCounts[option] }}
+          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : option === 'overBudget' ? 'Over budget' : 'Paused') }}: {{ focusCounts[option] }}
         </button>
       </div>
       <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
@@ -274,6 +277,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
             <th :aria-sort="ariaSort('name')"><button class="link text-xs" @click="toggleSort('name')">{{$t('Monitor')}} {{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th>{{$t('Type')}}</th>
             <th>{{$t('Current status')}}</th>
+            <th :aria-sort="ariaSort('errorBudgetMinutes')"><button class="link text-xs" @click="toggleSort('errorBudgetMinutes')">{{ $t('Budget left') }} {{ sortKey === 'errorBudgetMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('lastCheckedAt')"><button class="link text-xs" @click="toggleSort('lastCheckedAt')">{{ $t('Last checked') }} {{ sortKey === 'lastCheckedAt' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('uptimeValue')"><button class="link text-xs" @click="toggleSort('uptimeValue')">{{$t('Uptime')}} {{ sortKey === 'uptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
@@ -287,7 +291,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </thead>
         <tbody v-for="group in groupedRows" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
-            <td :colspan="10 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
+            <td :colspan="11 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
@@ -311,6 +315,9 @@ watch([period, limit, comparePeriod, groupFilter], load)
               <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
                 <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
               </span>
+            </td>
+            <td class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null)">
+              {{ row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '—' : `${row.errorBudgetMinutes}m` }}
             </td>
             <td class="text-secondary">{{ row.downtime }}</td>
             <td class="text-secondary">{{ row.checks }}</td>

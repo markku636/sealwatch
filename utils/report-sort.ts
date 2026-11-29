@@ -1,4 +1,4 @@
-export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt'
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt' | 'errorBudgetMinutes'
 export type ReportSortDirection = 'asc' | 'desc'
 
 export interface ReportRow {
@@ -13,6 +13,7 @@ export interface ReportRow {
   groupName?: string
   viewStatus?: string | null
   lastCheckedAt?: string | number | null
+  errorBudgetMinutes?: number | null
   lastCheckCode?: string | null
   compareUptimeValue?: number | null
   uptimeDelta?: number | null
@@ -72,13 +73,31 @@ export function statusBadgeTone(status: string | null | undefined) {
 }
 
 export const LOW_COVERAGE = 95
-export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage'
+export const PERIOD_MINUTES: Record<string, number> = { '24h':1440, '7d':10080, '30d':43200, '1y':525600 }
+
+export function errorBudgetMinutes(uptime: number | null, downtime: number, period: string, target: number) {
+  if (typeof uptime !== 'number' || !Number.isFinite(uptime)) return null
+  const minutes = PERIOD_MINUTES[period] || PERIOD_MINUTES['30d']!
+  const allowed = (100 - target) / 100 * minutes
+  return Math.round(allowed - (downtime || 0))
+}
+
+export function errorBudgetTone(remaining: number | null) {
+  if (remaining === null) return 'text-secondary'
+  if (remaining < 0) return 'text-red-600 dark:text-red-400'
+  const minutes = remaining
+  if (minutes < 0.2 * Math.max(1, PERIOD_MINUTES['24h'])) return 'text-yellow-600 dark:text-yellow-400'
+  return 'text-green-600 dark:text-green-400'
+}
+
+export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage' | 'overBudget'
 
 export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target = 99) {
   if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < target)
   if (focus === 'downtime') return rows.filter(row => (row.downtimeMinutes || 0) > 0)
   if (focus === 'paused') return rows.filter(row => row.active === false)
   if (focus === 'lowCoverage') return rows.filter(row => row.coverageValue === null || row.coverageValue < LOW_COVERAGE)
+  if (focus === 'overBudget') return rows.filter(row => typeof row.errorBudgetMinutes !== 'number' || row.errorBudgetMinutes < 0)
   return rows
 }
 
@@ -89,6 +108,7 @@ export function reportFocusCounts(rows: ReportRow[], target = 99) {
     downtime: filterReportRows(rows, 'downtime').length,
     paused: filterReportRows(rows, 'paused').length,
     lowCoverage: filterReportRows(rows, 'lowCoverage').length,
+    overBudget: filterReportRows(rows, 'overBudget').length,
   }
 }
 
