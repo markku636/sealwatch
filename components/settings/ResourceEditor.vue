@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const props=defineProps<{kind:'notification'|'proxy'|'dockerHost'|'remoteBrowser';resource?:any;loading?:boolean}>()
 const emit=defineEmits<{save:[input:any];cancel:[]}>()
-const form=reactive<Record<string,any>>({}),clear=ref<string[]>([]),replaceConfig=ref(false),headers=ref('{}'),testing=ref(false),result=ref('')
+const form=reactive<Record<string,any>>({}),clear=ref<string[]>([]),replaceConfig=ref(false),headers=ref('{}'),testing=ref(false),result=ref(''),testEvent=ref<'up'|'down'>('up')
 const paths={notification:'notifications',proxy:'proxies',dockerHost:'docker-hosts',remoteBrowser:'remote-browsers'}
 const secretFields=computed(()=>props.kind==='notification'?['config']:props.kind==='proxy'?['host','username','password']:props.kind==='dockerHost'?['dockerDaemon','connectionUrl']:['url'])
 const configFields=computed(()=>form.type==='webhook'?[['url','Webhook URL'],['body','Custom body (optional)']]:form.type==='discord'?[['webhookUrl','Discord webhook URL'],['username','Bot display name'],['agentHint','Agent instruction (DOWN alerts only)'],['content','Message content (e.g. @mention)'],['monitorUrlBase','Monitor URL base (optional)']]:form.type==='slack'?[['webhookUrl','Slack webhook URL'],['channel','Channel']]:form.type==='telegram'?[['botToken','Bot token'],['chatId','Chat ID']]:form.type==='email'?[['to','Recipient emails (comma separated)']]:[['channelAccessToken','Channel access token'],['userId','User ID']])
@@ -23,8 +23,10 @@ function payload(){
 }
 function save(){try{result.value='';emit('save',payload())}catch{result.value='Invalid configuration JSON'}}
 async function test(){testing.value=true;result.value='';try{
-  const input=payload(),response:any=await $fetch(`/api/v1/${paths[props.kind]}/test`,{method:'POST',body:editing.value?{id:props.resource.id,overrides:input}:input})
-  result.value=response.code||'CONNECTION_FAILED'
+  const input=payload(),body:any=editing.value?{id:props.resource.id,overrides:input}:input
+  if(props.kind==='notification')body.eventStatus=testEvent.value
+  const response:any=await $fetch(`/api/v1/${paths[props.kind]}/test`,{method:'POST',body})
+  result.value=(props.kind==='notification'?`${testEvent.value.toUpperCase()} alert → `:'')+(response.code||'CONNECTION_FAILED')
 }catch(error:any){result.value=error.data?.message||'CONNECTION_FAILED'}finally{testing.value=false}}
 </script>
 <template>
@@ -34,6 +36,7 @@ async function test(){testing.value=true;result.value='';try{
   <template v-if="kind==='notification'">
     <label class="block">Provider<select v-model="form.type" aria-label="Provider" class="select-field mt-1"><option v-for="value in ['webhook','discord','slack','telegram','line','email']" :key="value" :value="value">{{value}}</option><option v-if="!['webhook','discord','slack','telegram','line','email'].includes(form.type)" :value="form.type">{{form.type}} (unsupported)</option></select></label>
     <p class="text-sm">Supported delivery: webhook, Discord, Slack, Telegram, LINE Messaging API and email (requires operator-configured SMTP relay). Other providers are unavailable.</p>
+    <label class="block">Test event<select v-model="testEvent" aria-label="Test event status" class="select-field mt-1"><option value="up">UP (recovery)</option><option value="down">DOWN (alert)</option></select><span class="text-xs text-secondary">DOWN sends agent instructions and alert-only content.</span></label>
     <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" aria-label="Replace stored configuration" />Replace stored configuration</label>
     <fieldset v-if="replaceConfig" class="space-y-3">
       <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :type="/token/i.test(field[0]!)?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>

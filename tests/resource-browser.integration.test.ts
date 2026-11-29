@@ -27,6 +27,12 @@ test('resource UI preserves write-only notification and browser settings, tests 
       await page.getByRole('button',{name:'Save resource',exact:true}).click();await page.getByRole('cell',{name,exact:true}).waitFor()
       await page.getByRole('button',{name:'Edit',exact:true}).click()
       if(kind==='notification'){assert.equal(await page.getByLabel('Replace stored configuration',{exact:true}).isChecked(),false);assert.equal(await page.getByLabel('Webhook URL',{exact:true}).count(),0)}
+      if(kind==='notification'){
+        assert.equal(await page.getByLabel('Test event status').inputValue(),'up')
+        await page.getByLabel('Test event status').selectOption('down')
+        await page.getByRole('button',{name:'Test connection',exact:true}).click()
+        await page.getByRole('status').filter({hasText:'DOWN alert → CONNECTION_OK'}).waitFor()
+      }
       else assert.equal(await page.getByLabel('url',{exact:true}).inputValue(),'')
       await page.getByLabel('Name',{exact:true}).fill(name+' renamed');await page.getByRole('button',{name:'Save resource',exact:true}).click();await page.getByRole('cell',{name:name+' renamed',exact:true}).waitFor()
       await page.reload();await page.getByRole('button',{name:'Test',exact:true}).waitFor();const before=hits

@@ -1,0 +1,22 @@
+# 通知 UX 持續迭代（worktree 隔離，直到 2026-11-29 20:00 CST）
+
+**截止時間：2026-11-29 20:00 CST** — 使用者 2026-11-29「持續優化到晚上8pm」。
+**起始時間：2026-11-29 11:05 CST。**
+
+## 範圍與邊界
+
+- 工作目錄：`/home/mark/.local/share/opencode/worktree/c3c48f/uptime-notifications-ux`（branch `iterate/uptime-notifications-ux`，由 `0a24401` 切出）。
+- 原因：共用工作樹有另一條 session 的五大功能 WIP（近 30 檔）與另一份 11:01 迭代紀錄；使用者選擇「另開 worktree 做不重疊優化」。
+- 範圍：通知設定／delivery log 的可讀性與操作流程；不碰 WIP 檔案（browser flows、bruno tests、monitoring as code、security scan、site audit）。
+- 交付：只在此 worktree commit；**不部署**（避免與平行 session 的 GitOps 覆蓋）。要上線需先與主線整合。
+- 驗證：`npm run typecheck` / `npm run build` / 針對性 browser integration，皆在 worktree 內執行（node_modules 以符號連結共用，`.cache` 與 `.nuxt` 為worktree 本身）。
+
+## 迭代紀錄
+
+`R<n> ✅/❌ 標題 — commit／驗證證據`
+
+R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit 待填：
+- `components/settings/ResourceEditor.vue`：通知類型新增 `Test event status`（UP recovery / DOWN alert），測試請求帶 `eventStatus`；結果顯示 `DOWN alert → CONNECTION_OK`，讓 DOWN 專用的 agentHint／content 可在後台直接驗證。
+- `tests/resource-browser.integration.test.ts`：Edit 通知時選 down → Test connection → 出現 DOWN alert 結果。
+- 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
+- 部署：無（隔離 worktree，待整合）。
