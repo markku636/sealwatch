@@ -39,3 +39,43 @@ test('browser restores and shares the report view through the URL', {timeout:600
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser normalizes an impossible comparison and clears comparison focus', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-compare-ui')
+    scope = await workspace(identity, 'Report compare UI')
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Compare target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports?period=7d&compare=7d&focus=declining`)
+    await page.getByText('Compare target').first().waitFor()
+    assert.equal(await page.getByLabel('Compare with period').inputValue(), 'none', 'same-period comparison is dropped')
+    await page.waitForFunction(() => !/(?:compare|focus)=/.test(location.search))
+    const focus = page.getByLabel('Report focus')
+    assert.equal(await focus.locator('button').first().getAttribute('aria-pressed'), 'true', 'comparison-only focus is cleared')
+
+    await page.getByLabel('Compare with period').selectOption('24h')
+    await page.waitForFunction(() => location.search.includes('compare=24h'))
+    await focus.getByRole('button').filter({hasText:/Declining|惡化中/}).click()
+    await page.waitForFunction(() => location.search.includes('focus=declining'))
+
+    await page.getByRole('button', {name:/Last 24 hours|最近 24 小時/}).click()
+    await page.waitForFunction(() => !/(?:compare|focus)=/.test(location.search))
+    assert.equal(await page.getByLabel('Compare with period').inputValue(), 'none')
+    assert.equal(await focus.locator('button').first().getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator('table tbody tr.hover-row').count(), 1, 'rows are restored')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

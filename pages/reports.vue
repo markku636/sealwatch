@@ -49,7 +49,7 @@ onMounted(() => {
     }
     const cols = serializeReportColumns(selectedColumns.value)
     void router.replace({query:serializeReportView({...state, cols}, route.query as Record<string, unknown>)})
-  })
+  }, {immediate:true})
 })
 function clearEmptyFilters() {
   if (searchTimer) clearTimeout(searchTimer)
@@ -126,6 +126,21 @@ function toggleGroup(key: string) {
   collapsedGroups.value = next
 }
 const comparePeriod = ref<string>(initialView.compare)
+// A compare equal to the primary period yields a fake Δ=0; and comparison-only
+// focuses must not survive disabling the comparison (an invisible empty filter).
+function normalizeComparison() {
+  if (comparePeriod.value !== 'none' && comparePeriod.value === period.value) comparePeriod.value = 'none'
+  if (comparePeriod.value === 'none' && (focus.value === 'declining' || focus.value === 'improving')) focus.value = 'all'
+}
+function selectPeriod(value:(typeof periods)[number]['value']) {
+  period.value = value
+  normalizeComparison()
+}
+function selectCompare(value: string) {
+  comparePeriod.value = value
+  normalizeComparison()
+}
+normalizeComparison()
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
 const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','paused','lowCoverage','overBudget',
   ...(comparePeriod.value !== 'none' ? ['declining','improving'] as ReportFocus[] : [])])
@@ -334,7 +349,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
           </CommonAppNativeSelect>
         </label>
         <label class="text-sm text-secondary">{{$t('Compare with')}}
-          <CommonAppNativeSelect v-model="comparePeriod" class="select-field ml-2" aria-label="Compare with period">
+          <CommonAppNativeSelect :model-value="comparePeriod" class="select-field ml-2" aria-label="Compare with period" @update:model-value="selectCompare">
             <option value="none">{{$t('None')}}</option>
             <option v-for="item in compareOptions" :key="item.value" :value="item.value">{{ $t(item.label) }}</option>
           </CommonAppNativeSelect>
@@ -345,7 +360,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
           </CommonAppNativeSelect>
         </label>
         <button v-for="item in periods" :key="item.value" class="btn btn-secondary"
-          :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="period = item.value">
+          :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
           {{ $t(item.label) }}
         </button>
         <button class="btn btn-primary" :disabled="!rows.length || loading" @click="exportCsv">

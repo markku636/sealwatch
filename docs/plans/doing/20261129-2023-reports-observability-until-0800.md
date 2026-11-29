@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R179 ✅ 比較狀態正規化 — commit 待填：
+- 規劃：Kimi K3.1 Pro；同時段自我比較會產生假 Δ=0，關閉比較後 Declining／Improving 焦點會變成隱形空篩選。
+- `pages/reports.vue` 新增 normalizeComparison，由初始化／selectPeriod／selectCompare 同批更新；Compare 下拉改 handler；URL watcher 加 immediate 以清掉初始化前的無效 query。
+- browser 測試涵蓋無效 URL、關閉比較、切到同時段、reload 與表格恢復。
+- 驗證：unit 361/361、typecheck 0、build 成功、23 個 browser 測試 23/23。
+- 部署：無（隔離 worktree）。
+
 R178 ✅ 分頁網址可還原 — commit `bfb7dcf`：
 - 規劃：Kimi K3.1 Pro；第 2／3 頁重新整理或分享後會回第 1 頁，改為把頁碼寫入 URL。
 - `utils/report-view-state.ts` 加 page 狀態（正整數、上限 1000、序列化非預設、清除舊 query）；`pages/reports.vue` 以 URL 初始化 reportPage、納入同步與 Reset；unit／browser 補驗證。
