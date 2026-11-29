@@ -98,8 +98,13 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     page.on('response', response => {
       if (response.url().includes('/api/v1/monitors') && response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`)
     })
+    await page.goto(`${base}/reports`)
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 100)
+    await page.getByLabel('Report truncated').waitFor()
+    assert.match(await page.getByLabel('Report truncated').innerText(), /200/, 'a capped report warns how many rows were loaded')
     await page.goto(`${base}/reports?limit=500`)
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 100)
+    assert.equal(await page.getByLabel('Report truncated').count(), 0, 'no warning once every monitor is loaded')
     assert.deepEqual(badResponses, [], 'no 400 from an over-sized page limit')
     assert.match(await page.getByLabel('Report summary').innerText(), /201/, 'summary counts all loaded monitors')
 

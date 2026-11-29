@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R185 ✅ 達 Limit 時明示資料遭截斷 — commit 待填：
+- 規劃：Kimi K3.1 Pro；預設僅載 200 筆，摘要／搜尋／CSV 易被誤認全量。
+- `pages/reports.vue` 以最後一頁 monitors 的 page.hasMore 判定 truncated，與 rows 同批寫入、條件切換清空；顯示警示說明僅含已載入資料；兩 locale 補 1 個帶 count 的 key。
+- browser 201 筆案例驗證 default 200 有警示、500 無警示且第 201 筆／CSV 完整。
+- 驗證：unit 363/363、typecheck 0、build 成功、26 個 browser 測試 26/26。
+- 部署：無（隔離 worktree）。
+
 R184 ✅ 一鍵複製目前報表視圖 — commit `f2c2923`：
 - 規劃：Kimi K3.1 Pro；值班交接免手抄網址，完整保留時段／篩選／比較／欄位／排序／頁碼。
 - `pages/reports.vue` 抽出 currentReportQuery 供 URL watcher 與 Copy link 共用，router.resolve 產生絕對連結；成功 role=status、失敗 role=alert；兩 locale 補 3 個 key。

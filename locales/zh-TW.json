@@ -1330,6 +1330,7 @@
   "Copy link": "複製連結",
   "Link copied": "連結已複製",
   "Unable to copy link": "無法複製連結",
+  "Only the first {count} monitors loaded": "僅載入前 {count} 筆監測，仍有其他監測未納入；請提高 Limit 或縮小群組，摘要／CSV 僅含已載入資料。",
   "Report load cancelled": "報表載入已取消",
   "Show in important events": "在重要事件中顯示",
   "Assertions recorded": "已記錄斷言",

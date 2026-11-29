@@ -96,6 +96,7 @@ onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 onUnmounted(() => { loadSeq++; loadAbort?.abort() })
 const loading = ref(true)
 const lastUpdatedAt = ref<string | null>(null)
+const truncated = ref(false)
 const rows = ref<any[]>([])
 const error = ref('')
 const slaTarget = ref(initialView.sla)
@@ -223,6 +224,7 @@ async function load() {
     const monitors: any[] = []
     const seenIds = new Set<number>()
     let cursor: string | undefined
+    let moreAvailable = false
     while (monitors.length < snapshot.limit) {
       const result = await $fetch<any>('/api/v1/monitors', { query: {
         limit: Math.min(200, snapshot.limit - monitors.length),
@@ -230,6 +232,7 @@ async function load() {
         ...(snapshot.group !== 'all' ? { groupId: snapshot.group } : {}),
       }, signal })
       const page = result?.data || []
+      moreAvailable = !!result?.page?.hasMore
       let added = 0
       for (const monitor of page) {
         if (seenIds.has(monitor.id)) continue
@@ -241,7 +244,7 @@ async function load() {
       cursor = next
     }
     if (!monitors.length) {
-      if (isLatest()) { rows.value = []; lastUpdatedAt.value = new Date().toISOString() }
+      if (isLatest()) { rows.value = []; truncated.value = moreAvailable; lastUpdatedAt.value = new Date().toISOString() }
       return
     }
     // Batches of 100 keep the endpoint within its bounded fan-out.
@@ -290,6 +293,7 @@ async function load() {
         coverage: typeof d.coverage === 'number' ? `${Math.round(d.coverage * 100)}%` : '—',
       }
     })
+    truncated.value = moreAvailable
     lastUpdatedAt.value = new Date().toISOString()
   } catch (e: any) {
     if (!isLatest()) return
@@ -333,6 +337,7 @@ onMounted(async () => { await loadGroups().catch(() => {}); await load() })
 watch([period, limit, comparePeriod, groupFilter], () => {
   // Never present a failed new condition with the old condition's rows/timestamp.
   rows.value = []
+  truncated.value = false
   lastUpdatedAt.value = null
   void load()
 })
@@ -392,6 +397,9 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       </div>
     </div>
 
+    <p v-if="truncated && rows.length" role="status" class="text-xs text-yellow-600 dark:text-yellow-400" aria-label="Report truncated">
+      {{ $t('Only the first {count} monitors loaded', {count:rows.length}) }}
+    </p>
     <p v-if="lastUpdatedAt" class="text-xs text-secondary" aria-label="Report last updated">{{ $t('Last updated') }}: {{ lastUpdatedAt }} (UTC)</p>
     <p v-if="error" role="alert" class="text-red-400">{{ error }} <button type="button" class="link ml-2" @click="retryLoad">{{ $t('Retry') }}</button></p>
     <p v-if="loading" class="text-secondary" aria-label="Report loading progress">
