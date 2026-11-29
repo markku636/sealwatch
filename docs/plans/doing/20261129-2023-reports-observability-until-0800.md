@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R182 ✅ 條件切換失敗不錯標舊快照 — commit 待填：
+R182 ✅ 條件切換失敗不錯標舊快照 — commit `9e47cad`：
 - 規劃：Kimi K3.1 Pro；舊條件失敗後仍以新條件標籤呈現舊數值，可能誤判或誤匯 CSV。
 - `pages/reports.vue` 在 period／compare／limit／group 變更時先清空 rows 與 lastUpdatedAt；失敗且無資料時只顯示錯誤與 Retry（不出現空態或舊表），CSV 隨空資料停用；手動 Refresh 失敗保留既有快照。
 - browser race 測試加入 30d 失敗攔截，驗證舊列／時間消失、CSV 停用、Retry 恢復與 Refresh 失敗保留。
