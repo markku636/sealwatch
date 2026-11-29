@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R174 ✅ 大報表載入保護 — commit 待填：
+R174 ✅ 大報表載入保護 — commit `10f6989`：
 - 規劃：Kimi K3.1 Pro；避免盲等與舊回應覆蓋新條件，讓表格／CSV 對應同一快照。
 - `pages/reports.vue` 的 `load()` 快照 period／compare／limit／group／sla，request id + AbortController 只讓最新請求寫入；分批進度（monitors／uptime／compare）與取消／重試按鈕，離頁中止；兩 locale 補 2 個 key。
 - browser 測試以延遲 30d uptime 回應驗證 24h 不被覆蓋，並驗取消／重試與進度。
