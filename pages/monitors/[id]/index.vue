@@ -355,14 +355,30 @@
           </div>
           <button class="btn btn-secondary" @click="closeDay">×</button>
         </div>
+        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" aria-label="Day heartbeat summary">
+          <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
+          <span class="badge badge-danger">{{ $t('Down') }}: {{ daySummary.down }}</span>
+          <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ daySummary.maintenance }}</span>
+          <span class="text-secondary">{{ $t('Uptime') }}: {{ daySummary.uptimePct ?? '—' }}%</span>
+          <span class="text-secondary">{{ $t('Longest outage') }}: {{ daySummary.longestDownStreak }}</span>
+        </div>
+        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3">
+          <CommonAppNativeSelect v-model="dayFilter" aria-label="Filter day heartbeats" class="select-field w-36">
+            <option value="all">{{ $t('All statuses') }}</option><option value="down">{{ $t('Down') }}</option>
+            <option value="up">{{ $t('Up') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option>
+          </CommonAppNativeSelect>
+          <input v-model="dayQuery" type="search" class="input-field max-w-xs" aria-label="Search day heartbeats" :placeholder="$t('Search message or code')">
+          <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
+        </div>
         <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
         <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">{{ dayError }}</p>
         <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
+        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
         <div v-else class="overflow-x-auto">
-          <table class="table">
+          <table class="table" aria-label="Day heartbeats">
             <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th></tr></thead>
             <tbody>
-              <tr v-for="beat in dayBeats" :key="beat.id">
+              <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
                 <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
                 <td :class="beat.status === 1 ? 'text-green-500' : 'text-red-400'">{{ beat.msg }}</td>
                 <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
@@ -957,15 +973,19 @@ const formatDate = (date: string | Date | null) => {
 
 const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
+const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
+const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
+const visibleDayBeats=computed(()=>filterHeartbeatEvents(dayBeats.value,dayFilter.value,dayQuery.value))
+function resetDayFilters(){dayFilter.value='all';dayQuery.value=''}
 async function onDaySelected(day:{date:string}){
-  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true
+  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters()
   try{
     const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200}})
     dayBeats.value=result.data||[]
   }catch(e:any){dayError.value=e?.data?.message||'Unable to load heartbeats'}finally{dayLoading.value=false}
 }
-function closeDay(){selectedDay.value=null;dayBeats.value=[];dayError.value=''}
+function closeDay(){selectedDay.value=null;dayBeats.value=[];dayError.value='';resetDayFilters()}
 async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
 // Fetch data
 onMounted(async () => {

@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R162 ✅ 當日心跳摘要與快速篩選 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用 `summarizeHeartbeatWindow`／`filterHeartbeatEvents`，無新 util／API／DB。
+- 詳情頁當日鑽取面板加摘要 chips、狀態下拉、關鍵字搜尋、n/200、專用空狀態；換日／關閉時重置篩選；表格加 aria-label；既有 i18n key 足夠。
+- 第一次 typecheck 因 `:key="beat.id"` unknown 改 `String(...)`；browser 測試因 zh-TW 空狀態與其他表格干擾，加雙語 regex 與 table aria-label。
+- 驗證：unit 349/349、typecheck 0、build 成功、15 個 browser 測試 15/15。
+- 部署：無（隔離 worktree）。
+
 R161 ✅ SLA 目標可調 — commit `1a87ee6`：
 - 規劃：免費模型替代（Kimi 仍受限）；把硬編碼 99 收斂為單一目標，預設 99 不變。
 - `utils/report-sort.ts` 三函式加 `target` 參數；`pages/reports.vue` 加 SLA 下拉（99／99.9／95），chips、焦點、摘要徽章同步；兩 locale 補 2 個 key。
