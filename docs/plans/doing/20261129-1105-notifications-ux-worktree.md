@@ -21,7 +21,13 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R135 ❌ 完整回歸與文件（12:00–12:28 CST）— commit 待填：
+R136 ✅ OpenAPI 補 outbox workspaceId（12:28–12:31 CST）— commit 待填：
+- `server/utils/openapi.ts` 的 `/v1/notifications/outbox` 加上 `workspaceId` 查詢參數；`tests/openapi.test.ts` 驗證 status/workspaceId/cursor/limit 都存在。
+- 驗證（不需 DB）：openapi unit 3/3、typecheck 0。
+- 已排 13:30 自動重試 R135 完整整合回到。
+- 部署：無（隔離 worktree）。
+
+R135 ❌ 完整回歸與文件（12:00–12:28 CST）— commit `39147b1`：
 - README 補未設定頻道標示與設定欄位 placeholder；unit 294/294、typecheck 0、build 成功。
 - 完整整合第一次 badges 測試短暫失敗（rollup batch false），單獨跑 1/1 通過，判定為時間邊界 flaky。
 - 第二次完整整合在背景被 SIGTERM（FULL=143），cluster-socket 等 6 項因程序中止標失敗；當下共用 Postgres 連線數 60–62/60（平行 session 持續跑測試），連清理本地 idle 連線都無法連上。判定為共享測試環境阻塞，非程式回歸；待 DB 連線恢復後重試。

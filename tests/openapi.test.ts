@@ -25,6 +25,8 @@ test('OpenAPI documents notification channels and Discord agent fields', () => {
     assert.ok(config[key], `missing config.${key}`)
   }
   assert.equal(config.mentionEveryone.default, false)
+  const outboxParams = paths['/v1/notifications/outbox'].get.parameters.map((item: any) => item.name)
+  for (const name of ['status', 'workspaceId', 'cursor', 'limit']) assert.ok(outboxParams.includes(name), `missing outbox param ${name}`)
 })
 
 test('OpenAPI documents escalation and noindex fields', () => {
