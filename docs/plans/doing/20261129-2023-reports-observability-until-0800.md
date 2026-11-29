@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R156 ✅ 報表搜尋即時化（本地篩選）— commit 待填：
+R156 ✅ 報表搜尋即時化（本地篩選）— commit `281747f`：
 - 規劃：免費模型替代（Kimi 仍受限）；移除每鍵 monitors＋uptime-batch 請求，改本地 AND 关键词篩選。
 - 新增 `utils/report-search.ts`；`pages/reports.vue`：input 300ms debounce、`searchedRows` 置於 focus／分群／排序／摘要／CSV 之前、n/total 顯示、onUnmounted 清 timer；兩 locale 補 1 個 key。
 - 第一次 12 個 browser 測試有 3 項因共用 runtime 503「Runtime not ready」失敗（非程式），重跑 12/12 全綠。
