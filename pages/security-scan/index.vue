@@ -113,10 +113,16 @@
           </label>
           <input v-model="batchQuery" aria-label="Search batch results" class="input-field w-auto text-sm" placeholder="Search URL" />
           <span class="text-sm text-tertiary">{{ visibleBatchRows.length }} / {{ batchResult.results.length }} shown</span>
+          <button type="button" class="btn btn-secondary small-btn" :disabled="batchScheduling || !schedulableBatchRows.length || profile !== 'passive'"
+            :aria-label="`Schedule ${schedulableBatchRows.length} security scans`" @click="scheduleBatchAll">
+            {{ batchScheduling ? 'Scheduling…' : `Schedule all (${schedulableBatchRows.length})` }}
+          </button>
         </div>
+        <p v-if="profile !== 'passive'" role="status" class="text-sm text-amber-500">Company mode: schedule scans from the single-target form so probe settings are reviewed explicitly.</p>
+        <p v-if="batchScheduleNotice" role="status" class="text-sm text-emerald-400">{{ batchScheduleNotice }}</p>
         <div class="overflow-x-auto">
           <table class="table">
-            <thead><tr><th>URL</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th><th>Time</th></tr></thead>
+            <thead><tr><th>URL</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th><th>Time</th><th>Schedule</th></tr></thead>
             <tbody>
               <tr v-for="row in visibleBatchRows" :key="row.url">
                 <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
@@ -125,12 +131,22 @@
                 <td>{{ row.riskLevel || row.error || '—' }}</td>
                 <td>{{ row.findings }}</td>
                 <td>{{ row.durationMs }} ms</td>
+                <td>
+                  <NuxtLink v-if="batchScheduled[row.url]" :to="`/monitors/${batchScheduled[row.url]}`" class="text-emerald-400 hover:underline">
+                    #{{ batchScheduled[row.url] }}
+                  </NuxtLink>
+                  <button v-else-if="row.status !== 'error' && profile === 'passive'" type="button" class="btn btn-secondary small-btn"
+                    :disabled="batchScheduling" :aria-label="`Schedule security scan for ${row.url}`" @click="scheduleBatchRow(row)">
+                    Schedule
+                  </button>
+                  <span v-else class="text-tertiary">—</span>
+                </td>
               </tr>
-              <tr v-if="!visibleBatchRows.length"><td colspan="6" class="text-secondary">No results match the current filters.</td></tr>
+              <tr v-if="!visibleBatchRows.length"><td colspan="7" class="text-secondary">No results match the current filters.</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="text-sm text-secondary mt-2">{{ batchResult.passed }} healthy · {{ batchResult.failed }} low score · {{ batchResult.errors }} errors</p>
+        <p class="text-sm text-secondary mt-2">{{ batchResult.passed }} healthy · {{ batchResult.failed }} low score · {{ batchResult.errors }} errors · scans run hourly when scheduled</p>
       </div>
     </div>
 
@@ -586,6 +602,10 @@ const severityCounts = computed(() => {
 const batchRaw = ref('')
 type BatchRow = { url: string; status: string; score: number | null; grade: string | null; riskLevel: string | null; findings: number; durationMs: number; error: string | null }
 const batchResult = ref<{ results: BatchRow[]; passed: number; failed: number; errors: number } | null>(null)
+const batchScheduled = ref<Record<string, number>>({})
+const batchScheduling = ref(false)
+const batchScheduleNotice = ref('')
+const schedulableBatchRows = computed(() => (batchResult.value?.results || []).filter(row => row.status !== 'error' && !batchScheduled.value[row.url]))
 const batchBusy = ref(false)
 const batchWorstFirst = ref(true)
 const batchStatusFilter = ref('all')
@@ -784,11 +804,68 @@ async function run(): Promise<void> {
   }
 }
 
+function batchMonitorPayload(row: BatchRow) {
+  let name = row.url
+  try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw URL */ }
+  return {
+    name: `Security scan · ${name.slice(0, 160)}`,
+    type: 'security-scan',
+    url: row.url,
+    body: JSON.stringify({
+      url: row.url, minScore: clampedMinScore.value,
+      categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
+    }),
+    interval: 3600, timeout: 60, method: 'GET', active: true,
+  }
+}
+
+async function scheduleBatchRow(row: BatchRow): Promise<void> {
+  if (batchScheduling.value || batchScheduled.value[row.url] || profile.value !== 'passive' || row.status === 'error') return
+  batchScheduling.value = true
+  error.value = ''
+  try {
+    const response = await $fetch<{ ok: boolean; data: { id: number } }>('/api/v1/monitors', {
+      method: 'POST', body: batchMonitorPayload(row),
+    })
+    const id = response.data?.id
+    if (id) { batchScheduled.value = { ...batchScheduled.value, [row.url]: id }; batchScheduleNotice.value = `Scheduled hourly scan #${id}.` }
+  } catch (caught: any) {
+    error.value = caught?.data?.message || caught?.message || 'Could not schedule the scan.'
+  } finally {
+    batchScheduling.value = false
+  }
+}
+
+async function scheduleBatchAll(): Promise<void> {
+  if (batchScheduling.value || !schedulableBatchRows.value.length || profile.value !== 'passive') return
+  batchScheduling.value = true
+  error.value = ''
+  batchScheduleNotice.value = ''
+  let created = 0
+  try {
+    for (const row of schedulableBatchRows.value) {
+      const response = await $fetch<{ ok: boolean; data: { id: number } }>('/api/v1/monitors', {
+        method: 'POST', body: batchMonitorPayload(row),
+      })
+      const id = response.data?.id
+      if (id) { batchScheduled.value = { ...batchScheduled.value, [row.url]: id }; created++ }
+    }
+    batchScheduleNotice.value = `Scheduled ${created} hourly scan(s).`
+  } catch (caught: any) {
+    error.value = caught?.data?.message || caught?.message || 'Could not schedule all scans.'
+    if (created) batchScheduleNotice.value = `Scheduled ${created} scan(s) before the error.`
+  } finally {
+    batchScheduling.value = false
+  }
+}
+
 async function runBatch(): Promise<void> {
   if (!batchUrls.value.length || batchBusy.value) return
   batchBusy.value = true
   error.value = ''
   batchResult.value = null
+  batchScheduled.value = {}
+  batchScheduleNotice.value = ''
   try {
     const response = await $fetch<{ ok: boolean; data: NonNullable<typeof batchResult.value> }>('/api/v1/security-scan/batch', {
       method: 'POST', body: { urls: batchUrls.value },
