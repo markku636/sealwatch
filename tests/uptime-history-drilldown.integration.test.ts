@@ -69,3 +69,52 @@ test('browser drills from a heatmap day into its heartbeats', {timeout:60000}, a
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser ignores a late day response after switching days', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-race')
+    scope = await workspace(identity, 'Heatmap race')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Race day target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const today = new Date().toISOString().slice(0, 10)
+    const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:0, time:new Date(`${today}T09:00:00.000Z`), coverageSeconds:60, ping:5, checkCode:'CODE_A'},
+      {monitorId:monitor.data.id, status:0, time:new Date(`${yesterday}T09:00:00.000Z`), coverageSeconds:60, ping:5, checkCode:'CODE_B'},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route('**/api/v1/monitors/*/heartbeats*', async route => {
+      try {
+        const from = new URL(route.request().url()).searchParams.get('from') || ''
+        if (from.startsWith(today)) await new Promise(resolve => setTimeout(resolve, 1200))
+        await route.continue()
+      } catch { /* cancelled by a newer day or by closing the panel */ }
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.locator('.uptime-history [title^="20"]').first().waitFor()
+
+    await page.locator(`.uptime-history button[title^="${today}"]`).click()
+    await page.locator(`.uptime-history button[title^="${yesterday}"]`).click()
+    const panel = page.locator('.card').filter({hasText:`${yesterday} (UTC)`})
+    await panel.getByText('CODE_B').first().waitFor()
+    await page.waitForTimeout(1500)
+    assert.doesNotMatch(await panel.innerText(), /CODE_A/, 'the delayed first day never overwrites the second')
+
+    await panel.getByRole('button', {name:'×'}).click()
+    await page.waitForTimeout(1500)
+    assert.equal(await page.locator('.card').filter({hasText:`${today} (UTC)`}).count(), 0, 'a cancelled response does not refill a closed panel')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

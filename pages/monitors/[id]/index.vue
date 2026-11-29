@@ -984,15 +984,23 @@ const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
 const visibleDayBeats=computed(()=>filterHeartbeatEvents(dayBeats.value,dayFilter.value,dayQuery.value))
 function resetDayFilters(){dayFilter.value='all';dayQuery.value=''}
+let daySeq=0,dayAbort:AbortController|undefined
+function cancelDayLoad(){daySeq++;dayAbort?.abort();dayAbort=undefined}
 async function onDaySelected(day:{date:string}){
+  cancelDayLoad()
+  const seq=daySeq,controller=new AbortController(),signal=controller.signal
+  dayAbort=controller
+  const latest=()=>seq===daySeq&&!signal.aborted&&selectedDay.value===day.date
   selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters()
   try{
     const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
-    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200}})
-    dayBeats.value=result.data||[]
-  }catch(e:any){dayError.value=e?.data?.message||'Unable to load heartbeats'}finally{dayLoading.value=false}
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200},signal})
+    if(latest())dayBeats.value=result.data||[]
+  }catch(e:any){if(latest())dayError.value=e?.data?.message||'Unable to load heartbeats'}
+  finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
 }
-function closeDay(){selectedDay.value=null;dayBeats.value=[];dayError.value='';resetDayFilters()}
+function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
+onUnmounted(cancelDayLoad)
 async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
 // Fetch data
 onMounted(async () => {

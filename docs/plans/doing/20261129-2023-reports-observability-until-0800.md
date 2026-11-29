@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R192 ✅ 熱圖鑽取防止跨日舊回應覆蓋 — commit 待填：
+- 規劃：Kimi K3.1 Pro；快速點 A→B 日時，A 的慢回應可能覆蓋 dayBeats，造成標題 B 顯示 A 心跳。
+- `pages/monitors/[id]/index.vue` 的 onDaySelected 加 request id＋AbortController，換日／關閉／unmount 作廢舊請求，僅最新回應寫入資料／錯誤／loading。
+- browser 測試延遲今日、接著點昨日，驗證晚到回應不覆蓋、關閉後不回填。
+- 驗證：unit 368/368、typecheck 0、build 成功、29 個 browser 測試 29/29。
+- 部署：無（隔離 worktree）。
+
 R191 ✅ 無資料顯示未知 — commit `2148fdf`：
 - 規劃：Kimi K3.1 Pro；無心跳列不應顯示停機 0／檢查 0／覆蓋率 0%，避免誤以為正常。
 - `utils/report-sort.ts` 放寬數值欄型別為 nullable；`pages/reports.vue` 在 uptimeValue 為 null 時把 downtime／checks／coverage 設 null 並顯示 —，CSV 同步；排序沿用 null 雙向置底。
