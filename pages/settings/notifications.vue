@@ -57,7 +57,7 @@ onMounted(async()=>{
   await fetchTlsExpirySettings()
   await fetchAlertDelay()
   platformAdmin.value=!!(await $fetch<{data?:{platformAdmin?:boolean}}>('/api/auth/session')).data?.platformAdmin
-  if (platformAdmin.value) await fetchOutbox()
+  if (platformAdmin.value) { await fetchOutbox(); await loadChannelHealth() }
   await loadChannels()
 })
 // Delivery log (platform admin only)
@@ -71,6 +71,14 @@ const retryingDelivery = ref('')
 const channels = ref<any[]>([])
 const testingAll = ref(false)
 const testResults = ref<Array<{ name: string; ok: boolean; message: string }>>([])
+const channelHealth = ref<any[]>([])
+async function loadChannelHealth(): Promise<void> {
+  if (!platformAdmin.value) return
+  try {
+    const res = await $fetch<any>('/api/v1/notifications/health')
+    channelHealth.value = res?.data || []
+  } catch { channelHealth.value = [] }
+}
 async function loadChannels(): Promise<void> {
   try {
     const res = await $fetch<any>('/api/v1/notifications')
@@ -182,6 +190,25 @@ async function fetchOutbox(reset = true) {
     <button class="btn btn-secondary" :disabled="testingAll || !channels.some(row => row.active !== false)" @click="testAllChannels">
       {{ testingAll ? 'Testing…' : 'Test all active channels' }}
     </button>
+  </div>
+  <div v-if="channelHealth.length" class="mt-3 overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Channel</th><th>Type</th><th>Last delivery</th><th>Delivered 24h</th><th>Failed 24h</th></tr></thead>
+      <tbody>
+        <tr v-for="row in channelHealth" :key="row.id">
+          <td>{{ row.name }}</td>
+          <td class="text-secondary text-sm">{{ row.type }}</td>
+          <td class="text-sm">
+            <span :class="row.last?.status === 'dead' ? 'text-red-400' : row.last?.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">
+              {{ row.last?.status || 'no attempts' }}
+            </span>
+            <span v-if="row.last?.error" class="text-tertiary ml-1">· {{ row.last.error }}</span>
+          </td>
+          <td class="text-secondary">{{ row.delivered24h }}</td>
+          <td class="text-secondary">{{ row.failed24h }}</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
   <div v-if="testResults.length" class="mt-3 space-y-1">
     <div v-for="row in testResults" :key="row.name" class="flex flex-wrap gap-2 text-sm">

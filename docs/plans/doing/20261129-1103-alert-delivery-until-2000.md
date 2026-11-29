@@ -37,3 +37,8 @@ R173 🔵 Delivery log 可讀性 — 程式完成，待部署。
   `prisma migrate deploy` 回 `too many clients already`，cluster-socket 測試 hook 失敗。
   不干擾別人的行程；最近一次乾淨全量結果仍為 120 pass / 0 fail / 1 skip（07:58）。
   待並行測試結束後於 14:00 檢查點重跑。
+
+R176 🔵 通道投遞健康 — 程式完成，待部署。
+- `GET /api/v1/notifications/health`：每通道最近一次投遞狀態／錯誤碼與 24h 成功失敗計數（不回 payload）。
+  Settings › Notifications 的 Channel health 區塊顯示表格；OpenAPI 補端點。
+- unit 312/312、typecheck 0、build 成功。
