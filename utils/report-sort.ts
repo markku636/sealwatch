@@ -1,4 +1,4 @@
-export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt' | 'avgPing' | 'errorBudgetMinutes'
+export type ReportSortKey = 'uptimeValue' | 'downtimeMinutes' | 'checksUp' | 'coverageValue' | 'name' | 'compareUptimeValue' | 'uptimeDelta' | 'lastCheckedAt' | 'avgPing' | 'pingDelta' | 'errorBudgetMinutes'
 export type ReportSortDirection = 'asc' | 'desc'
 
 export interface ReportRow {
@@ -14,6 +14,8 @@ export interface ReportRow {
   viewStatus?: string | null
   lastCheckedAt?: string | number | null
   avgPing?: number | null
+  compareAvgPing?: number | null
+  pingDelta?: number | null
   errorBudgetMinutes?: number | null
   lastCheckCode?: string | null
   compareUptimeValue?: number | null
@@ -81,6 +83,13 @@ export function errorBudgetMinutes(uptime: number | null, downtime: number, peri
   const minutes = PERIOD_MINUTES[period] || PERIOD_MINUTES['30d']!
   const allowed = (100 - target) / 100 * minutes
   return Math.round(allowed - (downtime || 0))
+}
+
+export function pingDeltaClass(delta: number | null) {
+  if (delta === null || delta === undefined) return 'text-secondary'
+  if (delta > 0) return 'text-red-600 dark:text-red-400'
+  if (delta < 0) return 'text-green-600 dark:text-green-400'
+  return 'text-secondary'
 }
 
 export function errorBudgetTone(remaining: number | null, period = '30d', target = 99) {

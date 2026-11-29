@@ -10,6 +10,7 @@ test('parse applies a strict whitelist and ignores junk', () => {
   assert.equal(state.status, 'down')
   assert.equal(state.q, 'api')
   assert.equal(state.dir, 'desc')
+  assert.equal(parseReportView({sort:'pingDelta'}).sort, 'pingDelta')
   assert.deepEqual(parseReportView({period:'evil', sla:'50', group:'a/b', sort:'drop'}), REPORT_VIEW_DEFAULTS)
 })
 

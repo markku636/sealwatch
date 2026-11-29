@@ -21,7 +21,7 @@ export const REPORT_VIEW_DEFAULTS: ReportViewState = {
 const periods = ['24h','7d','30d','1y']
 const focuses = ['all','below99','downtime','paused','lowCoverage','overBudget','declining','improving']
 const statuses = ['all','up','down','maintenance','stale','paused']
-const sorts = ['uptimeValue','avgPing','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt','errorBudgetMinutes']
+const sorts = ['uptimeValue','avgPing','pingDelta','downtimeMinutes','checksUp','coverageValue','name','compareUptimeValue','uptimeDelta','lastCheckedAt','errorBudgetMinutes']
 
 function one(value: unknown): string | undefined {
   return typeof value === 'string' ? value : Array.isArray(value) && typeof value[0] === 'string' ? value[0] : undefined

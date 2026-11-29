@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
-import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
+import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, pingDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
 import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
@@ -9,7 +9,7 @@ import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
 import { parseReportColumns, serializeReportColumns, toggleReportColumn, normalizeReportColumns, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
 const selectedColumns = ref<ReportColumn[]>([])
 const visibleColumns = computed(() => REPORT_COLUMNS.filter(key =>
-  selectedColumns.value.includes(key) && (key !== 'compare' || comparePeriod.value !== 'none')))
+  selectedColumns.value.includes(key) && (key !== 'compare' && key !== 'pingDelta' || comparePeriod.value !== 'none')))
 function toggleColumn(key:ReportColumn) {
   selectedColumns.value = normalizeReportColumns(toggleReportColumn(selectedColumns.value, key), comparePeriod.value !== 'none')
 }
@@ -18,6 +18,7 @@ const columnDefs = [
   {key:'status', label:'Current status', csv:'Current status'}, {key:'checked', label:'Last checked', csv:'Last checked', sort:'lastCheckedAt'},
   {key:'type', label:'Type', csv:'Type'}, {key:'uptime', label:'Uptime', csv:'Uptime', sort:'uptimeValue'},
   {key:'ping', label:'Avg response', csv:'Avg response (ms)', sort:'avgPing'},
+  {key:'pingDelta', label:'Response change', csv:'Response change (ms)', sort:'pingDelta'},
   {key:'budget', label:'Budget left', csv:'Budget left (min)', sort:'errorBudgetMinutes'}, {key:'downtime', label:'Downtime', csv:'Downtime', sort:'downtimeMinutes'},
   {key:'checks', label:'Checks (up/total)', csv:'Checks (up/total)', sort:'checksUp'}, {key:'coverage', label:'Coverage', csv:'Coverage', sort:'coverageValue'},
   {key:'compare', label:'Change', csv:'Change', sort:'uptimeDelta'},
@@ -32,6 +33,7 @@ function cellText(row:any, key:ReportColumn) {
   if (key === 'type') return row.type
   if (key === 'uptime') return row.uptime
   if (key === 'ping') return row.avgPing === null || row.avgPing === undefined ? '' : String(row.avgPing)
+  if (key === 'pingDelta') return row.pingDelta === null || row.pingDelta === undefined ? '' : `${row.pingDelta > 0 ? '+' : ''}${row.pingDelta}`
   if (key === 'budget') return row.errorBudgetMinutes === null || row.errorBudgetMinutes === undefined ? '' : String(row.errorBudgetMinutes)
   if (key === 'downtime') return row.downtime
   if (key === 'checks') return row.checks
@@ -295,6 +297,8 @@ async function load() {
         coverageValue: typeof d.coverage === 'number' ? d.coverage * 100 : null,
         coverage: typeof d.coverage === 'number' ? `${Math.round(d.coverage * 100)}%` : '—',
         avgPing: typeof d.avgPing === 'number' ? d.avgPing : null,
+        compareAvgPing: typeof cd.avgPing === 'number' ? cd.avgPing : null,
+        pingDelta: typeof d.avgPing === 'number' && typeof cd.avgPing === 'number' ? d.avgPing - cd.avgPing : null,
       }
     })
     truncated.value = moreAvailable
@@ -480,6 +484,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
               <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null, period, slaTarget)">{{ cellText(row, key) || '—' }}</span>
               <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)">{{ cellText(row, key) }}</span>
               <span v-else-if="key === 'ping'">{{ cellText(row, key) || '—' }}{{ row.avgPing == null ? '' : pingSuffix(row) }}</span>
+              <span v-else-if="key === 'pingDelta'" :class="pingDeltaClass(row.pingDelta ?? null)">{{ cellText(row, key) || '—' }}{{ row.pingDelta == null ? '' : pingSuffix(row) }}</span>
               <span v-else>{{ cellText(row, key) }}</span>
             </td>
           </tr>

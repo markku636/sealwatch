@@ -13,11 +13,12 @@ test('column parsing is whitelisted, deduplicated and falls back to all', () => 
 test('toggling never leaves zero visible columns', () => {
   assert.deepEqual(toggleReportColumn(['name'], 'name'), ['name'])
   assert.deepEqual(toggleReportColumn(['name'], 'uptime'), ['name','uptime'])
-  assert.equal(REPORT_COLUMNS.length, 12)
+  assert.equal(REPORT_COLUMNS.length, 13)
 })
 
 test('a lone comparison column falls back to Monitor when comparison is off', () => {
   assert.deepEqual(normalizeReportColumns(['compare'], false), ['name'])
+  assert.deepEqual(normalizeReportColumns(['pingDelta'], false), ['name'])
   assert.deepEqual(normalizeReportColumns(['compare'], true), ['compare'])
   assert.deepEqual(normalizeReportColumns([], false), ['name'])
   assert.deepEqual(normalizeReportColumns(['uptime','compare'], false), ['uptime','compare'])

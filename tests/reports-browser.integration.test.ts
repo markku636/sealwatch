@@ -55,7 +55,7 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1)
 
     await page.getByLabel('Compare with period').selectOption('24h')
-    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 12)
+    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 13)
     const goodRow = rows.filter({hasText:'AAA good'})
     assert.match(await goodRow.innerText(), /-33\.33/, 'rolling 30d vs 24h delta is shown with a sign')
     assert.ok((await page.getByLabel('Report summary').innerText()).split('\n').filter(line => /:\s*1/.test(line)).length >= 1, 'trend summary appears')
@@ -149,7 +149,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
   try {
     identity = await user('report-race-ui')
     scope = await workspace(identity, 'Report race UI')
-    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Race target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Race target',type:'http',url:'http://127.0.0.1:1/',active:false}))
     const now = Date.now()
     await prisma.heartbeat.createMany({data:[
       {monitorId:monitor.data.id, status:1, time:new Date(now-2*3600_000), coverageSeconds:7200, ping:5},

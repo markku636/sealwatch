@@ -32,7 +32,7 @@ test('browser filters the report by improving and declining comparisons', {timeo
     await page.goto(`${base}/reports`)
     await page.getByText('Trend stable').first().waitFor()
     await page.getByLabel('Compare with period').selectOption('24h')
-    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 12)
+    await page.waitForFunction(() => document.querySelectorAll('table thead th').length === 13)
 
     const focus = page.getByLabel('Report focus')
     const rows = page.locator('table tbody tr.hover-row')

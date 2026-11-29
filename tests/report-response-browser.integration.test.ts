@@ -63,3 +63,57 @@ test('browser reports and sorts the average response time', {timeout:60000}, asy
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser shows a sortable response change when comparing periods', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-ping-delta')
+    scope = await workspace(identity, 'Report ping delta')
+    const target = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Delta target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Delta none',type:'http',url:'http://127.0.0.1:2/',active:false}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:target.data.id, status:1, time:new Date(now-72*3600_000), coverageSeconds:60, ping:10},
+      {monitorId:target.data.id, status:1, time:new Date(now-60*60_000), coverageSeconds:60, ping:100},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports`)
+    await page.getByText('Delta target').first().waitFor()
+    await page.getByLabel('Compare with period').selectOption('24h')
+    await page.waitForFunction(() => document.querySelectorAll('thead th').length === 13)
+
+    const headers = (await page.locator('thead th').allInnerTexts()).map(text => text.trim())
+    const deltaIndex = headers.findIndex(text => /Response change|回應變化/.test(text))
+    assert.ok(deltaIndex >= 0)
+    const rows = page.locator('table tbody tr.hover-row')
+    const targetRow = rows.filter({hasText:'Delta target'})
+    const deltaCell = targetRow.locator('td').nth(deltaIndex).locator('span').first()
+    assert.match((await deltaCell.innerText()).trim(), /^-45ms$/, 'the slower comparison window shows a negative delta')
+    assert.match(await deltaCell.getAttribute('class') || '', /green/, 'a faster current window is green')
+
+    await page.locator('th[aria-sort] button').filter({hasText:/Response change|回應變化/}).click()
+    await page.waitForFunction(() => location.search.includes('sort=pingDelta'))
+    assert.match(await rows.last().innerText(), /Delta none/, 'unknown deltas stay at the bottom')
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise, stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.match(csv, /"Response change \(ms\)"/)
+    assert.match(csv, /Delta target[^\n]*"'-45"/, 'CSV escapes the leading minus for spreadsheet safety')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

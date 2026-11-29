@@ -1,5 +1,5 @@
 export const REPORT_COLUMNS = [
-  'name','group','status','checked','type','uptime','ping','budget','downtime','checks','coverage','compare',
+  'name','group','status','checked','type','uptime','ping','pingDelta','budget','downtime','checks','coverage','compare',
 ] as const
 export type ReportColumn = typeof REPORT_COLUMNS[number]
 
@@ -28,6 +28,6 @@ export function toggleReportColumn(columns: ReportColumn[], column: ReportColumn
 /** Never leave a table with zero visible columns, esp. a lone disabled Compare column. */
 export function normalizeReportColumns(columns: ReportColumn[], compareEnabled: boolean): ReportColumn[] {
   const selected = REPORT_COLUMNS.filter(column => columns.includes(column))
-  if (selected.length && (compareEnabled || selected.some(column => column !== 'compare'))) return selected
+  if (selected.length && (compareEnabled || selected.some(column => column !== 'compare' && column !== 'pingDelta'))) return selected
   return ['name']
 }
