@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — commit／驗證證據`
 
-R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit 待填：
+R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c57761`：
 - `components/settings/ResourceEditor.vue`：通知類型新增 `Test event status`（UP recovery / DOWN alert），測試請求帶 `eventStatus`；結果顯示 `DOWN alert → CONNECTION_OK`，讓 DOWN 專用的 agentHint／content 可在後台直接驗證。
 - `tests/resource-browser.integration.test.ts`：Edit 通知時選 down → Test connection → 出現 DOWN alert 結果。
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
