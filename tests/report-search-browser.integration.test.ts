@@ -36,6 +36,16 @@ test('browser searches loaded report rows without extra API calls', {timeout:600
 
     await input.fill('')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 3)
+
+    const emptyState = page.getByText(/No events match these filters|沒有符合條件的事件/)
+    await input.fill('no-such-monitor')
+    await emptyState.waitFor()
+    const callsAtEmpty = apiCalls.length
+    await page.getByRole('button', {name:/Reset filters|重設篩選/}).last().click()
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 3)
+    await page.waitForFunction(() => !/(?:^|[?&])(?:q|status|focus)=/.test(location.search))
+    assert.equal(await input.inputValue(), '', 'the empty-state reset clears the search box')
+    assert.equal(apiCalls.length, callsAtEmpty, 'resetting the empty state makes no monitor/uptime requests')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

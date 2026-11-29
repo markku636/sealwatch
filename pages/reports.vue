@@ -50,6 +50,11 @@ onMounted(() => {
     void router.replace({query:serializeReportView({...state, cols}, route.query as Record<string, unknown>)})
   })
 })
+function clearEmptyFilters() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchInput.value = ''; search.value = ''
+  statusFilter.value = 'all'; focus.value = 'all'
+}
 function resetView() {
   syncingQuery = true
   Object.assign(initialView, REPORT_VIEW_DEFAULTS)
@@ -89,13 +94,11 @@ const error = ref('')
 const slaTarget = ref(initialView.sla)
 const statusFilter = ref<ReportStatus>(initialView.status)
 const statusCounts = computed(() => reportStatusCounts(searchedRows.value as ReportRow[]))
-function clearStatus() { statusFilter.value = 'all' }
 const focus = ref<ReportFocus>(initialView.focus)
 const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
 const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[], slaTarget.value))
 const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value, slaTarget.value))
-function clearFocus() { focus.value = 'all' }
 const groupFilter = ref(initialView.group)
 const groupOptions = computed(() => [
   {value:'all', label:t('All groups'), depth:0},
@@ -276,7 +279,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
     <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}
-      <button type="button" class="link ml-2" @click="clearFocus(); clearStatus()">{{ $t('Clear focus') }}</button>
+      <button type="button" class="link ml-2" @click="clearEmptyFilters()">{{ $t('Reset filters') }}</button>
     </div>
     <div v-else>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report status">

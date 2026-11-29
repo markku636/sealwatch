@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R171 ✅ 報表空結果一鍵復原 — commit 待填：
+- 規劃：Kimi K3.1 Pro；空態的「清除焦點」只清 status／focus，搜尋無匹配時按了仍空，改為一鍵清 q／status／focus，保留時段、群組、SLA、比較與欄位。
+- `pages/reports.vue` 新增 `clearEmptyFilters()`（含清 debounce timer），空態按鈕改用既有 `Reset filters` 文案；順手修 `utils/report-view-state.ts` 的 `serializeReportView`：先移除 base query 中的報表鍵，避免已清空的 `q` 留在 URL。
+- browser 測試改以 `.last()` 定位空態按鈕（getByText 的 parent 會含 7 個按鈕）；unit 補 stale query 移除驗證。
+- 驗證：unit 360/360、typecheck 0、build 成功、20 個 browser 測試 20/20。
+- 部署：無（隔離 worktree）。
+
 R170 ✅ 心跳 50 格覆蓋率提示 — commit `275dcc3`：
 - 規劃：Kimi K3.1 Pro（配額恢復）；避免 1 筆 UP 就把 100% uptime 誤當完整可用性。
 - `pages/monitors/[id]/index.vue` 重用 heartbeatWindow 的 empty/total 新增 coverage computed；摘要列顯示 `Coverage: n% (observed/50)` 與 `Unknown: 空槽數`；沿用既有翻譯鍵，無新 util／API／DB。

@@ -27,4 +27,5 @@ test('serialize omits defaults and round-trips with unrelated query preserved', 
   assert.deepEqual(parseReportView(query).group, '12')
   assert.equal(parseReportView(query).q, 'api')
   assert.deepEqual(serializeReportView(REPORT_VIEW_DEFAULTS), {})
+  assert.deepEqual(serializeReportView(REPORT_VIEW_DEFAULTS, {q:'old', status:'down', focus:'declining', tab:'alerts'}), {tab:'alerts'}, 'cleared filters are removed from the URL')
 })

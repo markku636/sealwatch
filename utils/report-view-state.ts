@@ -53,6 +53,9 @@ export function serializeReportView(state: ReportViewState, base: Record<string,
     const single = one(value)
     if (single !== undefined) query[key] = single
   }
+  // Drop any report keys from the base query before re-adding non-defaults,
+  // otherwise a cleared filter stays in the URL forever.
+  for (const key of ['period','group','sla','compare','limit','focus','status','q','sort','dir','cols']) delete query[key]
   const d = REPORT_VIEW_DEFAULTS
   if (state.period !== d.period) query.period = state.period
   if (state.group !== d.group) query.group = state.group
