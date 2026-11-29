@@ -48,8 +48,8 @@ test('SLA target changes below-target counts and focus scope', () => {
   ] as ReportRow[]
   assert.equal(reportSummary(targeted, 99).belowTarget, 0)
   assert.equal(reportSummary(targeted, 99.9).belowTarget, 2)
-  assert.equal(reportFocusCounts(targeted, 95).below99, 1)
-  assert.equal(filterReportRows(targeted, 'below99', 99.9).length, 3)
+  assert.equal(reportFocusCounts(targeted, 95).below99, 0)
+  assert.equal(filterReportRows(targeted, 'below99', 99.9).length, 2, 'missing uptime is not an SLA breach')
 })
 
 test('summary ignores missing uptime but counts all downtime', () => {

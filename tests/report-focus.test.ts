@@ -9,16 +9,16 @@ const rows: ReportRow[] = [
   {id:4, name:'paused', uptimeValue:100, downtimeMinutes:0, checksUp:10, checksTotal:10, coverageValue:100, active:false},
 ]
 
-test('focus filters treat missing uptime as a problem', () => {
+test('focus filters only flag known values', () => {
   assert.deepEqual(filterReportRows(rows, 'all').map(row => row.name), ['good','bad','unknown','paused'])
-  assert.deepEqual(filterReportRows(rows, 'below99').map(row => row.name), ['bad','unknown'])
+  assert.deepEqual(filterReportRows(rows, 'below99').map(row => row.name), ['bad'])
   assert.deepEqual(filterReportRows(rows, 'downtime').map(row => row.name), ['bad'])
   assert.deepEqual(filterReportRows(rows, 'paused').map(row => row.name), ['paused'])
 })
 
 test('focus counts match the summary and CSV scope', () => {
-  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1, lowCoverage:2, overBudget:4, declining:0, improving:0})
-  assert.equal(reportFocusCounts(rows).below99, rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99).length)
+  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:1, downtime:1, paused:1, lowCoverage:2, overBudget:0, declining:0, improving:0})
+  assert.equal(reportFocusCounts(rows).below99, rows.filter(row => Number.isFinite(row.uptimeValue) && (row.uptimeValue as number) < 99).length)
 })
 
 test('low coverage focus includes missing and sparse coverage', () => {
@@ -36,4 +36,15 @@ test('comparison focuses filter by the direction of uptime change', () => {
   assert.deepEqual(filterReportRows(compared, 'declining').map(row => row.name), ['bad'])
   assert.equal(reportFocusCounts(compared).improving, 1)
   assert.equal(reportFocusCounts(compared).declining, 1)
+})
+
+test('missing and non-finite values never count as SLA breaches or overdrawn budgets', () => {
+  const values: ReportRow[] = [
+    {...rows[0]!, uptimeValue:Number.NaN, errorBudgetMinutes:Number.NaN},
+    {...rows[1]!, uptimeValue:null, errorBudgetMinutes:null},
+    {...rows[2]!, uptimeValue:98, errorBudgetMinutes:-1},
+  ]
+  assert.deepEqual(filterReportRows(values, 'below99').map(row => row.name), ['unknown'])
+  assert.deepEqual(filterReportRows(values, 'overBudget').map(row => row.name), ['unknown'])
+  assert.deepEqual(filterReportRows(values, 'lowCoverage').map(row => row.name), ['bad','unknown'])
 })

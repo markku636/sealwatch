@@ -41,7 +41,7 @@ export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction:
 }
 
 export function reportSummary(rows: ReportRow[], target = 99) {
-  const numeric = rows.filter(row => typeof row.uptimeValue === 'number') as Array<ReportRow & {uptimeValue: number}>
+  const numeric = rows.filter(row => Number.isFinite(row.uptimeValue)) as Array<ReportRow & {uptimeValue: number}>
   const average = numeric.length ? numeric.reduce((sum, row) => sum + row.uptimeValue, 0) / numeric.length : null
   return {
     monitors: rows.length,
@@ -104,11 +104,11 @@ export function errorBudgetTone(remaining: number | null, period = '30d', target
 export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused' | 'lowCoverage' | 'overBudget' | 'declining' | 'improving'
 
 export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target = 99) {
-  if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < target)
+  if (focus === 'below99') return rows.filter(row => Number.isFinite(row.uptimeValue) && (row.uptimeValue as number) < target)
   if (focus === 'downtime') return rows.filter(row => (row.downtimeMinutes || 0) > 0)
   if (focus === 'paused') return rows.filter(row => row.active === false)
   if (focus === 'lowCoverage') return rows.filter(row => row.coverageValue === null || row.coverageValue < LOW_COVERAGE)
-  if (focus === 'overBudget') return rows.filter(row => typeof row.errorBudgetMinutes !== 'number' || row.errorBudgetMinutes < 0)
+  if (focus === 'overBudget') return rows.filter(row => Number.isFinite(row.errorBudgetMinutes) && (row.errorBudgetMinutes as number) < 0)
   if (focus === 'declining') return rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta < 0)
   if (focus === 'improving') return rows.filter(row => typeof row.uptimeDelta === 'number' && row.uptimeDelta > 0)
   return rows
