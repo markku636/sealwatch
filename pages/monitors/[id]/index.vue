@@ -368,7 +368,7 @@
             <line v-for="y in [20, 65, 110, 155]" :key="y" x1="0" :y1="y" x2="800" :y2="y" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />
             <path :d="chartPoints.area" fill="url(#responseTimeFill)" />
             <path :d="chartPoints.line" fill="none" stroke="#5cdd8b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-            <circle v-for="(point, i) in chartPoints.points" :key="i" :cx="point.x" :cy="point.y" r="3.5" :fill="point.down ? '#f87171' : '#5cdd8b'" stroke="#0b1622" stroke-width="1.5">
+            <circle v-for="(point, i) in chartPoints.points" :key="i" :cx="point.x" :cy="point.y" r="3.5" :fill="latencyPointColor(point)" stroke="#0b1622" stroke-width="1.5">
               <title>{{ point.label }}: {{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</title>
             </circle>
           </svg>
@@ -384,6 +384,15 @@
         <div v-if="chartPoints" class="flex justify-between text-xs text-gray-500 pl-14 mt-1">
           <span>{{ chartPoints.startLabel }}</span>
           <span>{{ chartPoints.endLabel }}</span>
+        </div>
+        <div v-if="chartPoints" class="flex flex-wrap gap-2 mt-3 text-xs" aria-label="Response time distribution">
+          <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-secondary">{{ $t('Max') }}: {{ latencyStats.max ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-secondary">{{ $t('Slow') }}: {{ latencyStats.slow }}</span>
+          <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
+          <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
         </div>
       </div>
 
@@ -606,6 +615,7 @@
 <script setup lang="ts">
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
+import { summarizeLatency } from '~/utils/latency-percentiles'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -1102,6 +1112,13 @@ const chartHeartbeats = computed(() => {
   return result.reverse()
 })
 
+const latencyStats = computed(() => summarizeLatency(pingSeries.value))
+function latencyPointColor(point:any) {
+  if (point.down) return '#f87171'
+  const p95 = latencyStats.value.p95
+  if (p95 !== null && Number(point.ping) > p95) return '#fbbf24'
+  return '#5cdd8b'
+}
 const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },

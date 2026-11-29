@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R153 ✅ 回應時間分位數與離群標註 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端重用 ping-series，無 API／DB 異動。
+- 新增 `utils/latency-percentiles.ts`（nearest-rank p50/p95/p99、min/max、slow/down 桶、總檢查數）；詳情頁圖卡加分布摘要 chips，離群點琥珀、DOWN 點紅；兩 locale 補 6 個 key。
+- 第一次 unit 把 `ping:null` 轉成 0 納入分位，改明確排除 null/undefined；browser 測試因 zh-TW 標籤、ping-series 非同步、樣本不足使 p95=max 無離群點，改語言無關比對、waitFor 與 20 筆樣本。
+- 驗證：unit 335/335、typecheck 0、build 成功、8 個 browser 測試 8/8。
+- 部署：無（隔離 worktree）。
+
 R152 ✅ 心跳列即時摘要 — commit `1900b35`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入 heartbeats，無新 API／DB。
 - 新增 `utils/heartbeat-window-summary.ts` 與 unit；詳情頁心跳條下加 UP/DOWN/維護/uptime/連續正常/最長中斷/UTC 時段摘要；兩 locale 補 2 個 key。
