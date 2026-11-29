@@ -70,3 +70,10 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - 11 頁逐頁載入（dashboard／monitors／bruno-tests／browser-flows／site-audit／security-scan／
   monitoring-as-code／status-pages／settings／api-docs／reports）皆成功，console 0 錯誤。
 - 無 CSP violation；Swagger UI 本地資源仍正常。
+
+## R129 手機版與最終整合（17:40）
+
+- Haiku 子代理實測四頁 390px：`/security-scan`、`/browser-flows`、`/bruno-tests`、`/site-audit`
+  全部 scrollWidth = innerWidth = 390，無頁面層級溢出；表格本來就包在 `overflow-x-auto`。
+- `resource-secrets.integration.test.ts` 已通過（4/4）。
+- 乾净 worktree（HEAD `cb2120c`）build 後完整整合：**127 pass / 0 fail / 1 skip**。
