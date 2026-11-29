@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R168 ✅ 心跳節奏與延遲警示 — commit 待填：
+R168 ✅ 心跳節奏與延遲警示 — commit `70e389d`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入心跳＋interval，無 API／DB。
 - 新增 `utils/heartbeat-cadence.ts`（中位數實際間隔、距今、>2×interval delayed、SSR 固定輸出）；詳情頁摘要列加 3 個 chip 與紅色延遲 badge，30s 更新；兩 locale 補 4 個 key。
 - 第一次 unit 因中位數未排序 gaps 與預期值錯誤修正；browser 與回歸全綠。
