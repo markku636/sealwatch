@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R197 ✅ 修正跨時區最後檢查誤判 — commit 待填：
+R197 ✅ 修正跨時區最後檢查誤判 — commit `8ac678a`：
 - 規劃：Kimi K3.1 Pro；原本截掉 ISO 的 Z，UTC+8 會把 1 分鐘前檢查誤判為 8 小時前並標紅。
 - `pages/reports.vue` 保留完整 checkedAt ISO，讓相對時間／排序／tooltip／CSV 用同一時刻；browser 改用 Asia/Taipei context 驗證新資料仍綠、舊資料 4h ago、CSV／tooltip 含 Z。
 - 驗證：unit 368/368、typecheck 0、build 成功、30 個 browser 測試 30/30。
