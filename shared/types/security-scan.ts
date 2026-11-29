@@ -65,7 +65,7 @@ export interface SecurityScanInput {
 }
 
 /** 漏洞規則可由使用者維護；source/sourceUrl 顯示在規則清單與掃描報告，便於追溯。 */
-export const SECURITY_RULE_SOURCES = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'Custom'] as const
+export const SECURITY_RULE_SOURCES = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'OSV', 'Custom'] as const
 export type SecurityRuleSource = typeof SECURITY_RULE_SOURCES[number]
 
 export interface SecurityRule {

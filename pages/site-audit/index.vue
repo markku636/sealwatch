@@ -137,6 +137,8 @@
           :aria-label="`Schedule ${schedulableRows.length} monitors`" @click="scheduleAll">
           {{ scheduling ? 'Scheduling…' : `Schedule all (${schedulableRows.length})` }}
         </button>
+        <button type="button" class="btn btn-secondary small-btn" :disabled="!result.results.length"
+          aria-label="Security scan these URLs" @click="openInSecurityScan">Security scan these URLs →</button>
       </div>
       <p v-if="scheduleNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ scheduleNotice }}</p>
       <p v-if="recheckNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ recheckNotice }}</p>
@@ -257,6 +259,8 @@
 
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
+const route = useRoute()
+const router = useRouter()
 
 interface BatchFinding {
   id: string
@@ -569,7 +573,17 @@ function onRunShortcut(event: KeyboardEvent): void {
     void run()
   }
 }
-onMounted(() => window.addEventListener('keydown', onRunShortcut))
+function openInSecurityScan(): void {
+  if (!result.value?.results.length) return
+  const urls = result.value.results.map(row => row.url).join('\n')
+  void router.push({ path: '/security-scan', query: { urls } })
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onRunShortcut)
+  const shared = route.query.urls
+  if (typeof shared === 'string' && shared.trim()) rawUrls.value = shared.slice(0, 20000)
+})
 onUnmounted(() => window.removeEventListener('keydown', onRunShortcut))
 
 async function run(): Promise<void> {
