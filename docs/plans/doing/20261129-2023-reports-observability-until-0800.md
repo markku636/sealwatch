@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R154 ✅ 停機事件與 MTTR 摘要 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入 heartbeats，無 API／DB 異動。
+- 新增 `utils/outage-episodes.ts`（連續 DOWN 合併、歷時、MTTR、最近 3 筆＋UTC 格式）與 unit；詳情頁心跳卡下加事件 badges／小表；事件表補 aria-label 避免與新表混淆；兩 locale 補 8 個 key。
+- 第一次 unit 期望保留最新 checkCode，util 改為每次 DOWN 更新；整合測試因新表改變全域 table 計數，事件表加 aria-label 並限定 selector。
+- 驗證：unit 338/338、typecheck 0、build 成功、9 個 browser 測試 9/9。
+- 部署：無（隔離 worktree）。
+
 R153 ✅ 回應時間分位數與離群標註 — commit `8e56ba4`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用 ping-series，無 API／DB 異動。
 - 新增 `utils/latency-percentiles.ts`（nearest-rank p50/p95/p99、min/max、slow/down 桶、總檢查數）；詳情頁圖卡加分布摘要 chips，離群點琥珀、DOWN 點紅；兩 locale 補 6 個 key。

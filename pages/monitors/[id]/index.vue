@@ -271,6 +271,29 @@
         </div>
       </div>
 
+      <!-- Outage episodes -->
+      <div class="card card-body mb-6" aria-label="Outage episodes">
+        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
+          <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
+          <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
+        </div>
+        <div v-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
+          <table class="table">
+            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="(episode, i) in outageSummary.recent" :key="i">
+                <td class="text-secondary">{{ episode.start || '—' }}</td>
+                <td>{{ formatDuration(episode.durationMs) }}</td>
+                <td class="text-red-400">{{ episode.checkCode || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
+      </div>
+
       <!-- Statistics Grid -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="stat-card card-interactive">
@@ -496,7 +519,7 @@
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="table">
+          <table class="table" aria-label="Important events table">
             <thead>
               <tr>
                 <th>Status</th>
@@ -616,6 +639,7 @@
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
+import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -1093,6 +1117,7 @@ const uptime30dColor = computed(() => {
 })
 
 const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
+const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
 const displayHeartbeats = computed(() => {
   const result = []
   for (let i = 0; i < 50; i++) {

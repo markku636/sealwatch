@@ -32,7 +32,7 @@ test('browser searches important events and shows outage summary', {timeout:6000
     assert.match(await summary.innerText(), /:\s*1/)
     assert.ok((await summary.innerText()).split('\n').filter(line => /:\s*1/.test(line)).length >= 2, 'outage and maintenance counts are both shown')
 
-    const rows = page.locator('table tbody tr')
+    const rows = page.locator('table[aria-label="Important events table"] tbody tr')
     assert.equal(await rows.count(), 3)
     await page.getByLabel('Filter events by status').selectOption('down')
     assert.equal(await rows.count(), 1, 'status filter narrows events')
