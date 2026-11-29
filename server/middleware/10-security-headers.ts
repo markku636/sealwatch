@@ -9,9 +9,10 @@ import { randomUUID } from 'node:crypto'
 const EMBED_PATH = /^\/status\/[^/]+\/embed(?:\/|\?|$)/
 const CSP_BASE = [
   "default-src 'self'", "base-uri 'self'", "object-src 'none'",
-  "style-src 'self' 'unsafe-inline'",
+  // /api-docs 的 Swagger UI 從 unpkg 載入；其餘頁面仍只允許本站資源。
+  "style-src 'self' 'unsafe-inline' https://unpkg.com",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://unpkg.com",
   "connect-src 'self' ws: wss: https:",
   "worker-src 'self' blob:",
   "form-action 'self'",
@@ -29,7 +30,7 @@ export default defineEventHandler(event => {
       const nonce = randomUUID()
       // 給 server/plugins/10-csp-nonce.ts 用；只存在於本次請求的 context。
       ;(event.context as Record<string, unknown>).cspNonce = nonce
-      const csp = `script-src 'self' 'unsafe-eval' 'nonce-${nonce}' blob:; ${CSP_BASE}`
+      const csp = `script-src 'self' 'unsafe-eval' 'nonce-${nonce}' blob: https://unpkg.com; ${CSP_BASE}`
       headers.setHeader('X-Frame-Options', 'DENY')
       headers.setHeader('Content-Security-Policy', csp)
     }
