@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R150 ✅ 報表依群組分群與小計 — commit 待填：
+R150 ✅ 報表依群組分群與小計 — commit `8cb4cd7`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `useMonitorGroups`、`/api/v1/monitors?groupId`，無新 API／DB。
 - `utils/report-sort.ts` 加 `groupReportRows`；`pages/reports.vue` 加群組下拉（所有群組／未分組／各群）、可折疊群組標頭與小計（筆數／平均／總停機）、CSV Group 欄；兩 locale 補 1 個 key。
 - 第一次 browser 測試用 `parent` 指派群組無效（改 `POST /api/v1/groups/move`），群組名從 `pathOf` 取不到（改從 `groupFlat` 查）；reports-browser 因新增群組列更新 selector 為 `tr.hover-row`。
