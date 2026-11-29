@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R173 ✅ 修復大報表游標載入 — commit 待填：
+- 規劃：Kimi K3.1 Pro；Limit 500／1000 會被 API 單頁上限 200 拒絕，需逐頁 cursor 才能讓摘要／搜尋／CSV 涵蓋完整範圍。
+- `pages/reports.vue` 的 `load()` 改為每頁 `min(200, 剩餘)` 並帶 `cursor`／`groupId` 逐頁抓取、依 id 去重，直到 limit 或無下一頁；既有 100 筆 uptime 批次不變。
+- browser 測試建立 201 筆監測，以 `?limit=500` 驗證無 400、表格／摘要／CSV 皆含 201 筆與最後一筆（下拉列在 URL replace 後會回到預設，為既有行為，故走 URL state）。
+- 驗證：unit 360/360、typecheck 0、build 成功、21 個 browser 測試 21/21。
+- 部署：無（隔離 worktree）。
+
 R172 ✅ 修正當日心跳欄位錯置 — commit `06cd42d`：
 - 規劃：Kimi K3.1 Pro；原本 Status 欄顯示 msg、Message 欄顯示 checkCode，改為 UTC／Status／Ping／Message／Check code 五欄各歸其位。
 - `pages/monitors/[id]/index.vue` 重用 `getStatusText`／`getStatusBadgeClass` 顯示真實狀態徽章；drilldown browser 測試逐格斷言 DOWN／Check failed／5ms／CONNECTION_REFUSED 與五欄標頭。

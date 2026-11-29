@@ -62,3 +62,44 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser pages through every monitor for a 500-row report', {timeout:120000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-paging-ui')
+    scope = await workspace(identity, 'Report paging UI')
+    for (let i = 1; i <= 201; i++) {
+      await data(await request('/api/v1/monitors', 'POST', identity, scope, {
+        name:`Page monitor ${String(i).padStart(3,'0')}`, type:'http', url:'http://127.0.0.1:1/', active:true,
+      }))
+    }
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = [], badResponses: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('response', response => {
+      if (response.url().includes('/api/v1/monitors') && response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`)
+    })
+    await page.goto(`${base}/reports?limit=500`)
+    assert.deepEqual(badResponses, [], 'no 400 from an over-sized page limit')
+    assert.match(await page.getByLabel('Report summary').innerText(), /201/)
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise, stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.equal(csv.trim().split('\n').length, 202, 'CSV covers every paged row once')
+    assert.match(csv, /Page monitor 201/, 'the last page is included')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

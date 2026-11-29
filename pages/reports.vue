@@ -138,11 +138,26 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await $fetch<any>('/api/v1/monitors', { query: {
-      limit: limit.value,
-      ...(groupFilter.value !== 'all' ? { groupId: groupFilter.value } : {}),
-    } })
-    const monitors = result?.data || []
+    // The API caps a page at 200; walk cursors until the chosen limit is covered.
+    const monitors: any[] = []
+    const seenIds = new Set<number>()
+    let cursor: string | undefined
+    while (monitors.length < limit.value) {
+      const result = await $fetch<any>('/api/v1/monitors', { query: {
+        limit: Math.min(200, limit.value - monitors.length),
+        ...(cursor ? { cursor } : {}),
+        ...(groupFilter.value !== 'all' ? { groupId: groupFilter.value } : {}),
+      } })
+      const page = result?.data || []
+      let added = 0
+      for (const monitor of page) {
+        if (seenIds.has(monitor.id)) continue
+        seenIds.add(monitor.id); monitors.push(monitor); added++
+      }
+      const next = result?.page?.nextCursor
+      if (!page.length || !added || !result?.page?.hasMore || !next) break
+      cursor = next
+    }
     if (!monitors.length) { rows.value = []; return }
     // Batches of 100 keep the endpoint within its bounded fan-out.
     const batches: string[] = []
