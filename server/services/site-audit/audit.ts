@@ -60,6 +60,28 @@ const METADATA_HOSTS = new Set(['metadata.google.internal', 'metadata.google', '
 const MAX_LINKS = 8
 const UA = 'SealWatch-SiteAudit/1.0'
 
+/** Stable grouping used by both the batch report and the UI. Not part of scoring. */
+export const AUDIT_CHECK_CATEGORIES: Readonly<Record<string, string>> = {
+  http: 'Availability',
+  tls: 'Security',
+  dns: 'Network',
+  headers: 'Security',
+  meta: 'SEO',
+  links: 'Content',
+  keyword: 'SEO',
+}
+
+/** Optional human-readable references shown alongside findings. Static data only —
+ *  the audit engine never fetches these URLs. */
+export const AUDIT_CHECK_REFERENCES: Readonly<Record<string, { label: string; url: string }>> = {
+  http: { label: 'HTTP status codes (MDN)', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Status' },
+  tls: { label: 'Transport Layer Security (MDN)', url: 'https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security' },
+  dns: { label: 'DNS overview (MDN)', url: 'https://developer.mozilla.org/en-US/docs/Glossary/DNS' },
+  headers: { label: 'OWASP Secure Headers', url: 'https://owasp.org/www-project-secure-headers/' },
+  meta: { label: 'HTML metadata (MDN)', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta' },
+  links: { label: 'Crawlable links (Google)', url: 'https://developers.google.com/search/docs/crawling-indexing/links-crawlable' },
+}
+
 function normalizedHost(url: URL): string {
   return url.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '')
 }

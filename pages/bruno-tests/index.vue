@@ -7,6 +7,14 @@ const router = useRouter()
 const trying = ref(false)
 const runningId = ref<number | null>(null)
 
+function statusClass(status: string | undefined): string {
+  if (status === 'pass') return 'text-emerald-500'
+  if (status === 'fail') return 'text-red-400'
+  if (status === 'error') return 'text-amber-400'
+  if (status === 'running') return 'text-blue-400'
+  return 'text-secondary'
+}
+
 async function runSuite(id: number) {
   runningId.value = id
   error.value = ''
@@ -61,8 +69,14 @@ onMounted(load)
       </div>
       <div class="flex gap-2"><button class="btn btn-secondary" :disabled="trying" @click="tryExample">{{ trying ? $t('btCreating') : $t('btTryExample') }}</button><NuxtLink to="/bruno-tests/new" class="btn btn-primary">{{ $t('btNew') }}</NuxtLink></div>
     </div>
-    <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
-    <p v-if="loading">Loading…</p>
+    <div v-if="error" role="alert" class="card p-4 flex flex-wrap items-center justify-between gap-3 text-red-400 text-sm">
+      <span>{{ error }}</span>
+      <button class="btn btn-secondary btn-sm" @click="load">Retry</button>
+    </div>
+    <div v-if="loading" class="card p-6 space-y-3" aria-busy="true">
+      <div v-for="n in 3" :key="n" class="h-5 rounded animate-pulse bg-[var(--bg-tertiary)]" :style="{ width: `${90 - n * 15}%` }"></div>
+      <span class="sr-only">Loading Bruno tests…</span>
+    </div>
     <div v-else-if="!rows.length" class="card p-8 text-center space-y-4">
         <p class="text-secondary">{{ $t('btEmptySteps') }}</p>
         <ol class="text-sm text-secondary mx-auto max-w-md text-left list-decimal list-inside space-y-1">
@@ -86,7 +100,7 @@ onMounted(load)
             </td>
             <td class="text-xs">
               <template v-if="row.lastRun">
-                <span :class="row.lastRun.status === 'pass' ? 'text-green-500' : 'text-red-400'">{{ row.lastRun.status }}</span>
+                <span class="rounded px-1.5 py-0.5 bg-[var(--bg-tertiary)]" :class="statusClass(row.lastRun.status)">{{ row.lastRun.status }}</span>
                 <span class="text-secondary"> · #{{ row.lastRun.id }} {{ new Date(row.lastRun.startedAt).toLocaleString() }}</span>
               </template>
               <span v-else class="text-secondary">—</span>

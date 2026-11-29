@@ -19,13 +19,16 @@ let active = 0
 export default defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'editor')
   const parsed = auditInput.safeParse(await readBody(event))
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Invalid audit request' })
+  if (!parsed.success) {
+    const detail = parsed.error.issues.slice(0, 3).map(issue => `${issue.path.join('.') || 'request'}: ${issue.message}`).join('; ')
+    throw createError({ statusCode: 400, message: `Invalid audit request — ${detail}` })
+  }
 
   const now = Date.now()
   const existing = windows.get(scope.user.id)
   const window = existing && now - existing.time < WINDOW_MS ? existing : { time: now, count: 0 }
   if (window.count >= PER_USER || active >= MAX_ACTIVE) {
-    throw createError({ statusCode: 429, message: 'Audit capacity reached; retry shortly' })
+    throw createError({ statusCode: 429, message: 'Audit capacity reached; retry shortly (10 requests/minute, at most 3 concurrent)' })
   }
   window.count++
   windows.set(scope.user.id, window)

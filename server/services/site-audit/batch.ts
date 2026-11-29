@@ -1,5 +1,17 @@
-import { runSiteAudit, type AuditReport, type AuditInput } from './audit'
+import {
+  runSiteAudit, AUDIT_CHECK_CATEGORIES, AUDIT_CHECK_REFERENCES,
+  type AuditReport, type AuditInput,
+} from './audit'
 
+export interface BatchFinding {
+  id: string
+  label: string
+  category: string
+  severity: 'fail' | 'warn'
+  summary: string
+  detail: string[]
+  reference?: { label: string; url: string }
+}
 export interface BatchAuditRow {
   url: string
   status: 'ok' | 'error'
@@ -9,10 +21,30 @@ export interface BatchAuditRow {
   durationMs: number
   failedChecks: string[]
   error: string | null
+  /** Non-passing checks, ready to group by severity/category in the UI. Additive only. */
+  findings: BatchFinding[]
 }
 export interface BatchAuditResult { results: BatchAuditRow[]; passed: number; failed: number; errors: number }
 
 const CONCURRENCY = 3
+const MAX_FINDING_DETAILS = 8
+
+function toFindings(report: AuditReport): BatchFinding[] {
+  return report.checks
+    .filter(check => check.status === 'fail' || check.status === 'warn')
+    .map(check => {
+      const reference = AUDIT_CHECK_REFERENCES[check.id]
+      return {
+        id: check.id,
+        label: check.label,
+        category: AUDIT_CHECK_CATEGORIES[check.id] || 'Other',
+        severity: check.status as BatchFinding['severity'],
+        summary: check.summary,
+        detail: (check.detail || []).slice(0, MAX_FINDING_DETAILS),
+        ...(reference ? { reference } : {}),
+      }
+    })
+}
 
 /** 有界併發；單一 URL 失敗不影響其他筆，也不丟原始順序。 */
 export async function runBatchAudit(
@@ -37,11 +69,13 @@ export async function runBatchAudit(
           finalUrl: report.finalUrl, durationMs: report.durationMs,
           failedChecks: report.checks.filter(check => check.status === 'fail').map(check => check.id),
           error: null,
+          findings: toFindings(report),
         }
       } catch (error: any) {
         rows[index] = {
           url, status: 'error', score: null, grade: null, finalUrl: null, durationMs: 0,
           failedChecks: [], error: String(error?.message || error).slice(0, 200),
+          findings: [],
         }
       }
     }

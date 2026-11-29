@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { exportDeclarative, planDeclarative, applyDeclarative, declarativeDocumentSchema, DECLARATIVE_VERSION } from '../server/services/monitoring-as-code'
+import {
+  exportDeclarative, planDeclarative, applyDeclarative, declarativeDocumentSchema, DECLARATIVE_VERSION,
+  findDuplicateNames, listUnmanaged, buildPlanDetails, documentIssues,
+} from '../server/services/monitoring-as-code'
 
 const rows = [
   { name: 'Site A', type: 'browser-flow', url: 'https://user:pass@example.com/a?token=abc', hostname: null, port: null, interval: 3600, timeout: 30, method: 'GET', keyword: null, jsonPath: null, expectedValue: null, ignoreTls: false, upsideDown: false, maxRedirects: 10, active: true, body: '{"steps":[{"action":"goto"}]}', assertions: null, visualConfig: null },
@@ -53,6 +56,41 @@ test('apply creates and updates monitors atomically with paused defaults', async
 })
 
 test('document schema rejects unknown fields and wrong version', () => {
-  assert.equal(declarativeDocumentSchema.safeParse({ version: '2.0', monitors: [] }).success, false)
+  const wrongVersion = declarativeDocumentSchema.safeParse({ version: '2.0', monitors: [] })
+  assert.equal(wrongVersion.success, false)
+  if (!wrongVersion.success) assert.match(wrongVersion.error.issues[0]!.message, /version must be "1\.0"/)
   assert.equal(declarativeDocumentSchema.safeParse({ version: DECLARATIVE_VERSION, monitors: [{ name: 'A', type: 'http', secret: 'x' }] }).success, false)
+})
+
+test('preview helpers surface duplicates, unmanaged monitors and field-level diffs', () => {
+  const current = { version: DECLARATIVE_VERSION, monitors: [
+    { name: 'A', type: 'http', interval: 60, url: 'https://a.test' },
+    { name: 'B', type: 'http', interval: 60 },
+  ] } as any
+  const desired = { version: DECLARATIVE_VERSION, monitors: [
+    { name: 'A', type: 'http', interval: 120, url: 'https://a.test' },
+    { name: 'C', type: 'ping', interval: 30 },
+    { name: 'C', type: 'ping', interval: 30 },
+  ] } as any
+
+  assert.deepEqual(findDuplicateNames(desired), ['C'])
+  assert.deepEqual(listUnmanaged(current, desired), ['B'])
+
+  const plan = planDeclarative(current, desired)
+  const details = buildPlanDetails(current, desired, plan)
+  assert.deepEqual(details['A']!.before, { interval: 60 })
+  assert.deepEqual(details['A']!.after, { interval: 120 })
+  assert.equal(details['A']!.type, 'http')
+  assert.equal(details['C']!.before, undefined)
+  assert.deepEqual(details['C']!.after, { name: 'C', type: 'ping', interval: 30 })
+})
+
+test('documentIssues exposes field paths for validation hints', () => {
+  const parsed = declarativeDocumentSchema.safeParse({ version: DECLARATIVE_VERSION, monitors: [{ name: '', type: 'http' }] })
+  assert.equal(parsed.success, false)
+  if (!parsed.success) {
+    const detail = documentIssues(parsed.error)
+    assert.equal(detail.issues[0]!.path, 'monitors.0.name')
+    assert.match(detail.message, /Invalid document at monitors\.0\.name/)
+  }
 })

@@ -13,6 +13,57 @@ export function runReport(run: any, steps: any[] = []) {
   }
 }
 
+/**
+ * Human-readable, secret-free summary of a report. Only step metadata and
+ * assertion counts are included — never response bodies or extracted values.
+ */
+export function reportSummaryText(report: ReturnType<typeof runReport>) {
+  const summary = report.summary || {}
+  const lines = [
+    `Bruno test report #${report.id}: ${String(report.status).toUpperCase()}`,
+    `${summary.passed ?? 0} passed / ${summary.failed ?? 0} failed / ${summary.skipped ?? 0} skipped · ${summary.durationMs ?? 0} ms`,
+    '',
+  ]
+  for (const step of report.steps) {
+    const rules = Array.isArray(step.assertions?.rules) ? step.assertions.rules : []
+    const assertions = `${rules.filter((rule: any) => rule.passed).length}/${rules.length} assertions`
+    const extracted = step.extractedNames?.length ? ` · extracted: ${step.extractedNames.join(', ')}` : ''
+    const http = step.httpStatus ? ` HTTP ${step.httpStatus}` : ''
+    const error = step.errorCode ? ` · ${step.errorCode}` : ''
+    lines.push(`${step.stepIndex + 1}. ${step.name} [${step.method}] — ${step.status}${http} · ${step.elapsedMs} ms · ${assertions}${extracted}${error}`)
+  }
+  return lines.join('\n')
+}
+
+const STATUS_RANK: Record<string, number> = { pass: 3, fail: 2, error: 1, skipped: 0 }
+
+/** Compares two redacted reports step by step. */
+export function compareReportSteps(
+  previousReport: ReturnType<typeof runReport>,
+  currentReport: ReturnType<typeof runReport>,
+) {
+  const previous = new Map((previousReport?.steps || []).map(step => [step.stepIndex, step]))
+  return (currentReport?.steps || []).map(step => {
+    const before = previous.get(step.stepIndex)
+    const from = before?.status ?? null
+    const to = step.status
+    const direction = !from ? 'new'
+      : (STATUS_RANK[to] ?? 0) > (STATUS_RANK[from] ?? 0) ? 'improvement'
+        : (STATUS_RANK[to] ?? 0) < (STATUS_RANK[from] ?? 0) ? 'regression' : 'unchanged'
+    return {
+      stepIndex: step.stepIndex,
+      name: step.name,
+      method: step.method,
+      from,
+      to,
+      direction,
+      fromHttpStatus: before?.httpStatus ?? null,
+      toHttpStatus: step.httpStatus ?? null,
+      elapsedDeltaMs: step.elapsedMs - (before?.elapsedMs ?? 0),
+    }
+  })
+}
+
 function cell(value: unknown) {
   const text = String(value ?? '')
   const safe = /^[\s=+\-@]/.test(text) ? `'${text}` : text

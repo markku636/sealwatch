@@ -2,8 +2,10 @@
 definePageMeta({ middleware: ['auth'] })
 import BrunoRequestEditor from '../../components/monitor/BrunoRequestEditor.vue'
 import { useWorkspace } from '../../composables/useWorkspace'
+import { reportSummaryText, compareReportSteps } from '../../server/services/bruno/test-report'
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { environment } = useWorkspace()
 const environmentId = computed(() => Number(environment.value?.id || 0) || undefined)
@@ -14,6 +16,18 @@ const report = ref<any>(null)
 const busy = ref(false)
 const error = ref('')
 const confirmDelete = ref(false)
+const previousReport = ref<any>(null)
+const compareLoading = ref(false)
+const showCompare = ref(false)
+const rerunningIndex = ref<number | null>(null)
+
+function statusClass(status: string | undefined): string {
+  if (status === 'pass') return 'text-emerald-500'
+  if (status === 'fail') return 'text-red-400'
+  if (status === 'error' || status === 'CONFIG_ERROR') return 'text-amber-400'
+  if (status === 'running') return 'text-blue-400'
+  return 'text-secondary'
+}
 
 const editingStep = ref<string | null>(null)
 const expandedSteps = ref<Set<number>>(new Set())
@@ -90,14 +104,22 @@ async function load() {
     suite.value = detail.data
     initDrafts()
     runs.value = history.data || []
-    if (runs.value.length) await openRun(runs.value[0]!.id)
+    if (runs.value.length) {
+      const requested = String(route.query.run || '')
+      await openRun((runs.value.find(run => run.id === requested) || runs.value[0]!).id)
+    }
   } catch (e: any) { error.value = e.data?.message || 'Unable to load test suite' }
 }
 
 async function openRun(runId: string) {
+  previousReport.value = null
+  showCompare.value = false
   try {
     const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${runId}`)
     report.value = result.data
+    if (String(route.query.run || '') !== runId) {
+      await router.replace({ query: { ...route.query, run: runId } })
+    }
   } catch (e: any) { error.value = e.data?.message || 'Unable to load report' }
 }
 
@@ -127,6 +149,66 @@ async function saveSource(path: string) {
 function lastStepResult(index: number): string {
   const step = (report.value?.steps || []).find((candidate: any) => candidate.stepIndex === index)
   return step?.status || '—'
+}
+
+const previousRun = computed(() => {
+  if (!report.value) return null
+  const index = runs.value.findIndex(run => run.id === report.value.id)
+  return index >= 0 ? runs.value[index + 1] || null : null
+})
+const comparison = computed(() => previousReport.value && report.value
+  ? compareReportSteps(previousReport.value, report.value) : [])
+const maxElapsed = computed(() => Math.max(1, ...(report.value?.steps || []).map((step: any) => Number(step.elapsedMs) || 0)))
+function barWidth(ms: number) { return `${Math.max(2, Math.round((Number(ms) || 0) / maxElapsed.value * 100))}%` }
+function formatDelta(ms: number) { return ms === 0 ? '±0 ms' : `${ms > 0 ? '+' : '−'}${Math.abs(ms)} ms` }
+
+async function toggleCompare() {
+  if (showCompare.value) { showCompare.value = false; return }
+  showCompare.value = true
+  if (previousReport.value || !previousRun.value || compareLoading.value) return
+  compareLoading.value = true
+  try {
+    const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${previousRun.value.id}`)
+    previousReport.value = result.data
+  } catch (e: any) { error.value = e.data?.message || 'Unable to load the previous report' }
+  finally { compareLoading.value = false }
+}
+
+async function copySummary() {
+  if (!report.value) return
+  try {
+    await navigator.clipboard.writeText(reportSummaryText(report.value))
+    toast.add({ title: 'Summary copied', description: 'Step results copied without secrets or response bodies', color: 'success' })
+  } catch { error.value = 'Clipboard unavailable; use Download JSON or HTML instead' }
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    toast.add({ title: 'Report link copied', description: 'Opens this exact run in Bruno Tests', color: 'success' })
+  } catch { error.value = 'Clipboard unavailable' }
+}
+
+async function runStep(index: number) {
+  rerunningIndex.value = index
+  error.value = ''
+  try {
+    const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/run-step`, { method: 'POST', body: { stepIndex: index } })
+    toast.add({ title: `Step ${index + 1}: ${result.data.status}`,
+      description: 'Standalone re-run; variables from earlier steps were empty',
+      color: result.data.status === 'pass' ? 'success' : 'error' })
+    showCompare.value = false
+    previousReport.value = null
+    await load()
+  } catch (e: any) { error.value = e.data?.message || 'Step re-run failed' }
+  finally { rerunningIndex.value = null }
+}
+
+function onShortcut(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !busy.value && suite.value) {
+    event.preventDefault()
+    void run()
+  }
 }
 
 function exportCollection(): void {
@@ -196,12 +278,16 @@ async function saveSettings() {
   } catch (e: any) { error.value = e.data?.message || 'Save failed' }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  window.addEventListener('keydown', onShortcut)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
 </script>
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--bg-primary)]/95 px-2 py-3 backdrop-blur">
       <div>
         <NuxtLink to="/bruno-tests" class="text-xs link">← Bruno Tests</NuxtLink>
         <h1 class="text-2xl font-semibold">{{ suite?.name || 'Bruno test' }}</h1>
@@ -211,6 +297,7 @@ onMounted(load)
         <button class="btn btn-secondary" :disabled="!suite" @click="exportCollection">{{ $t('btExportCollection') }}</button>
         <button class="btn btn-danger" :disabled="busy || !suite" @click="confirmDelete = true">{{ $t('btDeleteSuite') }}</button>
         <button class="btn btn-primary" :disabled="busy || !suite" @click="run">{{ busy ? 'Running…' : $t('btRunTest') }}</button>
+        <span class="self-center text-xs text-secondary">⌘/Ctrl + Enter</span>
       </div>
     </div>
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
@@ -297,8 +384,18 @@ onMounted(load)
 
       <section class="card p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 class="font-semibold">{{ $t('btReports') }}</h2>
-          <div v-if="report" class="flex gap-2">
+          <div>
+            <h2 class="font-semibold">{{ $t('btReports') }}</h2>
+            <p v-if="report?.summary?.scope === 'step'" class="text-xs text-amber-400">
+              Single-step report · step {{ (report.summary.stepIndex ?? 0) + 1 }} re-run in isolation
+            </p>
+          </div>
+          <div v-if="report" class="flex flex-wrap gap-2">
+            <button class="btn btn-secondary btn-sm" @click="copySummary">Copy summary</button>
+            <button class="btn btn-secondary btn-sm" @click="copyLink">Copy link</button>
+            <button class="btn btn-secondary btn-sm" :disabled="!previousRun || compareLoading" @click="toggleCompare">
+              {{ compareLoading ? 'Loading…' : showCompare ? 'Hide comparison' : `Compare #${previousRun?.id || '—'}` }}
+            </button>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=json`">{{ $t('btDownloadJson') }}</a>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=csv`">{{ $t('btDownloadCsv') }}</a>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=html`">{{ $t('btDownloadHtml') }}</a>
@@ -309,36 +406,75 @@ onMounted(load)
           <div class="flex flex-wrap gap-2">
             <button v-for="run in runs" :key="run.id" class="btn btn-sm"
               :class="report?.id === run.id ? 'btn-primary' : 'btn-secondary'" @click="openRun(run.id)">
-              #{{ run.id }} · {{ run.status }} · {{ new Date(run.startedAt).toLocaleString() }}
+              #{{ run.id }} · <span :class="statusClass(run.status)">{{ run.status }}</span>
+              · {{ new Date(run.startedAt).toLocaleString() }}
             </button>
           </div>
-          <div v-if="report">
-            <p class="text-sm">
-              <span class="font-semibold" :class="report.status === 'pass' ? 'text-green-500' : 'text-red-400'">{{ report.status }}</span>
-              · {{ report.summary.passed }} passed / {{ report.summary.failed }} failed / {{ report.summary.skipped }} skipped
-              · {{ report.summary.durationMs }} ms
-            </p>
-            <div class="overflow-x-auto mt-3">
+          <div v-if="report" class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="rounded px-2 py-0.5 text-xs font-semibold bg-[var(--bg-tertiary)]" :class="statusClass(report.status)">{{ report.status }}</span>
+              <span>{{ report.summary.passed }} passed / {{ report.summary.failed }} failed / {{ report.summary.skipped }} skipped</span>
+              <span class="text-secondary">· {{ report.summary.durationMs }} ms</span>
+              <span v-if="report.summary.extractedNames?.length" class="text-xs text-secondary">
+                · variables: {{ report.summary.extractedNames.join(', ') }}
+              </span>
+            </div>
+            <div v-if="showCompare && previousReport" class="rounded border border-[var(--border-color)] p-3">
+              <p class="text-xs font-semibold mb-2">Run #{{ previousReport.id }} → #{{ report.id }}</p>
+              <div class="overflow-x-auto">
+                <table class="table text-xs">
+                  <thead><tr><th>#</th><th>Step</th><th>Status change</th><th>HTTP</th><th>Time</th></tr></thead>
+                  <tbody>
+                    <tr v-for="row in comparison" :key="row.stepIndex">
+                      <td>{{ row.stepIndex + 1 }}</td>
+                      <td>{{ row.name }}</td>
+                      <td>
+                        <span :class="statusClass(row.from || undefined)">{{ row.from || 'new' }}</span> →
+                        <span class="font-semibold" :class="statusClass(row.to)">{{ row.to }}</span>
+                        <span v-if="row.direction === 'regression'" class="ml-1 text-red-400">regression</span>
+                        <span v-else-if="row.direction === 'improvement'" class="ml-1 text-emerald-500">fixed</span>
+                      </td>
+                      <td>{{ row.fromHttpStatus ?? '—' }} → {{ row.toHttpStatus ?? '—' }}</td>
+                      <td :class="row.elapsedDeltaMs > 0 ? 'text-amber-400' : 'text-emerald-500'">{{ formatDelta(row.elapsedDeltaMs) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
               <table class="table">
-                <thead><tr><th>#</th><th>Name</th><th>Status</th><th>HTTP</th><th>Elapsed</th><th>Assertions</th><th>Error</th></tr></thead>
+                <thead><tr><th>#</th><th>Name</th><th>Status</th><th>HTTP</th><th>Elapsed</th><th>Assertions</th><th>Extracted</th><th>Error</th><th></th></tr></thead>
                 <tbody>
                   <template v-for="step in report.steps" :key="step.stepIndex">
                     <tr>
                       <td>{{ step.stepIndex + 1 }}</td>
                       <td>{{ step.name }} <span class="text-xs text-secondary">{{ step.method }}</span></td>
-                      <td>{{ step.status }}</td>
+                      <td><span class="font-semibold" :class="statusClass(step.status)">{{ step.status }}</span></td>
                       <td>{{ step.httpStatus ?? '—' }}</td>
-                      <td>{{ step.elapsedMs }} ms</td>
+                      <td>
+                        <div class="text-xs">{{ step.elapsedMs }} ms</div>
+                        <div class="w-16 h-1 rounded bg-[var(--bg-tertiary)]" role="img" :aria-label="`${step.elapsedMs} milliseconds`">
+                          <div class="h-full rounded bg-[var(--uk-primary)]" :style="{ width: barWidth(step.elapsedMs) }"></div>
+                        </div>
+                      </td>
                       <td class="text-xs">
                         <button v-if="step.assertions?.rules?.length" class="link" @click="toggleDetail(step.stepIndex)">
                           {{ step.assertions.rules.filter((rule: any) => rule.passed).length }} / {{ step.assertions.rules.length }} passed · {{ expandedSteps.has(step.stepIndex) ? 'hide' : 'details' }}
                         </button>
                         <template v-else>—</template>
                       </td>
+                      <td class="text-xs text-secondary">{{ step.extractedNames?.length ? step.extractedNames.join(', ') : '—' }}</td>
                       <td class="text-xs">{{ step.errorCode || '—' }}</td>
+                      <td class="text-right">
+                        <button class="btn btn-secondary btn-sm" :disabled="busy || rerunningIndex !== null"
+                          :title="`Re-run step ${step.stepIndex + 1} alone (variables from earlier steps are empty)`"
+                          @click="runStep(step.stepIndex)">
+                          {{ rerunningIndex === step.stepIndex ? 'Running…' : 'Re-run' }}
+                        </button>
+                      </td>
                     </tr>
                     <tr v-if="expandedSteps.has(step.stepIndex) && step.assertions?.rules?.length">
-                      <td colspan="7" class="bg-[var(--bg-secondary)]">
+                      <td colspan="9" class="bg-[var(--bg-secondary)]">
                         <table class="table text-xs">
                           <thead><tr><th>Rule</th><th>Source</th><th>Operator</th><th>Actual</th><th>Passed</th><th>Reason</th></tr></thead>
                           <tbody>

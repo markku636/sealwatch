@@ -14,7 +14,10 @@ const windows = new Map<number, { time: number; count: number }>()
 export default defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'editor')
   const parsed = querySchema.safeParse(getQuery(event))
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Invalid URL' })
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    throw createError({ statusCode: 400, message: `Invalid URL (${issue?.message || 'a valid http(s) URL is required'})` })
+  }
 
   const now = Date.now()
   const existing = windows.get(scope.user.id)

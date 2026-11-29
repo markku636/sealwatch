@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildBrowserFlowPayload, cleanBrowserFlowSteps, type BrowserFlowEditorStep } from '../utils/browser-flow-editor'
+import {
+  buildBrowserFlowPayload, cleanBrowserFlowSteps, describeFlowCode,
+  getBrowserFlowTemplate, validateBrowserFlowStep, BROWSER_FLOW_TEMPLATES,
+  type BrowserFlowEditorStep,
+} from '../utils/browser-flow-editor'
 import { parseBrowserFlowConfig } from '../server/utils/browser-flow-config'
 
 function step(action: string, extra: Partial<BrowserFlowEditorStep> = {}): BrowserFlowEditorStep {
@@ -69,4 +73,53 @@ test('表單基本欄位驗證', () => {
   assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), url: 'javascript:alert(1)' }), /http\/https/)
   assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), interval: 7 }), /interval/)
   assert.throws(() => buildBrowserFlowPayload({ ...input([]) }), /步骤/)
+})
+
+test('所有範本皆為有效地宣告式流程，且取出的是可變副本', () => {
+  assert.ok(BROWSER_FLOW_TEMPLATES.length >= 3)
+  for (const template of BROWSER_FLOW_TEMPLATES) {
+    const sample = getBrowserFlowTemplate(template.id)!
+    const payload = buildBrowserFlowPayload(input(sample.steps))
+    assert.doesNotThrow(() => parseBrowserFlowConfig(JSON.parse(String(payload.body))), template.id)
+    assert.ok(sample.steps.length > 0, template.id)
+  }
+  const first = getBrowserFlowTemplate(BROWSER_FLOW_TEMPLATES[0]!.id)!
+  first.steps[0]!.action = 'mutated'
+  assert.notEqual(BROWSER_FLOW_TEMPLATES[0]!.steps[0]!.action, 'mutated')
+  assert.equal(getBrowserFlowTemplate('does-not-exist'), null)
+})
+
+test('inline 驗證重用同一套步驟規則並標示步數', () => {
+  assert.equal(validateBrowserFlowStep(step('goto'), 2), null)
+  assert.equal(validateBrowserFlowStep(step('assertVisible', { selector: 'h1' }), 0), null)
+  assert.match(validateBrowserFlowStep(step('click'), 3)!, /^Step 4: selector is required/)
+  assert.match(validateBrowserFlowStep(step('fill', { selector: '#a' }), 0)!, /value is required/)
+  assert.match(validateBrowserFlowStep(step('assertCount', { selector: '.x', value: 'abc' }), 0)!, /non-negative integer/)
+})
+
+test('失敗碼轉為易懂原因，未知碼保留原文', () => {
+  assert.match(describeFlowCode('FLOW_OK'), /passed/)
+  assert.match(describeFlowCode('HTTP_503'), /503/)
+  assert.match(describeFlowCode('COUNT_MISMATCH:4'), /4/)
+  assert.match(describeFlowCode('TEXT_MISMATCH'), /text/)
+  assert.equal(describeFlowCode('SOMETHING_NEW'), 'SOMETHING_NEW')
+  assert.equal(describeFlowCode(undefined), 'Unknown result')
+})
+
+test('workspace 變數 URL 可通過表單與 server 驗證，但仍擋非 http(s) 與壞模板', () => {
+  const variables = { steps: [step('goto', { value: '{{baseUrl}}/dashboard' })] }
+  const payload = buildBrowserFlowPayload({ ...input(variables.steps), url: '{{baseUrl}}/start' })
+  const body = JSON.parse(String(payload.body))
+  assert.equal(body.startUrl, '{{baseUrl}}/start')
+  assert.equal(body.steps[0].value, '{{baseUrl}}/dashboard')
+  assert.doesNotThrow(() => parseBrowserFlowConfig(body))
+  assert.doesNotThrow(() => parseBrowserFlowConfig(JSON.stringify({ steps: [{ action: 'assertUrl', value: 'https://{{host}}/done' }] })))
+  assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), url: 'javascript:{{x}}' }), /http\/https/)
+  assert.throws(() => buildBrowserFlowPayload({ ...input([step('assertUrl', { value: 'javascript:{{x}}' })]), url: 'https://example.com' }), /http\/https/)
+  assert.throws(() => parseBrowserFlowConfig(JSON.stringify({ steps: [{ action: 'goto', value: '{{broken' }] })), /invalid/)
+})
+
+test('server 設定擋空白 selector 與 goto 的多餘 selector', () => {
+  assert.throws(() => parseBrowserFlowConfig(JSON.stringify({ steps: [{ action: 'click', selector: '   ' }] })), /blank/)
+  assert.throws(() => parseBrowserFlowConfig(JSON.stringify({ steps: [{ action: 'goto', selector: 'h1' }] })), /does not use a selector/)
 })

@@ -9,10 +9,15 @@
     </div>
 
     <div class="card card-body mb-6">
-      <label class="block">
-        <span class="text-sm text-toned">Target URL</span>
-        <input v-model="url" type="url" maxlength="8192" aria-label="Target URL" class="input-field mt-1 font-mono text-sm" placeholder="https://example.com" />
-      </label>
+      <div class="flex flex-wrap items-start gap-3">
+        <label class="block flex-1">
+          <span class="text-sm text-toned">Target URL</span>
+          <input v-model="url" type="url" maxlength="8192" aria-label="Target URL" class="input-field mt-1 font-mono text-sm" placeholder="https://example.com" />
+          <span v-if="urlError" role="alert" class="block text-xs text-red-400 mt-1">{{ urlError }}</span>
+          <span v-else class="block text-xs text-tertiary mt-1">Only http(s) targets. Private, loopback and metadata addresses are always blocked.</span>
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm mt-6" @click="useSampleTarget">Use sample</button>
+      </div>
 
       <div class="mt-4">
         <span class="text-sm text-toned">Scan profile</span>
@@ -26,12 +31,17 @@
             <span class="text-tertiary">(needs ownership proof)</span>
           </label>
         </div>
+        <p class="text-xs text-tertiary mt-1">
+          {{ usageMode === 'personal'
+            ? 'Personal mode keeps scans passive. Active light is available in company mode after ownership verification.'
+            : 'Company mode allows a small, bounded set of HEAD probes once ownership is verified.' }}
+        </p>
       </div>
 
       <div v-if="profile === 'active_light'" class="mt-4 p-3 rounded-lg border border-amber-500/40 bg-amber-500/5">
         <p class="text-sm text-toned mb-2">Prove ownership once (valid 90 days). Do not scan systems you do not own or have written permission to test.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn btn-secondary" :disabled="issuing || !url" @click="issueToken">
+          <button type="button" class="btn btn-secondary" :disabled="issuing || !urlValid" @click="issueToken">
             {{ issuing ? 'Issuing…' : 'Get verification code' }}
           </button>
           <select v-model="verifyMethod" aria-label="Verification method" class="input-field w-auto">
@@ -56,20 +66,20 @@
       <label class="block mt-3">
         <span class="text-sm text-toned">Active probe limit (0–6)</span>
         <input v-model.number="maxProbes" type="number" min="0" max="6" aria-label="Active probe limit" class="input-field mt-1 w-32" />
+        <span class="block text-xs text-tertiary mt-1">Each probe is one HEAD request to a well-known path; only sent after ownership is verified.</span>
       </label>
       <label class="block mt-3">
-        <span class="text-sm text-toned">Schedule threshold (0–100, DOWN below this score)</span>
+        <span class="text-sm text-toned">Schedule threshold (0–100)</span>
         <input v-model.number="minScore" type="number" min="0" max="100" aria-label="Schedule threshold" class="input-field mt-1 w-32" />
+        <span class="block text-xs text-tertiary mt-1">Hourly passive runs turn the monitor DOWN when the score is below {{ clampedMinScore }}; the score itself becomes the heartbeat.</span>
       </label>
 
       <p v-if="error" role="alert" class="text-sm text-red-400 mt-3">{{ error }}</p>
       <div class="flex flex-wrap gap-2 mt-4">
-        <button type="button" class="btn btn-primary" :disabled="busy || !url" @click="run">
+        <button type="button" class="btn btn-primary" :disabled="!canRun" @click="run">
           {{ busy ? 'Scanning…' : 'Run scan' }}
         </button>
-        <button v-if="report" type="button" class="btn btn-secondary" @click="downloadJson">Download JSON</button>
-        <button v-if="report" type="button" class="btn btn-secondary" @click="downloadFindingsCsv">Findings CSV</button>
-        <button v-if="report && profile === 'passive'" type="button" class="btn btn-secondary" :disabled="scheduling" @click="schedule">
+        <button v-if="report && profile === 'passive'" type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
           {{ scheduling ? 'Scheduling…' : 'Schedule hourly' }}
         </button>
       </div>
@@ -88,20 +98,38 @@
         </button>
         <button v-if="batchResult" type="button" class="btn btn-secondary" @click="downloadBatchCsv">Download CSV</button>
       </div>
-      <div v-if="batchResult" class="overflow-x-auto mt-4">
-        <table class="table">
-          <thead><tr><th>URL</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th><th>Time</th></tr></thead>
-          <tbody>
-            <tr v-for="row in batchResult.results" :key="row.url">
-              <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
-              <td>{{ row.score ?? '—' }}</td>
-              <td>{{ row.grade || row.status }}</td>
-              <td>{{ row.riskLevel || row.error || '—' }}</td>
-              <td>{{ row.findings }}</td>
-              <td>{{ row.durationMs }} ms</td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-if="batchResult" class="mt-4">
+        <div class="flex flex-wrap items-center gap-3 mb-2">
+          <label class="flex items-center gap-1 text-sm text-toned">
+            <input v-model="batchWorstFirst" type="checkbox" aria-label="Sort batch results worst first" /> Worst first
+          </label>
+          <label class="flex items-center gap-1 text-sm text-toned">
+            <select v-model="batchStatusFilter" aria-label="Filter batch results" class="input-field w-auto text-sm">
+              <option value="all">All results</option>
+              <option value="low">Low score (&lt;60)</option>
+              <option value="healthy">Healthy (≥60)</option>
+              <option value="error">Errors</option>
+            </select>
+          </label>
+          <input v-model="batchQuery" aria-label="Search batch results" class="input-field w-auto text-sm" placeholder="Search URL" />
+          <span class="text-sm text-tertiary">{{ visibleBatchRows.length }} / {{ batchResult.results.length }} shown</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead><tr><th>URL</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th><th>Time</th></tr></thead>
+            <tbody>
+              <tr v-for="row in visibleBatchRows" :key="row.url">
+                <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
+                <td>{{ row.score ?? '—' }}</td>
+                <td>{{ row.grade || row.status }}</td>
+                <td>{{ row.riskLevel || row.error || '—' }}</td>
+                <td>{{ row.findings }}</td>
+                <td>{{ row.durationMs }} ms</td>
+              </tr>
+              <tr v-if="!visibleBatchRows.length"><td colspan="6" class="text-secondary">No results match the current filters.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p class="text-sm text-secondary mt-2">{{ batchResult.passed }} healthy · {{ batchResult.failed }} low score · {{ batchResult.errors }} errors</p>
       </div>
     </div>
@@ -120,30 +148,96 @@
       </div>
       <p v-if="ruleMessage" role="status" class="text-sm text-emerald-400 mb-2">{{ ruleMessage }}</p>
 
-      <div class="grid gap-3 md:grid-cols-2 mb-4">
-        <label class="block text-sm">Key<input v-model="ruleForm.key" class="input-field mt-1" placeholder="nvd-example-2024" /></label>
-        <label class="block text-sm">Source<select v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select></label>
-        <label class="block text-sm">Source URL<input v-model="ruleForm.sourceUrl" class="input-field mt-1" placeholder="https://nvd.nist.gov/vuln/detail/CVE-..." /></label>
-        <label class="block text-sm">Product<input v-model="ruleForm.product" class="input-field mt-1" placeholder="jQuery" /></label>
-        <label class="block text-sm">Signature (string, not regex)<input v-model="ruleForm.signature" class="input-field mt-1" placeholder="jquery" /></label>
-        <label class="block text-sm">Max vulnerable version<input v-model="ruleForm.maxVersion" class="input-field mt-1" placeholder="3.5.1" /></label>
-        <label class="block text-sm">Severity<select v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select></label>
-        <label class="block text-sm">Title<input v-model="ruleForm.title" class="input-field mt-1" /></label>
-        <label class="block md:col-span-2 text-sm">Detail<textarea v-model="ruleForm.detail" rows="2" class="input-field mt-1"></textarea></label>
-        <label class="block md:col-span-2 text-sm">Recommendation<textarea v-model="ruleForm.recommendation" rows="2" class="input-field mt-1"></textarea></label>
-        <label class="block text-sm">Refs (one URL per line)<textarea :value="ruleForm.refs.join('\n')" rows="2" class="input-field mt-1" @input="ruleForm.refs = ($event.target as HTMLTextAreaElement).value.split('\n').filter(Boolean)"></textarea></label>
-        <label class="block text-sm">CWE (comma separated)<input :value="ruleForm.cwe.join(', ')" class="input-field mt-1" @input="ruleForm.cwe = ($event.target as HTMLInputElement).value.split(',').map(x=>x.trim()).filter(Boolean)" /></label>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5 mb-3">
+        <label class="block text-xs text-toned">Search
+          <input v-model="ruleQuery" aria-label="Search rules" class="input-field mt-1 text-sm" placeholder="key, product, signature, title" />
+        </label>
+        <label class="block text-xs text-toned">Source
+          <select v-model="ruleSourceFilter" aria-label="Filter rules by source" class="input-field mt-1 text-sm"><option value="all">All sources</option><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select>
+        </label>
+        <label class="block text-xs text-toned">Severity
+          <select v-model="ruleSeverityFilter" aria-label="Filter rules by severity" class="input-field mt-1 text-sm"><option value="all">All severities</option><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select>
+        </label>
+        <label class="block text-xs text-toned">Status
+          <select v-model="ruleActiveFilter" aria-label="Filter rules by status" class="input-field mt-1 text-sm"><option value="all">All</option><option value="active">Active</option><option value="inactive">Disabled</option></select>
+        </label>
+        <label class="block text-xs text-toned">Sort
+          <select v-model="ruleSort" aria-label="Sort rules" class="input-field mt-1 text-sm"><option value="severity">Severity (worst first)</option><option value="key">Key</option><option value="source">Source</option><option value="product">Product</option></select>
+        </label>
       </div>
-      <div class="flex flex-wrap gap-2 mb-4">
-        <button type="button" class="btn btn-primary" :disabled="rulesBusy || !ruleForm.key || !ruleForm.signature" @click="saveRule">{{ editingRuleId ? '更新規則' : '新增規則' }}</button>
-        <button v-if="editingRuleId" type="button" class="btn btn-secondary" @click="ruleForm = blankRule(); editingRuleId = null">Cancel</button>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span v-for="source in ruleSources" :key="source" class="badge badge-secondary" :title="`${source} rules`">{{ source }} {{ sourceCounts[source] || 0 }}</span>
+        <span class="text-sm text-tertiary ml-auto">{{ filteredRules.length }} / {{ rules.length }} rules shown</span>
       </div>
 
+      <div class="grid gap-3 md:grid-cols-2 mb-2">
+        <label class="block text-sm">Key
+          <input v-model="ruleForm.key" class="input-field mt-1" placeholder="nvd-example-2024" />
+          <span v-if="ruleErrors.key" class="block text-xs text-red-400 mt-1">{{ ruleErrors.key }}</span>
+        </label>
+        <label class="block text-sm">Source
+          <select v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select>
+        </label>
+        <label class="block text-sm">Source URL
+          <input v-model="ruleForm.sourceUrl" class="input-field mt-1" placeholder="https://nvd.nist.gov/vuln/detail/CVE-..." />
+          <span v-if="ruleErrors.sourceUrl" class="block text-xs text-red-400 mt-1">{{ ruleErrors.sourceUrl }}</span>
+          <a v-else-if="isWebUrl(ruleForm.sourceUrl)" :href="ruleForm.sourceUrl" target="_blank" rel="noopener noreferrer" class="link text-xs">Open source ↗</a>
+        </label>
+        <label class="block text-sm">Product
+          <input v-model="ruleForm.product" class="input-field mt-1" placeholder="jQuery" />
+          <span v-if="ruleErrors.product" class="block text-xs text-red-400 mt-1">{{ ruleErrors.product }}</span>
+        </label>
+        <label class="block text-sm">Signature (string, not regex)
+          <input v-model="ruleForm.signature" class="input-field mt-1" placeholder="jquery" />
+          <span v-if="ruleErrors.signature" class="block text-xs text-red-400 mt-1">{{ ruleErrors.signature }}</span>
+        </label>
+        <label class="block text-sm">Max vulnerable version
+          <input v-model="ruleForm.maxVersion" class="input-field mt-1" placeholder="3.5.1" />
+          <span v-if="ruleErrors.maxVersion" class="block text-xs text-red-400 mt-1">{{ ruleErrors.maxVersion }}</span>
+        </label>
+        <label class="block text-sm">Severity
+          <select v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select>
+        </label>
+        <label class="block text-sm">Title
+          <input v-model="ruleForm.title" class="input-field mt-1" />
+          <span v-if="ruleErrors.title" class="block text-xs text-red-400 mt-1">{{ ruleErrors.title }}</span>
+        </label>
+        <label class="block md:col-span-2 text-sm">Detail
+          <textarea v-model="ruleForm.detail" rows="2" class="input-field mt-1"></textarea>
+          <span v-if="ruleErrors.detail" class="block text-xs text-red-400 mt-1">{{ ruleErrors.detail }}</span>
+        </label>
+        <label class="block md:col-span-2 text-sm">Recommendation
+          <textarea v-model="ruleForm.recommendation" rows="2" class="input-field mt-1"></textarea>
+        </label>
+        <label class="block text-sm">Refs (one URL per line)
+          <textarea :value="ruleForm.refs.join('\n')" rows="2" class="input-field mt-1" @input="ruleForm.refs = ($event.target as HTMLTextAreaElement).value.split('\n').filter(Boolean)"></textarea>
+          <span v-if="ruleErrors.refs" class="block text-xs text-red-400 mt-1">{{ ruleErrors.refs }}</span>
+        </label>
+        <label class="block text-sm">CWE (comma separated)
+          <input :value="ruleForm.cwe.join(', ')" class="input-field mt-1" @input="ruleForm.cwe = ($event.target as HTMLInputElement).value.split(',').map(x=>x.trim()).filter(Boolean)" />
+          <span v-if="ruleErrors.cwe" class="block text-xs text-red-400 mt-1">{{ ruleErrors.cwe }}</span>
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <button type="button" class="btn btn-primary" :disabled="rulesBusy || !ruleValid" @click="saveRule">{{ editingRuleId ? '更新規則' : '新增規則' }}</button>
+        <button v-if="editingRuleId" type="button" class="btn btn-secondary" @click="ruleForm = blankRule(); editingRuleId = null">Cancel</button>
+        <span v-if="!ruleValid" class="text-xs text-red-400">Fix the highlighted fields before saving.</span>
+        <span class="text-sm text-tertiary ml-auto">{{ selectedRuleIds.length }} selected</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="rulesBusy || !selectedRuleIds.length" @click="bulkSetActive(true)">Enable selected</button>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="rulesBusy || !selectedRuleIds.length" @click="bulkSetActive(false)">Disable selected</button>
+        <label class="flex items-center gap-1 text-sm text-toned">
+          <input type="checkbox" aria-label="Select all shown rules" :checked="allVisibleSelected" @change="toggleSelectAllRules" /> Select all shown
+        </label>
+      </div>
       <div class="overflow-x-auto">
         <table class="table">
-          <thead><tr><th>Key</th><th>Source</th><th>Product</th><th>Signature</th><th>Max</th><th>Severity</th><th>Active</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Key</th><th>Source</th><th>Product</th><th>Signature</th><th>Max</th><th>Severity</th><th>Active</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="rule in rules" :key="rule.id || rule.key">
+            <tr v-for="rule in filteredRules" :key="rule.id || rule.key">
+              <td><input v-if="rule.id" type="checkbox" :aria-label="`Select rule ${rule.key}`" :checked="selectedRuleIds.includes(rule.id!)" @change="toggleRuleSelection(rule.id!, ($event.target as HTMLInputElement).checked)" /></td>
               <td class="font-mono text-xs">{{ rule.key }}</td>
               <td class="text-xs"><a v-if="rule.sourceUrl" :href="rule.sourceUrl" target="_blank" rel="noopener noreferrer" class="link">{{ rule.source }}</a><template v-else>{{ rule.source }}</template></td>
               <td>{{ rule.product }}</td>
@@ -153,67 +247,113 @@
               <td>{{ rule.active ? 'yes' : 'no' }}</td>
               <td class="space-x-2"><button class="btn btn-secondary btn-sm" @click="editRule(rule)">Edit</button><button class="btn btn-danger btn-sm" @click="deleteRule(rule.id)">Delete</button></td>
             </tr>
-            <tr v-if="!rules.length"><td colspan="8" class="text-secondary">尚無規則，按「更新內建規則」匯入策展規則。</td></tr>
+            <tr v-if="!filteredRules.length"><td colspan="9" class="text-secondary">No rules match the current filters. Try “更新內建規則” to import the curated set.</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <div v-if="report" class="card card-body">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <h2 class="section-title !mb-0">Report</h2>
-        <span class="badge" :class="gradeClass(report.grade)">{{ report.score }}/100 · {{ report.grade }}</span>
-        <span class="badge" :class="severityClass(report.riskLevel)">Risk: {{ report.riskLevel }}</span>
-        <span class="badge badge-secondary">{{ report.profile }}</span>
-        <span class="text-sm text-tertiary">{{ report.durationMs }} ms · {{ report.findings.length }} findings</span>
-        <span v-for="severity in severityOrder" :key="severity" class="badge" :class="severityClass(severity)" v-show="severityCounts[severity]">
-          {{ severity }} {{ severityCounts[severity] }}
-        </span>
+      <div class="flex flex-wrap items-center gap-4 mb-4">
+        <div class="gauge" :style="{ '--gauge-value': `${report.score * 3.6}deg`, '--gauge-color': gradeColor(report.grade) }"
+          role="img" :aria-label="`Security score ${report.score} out of 100, grade ${report.grade}`">
+          <div class="gauge-inner"><strong>{{ report.score }}</strong><span>/ 100</span></div>
+        </div>
+        <div class="flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <h2 class="section-title !mb-0">Report</h2>
+            <span class="badge" :class="gradeClass(report.grade)">{{ report.grade }}</span>
+            <span class="badge" :class="severityClass(report.riskLevel)">Risk: {{ report.riskLevel }}</span>
+            <span class="badge badge-secondary">{{ report.profile }}</span>
+          </div>
+          <p class="text-sm text-secondary break-all">{{ report.url }}</p>
+          <p class="text-xs text-tertiary">Checked {{ formatCheckedAt(report.checkedAt) }} · {{ report.durationMs }} ms · {{ report.findings.length }} findings</p>
+          <div class="mt-2 flex h-2 overflow-hidden rounded-full" style="background-color: var(--bg-tertiary)"
+            role="img" aria-label="Findings distribution by severity">
+            <div v-for="severity in severityOrder" :key="severity" :style="{ width: `${severityPercent(severity)}%`, backgroundColor: severityBarColor(severity) }"
+              :title="`${severity}: ${severityCounts[severity] || 0}`"></div>
+          </div>
+          <div class="flex flex-wrap gap-3 mt-1">
+            <span v-for="severity in severityOrder" :key="severity" class="text-xs text-tertiary">{{ severity }} {{ severityCounts[severity] || 0 }}</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" @click="copySummary">{{ copyState || 'Copy summary' }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" @click="downloadJson">JSON</button>
+          <button type="button" class="btn btn-secondary btn-sm" @click="downloadFindingsCsv">CSV</button>
+        </div>
       </div>
 
       <div class="grid gap-3 md:grid-cols-2 mb-4">
         <div class="text-sm text-secondary">
-          <p>Target: <span class="font-mono">{{ report.url }}</span></p>
-          <p>Final: <span class="font-mono">{{ report.finalUrl }}</span></p>
+          <p>Target: <span class="font-mono break-all">{{ report.url }}</span></p>
+          <p>Final: <span class="font-mono break-all">{{ report.finalUrl }}</span></p>
           <p>HTTP {{ report.fingerprint.status ?? '—' }} · <span v-for="(tech, index) in report.fingerprint.technologies" :key="tech">{{ index ? ', ' : '' }}{{ tech }}</span><span v-if="!report.fingerprint.technologies.length">no technology fingerprint</span></p>
+          <p v-if="report.fingerprint.title" class="text-xs text-tertiary">Page title: {{ report.fingerprint.title }}</p>
         </div>
         <div class="text-sm text-secondary">
-          <p v-for="(warning, index) in report.warnings" :key="index" class="text-amber-400">{{ warning }}</p>
+          <p v-for="(warning, index) in report.warnings" :key="index" class="text-amber-400">{{ warningLabel(warning) }}</p>
           <p v-if="!report.warnings.length">No warnings.</p>
-          <p class="text-tertiary">Probes used {{ report.limits.probesUsed }}/{{ report.limits.maxProbes }}</p>
+          <p class="text-tertiary">Probes used {{ report.limits.probesUsed }}/{{ report.limits.maxProbes }} · capped at {{ report.limits.maxFindings }} findings</p>
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="table">
-          <thead><tr><th>Severity</th><th>Category</th><th>Finding</th><th>Source</th><th>Recommendation</th></tr></thead>
-          <tbody>
-            <tr v-for="finding in visibleFindings" :key="finding.key">
-              <td><span class="badge" :class="severityClass(finding.severity)">{{ finding.severity }}</span></td>
-              <td class="text-sm text-tertiary">{{ finding.category }}</td>
-              <td>
-                <p class="font-medium">{{ finding.title }}</p>
-                <p class="text-sm text-secondary">{{ finding.detail }}</p>
-                <p v-if="finding.refs.length" class="text-xs text-tertiary break-all">{{ finding.refs.join(' · ') }}</p>
-              </td>
-              <td class="text-xs text-tertiary">
-                <template v-if="finding.evidence?.source">{{ finding.evidence.source }}<span v-if="finding.evidence?.sourceUrl"> · {{ finding.evidence.sourceUrl }}</span></template>
-                <template v-else>—</template>
-              </td>
-              <td class="text-sm text-secondary">{{ finding.recommendation }}</td>
-            </tr>
-            <tr v-if="!visibleFindings.length"><td colspan="5" class="text-secondary">No findings in this view.</td></tr>
-          </tbody>
-        </table>
+      <div v-if="remediation.length" class="mb-5 p-3 rounded-lg" style="border: 1px solid rgba(56,189,248,.3); background: rgba(56,189,248,.05)">
+        <h3 class="text-sm font-semibold mb-2">Next steps <span class="text-tertiary font-normal">· highest priority first</span></h3>
+        <ol class="list-decimal list-inside space-y-2 text-sm text-secondary">
+          <li v-for="item in remediation" :key="item.key">
+            <span class="badge" :class="severityClass(item.severity)">{{ item.severity }}</span>
+            <span class="font-medium">{{ item.title }}</span> — {{ item.recommendation }}
+            <a v-if="item.refs.length" :href="item.refs[0]" target="_blank" rel="noopener noreferrer" class="link text-xs">reference ↗</a>
+          </li>
+        </ol>
       </div>
-      <div class="flex flex-wrap items-center gap-3 mt-4">
-        <label class="flex items-center gap-1 text-sm text-toned">
-          <input v-model="showInfo" type="checkbox" aria-label="Show info findings" /> Show info
+
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <label class="flex items-center gap-1 text-sm text-toned">Severity
+          <select v-model="findingSeverity" aria-label="Filter findings by severity" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="severity in severityOrder" :key="severity" :value="severity">{{ severity }}</option></select>
         </label>
-        <label class="flex items-center gap-1 text-sm text-toned">
-          <input v-model="showLow" type="checkbox" aria-label="Show low findings" /> Show low
+        <label class="flex items-center gap-1 text-sm text-toned">Category
+          <select v-model="findingCategory" aria-label="Filter findings by category" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.label }}</option></select>
         </label>
-        <span class="text-sm text-tertiary">{{ visibleFindings.length }} / {{ report.findings.length }} shown</span>
+        <label class="flex items-center gap-1 text-sm text-toned">Source
+          <select v-model="findingSource" aria-label="Filter findings by source" class="input-field w-auto text-sm"><option value="all">All</option><option v-for="source in findingSourceOptions" :key="source" :value="source">{{ source }}</option></select>
+        </label>
+        <label class="flex items-center gap-1 text-sm text-toned">Sort
+          <select v-model="findingSort" aria-label="Sort findings" class="input-field w-auto text-sm"><option value="severity">Severity (worst first)</option><option value="category">Category</option><option value="source">Source</option><option value="title">Title</option></select>
+        </label>
+        <input v-model="findingQuery" aria-label="Search findings" class="input-field w-auto text-sm" placeholder="Search findings" />
+        <label class="flex items-center gap-1 text-sm text-toned"><input v-model="showInfo" type="checkbox" aria-label="Show info findings" /> Info</label>
+        <label class="flex items-center gap-1 text-sm text-toned"><input v-model="showLow" type="checkbox" aria-label="Show low findings" /> Low</label>
+        <span class="text-sm text-tertiary ml-auto">{{ visibleFindings.length }} / {{ report.findings.length }} shown</span>
+      </div>
+
+      <p v-if="!visibleFindings.length" class="text-sm text-secondary py-4">No findings match the current filters.</p>
+      <div v-for="group in groupedFindings" :key="group.severity" class="mb-3 rounded-lg" style="border: 1px solid var(--border-color)">
+        <details :open="group.severity !== 'info' && group.severity !== 'low'">
+          <summary class="cursor-pointer p-3 flex flex-wrap items-center gap-2">
+            <span class="badge" :class="severityClass(group.severity)">{{ group.severity }}</span>
+            <span class="font-medium">{{ group.label }}</span>
+            <span class="text-sm text-tertiary">{{ group.findings.length }} finding(s)</span>
+          </summary>
+          <div class="px-3 pb-3 space-y-2">
+            <details v-for="finding in group.findings" :key="finding.key" class="rounded-lg p-2" style="background-color: var(--bg-tertiary)">
+              <summary class="cursor-pointer flex flex-wrap items-center gap-2 text-sm">
+                <span class="font-medium">{{ finding.title }}</span>
+                <span class="text-xs text-tertiary">{{ finding.category }}</span>
+                <span class="text-xs text-tertiary">· {{ findingSourceOf(finding) }}</span>
+              </summary>
+              <div class="pt-2 text-sm space-y-1">
+                <p class="text-secondary">{{ finding.detail }}</p>
+                <p v-if="finding.recommendation" class="text-emerald-400">Fix: {{ finding.recommendation }}</p>
+                <p class="text-xs text-tertiary">Location: <span class="font-mono">{{ finding.location.url || finding.location.host || '—' }}{{ finding.location.param ? ` #${finding.location.param}` : '' }}</span></p>
+                <p v-if="finding.cwe.length" class="text-xs text-tertiary">CWE: {{ finding.cwe.join(', ') }}</p>
+                <p v-if="Object.keys(finding.evidence || {}).length" class="text-xs text-tertiary">Evidence: <code class="font-mono break-all">{{ formatEvidence(finding.evidence) }}</code></p>
+                <p v-if="finding.refs.length" class="text-xs text-tertiary">Refs: <a v-for="ref in finding.refs" :key="ref" :href="ref" target="_blank" rel="noopener noreferrer" class="link mr-2">{{ ref }}</a></p>
+              </div>
+            </details>
+          </div>
+        </details>
       </div>
     </div>
   </div>
@@ -276,6 +416,26 @@ const riskHint = computed(() => usageMode.value === 'company'
   ? 'Company mode: verified light probes are available and recommendations include enterprise risk context.'
   : 'Personal mode: scans stay passive and focus on sites you own; no active probes are sent.')
 
+function isWebUrl(value: string): boolean {
+  try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
+}
+const urlError = computed(() => {
+  const value = url.value.trim()
+  if (!value) return ''
+  if (value.length > 8192) return 'Target URL is too long (max 8192 characters).'
+  let parsed: URL
+  try { parsed = new URL(value) } catch { return 'Enter a full URL, e.g. https://example.com' }
+  if (!['http:', 'https:'].includes(parsed.protocol)) return 'Only http and https targets are supported.'
+  if (parsed.username || parsed.password) return 'Do not include credentials in the target URL.'
+  if (!parsed.hostname) return 'Enter a valid hostname.'
+  return ''
+})
+const urlValid = computed(() => !!url.value.trim() && !urlError.value)
+const canRun = computed(() => urlValid.value && !busy.value)
+const canSchedule = computed(() => urlValid.value && profile.value === 'passive' && !scheduling.value)
+const clampedMinScore = computed(() => Math.max(0, Math.min(100, Number(minScore.value) || 60)))
+function useSampleTarget(): void { url.value = 'https://example.com' }
+
 interface VulnRule {
   id?: number; key: string; source: string; sourceUrl: string; product: string; signature: string
   maxVersion?: string; severity: Finding['severity']; title: string; detail: string; recommendation: string
@@ -289,6 +449,79 @@ const rulesBusy = ref(false)
 const ruleMessage = ref('')
 const ruleSources = ['NVD', 'OWASP', 'CISA KEV', 'GitHub Advisory', 'Custom']
 
+const ruleQuery = ref('')
+const ruleSourceFilter = ref('all')
+const ruleSeverityFilter = ref('all')
+const ruleActiveFilter = ref('all')
+const ruleSort = ref<'severity' | 'key' | 'source' | 'product'>('severity')
+const selectedRuleIds = ref<number[]>([])
+
+const sourceCounts = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const rule of rules.value) counts[rule.source] = (counts[rule.source] || 0) + 1
+  return counts
+})
+const ruleErrors = computed(() => {
+  const form = ruleForm.value
+  const errors: Record<string, string> = {}
+  if (!/^[a-z0-9._-]{1,120}$/.test(form.key)) errors.key = 'Use 1–120 lowercase letters, digits, ., _ or -.'
+  if (!isWebUrl(form.sourceUrl)) errors.sourceUrl = 'Source URL must be a valid http(s) URL.'
+  if (!form.product.trim()) errors.product = 'Product is required.'
+  if (!form.signature.trim()) errors.signature = 'Signature is required.'
+  if (form.maxVersion && !/^\d+(?:\.\d+){1,3}[a-z]?$/.test(form.maxVersion)) errors.maxVersion = 'Use dotted numbers, e.g. 3.5.1.'
+  if (!form.title.trim()) errors.title = 'Title is required.'
+  if (!form.detail.trim()) errors.detail = 'Detail is required.'
+  if (form.refs.some(ref => !isWebUrl(ref))) errors.refs = 'Each reference must be an http(s) URL.'
+  if (form.cwe.some(cwe => !/^CWE-\d+$/.test(cwe))) errors.cwe = 'Use CWE-<number>, e.g. CWE-79.'
+  return errors
+})
+const ruleValid = computed(() => Object.keys(ruleErrors.value).length === 0)
+const filteredRules = computed(() => {
+  const query = ruleQuery.value.trim().toLowerCase()
+  const rank: Record<Finding['severity'], number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 }
+  return rules.value.filter(rule => {
+    if (query && ![rule.key, rule.source, rule.product, rule.signature, rule.title, rule.detail].join(' ').toLowerCase().includes(query)) return false
+    if (ruleSourceFilter.value !== 'all' && rule.source !== ruleSourceFilter.value) return false
+    if (ruleSeverityFilter.value !== 'all' && rule.severity !== ruleSeverityFilter.value) return false
+    if (ruleActiveFilter.value === 'active' && rule.active === false) return false
+    if (ruleActiveFilter.value === 'inactive' && rule.active !== false) return false
+    return true
+  }).sort((a, b) => {
+    if (ruleSort.value === 'severity') return rank[b.severity] - rank[a.severity] || a.key.localeCompare(b.key)
+    if (ruleSort.value === 'source') return a.source.localeCompare(b.source) || a.key.localeCompare(b.key)
+    if (ruleSort.value === 'product') return a.product.localeCompare(b.product) || a.key.localeCompare(b.key)
+    return a.key.localeCompare(b.key)
+  })
+})
+const allVisibleSelected = computed(() => {
+  const selectable = filteredRules.value.filter(rule => typeof rule.id === 'number')
+  return selectable.length > 0 && selectable.every(rule => selectedRuleIds.value.includes(rule.id!))
+})
+function toggleRuleSelection(id: number, checked: boolean): void {
+  selectedRuleIds.value = checked
+    ? [...new Set([...selectedRuleIds.value, id])]
+    : selectedRuleIds.value.filter(value => value !== id)
+}
+function toggleSelectAllRules(): void {
+  const ids = filteredRules.value.map(rule => rule.id).filter((id): id is number => typeof id === 'number')
+  selectedRuleIds.value = allVisibleSelected.value ? [] : ids
+}
+async function bulkSetActive(active: boolean): Promise<void> {
+  const ids = selectedRuleIds.value
+  if (!ids.length || rulesBusy.value) return
+  rulesBusy.value = true; ruleMessage.value = ''
+  try {
+    const result = await $fetch<{ updated: number }>('/api/v1/security-rules/bulk', {
+      method: 'POST', body: { ids, active },
+    })
+    ruleMessage.value = `已${active ? '啟用' : '停用'} ${result.updated} 筆規則。`
+    selectedRuleIds.value = []
+    await loadRules()
+  } catch (caught: any) {
+    ruleMessage.value = caught?.data?.message || 'Bulk update failed.'
+  } finally { rulesBusy.value = false }
+}
+
 async function loadRules() {
   try {
     const response = await $fetch<{ data: VulnRule[] }>('/api/v1/security-rules')
@@ -297,6 +530,7 @@ async function loadRules() {
 }
 
 async function saveRule() {
+  if (!ruleValid.value || rulesBusy.value) return
   rulesBusy.value = true; ruleMessage.value = ''
   try {
     const body = { ...ruleForm.value }
@@ -350,9 +584,26 @@ const severityCounts = computed(() => {
   return counts
 })
 const batchRaw = ref('')
-const batchResult = ref<{ results: Array<{ url: string; status: string; score: number | null; grade: string | null; riskLevel: string | null; findings: number; durationMs: number; error: string | null }>; passed: number; failed: number; errors: number } | null>(null)
+type BatchRow = { url: string; status: string; score: number | null; grade: string | null; riskLevel: string | null; findings: number; durationMs: number; error: string | null }
+const batchResult = ref<{ results: BatchRow[]; passed: number; failed: number; errors: number } | null>(null)
 const batchBusy = ref(false)
+const batchWorstFirst = ref(true)
+const batchStatusFilter = ref('all')
+const batchQuery = ref('')
 const batchUrls = computed(() => batchRaw.value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20))
+const visibleBatchRows = computed(() => {
+  const query = batchQuery.value.trim().toLowerCase()
+  return (batchResult.value?.results || []).filter(row => {
+    if (batchStatusFilter.value === 'error' && row.status !== 'error') return false
+    if (batchStatusFilter.value === 'low' && !(row.status === 'ok' && (row.score ?? 0) < 60)) return false
+    if (batchStatusFilter.value === 'healthy' && !(row.status === 'ok' && (row.score ?? 0) >= 60)) return false
+    return !query || row.url.toLowerCase().includes(query)
+  }).sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'error' ? -1 : b.status === 'error' ? 1 : 0
+    const diff = (a.score ?? 101) - (b.score ?? 101)
+    return batchWorstFirst.value ? diff : -diff
+  })
+})
 const busy = ref(false)
 const scheduling = ref(false)
 const issuing = ref(false)
@@ -360,12 +611,128 @@ const error = ref('')
 const report = ref<Report | null>(null)
 const showInfo = ref(false)
 const showLow = ref(true)
+const findingSeverity = ref<'all' | Finding['severity']>('all')
+const findingCategory = ref('all')
+const findingSource = ref('all')
+const findingSort = ref<'severity' | 'category' | 'source' | 'title'>('severity')
+const findingQuery = ref('')
+const copyState = ref('')
+const severityRank: Record<Finding['severity'], number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 }
+const severityGroupLabels: Record<Finding['severity'], string> = {
+  critical: 'Critical · fix immediately', high: 'High · fix this week',
+  medium: 'Medium · plan a fix', low: 'Low · hygiene', info: 'Info · no action required',
+}
 
-const visibleFindings = computed(() => (report.value?.findings || []).filter(finding => {
-  const hiddenInfo = finding.severity === 'info' && !showInfo.value
-  const hiddenLow = finding.severity === 'low' && !showLow.value
-  return !hiddenInfo && !hiddenLow
-}))
+function findingSourceOf(finding: Finding): string {
+  const source = finding.evidence?.source
+  return typeof source === 'string' && source ? source : 'built-in'
+}
+const findingSourceOptions = computed(() => {
+  const sources = new Set<string>()
+  for (const finding of report.value?.findings || []) sources.add(findingSourceOf(finding))
+  return [...sources].sort()
+})
+
+const visibleFindings = computed(() => {
+  const query = findingQuery.value.trim().toLowerCase()
+  const list = (report.value?.findings || []).filter(finding => {
+    if (finding.severity === 'info' && !showInfo.value) return false
+    if (finding.severity === 'low' && !showLow.value) return false
+    if (findingSeverity.value !== 'all' && finding.severity !== findingSeverity.value) return false
+    if (findingCategory.value !== 'all' && finding.category !== findingCategory.value) return false
+    if (findingSource.value !== 'all' && findingSourceOf(finding) !== findingSource.value) return false
+    if (query && ![finding.title, finding.detail, finding.rule, finding.category, finding.recommendation, findingSourceOf(finding)]
+      .join(' ').toLowerCase().includes(query)) return false
+    return true
+  })
+  return list.sort((a, b) => {
+    if (findingSort.value === 'category') return a.category.localeCompare(b.category) || severityRank[b.severity] - severityRank[a.severity]
+    if (findingSort.value === 'source') return findingSourceOf(a).localeCompare(findingSourceOf(b)) || severityRank[b.severity] - severityRank[a.severity]
+    if (findingSort.value === 'title') return a.title.localeCompare(b.title)
+    return severityRank[b.severity] - severityRank[a.severity] || a.key.localeCompare(b.key)
+  })
+})
+interface FindingGroup { severity: Finding['severity']; label: string; findings: Finding[] }
+const groupedFindings = computed<FindingGroup[]>(() => {
+  const groups: FindingGroup[] = []
+  for (const severity of severityOrder) {
+    const items = visibleFindings.value.filter(finding => finding.severity === severity)
+    if (items.length) groups.push({ severity, label: severityGroupLabels[severity], findings: items })
+  }
+  return groups
+})
+const remediation = computed(() => {
+  const seen = new Set<string>()
+  const actions: Finding[] = []
+  for (const finding of visibleFindings.value) {
+    if (finding.severity === 'info' || !finding.recommendation) continue
+    const identity = `${finding.rule}|${finding.recommendation}`
+    if (seen.has(identity)) continue
+    seen.add(identity)
+    actions.push(finding)
+    if (actions.length === 5) break
+  }
+  return actions
+})
+
+function severityPercent(severity: string): number {
+  const total = report.value?.findings.length || 0
+  return total ? ((severityCounts.value[severity] || 0) / total) * 100 : 0
+}
+function severityBarColor(severity: string): string {
+  return severity === 'critical' ? '#ef4444' : severity === 'high' ? '#f97316'
+    : severity === 'medium' ? '#f59e0b' : severity === 'low' ? '#38bdf8' : '#94a3b8'
+}
+function gradeColor(grade: string): string {
+  return grade === 'A' ? '#22c55e' : grade === 'B' ? '#a3e635' : grade === 'C' ? '#f59e0b'
+    : grade === 'D' ? '#f97316' : '#ef4444'
+}
+function formatCheckedAt(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+function formatEvidence(evidence: Record<string, unknown>): string {
+  const text = JSON.stringify(evidence)
+  return text.length > 400 ? `${text.slice(0, 400)}…` : text
+}
+const warningHints: Record<string, string> = {
+  OWNERSHIP_UNVERIFIED: 'Ownership was not verified, so the scan ran in passive mode and no probes were sent.',
+  EXPOSURE_SKIPPED: 'Passive mode never sends probe requests; verify ownership to unlock active light.',
+  FETCH_FAILED: 'The target could not be fetched; only the available DNS/TLS metadata is included.',
+  TLS_PROBE_FAILED: 'TLS version probing failed; certificate findings still use data from the page fetch.',
+  DNS_FAILED: 'DNS checks failed, so no DNS findings are included.',
+  PROBE_FAILED: 'An exposure probe failed and was skipped.',
+}
+function warningLabel(warning: string): string {
+  const code = warning.split(':')[0] || warning
+  const hint = warningHints[code]
+  return hint ? `${hint} (${code})` : warning
+}
+async function copySummary(): Promise<void> {
+  const current = report.value
+  if (!current) return
+  const lines = [
+    `Security scan · ${current.url}`,
+    `Score ${current.score}/100 (${current.grade}) · risk ${current.riskLevel} · ${current.profile}`,
+    `Checked ${formatCheckedAt(current.checkedAt)} · ${current.findings.length} findings`,
+    `Severity: ${severityOrder.map(severity => `${severity} ${severityCounts.value[severity] || 0}`).join(', ')}`,
+    '',
+    'Next steps:',
+    ...(remediation.value.length
+      ? remediation.value.map((finding, index) => `${index + 1}. [${finding.severity}] ${finding.title} — ${finding.recommendation}`)
+      : ['No actionable findings.']),
+    '',
+    'Findings:',
+    ...(current.findings.length
+      ? current.findings.map(finding => `- [${finding.severity}] ${finding.title} (${finding.category} · ${findingSourceOf(finding)})`)
+      : ['None.']),
+  ]
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'))
+    copyState.value = 'Copied!'
+  } catch { copyState.value = 'Copy failed' }
+  window.setTimeout(() => { copyState.value = '' }, 2000)
+}
 
 function severityClass(severity: string): string {
   return severity === 'critical' || severity === 'high' ? 'badge-danger'
@@ -377,7 +744,7 @@ function gradeClass(grade: string): string {
 }
 
 async function issueToken(): Promise<void> {
-  if (!url.value || issuing.value) return
+  if (!urlValid.value || issuing.value) return
   issuing.value = true
   error.value = ''
   try {
@@ -394,7 +761,7 @@ async function issueToken(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  if (!url.value || busy.value) return
+  if (!urlValid.value || busy.value) return
   busy.value = true
   error.value = ''
   report.value = null
@@ -458,12 +825,12 @@ function downloadBatchCsv(): void {
 }
 
 async function schedule(): Promise<void> {
-  if (!url.value || scheduling.value || profile.value !== 'passive') return
+  if (!urlValid.value || scheduling.value || profile.value !== 'passive') return
   scheduling.value = true
   error.value = ''
   try {
     const config = {
-      url: url.value.trim(), minScore: Math.max(0, Math.min(100, Number(minScore.value) || 60)),
+      url: url.value.trim(), minScore: clampedMinScore.value,
       categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
     }
     let name = url.value.trim()
@@ -522,3 +889,27 @@ onMounted(async () => {
   await loadRules()
 })
 </script>
+
+<style scoped>
+.gauge {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--gauge-color) var(--gauge-value), var(--bg-tertiary, #eef2f8) 0);
+}
+.gauge-inner {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--bg-card, #fff);
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.gauge-inner strong { font-size: 1.6rem; line-height: 1; }
+.gauge-inner span { font-size: .7rem; color: var(--text-muted, #94a3b8); }
+summary::-webkit-details-marker { color: var(--text-muted, #94a3b8); }
+</style>

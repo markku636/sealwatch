@@ -12,6 +12,26 @@ const custom = {
 before(async () => { owner = await user('sec-rules'); scope = await workspace(owner, 'Security rules') })
 after(async () => { await cleanup([owner], [scope]) })
 
+test('rules can be enabled and disabled in bulk, with bounded input', async () => {
+  const bulkRule = { ...custom, key: 'bulk-test-rule', product: 'BulkProduct', signature: 'bulkproduct' }
+  const created = await data(await request('/api/v1/security-rules', 'POST', owner, scope, bulkRule))
+  const id = created.data.id
+
+  const disabled = await data(await request('/api/v1/security-rules/bulk', 'POST', owner, scope, { ids: [id], active: false }))
+  assert.equal(disabled.updated, 1)
+  let list = await data(await request('/api/v1/security-rules', 'GET', owner, scope))
+  assert.equal(list.data.find((rule: any) => rule.id === id)?.active, false)
+
+  const enabled = await data(await request('/api/v1/security-rules/bulk', 'POST', owner, scope, { ids: [id], active: true }))
+  assert.equal(enabled.updated, 1)
+  list = await data(await request('/api/v1/security-rules', 'GET', owner, scope))
+  assert.equal(list.data.find((rule: any) => rule.id === id)?.active, true)
+
+  assert.equal((await request('/api/v1/security-rules/bulk', 'POST', owner, scope, { ids: [], active: true })).status, 400)
+  assert.equal((await request('/api/v1/security-rules/bulk', 'POST', undefined, scope, { ids: [id], active: true })).status, 401)
+  assert.equal((await request(`/api/v1/security-rules/${id}`, 'DELETE', owner, scope)).status, 200)
+})
+
 test('security rules can be updated from curated sources, maintained and exported', async () => {
   const updated = await data(await request('/api/v1/security-rules/update', 'POST', owner, scope))
   assert.ok(updated.created >= 5)

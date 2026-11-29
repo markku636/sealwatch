@@ -30,8 +30,8 @@ const declarativeMonitorSchema = z.object({
 }).strict()
 
 export const declarativeDocumentSchema = z.object({
-  version: z.literal(DECLARATIVE_VERSION),
-  monitors: z.array(declarativeMonitorSchema).max(EXPORT_LIMIT),
+  version: z.literal(DECLARATIVE_VERSION, { error: `version must be "${DECLARATIVE_VERSION}"` }),
+  monitors: z.array(declarativeMonitorSchema).max(EXPORT_LIMIT, `A document can declare at most ${EXPORT_LIMIT} monitors`),
 }).strict()
 
 export type DeclarativeDocument = z.infer<typeof declarativeDocumentSchema>
@@ -145,4 +145,66 @@ export function planDeclarative(current: DeclarativeDocument, desired: Declarati
       .sort()
     return { action: changes.length ? 'update' as const : 'nochange' as const, name: monitor.name, changes }
   })
+}
+
+/** 在 preview 階段就攔下重複名稱，避免 apply 才失敗。 */
+export function findDuplicateNames(document: DeclarativeDocument): string[] {
+  const counts = new Map<string, number>()
+  for (const monitor of document.monitors) counts.set(monitor.name, (counts.get(monitor.name) || 0) + 1)
+  return [...counts].filter(([, count]) => count > 1).map(([name]) => name)
+}
+
+/** 目前存在但文件未宣告的 monitor。apply 永不刪除，因此僅供顯示，不進 plan actions。 */
+export function listUnmanaged(current: DeclarativeDocument, desired: DeclarativeDocument): string[] {
+  const declared = new Set(desired.monitors.map(monitor => monitor.name))
+  return current.monitors.map(monitor => monitor.name).filter(name => !declared.has(name))
+}
+
+export interface PlanDetail {
+  type: string
+  before?: Record<string, unknown>
+  after?: Record<string, unknown>
+}
+
+/** 供 UI 展開逐欄位 JSON diff；不影響 planDeclarative 的既有輸出。 */
+export function buildPlanDetails(
+  current: DeclarativeDocument,
+  desired: DeclarativeDocument,
+  plan: PlanAction[],
+): Record<string, PlanDetail> {
+  const byName = new Map(current.monitors.map(monitor => [monitor.name, monitor]))
+  const details: Record<string, PlanDetail> = {}
+  for (const monitor of desired.monitors) {
+    const existing = byName.get(monitor.name)
+    if (!existing) {
+      details[monitor.name] = { type: monitor.type, after: { ...monitor } }
+      continue
+    }
+    const changes = plan.find(row => row.name === monitor.name)?.changes || []
+    if (!changes.length) { details[monitor.name] = { type: monitor.type }; continue }
+    const before: Record<string, unknown> = {}
+    const after: Record<string, unknown> = {}
+    for (const key of changes) {
+      if (key in (existing as any)) before[key] = (existing as any)[key]
+      if (key in (monitor as any)) after[key] = (monitor as any)[key]
+    }
+    details[monitor.name] = { type: monitor.type, before, after }
+  }
+  return details
+}
+
+/** 把 Zod issues 轉成穩定的 API 錯誤資訊，讓前端能標出欄位（甚至行號）。 */
+export function documentIssues(error: { issues: Array<{ path: readonly PropertyKey[]; message: string }> }): {
+  message: string
+  issues: Array<{ path: string; message: string }>
+} {
+  const issues = error.issues.slice(0, 20).map(issue => ({
+    path: issue.path.map(String).join('.'),
+    message: issue.message,
+  }))
+  const first = issues[0]
+  return {
+    message: first ? `Invalid document at ${first.path || 'root'}: ${first.message}` : 'Invalid document',
+    issues,
+  }
 }

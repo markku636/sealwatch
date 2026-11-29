@@ -39,4 +39,29 @@ test('batch audit isolates a failing URL from the rest', async () => {
   assert.equal(result.results[1]!.status, 'error')
   assert.equal(result.results[1]!.error, 'DESTINATION_DENIED')
   assert.deepEqual([result.passed, result.failed, result.errors], [1, 0, 1])
+  assert.deepEqual(result.results[1]!.findings, [])
+})
+
+test('batch audit exposes grouped, bounded findings with references', async () => {
+  const detail = Array.from({ length: 12 }, (_, i) => `detail ${i}`)
+  const report: AuditReport = {
+    ...fakeReport('https://a.example', 70),
+    checks: [
+      { id: 'http', label: 'HTTP response', status: 'pass', summary: 'HTTP 200' },
+      { id: 'headers', label: 'Security headers', status: 'fail', summary: 'Missing 3', detail },
+      { id: 'meta', label: 'Page metadata', status: 'warn', summary: 'Missing title' },
+      { id: 'keyword', label: 'Keyword', status: 'warn', summary: 'Not found' },
+    ],
+  }
+  const result = await runBatchAudit(['https://a.example'], undefined, async () => report)
+  const row = result.results[0]!
+  assert.deepEqual(row.failedChecks, ['headers'])
+  assert.deepEqual(row.findings.map(finding => [finding.id, finding.severity, finding.category]), [
+    ['headers', 'fail', 'Security'], ['meta', 'warn', 'SEO'], ['keyword', 'warn', 'SEO'],
+  ])
+  assert.equal(row.findings[0]!.detail.length, 8)
+  assert.equal(row.findings[0]!.reference?.url, 'https://owasp.org/www-project-secure-headers/')
+  assert.equal(row.findings[2]!.reference, undefined)
+  // Summary counts must keep their original meaning after adding findings.
+  assert.deepEqual([result.passed, result.failed, result.errors], [0, 1, 0])
 })

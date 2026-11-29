@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BrunoFile } from '../../shared/types/bruno'
 import { readBrunoZip } from '../../composables/useBruno'
+import { summarizeBruFile, findDuplicateBruPaths } from '../../composables/useBrunoTestExample'
 
 definePageMeta({ middleware: ['auth'] })
 const router = useRouter()
@@ -19,6 +20,7 @@ const secretsText = ref('')
 const busy = ref(false)
 const error = ref('')
 const preview = ref<any>(null)
+const nameTouched = ref(false)
 
 function setSource(value: string) { source.value = value as 'files' | 'zip' | 'paste' | 'import'; preview.value = null }
 
@@ -63,6 +65,21 @@ const manifestFiles = computed<BrunoFile[]>(() => {
   return files.value
 })
 
+const fileSummaries = computed(() => manifestFiles.value.map(file => summarizeBruFile(file)))
+const duplicatePaths = computed(() => findDuplicateBruPaths(manifestFiles.value))
+const emptyFiles = computed(() => manifestFiles.value.filter(file => !file.content.trim()).map(file => file.path))
+const formIssues = computed<string[]>(() => {
+  const issues: string[] = []
+  if (!name.value.trim()) issues.push('Name is required.')
+  else if (name.value.trim().length > 200) issues.push('Name must be 200 characters or fewer.')
+  if (!collectionId.value.trim()) issues.push('Collection ID is required.')
+  else if (collectionId.value.trim().length > 100) issues.push('Collection ID must be 100 characters or fewer.')
+  if (!manifestFiles.value.length) issues.push('Add at least one .bru file, a ZIP, or a pasted request.')
+  if (duplicatePaths.value.length) issues.push(`Duplicate file path(s): ${duplicatePaths.value.join(', ')}. Remove one to keep the run order unambiguous.`)
+  if (emptyFiles.value.length) issues.push(`Empty file(s): ${emptyFiles.value.join(', ')}.`)
+  return issues
+})
+
 function parseLines(text: string): Record<string, string> {
   const result: Record<string, string> = {}
   for (const line of text.split('\n')) {
@@ -98,9 +115,20 @@ async function onZip(event: Event) {
   preview.value = null
 }
 
+function clearFiles() {
+  files.value = []
+  pasted.value = ''
+  importText.value = ''
+  zipName.value = ''
+  preview.value = null
+  error.value = ''
+}
+
 watch([source, collectionId, name, variablesText, secretsText, manifestFiles], () => { preview.value = null }, { deep: true })
 
 async function doPreview() {
+  nameTouched.value = true
+  if (formIssues.value.length) { error.value = formIssues.value[0]!; return }
   busy.value = true
   error.value = ''
   try {
@@ -136,11 +164,13 @@ async function create(andRun = false) {
     </div>
     <section class="card p-5 space-y-4">
       <div class="grid sm:grid-cols-2 gap-4">
-        <label class="block text-sm">Name
-          <input v-model="name" class="input-field mt-1" placeholder="Checkout flow" />
+        <label class="block text-sm">Name <span class="text-red-400">*</span>
+          <input v-model="name" class="input-field mt-1" :aria-invalid="nameTouched && !name.trim()" placeholder="Checkout flow" @blur="nameTouched = true" />
+          <span v-if="nameTouched && !name.trim()" class="text-xs text-red-400">A name is required to create a test.</span>
         </label>
-        <label class="block text-sm">Collection ID
-          <input v-model="collectionId" class="input-field mt-1" />
+        <label class="block text-sm">Collection ID <span class="text-red-400">*</span>
+          <input v-model="collectionId" class="input-field mt-1" placeholder="collection" />
+          <span class="block text-xs text-secondary mt-1">Groups this suite with its sources and secrets.</span>
         </label>
       </div>
       <div class="flex flex-wrap gap-3 items-center">
@@ -164,6 +194,31 @@ async function create(andRun = false) {
         <button class="btn btn-secondary btn-sm mt-2" :disabled="!importText.trim()" @click="applyImport">Load collection</button>
         <p class="text-xs text-secondary mt-1">貼上由 Bruno test 詳情頁「Export collection」産出的 JSON。</p>
       </div>
+      <div v-if="fileSummaries.length" class="rounded border border-[var(--border-color)] p-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-semibold text-secondary">Step preview · {{ fileSummaries.length }} file(s), run in this order</p>
+          <button class="btn btn-secondary btn-sm" @click="clearFiles">Clear</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table text-xs">
+            <thead><tr><th>#</th><th>File</th><th>Method</th><th>Name</th><th>Check</th></tr></thead>
+            <tbody>
+              <tr v-for="(summary, index) in fileSummaries" :key="`${summary.path}-${index}`">
+                <td>{{ index + 1 }}</td>
+                <td class="font-mono">{{ summary.path }}</td>
+                <td>{{ summary.method }}</td>
+                <td>{{ summary.name }}</td>
+                <td>
+                  <span v-if="duplicatePaths.includes(summary.path)" class="text-red-400">duplicate path</span>
+                  <span v-else-if="!manifestFiles[index]?.content.trim()" class="text-red-400">empty</span>
+                  <span v-else-if="summary.method === '—'" class="text-amber-400">no request found</span>
+                  <span v-else class="text-emerald-500">ready</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <details class="text-sm" :open="advanced">
         <summary class="cursor-pointer text-secondary">Advanced: variables &amp; secrets</summary>
         <div class="space-y-3 mt-3">
@@ -175,10 +230,14 @@ async function create(andRun = false) {
           </label>
         </div>
       </details>
-      <div class="flex gap-3">
-        <button class="btn btn-secondary" :disabled="busy || !manifestFiles.length" @click="doPreview">{{ busy ? 'Working…' : 'Preview' }}</button>
-        <button class="btn btn-primary" :disabled="busy || !preview?.ok || !name.trim()" @click="create()">Create test</button>
-        <button class="btn btn-secondary" :disabled="busy || !preview?.ok || !name.trim()" @click="create(true)">Create &amp; run</button>
+      <ul v-if="formIssues.length" class="text-xs text-amber-400 list-disc list-inside space-y-0.5">
+        <li v-for="issue in formIssues" :key="issue">{{ issue }}</li>
+      </ul>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn btn-secondary" :disabled="busy || formIssues.length > 0" @click="doPreview">{{ busy ? 'Working…' : 'Preview' }}</button>
+        <button class="btn btn-primary" :disabled="busy || !preview?.digest || formIssues.length > 0" @click="create()">Create test</button>
+        <button class="btn btn-secondary" :disabled="busy || !preview?.digest || formIssues.length > 0" @click="create(true)">Create &amp; run</button>
+        <span v-if="!preview" class="self-center text-xs text-secondary">Preview required before creating.</span>
       </div>
       <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
     </section>

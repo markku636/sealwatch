@@ -11,7 +11,17 @@
     </div>
 
     <div class="card card-body mb-6">
-      <h2 class="section-title">New flow</h2>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="section-title">New flow</h2>
+        <label class="flex flex-wrap items-center gap-2 text-sm text-toned">
+          <span>Load sample</span>
+          <select v-model="sampleId" class="select-field" aria-label="Load a sample flow" @change="applySample">
+            <option value="">Choose a template…</option>
+            <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.label }}</option>
+          </select>
+        </label>
+      </div>
+      <p v-if="activeSampleDescription" class="text-xs text-tertiary mt-1">{{ activeSampleDescription }}</p>
       <div class="grid gap-3 md:grid-cols-2">
         <label class="block">
           <span class="text-sm text-toned">Name</span>
@@ -32,46 +42,62 @@
         </label>
       </div>
 
-      <div class="mt-5 flex items-center justify-between">
-        <h3 class="font-semibold text-highlighted">Steps</h3>
-        <button v-if="canEdit" type="button" class="btn btn-secondary" @click="addStep">Add step</button>
+      <div class="mt-5 flex items-center justify-between flex-wrap gap-2">
+        <h3 class="font-semibold text-highlighted">Steps <span class="text-xs text-tertiary font-normal">({{ steps.length }}/20, run in order)</span></h3>
+        <button v-if="canEdit" type="button" class="btn btn-secondary" :disabled="steps.length >= 20" @click="addStep">Add step</button>
       </div>
-      <div class="space-y-2 mt-2">
-        <div v-for="(step, index) in steps" :key="index" class="grid gap-2 md:grid-cols-[40px_170px_1fr_1fr_110px_110px] items-center">
-          <span class="text-xs text-tertiary">#{{ index + 1 }}</span>
-          <select v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`">
-            <option v-for="action in actions" :key="action" :value="action">{{ action }}</option>
-          </select>
-          <input v-model="step.selector" type="text" maxlength="512" class="input-field" :aria-label="`Step ${index + 1} selector`" :placeholder="step.action === 'goto' ? '(uses start URL)' : 'CSS selector'" :disabled="!usesSelector(step.action)" />
-          <input v-model="step.value" type="text" maxlength="4096" class="input-field" :aria-label="`Step ${index + 1} value`" :placeholder="valuePlaceholder(step.action)" :disabled="!usesValue(step.action)" />
-          <input v-model.number="step.timeoutMs" type="number" min="0" max="30000" class="input-field" :aria-label="`Step ${index + 1} timeout`" placeholder="default" />
-          <div v-if="canEdit" class="flex items-center gap-1">
-            <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} up`" :disabled="index === 0" @click="moveStep(index, -1)">↑</button>
-            <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} down`" :disabled="index === steps.length - 1" @click="moveStep(index, 1)">↓</button>
-            <button type="button" class="action-btn" :aria-label="`Remove step ${index + 1}`" @click="steps.splice(index, 1)">&times;</button>
+      <div class="space-y-1 mt-2">
+        <div v-for="(step, index) in steps" :key="index" class="flow-step">
+          <div class="grid gap-2 md:grid-cols-[40px_190px_1fr_1fr_110px_120px] items-center">
+            <span class="step-index">#{{ index + 1 }}</span>
+            <select v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`" :title="step.action">
+              <option v-for="action in actions" :key="action" :value="action">{{ actionLabel(action) }}</option>
+            </select>
+            <input v-model="step.selector" type="text" maxlength="512" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesSelector(step.action) }"
+              :aria-label="`Step ${index + 1} selector`" :placeholder="step.action === 'goto' ? '(uses start URL)' : 'CSS selector'" :disabled="!usesSelector(step.action)" />
+            <input v-model="step.value" type="text" maxlength="4096" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesValue(step.action) }"
+              :aria-label="`Step ${index + 1} value`" :placeholder="valuePlaceholder(step.action)" :disabled="!usesValue(step.action)" />
+            <input v-model.number="step.timeoutMs" type="number" min="0" max="30000" class="input-field" :aria-label="`Step ${index + 1} timeout`" placeholder="default" />
+            <div v-if="canEdit" class="flex items-center gap-1">
+              <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} up`" :disabled="index === 0" @click="moveStep(index, -1)">↑</button>
+              <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} down`" :disabled="index === steps.length - 1" @click="moveStep(index, 1)">↓</button>
+              <button type="button" class="action-btn" :aria-label="`Remove step ${index + 1}`" @click="removeStep(index)">&times;</button>
+            </div>
           </div>
+          <p v-if="stepIssue(index)" class="step-error" role="alert">{{ stepIssue(index) }}</p>
         </div>
       </div>
+      <p v-if="stepIssueCount" class="text-sm text-red-400 mt-3">{{ stepIssueCount }} step{{ stepIssueCount === 1 ? '' : 's' }} need attention before saving.</p>
       <p class="text-xs text-tertiary mt-2">Selector、value 與 URL 可使用 workspace 環境變數／secret，例如 {{ baseUrlHint }}；值在執行時解析，不會寫入歷史或通知。</p>
       <p v-if="formError" role="alert" class="text-sm text-red-400 mt-3">{{ formError }}</p>
+      <p v-if="formNotice" class="text-sm text-emerald-400 mt-3">{{ formNotice }}</p>
       <div v-if="canEdit" class="flex flex-wrap gap-2 mt-4">
         <button type="button" class="btn btn-secondary" :disabled="busy || !url" @click="testDraft">Test draft</button>
-        <button type="button" class="btn btn-primary" :disabled="busy || !url || !name || !steps.length" @click="saveFlow">Save flow</button>
+        <button type="button" class="btn btn-primary" :disabled="busy || !url || !name || !steps.length || !!stepIssueCount" @click="saveFlow">Save flow</button>
       </div>
 
       <div v-if="trial" class="mt-5 border-t border-divider pt-4">
-        <div class="flex items-center gap-3 mb-2">
+        <div class="flow-summary flex flex-wrap items-center gap-3">
           <span class="badge" :class="trial.status === 1 ? 'badge-success' : 'badge-danger'">{{ trial.status === 1 ? 'PASS' : 'FAIL' }}</span>
-          <span class="text-sm text-toned">{{ trial.code }} · {{ trial.ping }} ms</span>
-          <span v-if="trial.detail" class="text-sm text-toned truncate" :title="trial.detail">{{ trial.detail }}</span>
+          <div>
+            <p class="font-medium">{{ describeFlowCode(trial.code) }}</p>
+            <p class="text-xs text-tertiary">{{ trial.code }} · {{ trial.ping }} ms · {{ (trial.flowSteps || []).length }} steps</p>
+          </div>
+          <p v-if="trial.detail || trial.msg" class="text-sm text-toned truncate ml-auto" :title="describeFlowCode(trial.detail || trial.msg)">
+            {{ describeFlowCode(trial.detail || trial.msg) }}
+          </p>
         </div>
-        <div v-for="step in trial.flowSteps || []" :key="step.index" class="flex flex-wrap items-center gap-2 text-sm py-1">
-          <span class="text-tertiary w-10">#{{ step.index }}</span>
-          <span class="font-medium">{{ step.action }}</span>
-          <span class="badge" :class="step.status === 'pass' ? 'badge-success' : 'badge-danger'">{{ step.status }}</span>
-          <span class="text-toned">{{ step.elapsedMs }} ms</span>
-          <span v-if="step.detail" class="text-red-400">{{ step.detail }}</span>
-        </div>
+        <p v-if="!(trial.flowSteps || []).length" class="text-sm text-secondary mt-3">No step details were returned for this run.</p>
+        <ol v-else class="flow-timeline mt-3">
+          <li v-for="step in trial.flowSteps || []" :key="step.index">
+            <span class="flow-dot" :class="step.status" aria-hidden="true"></span>
+            <span class="text-tertiary w-8">#{{ step.index }}</span>
+            <span class="font-medium">{{ actionLabel(step.action) }}</span>
+            <span class="badge" :class="step.status === 'pass' ? 'badge-success' : 'badge-danger'">{{ step.status }}</span>
+            <span class="text-toned">{{ step.elapsedMs }} ms</span>
+            <span v-if="step.detail" class="flow-reason">{{ describeFlowCode(step.detail) }}</span>
+          </li>
+        </ol>
       </div>
     </div>
 
@@ -87,21 +113,70 @@
     </div>
 
     <div class="card card-body">
-      <h2 class="section-title">Saved flows ({{ flows.length }})</h2>
-      <p v-if="!flows.length" class="text-secondary py-4">No browser-flow monitors yet.</p>
-      <div v-for="flow in flows" :key="flow.id" class="flex flex-wrap items-center gap-3 border-b border-divider py-3 last:border-0">
-        <NuxtLink :to="`/monitors/${flow.id}`" class="link font-medium">{{ flow.name }}</NuxtLink>
-        <span class="badge" :class="flow.viewStatus === 'up' ? 'badge-success' : flow.viewStatus === 'down' ? 'badge-danger' : ''">{{ flow.viewStatus }}</span>
-        <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.scheduleSupported ? 'scheduled' : 'unsupported' }} · every {{ flow.interval }}s</span>
-        <span v-if="lastRun(flow)" class="badge" :class="lastRun(flow)!.status === 1 ? 'badge-success' : 'badge-danger'">
-          {{ lastRun(flow)!.checkCode || (lastRun(flow)!.status === 1 ? 'OK' : 'DOWN') }}
-        </span>
-        <span v-if="lastRun(flow)" class="text-xs text-tertiary">{{ formatRunTime(lastRun(flow)!.time) }}</span>
-        <div v-if="canEdit" class="ml-auto flex flex-wrap gap-2">
-          <button type="button" class="btn btn-secondary" :disabled="busy" @click="testSaved(flow.id)">Test now</button>
-          <button type="button" class="btn btn-secondary" :disabled="busy" @click="duplicateFlow(flow)">Duplicate</button>
-          <button type="button" class="btn btn-secondary" @click="exportFlow(flow)">Export JSON</button>
-          <button type="button" class="btn btn-secondary" @click="removeFlow(flow.id)">Delete</button>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="section-title">Saved flows ({{ flows.length }})</h2>
+        <input v-model="search" type="search" class="input-field w-56" aria-label="Search saved flows" placeholder="Search name or #id" />
+      </div>
+      <p v-if="loading" class="text-secondary py-4">Loading flows…</p>
+      <p v-else-if="!flows.length" class="text-secondary py-4">No browser-flow monitors yet. Create one above or load a sample to get started.</p>
+      <p v-else-if="!filteredFlows.length" class="text-secondary py-4">No flows match “{{ search }}”.</p>
+      <div v-else>
+        <div v-for="flow in filteredFlows" :key="flow.id" class="border-b border-divider py-3 last:border-0">
+          <div class="flex flex-wrap items-center gap-3">
+            <NuxtLink :to="`/monitors/${flow.id}`" class="link font-medium">{{ flow.name }}</NuxtLink>
+            <span class="badge" :class="flowBadge(flow).class">{{ flowBadge(flow).label }}</span>
+            <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.scheduleSupported ? 'scheduled' : 'unsupported' }} · every {{ flow.interval }}s</span>
+            <span v-if="lastRun(flow)" class="text-xs text-tertiary">Last run {{ formatRunTime(lastRun(flow)!.time) }} · {{ lastRun(flow)!.ping }} ms</span>
+            <div class="ml-auto flex flex-wrap gap-2">
+              <button type="button" class="btn btn-secondary" :disabled="resultsLoading === flow.id" @click="toggleResults(flow.id)">
+                {{ resultsLoading === flow.id ? 'Loading…' : expandedFlowId === flow.id ? 'Hide results' : 'Results' }}
+              </button>
+              <template v-if="canEdit">
+                <button type="button" class="btn btn-secondary" :disabled="busy" @click="testSaved(flow.id)">Test now</button>
+                <button type="button" class="btn btn-secondary" :disabled="busy" @click="duplicateFlow(flow)">Duplicate</button>
+                <button type="button" class="btn btn-secondary" @click="exportFlow(flow)">Export JSON</button>
+                <button type="button" class="btn btn-secondary" @click="removeFlow(flow.id)">Delete</button>
+              </template>
+            </div>
+          </div>
+
+          <div v-if="expandedFlowId === flow.id" class="flow-results mt-3">
+            <p v-if="resultsLoading === flow.id" class="text-sm text-secondary">Loading step traces…</p>
+            <p v-else-if="resultsError" role="alert" class="text-sm text-red-400">{{ resultsError }}</p>
+            <p v-else-if="!flowEvidence.length" class="text-sm text-secondary">
+              No step traces yet. Scheduled runs record evidence after they finish (viewers cannot read flow evidence).
+            </p>
+            <template v-else>
+              <div v-for="artifact in flowEvidence" :key="artifact.id" class="flow-evidence">
+                <div class="flow-summary flex flex-wrap items-center gap-3">
+                  <span class="badge" :class="artifact.status === 1 ? 'badge-success' : 'badge-danger'">{{ artifact.status === 1 ? 'PASS' : 'FAIL' }}</span>
+                  <div>
+                    <p class="font-medium">{{ describeFlowCode(artifact.metrics?.code) }}</p>
+                    <p class="text-xs text-tertiary">
+                      {{ evidenceLabel(artifact.viewportLabel) }} · {{ formatRunTime(artifact.checkedAt) }} ·
+                      {{ totalStepMs(artifact) }} ms across {{ (artifact.metrics?.flowSteps || []).length }} steps
+                    </p>
+                  </div>
+                  <span v-if="artifact.metrics?.configVersion" class="text-xs text-tertiary ml-auto">config v{{ artifact.metrics.configVersion }}</span>
+                </div>
+                <p v-if="!(artifact.metrics?.flowSteps || []).length" class="text-sm text-secondary mt-2">No per-step data in this trace.</p>
+                <ol v-else class="flow-timeline mt-2">
+                  <li v-for="step in artifact.metrics!.flowSteps" :key="step.index">
+                    <span class="flow-dot" :class="step.status" aria-hidden="true"></span>
+                    <span class="text-tertiary w-8">#{{ step.index }}</span>
+                    <span class="font-medium">{{ actionLabel(step.action) }}</span>
+                    <span class="badge" :class="step.status === 'pass' ? 'badge-success' : step.status === 'fail' ? 'badge-danger' : ''">{{ step.status }}</span>
+                    <span class="text-toned">{{ step.elapsedMs }} ms</span>
+                    <span v-if="step.detail" class="flow-reason">{{ describeFlowCode(step.detail) }}</span>
+                  </li>
+                </ol>
+                <figure v-if="artifact.currentImage" class="mt-3">
+                  <figcaption class="text-xs text-secondary mb-1">Screenshot captured at failure</figcaption>
+                  <img :src="`data:image/png;base64,${artifact.currentImage}`" class="flow-shot" alt="Flow failure screenshot" />
+                </figure>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
     </div>
@@ -110,18 +185,23 @@
 
 <script setup lang="ts">
 import { useWorkspace } from '../../composables/useWorkspace'
-import { buildBrowserFlowPayload, BROWSER_FLOW_ACTIONS, usesValue, usesSelector } from '../../utils/browser-flow-editor'
+import {
+  buildBrowserFlowPayload, BROWSER_FLOW_ACTIONS, BROWSER_FLOW_TEMPLATES,
+  getBrowserFlowTemplate, validateBrowserFlowStep, describeFlowCode,
+  usesValue, usesSelector, type BrowserFlowEditorStep,
+} from '../../utils/browser-flow-editor'
 
 definePageMeta({ middleware: ['auth'] })
 
-interface FlowStep { action: string; selector: string; value: string; timeoutMs: number | null }
+type FlowStep = BrowserFlowEditorStep
+interface FlowStepTrace { index: number; action: string; status: string; elapsedMs: number; detail?: string }
 interface TrialResult {
   status: number
   code: string
   msg: string
   detail?: string
   ping: number
-  flowSteps?: Array<{ index: number; action: string; status: string; elapsedMs: number; detail?: string }>
+  flowSteps?: FlowStepTrace[]
 }
 interface FlowHeartbeat { status: number; time: string; ping: number; checkCode?: string; msg?: string }
 interface FlowRow {
@@ -132,12 +212,31 @@ interface FlowRow {
   interval: number
   heartbeats?: FlowHeartbeat[]
 }
+interface FlowArtifact {
+  id: string
+  viewportLabel: string
+  checkedAt: string
+  status: number
+  currentImage?: string | null
+  metrics?: { code?: string; flowSteps?: FlowStepTrace[]; url?: string; configVersion?: number }
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  goto: 'Go to URL', click: 'Click element', fill: 'Fill input', selectOption: 'Select option',
+  check: 'Check checkbox', uncheck: 'Uncheck checkbox', waitFor: 'Wait for element',
+  assertVisible: 'Assert visible', assertText: 'Assert text', assertValue: 'Assert input value',
+  assertChecked: 'Assert checked', assertCount: 'Assert element count', assertUrl: 'Assert URL',
+  assertTitle: 'Assert page title', assertHidden: 'Assert hidden', press: 'Press key',
+  waitForTimeout: 'Wait (ms)',
+}
+function actionLabel(action: string): string { return ACTION_LABELS[action] || action }
 
 const { canEdit } = useWorkspace()
 const toast = useToast()
 const variableHint = '{{' + 'variable' + '}}'
 const baseUrlHint = '{{' + 'baseUrl' + '}}'
 const actions = BROWSER_FLOW_ACTIONS
+const templates = BROWSER_FLOW_TEMPLATES
 const name = ref('')
 const url = ref('')
 const interval = ref(3600)
@@ -146,11 +245,36 @@ const steps = ref<FlowStep[]>([
   { action: 'assertVisible', selector: 'h1', value: '', timeoutMs: null },
 ])
 const busy = ref(false)
+const loading = ref(false)
 const formError = ref('')
+const formNotice = ref('')
+const sampleId = ref('')
 const trial = ref<TrialResult | null>(null)
 const flows = ref<FlowRow[]>([])
 const importJson = ref('')
+const search = ref('')
+const expandedFlowId = ref<number | null>(null)
+const resultsByFlow = ref<Record<number, FlowArtifact[]>>({})
+const resultsLoading = ref<number | null>(null)
+const resultsError = ref('')
 
+const stepIssues = computed(() => steps.value.map((step, index) => validateBrowserFlowStep(step, index)))
+const stepIssueCount = computed(() => stepIssues.value.filter(Boolean).length)
+const activeSampleDescription = computed(() => templates.find(template => template.id === sampleId.value)?.description || '')
+const filteredFlows = computed(() => {
+  const term = search.value.trim().toLowerCase()
+  if (!term) return flows.value
+  return flows.value.filter(flow => flow.name.toLowerCase().includes(term) || String(flow.id).includes(term) || flow.viewStatus.toLowerCase().includes(term))
+})
+const flowEvidence = computed<FlowArtifact[]>(() => {
+  const id = expandedFlowId.value
+  if (id === null) return []
+  return [...(resultsByFlow.value[id] || [])].sort((a, b) => String(b.checkedAt).localeCompare(String(a.checkedAt)))
+})
+
+watch([name, url, steps], () => { formError.value = '' }, { deep: true })
+
+function stepIssue(index: number): string | null { return stepIssues.value[index] || null }
 function valuePlaceholder(action: string): string {
   if (action === 'fill') return 'text to type'
   if (action === 'selectOption') return 'option value'
@@ -164,8 +288,24 @@ function valuePlaceholder(action: string): string {
   if (action === 'waitForTimeout') return 'ms (0–30000)'
   return '—'
 }
+function applySample(): void {
+  const sample = getBrowserFlowTemplate(sampleId.value)
+  if (!sample) return
+  name.value = sample.name
+  url.value = sample.url
+  interval.value = 3600
+  steps.value = sample.steps
+  trial.value = null
+  formError.value = ''
+  formNotice.value = `Loaded “${templates.find(t => t.id === sampleId.value)?.label}” — adjust selectors and values for your app.`
+}
 function addStep(): void {
+  if (steps.value.length >= 20) return
   steps.value.push({ action: 'assertVisible', selector: '', value: '', timeoutMs: null })
+}
+function removeStep(index: number): void {
+  steps.value.splice(index, 1)
+  trial.value = null
 }
 function payload(): Record<string, unknown> | null {
   try {
@@ -200,6 +340,7 @@ async function saveFlow(): Promise<void> {
   if (!body) return
   busy.value = true
   formError.value = ''
+  formNotice.value = ''
   try {
     await $fetch('/api/v1/monitors', { method: 'POST', body })
     toast.add({ title: 'Browser flow saved', color: 'success' })
@@ -211,10 +352,12 @@ async function saveFlow(): Promise<void> {
   }
 }
 async function load(): Promise<void> {
+  loading.value = true
   try {
     const result = await $fetch<{ ok: boolean; data: FlowRow[] }>('/api/v1/monitors?type=browser-flow&limit=50')
     flows.value = result.data || []
   } catch { flows.value = [] }
+  finally { loading.value = false }
 }
 async function testSaved(id: number): Promise<void> {
   try {
@@ -229,6 +372,7 @@ async function testSaved(id: number): Promise<void> {
 async function removeFlow(id: number): Promise<void> {
   try {
     await $fetch(`/api/v1/monitors/${id}`, { method: 'DELETE' })
+    if (expandedFlowId.value === id) expandedFlowId.value = null
     await load()
     toast.add({ title: 'Flow deleted', color: 'success' })
   } catch (error: any) {
@@ -246,9 +390,40 @@ function moveStep(index: number, delta: number): void {
 function lastRun(flow: FlowRow): FlowHeartbeat | null {
   return flow.heartbeats?.[0] || null
 }
+function flowBadge(flow: FlowRow): { label: string; class: string } {
+  const heartbeat = lastRun(flow)
+  if (heartbeat && heartbeat.status === 0) return { label: 'Down', class: 'badge-danger' }
+  if (flow.viewStatus === 'up' || (heartbeat && heartbeat.status === 1)) return { label: 'Up', class: 'badge-success' }
+  if (flow.viewStatus === 'down') return { label: 'Down', class: 'badge-danger' }
+  return { label: flow.viewStatus || 'Pending', class: 'badge-warning' }
+}
 function formatRunTime(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+function evidenceLabel(label: string): string {
+  if (label === 'flow-fail') return 'Latest failure'
+  if (label === 'flow-trace') return 'Latest successful run'
+  return label
+}
+function totalStepMs(artifact: FlowArtifact): number {
+  return (artifact.metrics?.flowSteps || []).reduce((sum, step) => sum + (Number(step.elapsedMs) || 0), 0)
+}
+
+async function toggleResults(id: number): Promise<void> {
+  if (expandedFlowId.value === id) { expandedFlowId.value = null; return }
+  expandedFlowId.value = id
+  resultsError.value = ''
+  resultsLoading.value = id
+  try {
+    const result = await $fetch<{ ok: boolean; data: FlowArtifact[] }>(`/api/v1/monitors/${id}/visual-artifacts`, { query: { limit: 20 } })
+    resultsByFlow.value = { ...resultsByFlow.value, [id]: (result.data || []).filter(item => String(item.viewportLabel).startsWith('flow-')) }
+  } catch (error: any) {
+    resultsByFlow.value = { ...resultsByFlow.value, [id]: [] }
+    resultsError.value = error?.data?.message || error?.message || 'Could not load run evidence.'
+  } finally {
+    resultsLoading.value = null
+  }
 }
 
 async function flowDefinition(id: number): Promise<{ name: string; url: string; interval: number; body: Record<string, any> } | null> {
@@ -311,11 +486,49 @@ function importFlow(): void {
       selector: String(step.selector || ''), value: String(step.value || ''),
       timeoutMs: step.timeoutMs === undefined ? null : Number(step.timeoutMs),
     }))
-    formError.value = `Imported ${steps.value.length} steps as a draft. Review and save.`
+    formError.value = ''
+    formNotice.value = `Imported ${steps.value.length} steps as a draft. Review the inline validation, then save.`
+    trial.value = null
   } catch (error: any) {
     formError.value = error?.message || 'Invalid flow JSON.'
+    formNotice.value = ''
   }
 }
 
 onMounted(load)
 </script>
+
+<style scoped>
+.flow-step { padding: 0.15rem 0; }
+.step-index {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2rem; height: 1.75rem; border-radius: 0.375rem;
+  background: var(--bg-tertiary); font-size: 0.75rem;
+}
+.step-error { color: var(--uk-danger); font-size: 0.75rem; margin-top: 0.25rem; }
+.input-invalid { border-color: var(--uk-danger) !important; }
+.flow-summary {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: 0.5rem; padding: 0.5rem;
+}
+.flow-evidence { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.5rem; margin-bottom: 0.75rem; }
+.flow-timeline { list-style: none; margin: 0; padding: 0; }
+.flow-timeline li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  position: relative; padding: 0.4rem 0 0.4rem 0.85rem;
+  border-left: 2px solid var(--border-color);
+}
+.flow-dot {
+  position: absolute; left: -5px; width: 8px; height: 8px;
+  border-radius: 9999px; background: var(--uk-warning);
+}
+.flow-dot.pass { background: #10b981; }
+.flow-dot.fail { background: var(--uk-danger); }
+.flow-dot.skip { background: var(--uk-warning); }
+.flow-reason { color: var(--uk-danger); font-size: 0.8125rem; }
+.flow-shot {
+  max-height: 220px; max-width: 100%; object-fit: contain;
+  border: 1px solid var(--border-color); border-radius: 0.375rem;
+}
+</style>

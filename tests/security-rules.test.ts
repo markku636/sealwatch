@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compareVersion, ruleFindings } from '../server/services/security-scan/scan'
+import { securityRuleSchema } from '../server/utils/security-rule-input'
 import catalog from '../server/services/security-scan/catalog.json'
 import type { SecurityRule } from '../shared/types/security-scan'
 
@@ -9,7 +10,16 @@ test('open-source catalog rules carry a traceable source', () => {
   for (const rule of catalog) {
     assert.ok(rule.source)
     assert.ok(rule.sourceUrl.startsWith('https://'))
+    assert.equal(securityRuleSchema.safeParse(rule).success, true)
   }
+})
+
+test('rule validation keeps source and reference URLs on http(s)', () => {
+  const base = { ...catalog[0]!, key: 'validation-test', refs: ['https://example.com/ref'] }
+  assert.equal(securityRuleSchema.safeParse(base).success, true)
+  assert.equal(securityRuleSchema.safeParse({ ...base, sourceUrl: 'ftp://example.com/vuln' }).success, false)
+  assert.equal(securityRuleSchema.safeParse({ ...base, refs: ['javascript:alert(1)'] }).success, false)
+  assert.equal(securityRuleSchema.safeParse({ ...base, key: 'BAD KEY' }).success, false)
 })
 
 test('version comparison is numeric and bounded', () => {

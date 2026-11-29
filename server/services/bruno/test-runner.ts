@@ -73,11 +73,22 @@ async function runValues(scope: { workspaceId: number; environmentId: number }, 
 }
 
 /** Runs one suite on demand. The partial unique index is the cross-pod single-flight guard. */
-export async function runBrunoTestSuite(scope: { workspaceId: number; environmentId: number; user: { id: number } }, suiteId: number) {
+export async function runBrunoTestSuite(
+  scope: { workspaceId: number; environmentId: number; user: { id: number } },
+  suiteId: number,
+  options: { onlyStepIndex?: number } = {},
+) {
   const suite = await prisma.brunoTestSuite.findFirst({
     where: { id: suiteId, workspaceId: scope.workspaceId, environmentId: scope.environmentId },
   })
   if (!suite) throw createError({ statusCode: 404, message: 'Bruno test suite not found' })
+  if (options.onlyStepIndex !== undefined) {
+    const rawDefinition = typeof suite.definition === 'string' ? JSON.parse(suite.definition) : suite.definition
+    const count = rawDefinition?.steps?.length || 0
+    if (!Number.isSafeInteger(options.onlyStepIndex) || options.onlyStepIndex < 0 || options.onlyStepIndex >= count) {
+      throw createError({ statusCode: 400, message: 'Invalid step index' })
+    }
+  }
 
   await prisma.brunoTestRun.updateMany({
     where: { suiteId, status: 'running', startedAt: { lt: new Date(Date.now() - STALE_MS) } },
@@ -105,9 +116,12 @@ export async function runBrunoTestSuite(scope: { workspaceId: number; environmen
   let overall: 'pass' | 'fail' | 'error' = 'pass'
 
   const steps = definition.steps || []
+  const onlyStepIndex = options.onlyStepIndex
   const allExtractNames = [...new Set(steps.flatMap((step: any) => (step.extract || []).map((rule: any) => rule.name)))]
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index]!
+    // A single-step re-run keeps the original index so the report stays comparable.
+    if (onlyStepIndex !== undefined && index !== onlyStepIndex) continue
     if (Date.now() - started >= budget) {
       overall = 'error'
       results.push({ stepIndex: index, path: step.path, name: step.name, method: step.method, status: 'skipped', httpStatus: null,
@@ -138,7 +152,7 @@ export async function runBrunoTestSuite(scope: { workspaceId: number; environmen
         assertions: { passed: !!evaluation.passed, rules: sanitizeRules(evaluation.rules) }, extractedNames: Object.keys(extracted) })
       if (!passed && definition.failFast !== false) {
         overall = 'fail'
-        for (let rest = index + 1; rest < steps.length; rest++) {
+        for (let rest = index + 1; onlyStepIndex === undefined && rest < steps.length; rest++) {
           const skipped = steps[rest]!
           results.push({ stepIndex: rest, path: skipped.path, name: skipped.name, method: skipped.method,
             status: 'skipped', httpStatus: null, elapsedMs: 0, errorCode: 'SKIPPED', assertions: [], extractedNames: [] })
@@ -157,7 +171,8 @@ export async function runBrunoTestSuite(scope: { workspaceId: number; environmen
   const durationMs = Date.now() - started
   const summary = { total: results.length, passed: results.filter(row => row.status === 'pass').length,
     failed: results.filter(row => row.status === 'fail').length, skipped: results.filter(row => row.status === 'skipped').length,
-    durationMs, extractedNames: [...new Set(results.flatMap(row => row.extractedNames || []))] }
+    durationMs, extractedNames: [...new Set(results.flatMap(row => row.extractedNames || []))],
+    ...(onlyStepIndex !== undefined ? { scope: 'step', stepIndex: onlyStepIndex } : {}) }
   await prisma.$transaction(async tx => {
     await tx.brunoTestStep.createMany({ data: results.map(row => ({ ...row, runId: run.id,
       status: row.status, httpStatus: row.httpStatus, elapsedMs: Math.max(0, Number(row.elapsedMs) || 0),

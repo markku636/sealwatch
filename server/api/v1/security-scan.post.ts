@@ -32,7 +32,11 @@ let active = 0
 export default defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'editor')
   const parsed = scanInput.safeParse(await readBody(event))
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Invalid security scan request' })
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    const field = issue?.path?.length ? issue.path.join('.') : 'body'
+    throw createError({ statusCode: 400, message: `Invalid security scan request (${field}: ${issue?.message || 'invalid value'})` })
+  }
 
   const now = Date.now()
   const existing = windows.get(scope.user.id)
