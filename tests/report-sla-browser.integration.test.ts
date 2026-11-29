@@ -31,14 +31,16 @@ test('browser changes the SLA target and keeps chips consistent', {timeout:60000
       {name:'environment_id',value:String(scope.environmentId),url:base},
     ])
     await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
-    const page = await context.newPage(), errors: string[] = []
+    const page = await context.newPage(), errors: string[] = [], apiCalls: string[] = []
     page.on('pageerror', error => errors.push(error.message))
+    page.on('request', request => { if (request.url().includes('/api/v1/monitors/uptime-batch')) apiCalls.push(request.url()) })
     await page.goto(`${base}/reports`)
     await page.getByText('SLA good').first().waitFor()
 
     const focus = page.getByLabel('Report focus')
     const defaultText = await focus.innerText()
     assert.match(defaultText, /99%/)
+    const callsBefore = apiCalls.length
     await page.getByLabel('SLA target').selectOption('99.9')
     const strictText = await focus.innerText()
     assert.match(strictText, /99\.9%/)
@@ -47,6 +49,18 @@ test('browser changes the SLA target and keeps chips consistent', {timeout:60000
     assert.match(await borderline.locator('span[title*="SLA"]').first().getAttribute('class') || '', /yellow|orange|green/)
     assert.match(await borderline.locator('span[title*="SLA"]').first().getAttribute('title') || '', /99\.9/)
     assert.match(await page.getByLabel('Report summary').innerText(), /99\.9%/)
+
+    const budgetIndex = (await page.locator('table thead th').allInnerTexts()).findIndex(text => /Budget left|剩餘錯誤預算/.test(text))
+    assert.ok(budgetIndex >= 0, 'the budget column is present')
+    assert.match((await borderline.locator('td').nth(budgetIndex).innerText()).trim(), /^42$/, 'budget is recomputed at the new target')
+    assert.equal(apiCalls.length, callsBefore, 'changing the target makes no new uptime requests')
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', {name:/CSV/}).click()
+    const download = await downloadPromise, stream = await download.createReadStream()
+    let csv = ''
+    for await (const chunk of stream) csv += chunk.toString()
+    assert.match(csv, /SLA borderline[^\n]*"42"/, 'CSV follows the recomputed budget')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -96,7 +96,13 @@ const slaTarget = ref(initialView.sla)
 const statusFilter = ref<ReportStatus>(initialView.status)
 const statusCounts = computed(() => reportStatusCounts(searchedRows.value as ReportRow[]))
 const focus = ref<ReportFocus>(initialView.focus)
-const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
+// Recompute on SLA/period changes so the budget column, over-budget focus and CSV
+// always agree with the colours without another request.
+const budgetedRows = computed(() => (rows.value as ReportRow[]).map(row => ({
+  ...row,
+  errorBudgetMinutes: errorBudgetMinutes(row.uptimeValue, row.downtimeMinutes || 0, period.value, slaTarget.value),
+})))
+const searchedRows = computed(() => matchReportRows(budgetedRows.value, search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
 const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[], slaTarget.value))
 const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value, slaTarget.value))
@@ -156,7 +162,7 @@ async function load() {
   // Snapshot the filters so a late response cannot mix with a newer selection.
   const snapshot = {
     period: period.value, compare: comparePeriod.value,
-    limit: limit.value, group: groupFilter.value, sla: slaTarget.value,
+    limit: limit.value, group: groupFilter.value,
   }
   const isLatest = () => seq === loadSeq && !signal.aborted
   const progress = (stage:'monitors'|'uptime'|'compare', done:number, total:number) => {
@@ -222,7 +228,6 @@ async function load() {
         lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt).slice(0, 16) : null,
         lastCheckCode: m.state?.checkCode || null,
         uptimeValue,
-        errorBudgetMinutes: errorBudgetMinutes(uptimeValue, d.downtimeMinutes || 0, snapshot.period, snapshot.sla),
         compareUptimeValue,
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
