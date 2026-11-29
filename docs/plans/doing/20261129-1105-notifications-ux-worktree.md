@@ -26,9 +26,9 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
-R141 🔵 深連結測試等待選項（14:07–14:12 CST）— commit `12c0ac4`：
+R141 ✅ 深連結測試等待選項（14:07–14:20 CST）— commit `12c0ac4`：
 - R140 完整整合 121 pass / 1 fail：Settings 深連結測試在環境選項非同步載入完成前就讀 select value（空值），非程式回歸。
-- 測試改為 `waitForFunction` 等待 select value 等於目標 id；bruno editor browser 8/8 pass；typecheck 0、build 成功。完整整合重跑在背景。
+- 測試改為 `waitForFunction` 等待 select value 等於目標 id；bruno editor browser 8/8 pass；typecheck 0、build 成功。完整整合最終 122 pass / 0 fail / 1 skip 全綠。
 - 部署：無（隔離 worktree）。
 
 R140 ✅ 下拉初始值修正（14:00–14:07 CST）— commit `7bf16ef`：
