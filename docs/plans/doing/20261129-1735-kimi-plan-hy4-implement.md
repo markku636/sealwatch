@@ -118,3 +118,18 @@ R186 ✅ 已到期積壓指標 — Kimi K3 規劃／Hy4 實作；部署 rev789�
   full integration 134 pass / 0 fail / 1 skip、unit 327/327、typecheck 0、build 成功。
 - `docs/REST_API.md` 改建議用 `oldest_due_seconds > 900` 告警；未更動既有 Alertmanager 規則（僅文件）。
 - 線上驗證：`/api/v1/metrics` 同时有 unfinished／due 兩個 gauge 與 due 的 HELP，目前 due=0（無積壓，正常）。
+
+
+## 最終收尾（2026-11-30 07:46 CST，截止 08:00）
+
+- `deploy_get_status`: revision **814**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 **200**；
+  `artifactSha=0e15e8a6…`（其間其他 session 又部署了 MCP／status page 等功能，服務穩定）。
+- `git status --short` 無輸出（乾淨）；typecheck **0 error**；unit **327 pass / 0 fail**；
+  完整整合 **134 pass / 0 fail / 1 skip**（最近一次全量）。
+- 線上最後驗證（R179–R186 的端點）：
+  `POST /api/v1/notifications/outbox/retry-dead` → JSON；`POST .../outbox/cleanup` (dry-run) → JSON；
+  `/api/v1/notifications/health` → 通道資料；`/api/swagger-json` 含 retry-dead／cleanup／export；
+  `/api/v1/metrics` 含 5 個 outbox status gauge、unfinished／due 兩個 age gauge 與 HELP。
+- 工作模式：Kimi K3（`opencode-go/kimi-k3`）負責 R179／R185／R186 唯讀規劃；其間兩個時段達 5 小時用量上限
+  （R180–R184）由 Hy4 自行規劃，已在紀錄如實註明。Hy4 負責全部實作、驗證、commit、GitOps 部署與線上驗證。
+- 停在乾淨、已上線狀態，不再部署。
