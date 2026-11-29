@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R193 ✅ Pending 報表篩選 — commit 待填：
+R193 ✅ Pending 報表篩選 — commit `dec7c10`：
 - 規劃：Kimi K3.1 Pro；找出尚未首檢的監測，避免漏檢。
 - `utils/report-sort.ts`／`report-view-state.ts` 加入 pending 型別、計數與 URL 白名單；`pages/reports.vue` 加 Pending chip。
 - browser 以固定 DTO 建立 pending 監測，驗證 chip／表格／CSV／reload；201 筆案例改 inactive 避免 worker 即時心跳干擾排序。
