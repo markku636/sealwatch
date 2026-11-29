@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R187 ✅ 無資料排序固定置底 — commit 待填：
+R187 ✅ 無資料排序固定置底 — commit `1da1fa1`：
 - 規劃：Kimi K3.1 Pro；降冪時無心跳列會誤居首位，改為 null 恆置底（雙 null 按名稱），移除 avgPing 特例。
 - `utils/report-sort.ts` 與 unit/browser 預期同步；browser 驗證無回應時間列在升降冪及 CSV 皆置底。
 - 驗證時共用 Postgres port-forward 斷線（ECONNREFUSED），重新建立本機 kubectl port-forward 後全綠。
