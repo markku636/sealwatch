@@ -64,7 +64,15 @@
     <section v-if="hasPlan" class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 class="text-lg font-bold">Plan</h2>
-        <button class="btn btn-secondary" @click="copy(planAsText(), 'Plan copied.')">Copy plan</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <CommonAppNativeSelect v-model="planFilter" aria-label="Filter plan by action" class="select-field w-auto">
+            <option value="all">All actions</option>
+            <option value="create">Create only</option>
+            <option value="update">Update only</option>
+            <option value="nochange">Unchanged only</option>
+          </CommonAppNativeSelect>
+          <button class="btn btn-secondary" @click="copy(planAsText(), 'Plan copied.')">Copy plan</button>
+        </div>
       </div>
       <div class="flex flex-wrap gap-2 mb-3">
         <span class="badge badge-success">{{ counts.create }} to create</span>
@@ -83,7 +91,7 @@
             <tr><th>Action</th><th>Monitor</th><th>Changes</th><th>Detail</th></tr>
           </thead>
           <tbody>
-            <template v-for="(row, index) in plan" :key="row.name + '-' + index">
+            <template v-for="(row, index) in filteredPlan" :key="row.name + '-' + index">
               <tr>
                 <td><span class="badge" :class="actionBadge(row.action)">{{ actionLabel(row.action) }}</span></td>
                 <td>
@@ -92,12 +100,12 @@
                 </td>
                 <td class="text-sm text-secondary">{{ row.changes.join(', ') }}</td>
                 <td>
-                  <button class="btn btn-secondary" @click="toggleDetail(index)">
-                    {{ expanded[index] ? 'Hide JSON' : 'Show JSON' }}
+                  <button class="btn btn-secondary" @click="toggleDetail(row.name)">
+                    {{ expanded[row.name] ? 'Hide JSON' : 'Show JSON' }}
                   </button>
                 </td>
               </tr>
-              <tr v-if="expanded[index]">
+              <tr v-if="expanded[row.name]">
                 <td colspan="4" class="text-xs">
                   <div class="flex flex-wrap gap-4">
                     <div class="min-w-0 flex-1">
@@ -213,7 +221,8 @@ const busy = computed(() => busyAction.value !== null)
 const error = ref('')
 const issues = ref<ValidationIssue[]>([])
 const applied = ref<ApplySummary | null>(null)
-const expanded = ref<Record<number, boolean>>({})
+const expanded = ref<Record<string, boolean>>({})
+const planFilter = ref<'all' | 'create' | 'update' | 'nochange'>('all')
 const copied = ref('')
 const uploadedName = ref('')
 const previousText = ref('')
@@ -228,6 +237,8 @@ const counts = computed(() => ({
   nochange: plan.value.filter(row => row.action === 'nochange').length,
 }))
 const changeCount = computed(() => counts.value.create + counts.value.update)
+const filteredPlan = computed(() => planFilter.value === 'all'
+  ? plan.value : plan.value.filter(row => row.action === planFilter.value))
 const hasPlan = computed(() => plan.value.length > 0 || unmanaged.value.length > 0)
 const undoAvailable = computed(() => previousText.value.length > 0)
 
@@ -413,8 +424,8 @@ function actionBadge(action: string): string {
   return 'badge-info'
 }
 
-function toggleDetail(index: number): void {
-  expanded.value[index] = !expanded.value[index]
+function toggleDetail(name: string): void {
+  expanded.value[name] = !expanded.value[name]
 }
 
 function planAsText(): string {
