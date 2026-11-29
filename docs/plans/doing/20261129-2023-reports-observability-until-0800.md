@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R167 ✅ 報表欄位自選（Column visibility）— commit 待填：
+R167 ✅ 報表欄位自選（Column visibility）— commit `ba3391f`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端、無 API／DB。
 - 新增 `utils/report-columns.ts`（白名單／去重／保底 1 欄）；view-state 加 `cols`；`pages/reports.vue` 動態渲染 th/td、Columns 勾選、colspan 改可見欄數、CSV 只輸出可見欄；兩 locale 補 2 個 key。
 - 第一次 typecheck 因 initialView 使用前宣告與 columnDefs 联合型別缺可選 sort 修正；既有 reports-browser 排序按鈕索引因欄順序變動改回 nth(2)。
