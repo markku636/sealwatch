@@ -101,3 +101,10 @@ R185 ✅ Outbox Prometheus gauges — Kimi K3 規劃／Hy4 實作；部署 rev78
   REST contract 1/1 綠；unit 327/327、typecheck 0、build 成功。
 - `docs/REST_API.md` 補語意：用 max/min 不用 rate()、oldest 含 retry backoff、建議 >900s 告警。
 - 線上驗證：`/api/v1/metrics` 回 200、5 個 outbox status gauge、oldest gauge 與 monitor gauge 皆存在。
+
+## 檢查點 05:01 CST（2026-11-30）
+
+- `deploy_get_status`: revision **786**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=a1b7e0ae…`（R185）。
+- `git status --short` 無輸出；unit **327 pass / 0 fail**、typecheck **0 error**。
+- 完整整合測試 **exit 0 / 0 fail / 1 skip**（05:0x 重跑）。
+- Kimi K3 已委派 R186 規劃（低風險 20–30 分鐘），回來後由 Hy4 落地。
