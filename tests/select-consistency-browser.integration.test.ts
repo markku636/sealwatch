@@ -25,12 +25,18 @@ test('browser uses the shared select shell with readable selected text', {timeou
     for (const label of ['All statuses', 'All types']) {
       const select = page.locator('select.app-select').filter({has: page.locator(`option:text-is("${label}")`)})
       assert.equal(await select.count(), 1, `${label} uses the shared select shell`)
-      const styles = await select.evaluate(el => {
+      const colors = await select.evaluate(el => {
         const style = getComputedStyle(el)
-        return {color: style.color, background: style.backgroundColor, border: style.borderRadius}
+        return [style.color, style.backgroundColor]
       })
-      assert.notEqual(styles.color, 'rgba(0, 0, 0, 0)', 'selected text is not transparent')
-      assert.notEqual(styles.color, styles.background, 'selected text contrasts with the field')
+      const channels = (value: string) => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number)
+      const lum = (rgb: number[]) => rgb.map((v: number) => {
+        const c = v / 255
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+      }).reduce((sum: number, v: number, i: number) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0)
+      const fg = lum(channels(colors[0]!)), bg = lum(channels(colors[1]!))
+      const contrast = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+      assert.ok(contrast >= 3, `selected text contrast is readable (${contrast.toFixed(2)}:1)`)
     }
 
     await page.goto(`${base}/settings/appearance`)
