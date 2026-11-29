@@ -72,6 +72,16 @@ const channels = ref<any[]>([])
 const testingAll = ref(false)
 const testResults = ref<Array<{ name: string; ok: boolean; message: string }>>([])
 const channelHealth = ref<any[]>([])
+async function toggleChannel(row: any): Promise<void> {
+  const next = row.active !== false ? false : true
+  try {
+    await $fetch(`/api/v1/notifications/${row.id}`, { method: 'PUT', body: { active: next } })
+    toast.add({ title: next ? 'Channel enabled' : 'Channel muted', color: 'success' })
+    await Promise.all([loadChannels(), loadChannelHealth()])
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Could not change channel', color: 'error' })
+  }
+}
 async function loadChannelHealth(): Promise<void> {
   if (!platformAdmin.value) return
   try {
@@ -211,7 +221,7 @@ async function fetchOutbox(reset = true) {
   </div>
   <div v-if="channelHealth.length" class="mt-3 overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Channel</th><th>Type</th><th>Last delivery</th><th>Delivered 24h</th><th>Failed 24h</th></tr></thead>
+      <thead><tr><th>Channel</th><th>Type</th><th>Last delivery</th><th>Delivered 24h</th><th>Failed 24h</th><th>Actions</th></tr></thead>
       <tbody>
         <tr v-for="row in channelHealth" :key="row.id">
           <td>{{ row.name }}</td>
@@ -224,6 +234,7 @@ async function fetchOutbox(reset = true) {
           </td>
           <td class="text-secondary">{{ row.delivered24h }}</td>
           <td class="text-secondary">{{ row.failed24h }}</td>
+          <td><button class="btn btn-secondary text-xs" @click="toggleChannel(row)">{{ row.active === false ? 'Enable' : 'Mute' }}</button></td>
         </tr>
       </tbody>
     </table>
