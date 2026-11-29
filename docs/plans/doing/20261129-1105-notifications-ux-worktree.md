@@ -26,10 +26,15 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
-R140 🔵 下拉初始值修正（14:00–14:07 CST）— commit `7bf16ef`：
+R141 🔵 深連結測試等待選項（14:07–14:12 CST）— commit `12c0ac4`：
+- R140 完整整合 121 pass / 1 fail：Settings 深連結測試在環境選項非同步載入完成前就讀 select value（空值），非程式回歸。
+- 測試改為 `waitForFunction` 等待 select value 等於目標 id；bruno editor browser 8/8 pass；typecheck 0、build 成功。完整整合重跑在背景。
+- 部署：無（隔離 worktree）。
+
+R140 ✅ 下拉初始值修正（14:00–14:07 CST）— commit `7bf16ef`：
 - R139 完整整合 121 pass / 1 fail：profile 手機頁的 Settings section 下拉顯示第一個選項而非目前路由；根因是 `:value` 在 `<option>` 掛載前設定，被瀏覽器重置為第一項。
 - 改用元件內部 `localValue` + `v-model`（Vue 會在 options 掛載後套用初始值），同時保留對外 `update:modelValue` 與 change 時序。
-- 驗證：typecheck 0、build 成功；profile／assertion／bruno／resource／select browser 15/15 pass；完整整合重跑在背景。
+- 驗證：typecheck 0、build 成功；profile／assertion／bruno／resource／select browser 15/15 pass；完整整合 121 pass / 1 fail（深連結測試時序，見 R141）。
 - 部署：無（隔離 worktree）。
 
 R139 ✅ 下拉封裝時序修正（13:50–13:59 CST）— commit `1d6c4ac`：
