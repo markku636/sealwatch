@@ -26,7 +26,7 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
-R142 ✅ 下拉對比度守衛（14:16–14:20 CST）— commit 待填：
+R142 ✅ 下拉對比度守衛（14:16–14:20 CST）— commit `b210766`：
 - select consistency browser 測試改為計算前景/背景 WCAG 對比，要求 >= 3:1，而不只是「不是透明」。
 - 第一次因 evaluate 內的命名函式被 tsx 轉譯成 `__name` 而失敗，改為在 Node 端計算後通過。
 - 驗證：新測試 1/1 pass。
