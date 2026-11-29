@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R159 ✅ 狀態篩選真正套用到表格與 CSV — commit 待填：
+R159 ✅ 狀態篩選真正套用到表格與 CSV — commit `e7740d1`：
 - 規劃：免費模型替代（Kimi 仍受限）；修正 R158 的 derived state 不一致。
 - `pages/reports.vue`：`focusedRows` 改由 `statusFilteredRows` 導出，讓 group／sort／summary／trend／CSV 全部跟隨狀態 chips；空狀態改用既有 key；清焦点同時清狀態。
 - 測試：R158 的弱斷點改以列數與 CSV 驗證；共用 runtime 下精確列數會因心跳快照浮動，改為有界範圍。
