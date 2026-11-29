@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openapi } from '../server/utils/openapi'
+import { supportedNotificationTypes } from '../server/utils/resource-input'
 
 test('OpenAPI documents status-page incident and maintenance APIs', () => {
   const paths = openapi.paths as Record<string, any>
@@ -25,6 +26,9 @@ test('OpenAPI documents notification channels and Discord agent fields', () => {
     assert.ok(config[key], `missing config.${key}`)
   }
   assert.equal(config.mentionEveryone.default, false)
+  const schemaTypes = (openapi.components.schemas as Record<string, any>).Notification.properties.type.enum
+  assert.deepEqual(schemaTypes, [...supportedNotificationTypes])
+  assert.ok(schemaTypes.includes('email'))
 })
 
 test('OpenAPI documents escalation and noindex fields', () => {
