@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R189 ✅ 比較 Δ 顯示基準 — commit 待填：
+R189 ✅ 比較 Δ 顯示基準 — commit `9d833aa`：
 - 規劃：Kimi K3.1 Pro；Δ 無原值難判嚴重度，補比較期基準值，無 API／DB。
 - `pages/reports.vue` 讓 uptime Δ 與 response Δ 以小字顯示 `vs <比較期數值>`，title 標註比較時段；缺值顯示 —，CSV 不變。
 - browser 驗證 uptime 基準 100.00%、response 基準 100ms、tooltip 時段與缺值 —。
