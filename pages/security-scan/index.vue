@@ -153,6 +153,67 @@
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
+          <h2 class="section-title !mb-0">Scan history</h2>
+          <p class="text-sm text-secondary">Compare scheduled security-scan runs: score trend, risk changes and new or resolved findings.</p>
+        </div>
+        <label v-if="historyMonitors.length" class="text-sm text-toned">Monitor
+          <select v-model.number="historyMonitorId" aria-label="Security scan monitor" class="input-field w-auto text-sm">
+            <option v-for="monitor in historyMonitors" :key="monitor.id" :value="monitor.id">{{ monitor.name }} · #{{ monitor.id }}</option>
+          </select>
+        </label>
+      </div>
+      <p v-if="historyLoading" class="text-sm text-secondary">Loading scan history…</p>
+      <p v-else-if="historyError" role="alert" class="text-sm text-red-400">{{ historyError }}</p>
+      <p v-else-if="!historyMonitors.length" class="text-sm text-secondary">
+        No scheduled security-scan monitors yet. Run a scan above and use “Schedule hourly” to start recording history.
+      </p>
+      <p v-else-if="!history.length" class="text-sm text-secondary">No reports recorded for this monitor yet.</p>
+      <template v-else>
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <label class="text-sm text-toned">Older
+            <select v-model="historyA" aria-label="Older scan report" class="input-field w-auto text-sm">
+              <option v-for="row in history" :key="row.id" :value="row.id">{{ formatScanTime(row.checkedAt) }} · {{ row.score ?? '—' }}</option>
+            </select>
+          </label>
+          <label class="text-sm text-toned">Newer
+            <select v-model="historyB" aria-label="Newer scan report" class="input-field w-auto text-sm">
+              <option v-for="row in history" :key="row.id" :value="row.id">{{ formatScanTime(row.checkedAt) }} · {{ row.score ?? '—' }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="historyA === historyB" class="text-sm text-secondary">Pick two different reports to compare.</p>
+        <template v-else>
+          <p class="text-sm mb-1">
+            Score {{ selectedHistoryA?.score ?? '—' }} → <strong>{{ selectedHistoryB?.score ?? '—' }}</strong>
+            <span v-if="historyScoreDelta !== null" :class="historyScoreDelta >= 0 ? 'text-emerald-400' : 'text-red-400'">
+              ({{ historyScoreDelta > 0 ? '+' : '' }}{{ historyScoreDelta }})
+            </span>
+            · Risk {{ selectedHistoryA?.riskLevel || '—' }} → {{ selectedHistoryB?.riskLevel || '—' }}
+            · Findings {{ selectedHistoryA?.findingCount ?? '—' }} → {{ selectedHistoryB?.findingCount ?? '—' }}
+          </p>
+          <p class="text-sm text-red-400">New findings: {{ historyNew.join(', ') || 'none' }}</p>
+          <p class="text-sm text-emerald-400">Resolved findings: {{ historyResolved.join(', ') || 'none' }}</p>
+        </template>
+        <div class="overflow-x-auto mt-3">
+          <table class="table">
+            <thead><tr><th>Time</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th></tr></thead>
+            <tbody>
+              <tr v-for="row in history" :key="row.id">
+                <td>{{ formatScanTime(row.checkedAt) }}</td>
+                <td>{{ row.score ?? '—' }}</td>
+                <td>{{ row.grade || '—' }}</td>
+                <td>{{ row.riskLevel || '—' }}</td>
+                <td>{{ row.findingCount ?? '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </div>
+
+    <div class="card card-body mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
           <h2 class="section-title !mb-0">Vulnerability database</h2>
           <p class="text-sm text-secondary">Curated rules from NVD, OWASP, CISA KEV and GitHub Advisory. Every rule and finding shows its source.</p>
           <p v-if="catalogInfo" class="text-xs text-tertiary" role="status">
@@ -454,6 +515,69 @@ const canRun = computed(() => urlValid.value && !busy.value)
 const canSchedule = computed(() => urlValid.value && profile.value === 'passive' && !scheduling.value)
 const clampedMinScore = computed(() => Math.max(0, Math.min(100, Number(minScore.value) || 60)))
 function useSampleTarget(): void { url.value = 'https://example.com' }
+
+interface ScanHistoryRow {
+  id: string; checkedAt: string; score: number | null; grade: string | null
+  riskLevel: string | null; findingCount: number | null; report: any
+}
+const historyMonitors = ref<{ id: number; name: string }[]>([])
+const historyMonitorId = ref<number | null>(null)
+const history = ref<ScanHistoryRow[]>([])
+const historyLoading = ref(false)
+const historyError = ref('')
+const historyA = ref('')
+const historyB = ref('')
+const selectedHistoryA = computed(() => history.value.find(row => row.id === historyA.value) || null)
+const selectedHistoryB = computed(() => history.value.find(row => row.id === historyB.value) || null)
+const historyScoreDelta = computed(() => {
+  const a = selectedHistoryA.value?.score, b = selectedHistoryB.value?.score
+  return a === null || a === undefined || b === null || b === undefined ? null : b - a
+})
+function scanFindingKeys(row: ScanHistoryRow | null): string[] {
+  const findings = Array.isArray(row?.report?.findings) ? row.report.findings : []
+  return findings.map((finding: any) => String(finding.rule || finding.id || finding.title || ''))
+}
+const historyNew = computed(() => {
+  const before = new Set(scanFindingKeys(selectedHistoryA.value))
+  return scanFindingKeys(selectedHistoryB.value).filter(key => key && !before.has(key))
+})
+const historyResolved = computed(() => {
+  const after = new Set(scanFindingKeys(selectedHistoryB.value))
+  return scanFindingKeys(selectedHistoryA.value).filter(key => key && !after.has(key))
+})
+function formatScanTime(value: string): string {
+  const time = new Date(value)
+  return Number.isNaN(time.getTime()) ? value : time.toLocaleString()
+}
+async function loadHistory(): Promise<void> {
+  if (!historyMonitorId.value) return
+  historyLoading.value = true
+  historyError.value = ''
+  try {
+    const response = await $fetch<{ data: ScanHistoryRow[] }>(`/api/v1/monitors/${historyMonitorId.value}/security-reports`, { query: { limit: 10 } })
+    history.value = response.data || []
+    if (history.value.length >= 2) {
+      historyB.value = history.value[0]!.id
+      historyA.value = history.value[1]!.id
+    } else {
+      historyA.value = ''
+      historyB.value = history.value[0]?.id || ''
+    }
+  } catch (caught: any) {
+    history.value = []
+    historyError.value = caught?.data?.message || caught?.message || 'Could not load scan history.'
+  } finally { historyLoading.value = false }
+}
+async function loadHistoryMonitors(): Promise<void> {
+  try {
+    const response = await $fetch<{ data: any[] }>('/api/v1/monitors')
+    historyMonitors.value = (response.data || []).filter((monitor: any) => monitor.type === 'security-scan')
+      .map((monitor: any) => ({ id: Number(monitor.id), name: String(monitor.name) }))
+    if (historyMonitors.value.length && !historyMonitorId.value) historyMonitorId.value = historyMonitors.value[0]!.id
+    await loadHistory()
+  } catch { historyMonitors.value = [] }
+}
+watch(historyMonitorId, () => { void loadHistory() })
 
 interface VulnRule {
   id?: number; key: string; source: string; sourceUrl: string; product: string; signature: string
@@ -971,6 +1095,7 @@ onMounted(async () => {
     if (usageMode.value === 'personal') profile.value = 'passive'
   } catch { /* keep personal defaults */ }
   await loadRules()
+  await loadHistoryMonitors()
 })
 </script>
 
