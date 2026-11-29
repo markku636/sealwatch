@@ -17,6 +17,7 @@ const busy = ref(false)
 const error = ref('')
 const confirmDelete = ref(false)
 const previousReport = ref<any>(null)
+const compareRunId = ref('')
 const compareLoading = ref(false)
 const showCompare = ref(false)
 const rerunningIndex = ref<number | null>(null)
@@ -113,6 +114,7 @@ async function load() {
 
 async function openRun(runId: string) {
   previousReport.value = null
+  compareRunId.value = ''
   showCompare.value = false
   try {
     const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${runId}`)
@@ -156,22 +158,34 @@ const previousRun = computed(() => {
   const index = runs.value.findIndex(run => run.id === report.value.id)
   return index >= 0 ? runs.value[index + 1] || null : null
 })
+const baselineRun = computed(() => runs.value.find(run => String(run.id) === compareRunId.value) || previousRun.value)
 const comparison = computed(() => previousReport.value && report.value
   ? compareReportSteps(previousReport.value, report.value) : [])
 const maxElapsed = computed(() => Math.max(1, ...(report.value?.steps || []).map((step: any) => Number(step.elapsedMs) || 0)))
 function barWidth(ms: number) { return `${Math.max(2, Math.round((Number(ms) || 0) / maxElapsed.value * 100))}%` }
 function formatDelta(ms: number) { return ms === 0 ? '±0 ms' : `${ms > 0 ? '+' : '−'}${Math.abs(ms)} ms` }
 
+async function loadBaseline(idToLoad: string | number) {
+  if (compareLoading.value) return
+  previousReport.value = null
+  compareLoading.value = true
+  try {
+    const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${idToLoad}`)
+    previousReport.value = result.data
+  } catch (e: any) { error.value = e.data?.message || 'Unable to load the selected run' }
+  finally { compareLoading.value = false }
+}
+
 async function toggleCompare() {
   if (showCompare.value) { showCompare.value = false; return }
   showCompare.value = true
-  if (previousReport.value || !previousRun.value || compareLoading.value) return
-  compareLoading.value = true
-  try {
-    const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${previousRun.value.id}`)
-    previousReport.value = result.data
-  } catch (e: any) { error.value = e.data?.message || 'Unable to load the previous report' }
-  finally { compareLoading.value = false }
+  if (previousReport.value || !baselineRun.value || compareLoading.value) return
+  await loadBaseline(baselineRun.value.id)
+}
+
+async function changeBaseline(event: Event) {
+  compareRunId.value = (event.target as HTMLSelectElement).value
+  if (showCompare.value) await loadBaseline(compareRunId.value)
 }
 
 async function copySummary() {
@@ -393,8 +407,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
           <div v-if="report" class="flex flex-wrap gap-2">
             <button class="btn btn-secondary btn-sm" @click="copySummary">Copy summary</button>
             <button class="btn btn-secondary btn-sm" @click="copyLink">Copy link</button>
-            <button class="btn btn-secondary btn-sm" :disabled="!previousRun || compareLoading" @click="toggleCompare">
-              {{ compareLoading ? 'Loading…' : showCompare ? 'Hide comparison' : `Compare #${previousRun?.id || '—'}` }}
+            <label v-if="runs.length > 1" class="flex items-center gap-1 text-xs text-secondary">
+              Compare with
+              <select class="input-field text-xs" aria-label="Baseline run for comparison" :value="baselineRun?.id || ''" @change="changeBaseline">
+                <option v-for="run in runs.filter(candidate => String(candidate.id) !== String(report?.id))" :key="run.id" :value="run.id">
+                  #{{ run.id }} · {{ run.status }}
+                </option>
+              </select>
+            </label>
+            <button class="btn btn-secondary btn-sm" :disabled="!baselineRun || compareLoading" @click="toggleCompare">
+              {{ compareLoading ? 'Loading…' : showCompare ? 'Hide comparison' : `Compare #${baselineRun?.id || '—'}` }}
             </button>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=json`">{{ $t('btDownloadJson') }}</a>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=csv`">{{ $t('btDownloadCsv') }}</a>
