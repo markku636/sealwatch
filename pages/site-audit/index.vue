@@ -213,6 +213,8 @@
                         {{ rechecking === row.url ? 'Re-checking…' : 'Re-check this URL' }}
                       </button>
                       <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">Copy report summary</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison A`" @click.stop="setCompare('A', row.url)">Compare as A</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison B`" @click.stop="setCompare('B', row.url)">Compare as B</button>
                       <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
                         Scheduled · <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
                       </button>
@@ -617,6 +619,15 @@ async function run(): Promise<void> {
     busy.value = false
     pendingUrls.value = []
   }
+}
+
+function setCompare(side: 'A' | 'B', url: string): void {
+  if (side === 'A') compareA.value = url
+  else compareB.value = url
+  compareError.value = ''
+  compareResult.value = null
+  const target = document.querySelector('[aria-label="Compare site A"]')
+  target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 async function compare(): Promise<void> {
