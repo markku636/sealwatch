@@ -51,7 +51,7 @@ R176 🔵 通道投遞健康 — 程式完成，待部署。
   `profile.integration.test.ts` 單獨重跑 2/2 通過，屬並行 DB 與排程抖動，不干擾別人行程。
 - 最近一次乾淨全量：120 pass / 0 fail / 1 skip（07:58）。
 
-R177 🔵 Delivery log CSV 匯出 — 程式完成，待部署。
+R177 ✅ Delivery log CSV 匯出 — commit `ee31421` 後；部署 rev708。線上實測回 175 列、CSV header 正確、無 payload。
 - `GET /api/v1/notifications/outbox/export`：最多 500 筆、沿用 status／search 篩選、
   CSV 公式注入防護、不回 payload／整合 URL；後台加 Export CSV 按鈕；OpenAPI 補端點。
 - unit 314/314、typecheck 0、build 成功。
