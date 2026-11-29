@@ -162,7 +162,7 @@ const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
 const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
-const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[], slaTarget.value))
+const summary = computed(() => reportSummary(focusedRows.value as ReportRow[], slaTarget.value))
 
 // Only render a page of rows; group headers keep their full-window subtotals.
 const REPORT_PAGE_SIZE = 100
@@ -376,7 +376,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           </div>
         </details>
         <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
-        <span class="text-xs text-secondary">{{ searchedRows.length }} / {{ rows.length }}</span>
+        <span class="text-xs text-secondary">{{ focusedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
           <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>

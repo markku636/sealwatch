@@ -38,10 +38,13 @@ test('browser focuses the report on problem monitors', {timeout:60000}, async ()
     await focus.getByRole('button').filter({hasText:/99%/}).click()
     for (let i = 0; i < 20 && await rows.count() !== 1; i++) await page.waitForTimeout(100)
     assert.match(await rows.first().innerText(), /Focus bad/)
+    assert.match(await page.getByLabel('Report summary').innerText(), /1\s+(?:Monitors|監控數)/, 'summary follows the focus')
+    assert.match(await page.locator('body').innerText(), /1\s*\/\s*3/, 'the displayed count follows the focus')
 
     await focus.getByRole('button').filter({hasText:/Paused|暫停/}).click()
     for (let i = 0; i < 20 && await rows.count() !== 1; i++) await page.waitForTimeout(100)
     assert.match(await rows.first().innerText(), /Focus paused/)
+    assert.match(await page.getByLabel('Report summary').innerText(), /1\s+(?:Monitors|監控數)/)
 
     await focus.getByRole('button').filter({hasText:/Over budget|預算透支/}).click()
     await page.getByText(/No events match these filters|沒有符合條件的事件/).waitFor()
@@ -54,6 +57,7 @@ test('browser focuses the report on problem monitors', {timeout:60000}, async ()
 
     await focus.getByRole('button').filter({hasText:/Paused|暫停/}).click()
     for (let i = 0; i < 20 && await rows.count() !== 1; i++) await page.waitForTimeout(100)
+    assert.match(await page.getByLabel('Report summary').innerText(), /1\s+(?:Monitors|監控數)/)
 
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
