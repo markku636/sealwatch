@@ -626,7 +626,10 @@ function downloadCsv(): void {
 </script>
 
 <style scoped>
-.small-btn { padding: 0.25rem 0.75rem; font-size: 0.8rem; }
+.small-btn { padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 32px; }
+@media (max-width: 640px) {
+  .filter-search, .filter-select { width: 100%; }
+}
 .filter-search { width: 14rem !important; }
 .filter-select { width: auto !important; }
 .selection-bar {
