@@ -60,6 +60,7 @@
           </ol>
           <div class="flex flex-wrap gap-2 mt-2">
             <button type="button" class="btn btn-primary" :disabled="recordBusy || recordSteps.length < 2" @click="useRecordedSteps">Use these steps</button>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy || recordSteps.length < 2" @click="undoLastRecordedStep">Undo last</button>
             <button type="button" class="btn btn-secondary" :disabled="recordBusy" @click="stopRecordingSession">Stop &amp; discard</button>
           </div>
         </template>
@@ -436,6 +437,20 @@ async function stopRecordingSession(): Promise<void> {
     resetRecorder()
   } catch (error: any) {
     recordError.value = error?.data?.message || 'Could not stop recording.'
+  } finally { recordBusy.value = false }
+}
+
+async function undoLastRecordedStep(): Promise<void> {
+  if (!recordSession.value || recordBusy.value || recordSteps.value.length < 2) return
+  recordBusy.value = true
+  recordError.value = ''
+  try {
+    const response = await $fetch<{ data: { steps: typeof recordSteps.value } }>(
+      `/api/v1/browser-flows/record/${encodeURIComponent(recordSession.value)}/undo`, { method: 'POST' })
+    recordSteps.value = response.data.steps
+    recordDetail.value = 'Removed last step.'
+  } catch (error: any) {
+    recordError.value = error?.data?.message || error?.message || 'Undo failed.'
   } finally { recordBusy.value = false }
 }
 

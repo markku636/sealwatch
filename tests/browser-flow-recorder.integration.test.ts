@@ -12,6 +12,7 @@ test('recorder endpoints require a session and reject invalid input without laun
   assert.equal(invalid.status, 400)
   assert.equal((await request('/api/v1/browser-flows/record/missing/action', 'POST', owner, scope, { type: 'click', x: 1, y: 1 })).status, 404)
   assert.equal((await request('/api/v1/browser-flows/record/missing/stop', 'POST', owner, scope)).status, 404)
+  assert.equal((await request('/api/v1/browser-flows/record/missing/undo', 'POST', owner, scope)).status, 404)
   assert.equal((await request('/api/v1/browser-flows/record', 'POST', owner, scope, { url: 'http://127.0.0.1:32511/private' })).status, 400)
   const ok = await request('/api/v1/browser-flows/record', 'POST', owner, scope, { url: 'https://example.com' }).catch(() => null)
   // Starting a real browser is not part of this contract test; accept either a bounded session or a clear capacity error.

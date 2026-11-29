@@ -138,4 +138,9 @@ export async function recordAction(
   return { screenshot: await screenshot(session), steps: session.steps, detail }
 }
 
+export function removeLastStep(session: Session): RecordedStep[] {
+  if (session.steps.length > 1) session.steps.pop()
+  return session.steps
+}
+
 export function recorderLimits() { return { maxSteps: MAX_STEPS, maxActions: MAX_ACTIONS, ttlMs: TTL_MS, viewport: VIEWPORT } }
