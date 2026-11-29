@@ -70,6 +70,29 @@ const outboxEvent = ref('')
 const outboxSummary = ref<Record<string, number>>({})
 const retryingDelivery = ref('')
 const retryingAll = ref(false)
+const cleanupDays = ref(90)
+const cleanupPreview = ref<number | null>(null)
+const cleaning = ref(false)
+async function previewCleanup(): Promise<void> {
+  try {
+    const res = await $fetch<any>('/api/v1/notifications/outbox/cleanup', { method: 'POST', body: { olderThanDays: cleanupDays.value } })
+    cleanupPreview.value = res?.data?.matched ?? 0
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Preview failed', color: 'error' })
+  }
+}
+async function cleanupOld(): Promise<void> {
+  if (!cleanupPreview.value || cleaning.value) return
+  cleaning.value = true
+  try {
+    const res = await $fetch<any>('/api/v1/notifications/outbox/cleanup', { method: 'POST', body: { olderThanDays: cleanupDays.value, confirm: 'CLEAN' } })
+    toast.add({ title: 'Cleanup done', description: `Deleted ${res?.data?.deleted ?? 0} old deliveries (max 1000).`, color: 'success' })
+    cleanupPreview.value = null
+    await Promise.all([fetchOutbox(), loadChannelHealth()])
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error?.data?.message || 'Cleanup failed', color: 'error' })
+  } finally { cleaning.value = false }
+}
 async function retryAllDead(): Promise<void> {
   if (retryingAll.value) return
   retryingAll.value = true
@@ -363,6 +386,17 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
     </table>
   </div>
   <button v-if="outboxHasMore" class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox(false)">Load more</button>
+  <div class="flex flex-wrap items-center gap-2 mt-4 border-t border-default pt-4">
+    <label class="text-sm text-toned">Cleanup finished deliveries older than
+      <input v-model.number="cleanupDays" type="number" min="30" max="365" class="input-field w-24 ml-1" />
+      days
+    </label>
+    <button class="btn btn-secondary text-xs" @click="previewCleanup">Preview</button>
+    <button v-if="cleanupPreview !== null" class="btn btn-secondary text-xs" :disabled="!cleanupPreview || cleaning" @click="cleanupOld">
+      {{ cleaning ? 'Deleting…' : `Delete ${Math.min(cleanupPreview, 1000)} rows` }}
+    </button>
+    <span v-if="cleanupPreview !== null" class="text-xs text-secondary">{{ cleanupPreview }} matched (max 1000 per run)</span>
+  </div>
 </section>
 
 </div>
