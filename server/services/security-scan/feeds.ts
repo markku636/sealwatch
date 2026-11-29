@@ -72,7 +72,7 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<Json> {
     signal: AbortSignal.timeout(20_000),
     headers: { accept: 'application/json', 'user-agent': 'SealWatch-OpenSourceFeed/1.0', ...(init.headers || {}) },
   })
-  if (!response.ok) throw new Error(`Feed HTTP ${response.status}`)
+  if (!response.ok) throw new Error(`Feed HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`)
   const declared = Number(response.headers.get('content-length') || 0)
   if (declared > MAX_BYTES) throw new Error('Feed exceeds size limit')
   const text = await response.text()
