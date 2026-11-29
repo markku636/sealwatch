@@ -63,6 +63,9 @@ onMounted(async()=>{
 const alertDelay = ref(0)
 const outbox = ref<any[]>([])
 const outboxStatus = ref('')
+const outboxSearch = ref('')
+const outboxEvent = ref('')
+const outboxSummary = ref<Record<string, number>>({})
 const outboxCursor = ref<string | null>(null)
 const outboxHasMore = ref(false)
 const outboxLoading = ref(false)
@@ -73,9 +76,16 @@ async function fetchOutbox(reset = true) {
   outboxError.value = ''
   try {
     const result = await $fetch<any>('/api/v1/notifications/outbox', {
-      query: { status: outboxStatus.value || undefined, cursor: reset ? undefined : outboxCursor.value || undefined, limit: 25 },
+      query: {
+        status: outboxStatus.value || undefined,
+        eventType: outboxEvent.value || undefined,
+        search: outboxSearch.value.trim() || undefined,
+        cursor: reset ? undefined : outboxCursor.value || undefined,
+        limit: 25,
+      },
     })
     outbox.value = reset ? (result?.data || []) : [...outbox.value, ...(result?.data || [])]
+    outboxSummary.value = result?.summary || {}
     outboxCursor.value = result?.page?.nextCursor || null
     outboxHasMore.value = !!result?.page?.hasMore
   } catch (e: any) {
@@ -127,12 +137,22 @@ async function fetchOutbox(reset = true) {
       <h3 class="font-semibold">{{ 'Delivery log' }}</h3>
       <p class="text-sm text-secondary">{{ 'Recent notification attempts. Payloads and integration URLs are never shown.' }}</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <input v-model="outboxSearch" type="search" maxlength="120" placeholder="Search monitor or channel" aria-label="Search delivery log" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
+      <select v-model="outboxEvent" class="select-field" @change="fetchOutbox()">
+        <option value="">All events</option><option value="status">Status</option><option value="tls-expiry">TLS expiry</option><option value="response-time">Response time</option><option value="resend">Still down</option>
+      </select>
       <select v-model="outboxStatus" class="select-field" @change="fetchOutbox()">
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
       </select>
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
     </div>
+  </div>
+  <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm">
+    <span class="badge badge-success">Delivered {{ outboxSummary.delivered || 0 }}</span>
+    <span class="badge badge-danger">Failed {{ outboxSummary.dead || 0 }}</span>
+    <span class="badge badge-warning">Pending {{ (outboxSummary.pending || 0) + (outboxSummary.processing || 0) }}</span>
+    <span class="badge">Cancelled {{ outboxSummary.cancelled || 0 }}</span>
   </div>
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
@@ -148,7 +168,12 @@ async function fetchOutbox(reset = true) {
           <td class="text-secondary">{{ row.attempts }}</td>
           <td class="text-secondary">{{ row.error || '—' }}</td>
         </tr>
-        <tr v-if="!outbox.length && !outboxLoading"><td colspan="7" class="text-center text-secondary py-4">No delivery attempts found.</td></tr>
+        <tr v-if="!outbox.length && !outboxLoading">
+          <td colspan="7" class="text-center text-secondary py-6">
+            <p>{{ outboxSearch || outboxStatus || outboxEvent ? 'No attempts match these filters.' : 'No delivery attempts yet.' }}</p>
+            <p class="text-xs mt-1">{{ outboxSearch || outboxStatus || outboxEvent ? 'Try clearing a filter.' : 'Use Test on a channel above, or wait for a monitor status change.' }}</p>
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>

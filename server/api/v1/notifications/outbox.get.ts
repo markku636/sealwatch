@@ -9,12 +9,25 @@ export default defineEventHandler(async (event) => {
     : undefined
   const limit = Math.min(50, Math.max(1, Number(query.limit) || 25))
   const cursor = typeof query.cursor === 'string' && /^\d{1,20}$/.test(query.cursor) ? BigInt(query.cursor) : undefined
+  const search = typeof query.search === 'string' ? query.search.trim().slice(0, 120) : ''
+  const eventType = typeof query.eventType === 'string' && /^[a-z-]{1,32}$/.test(query.eventType) ? query.eventType : undefined
+
+  const where = {
+    ...(status ? { status } : {}),
+    ...(cursor ? { id: { lt: cursor } } : {}),
+    ...(eventType ? { eventType } : {}),
+    ...(search ? { OR: [
+      { monitor: { name: { contains: search, mode: 'insensitive' as const } } },
+      { notification: { name: { contains: search, mode: 'insensitive' as const } } },
+    ] } : {}),
+  }
+  const summaryRows = await prisma.notificationOutbox.groupBy({
+    by: ['status'], where: { ...where, ...(cursor ? { id: { lt: cursor } } : {}) }, _count: { _all: true },
+  })
+  const summary = Object.fromEntries(summaryRows.map(row => [row.status, row._count._all])) as Record<string, number>
 
   const rows = await prisma.notificationOutbox.findMany({
-    where: {
-      ...(status ? { status } : {}),
-      ...(cursor ? { id: { lt: cursor } } : {}),
-    },
+    where,
     orderBy: { id: 'desc' },
     take: limit + 1,
     select: {
@@ -44,6 +57,7 @@ export default defineEventHandler(async (event) => {
       monitor: row.monitor?.name || null,
       channel: row.notification?.name || null,
     })),
+    summary,
     page: { hasMore, nextCursor: hasMore && page ? String(page.id) : null },
   }
 })

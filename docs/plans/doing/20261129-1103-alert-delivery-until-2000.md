@@ -1,0 +1,32 @@
+# SealWatch 持續迭代（直到 2026-11-29 20:00 CST）
+
+**截止時間：2026-11-29 20:00 CST（週日晚間 8 點）** — 使用者「持續優化到晚上8pm」，起始 11:03 CST。
+延續前一份 `20261128-2145-overnight-iteration.md`（R157–R172）；本檔從 **R173** 起算。
+
+## 範圍與邊界
+
+- 目標：`uptime-iter-20261122`（SealWatch），線上 `uptime.markkulab.net`／`uptime.226network.com`。
+- 交付：沿用授權，每輪 commit + GitOps 部署（loader → migration → app，完成後驗兩域）。
+- 禁區：共用工作樹有另一條 session 大量 WIP（ Bruno／browser-flow／site-audit／as-code／security-scan 的約 30 個檔），
+  不 stash／reset／clean／切分支、不 commit 別人的檔、不碰共用 chart 除非必要；
+  artifact 打包會帶到 WIP，部署前須確認 build／typecheck／unit 通過。
+- 並行部署曾覆寫 chart values；部署前後都核對 `artifactSha` 與 release 狀態。
+
+## 差距清單（非重疊區域：通知／告警營運）
+
+| # | 差距 | 狀態 |
+| --- | --- | --- |
+| C1 | 通知 delivery log 缺少搜尋／事件篩選／摘要數字與更清楚的空狀態 | ✅ R173 |
+| C2 | 失敗告警缺少「重試投遞」操作（需 bounded、僅 dead、管理員） | ⬜ |
+| C3 | 通知通道缺少「全部測試」／健康摘要 | ⬜ |
+| C4 | 收尾：文件／驗證／artifact 清理 | ⬜ |
+
+## 迭代紀錄
+
+格式：`R<n> ✅/❌ 標題 — commit／映像／驗證證據`
+
+R173 🔵 Delivery log 可讀性 — 程式完成，待部署。
+- `GET /api/v1/notifications/outbox` 新增 `search`（監控／通道名稱，大小寫不敏感）、`eventType`
+  篩選與 `summary`（各狀態計數）；分頁游標維持不變。
+- Settings › Notifications 加搜尋框／事件下拉／摘要 badges／引導式空狀態。
+- unit 307/307、typecheck 0、build 成功（第一次與另一條 session 並行 build 撞 cache，重跑通過）。
