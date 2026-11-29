@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R147 ✅ 重要事件搜尋與摘要 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端、重用已載入心跳，無新 API。
+- 新增 `utils/heartbeat-events.ts`（狀態/關鍵字篩選、DOWN/ maintenance/最近 DOWN 摘要，UTC 固定格式）；詳情頁事件面板加狀態下拉、關鍵字輸入、摘要 badge、專用空狀態與篩選後分頁；兩 locale 補 7 個 key。
+- 第一次 typecheck 因 `time` 型別 `string|Date` 傳給 `formatDateTime(string)` 失敗，改為 `any`；第一次 browser 測試因 zh-TW 既有譯名（離線/維護）不符英文regex，改為語言無關的數字比對。
+- 驗證：unit 326/326、typecheck 0、build 成功、4 個 browser 測試 4/4。
+- 部署：無（隔離 worktree）。
+
 R146 ✅ 熱圖點日鑽取心跳 — commit `1761717`：
 - 規劃：免費模型替代（Kimi 仍受限），重用既有 `/heartbeats?from&to`，無新 API／DB。
 - `UptimeHistory.vue`：每日格子改 button、emit `day-selected`、selectedDate ring、空白格不可點、Hydration-safe title；詳情頁以 UTC 當日區間取 200 筆心跳，DOWN 優先的表格、錯誤/空狀態、關閉鈕與上限註記；兩 locale 補 4 個 key。

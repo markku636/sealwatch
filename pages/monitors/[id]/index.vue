@@ -459,9 +459,23 @@
       <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
       <!-- Important Events Table -->
       <div class="card mb-6">
-        <div class="p-4 border-b border-gray-700 flex items-center justify-between">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Important Events</h3>
-          <span class="text-sm text-gray-400">{{ importantHeartbeats.length }} events</span>
+        <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
+          <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
+            <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
+            <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
+            <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter events by status" class="select-field w-40">
+              <option value="all">{{ $t('All statuses') }}</option>
+              <option value="down">{{ $t('Down') }}</option>
+              <option value="maintenance">{{ $t('Maintenance') }}</option>
+              <option value="up">{{ $t('Up') }}</option>
+            </CommonAppNativeSelect>
+            <input v-model="eventQuery" type="search" class="input-field max-w-xs" aria-label="Search events" :placeholder="$t('Search message or code')">
+            <span class="text-sm text-gray-400">{{ filteredHeartbeats.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="table">
@@ -484,10 +498,10 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
               </tr>
-              <tr v-if="importantHeartbeats.length === 0">
+              <tr v-if="!filteredHeartbeats.length">
                 <td colspan="4" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
-                  <p>No important events</p>
+                  <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
                 </td>
               </tr>
             </tbody>
@@ -581,6 +595,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -1123,12 +1138,16 @@ const chartPoints = computed(() => {
 const importantHeartbeats = computed(() => {
   return heartbeats.value.filter(h => h.important || h.status === 0 || h.status === 3)
 })
+const eventFilter = ref<HeartbeatEventFilter>('all'), eventQuery = ref('')
+const filteredHeartbeats = computed(() => filterHeartbeatEvents(importantHeartbeats.value, eventFilter.value, eventQuery.value))
+const eventSummary = computed(() => summarizeHeartbeatEvents(importantHeartbeats.value))
+watch([eventFilter, eventQuery], () => { currentPage.value = 1 })
 
-const totalPages = computed(() => Math.ceil(importantHeartbeats.value.length / perPage))
+const totalPages = computed(() => Math.ceil(filteredHeartbeats.value.length / perPage))
 
 const paginatedHeartbeats = computed(() => {
   const start = (currentPage.value - 1) * perPage
-  return importantHeartbeats.value.slice(start, start + perPage)
+  return filteredHeartbeats.value.slice(start, start + perPage)
 })
 
 // Methods
