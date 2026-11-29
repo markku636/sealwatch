@@ -477,7 +477,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
                 <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
               </template>
               <span v-else-if="key === 'status'" :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>
-              <span v-else-if="key === 'checked'" class="text-xs" :class="reportFreshness(row.lastCheckedAt, reportNow).tone" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
+              <span v-else-if="key === 'checked'" class="text-xs" :class="reportFreshness(row.lastCheckedAt, reportNow, row.viewStatus).tone" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
               <template v-else-if="key === 'uptime'">
                 <span :class="uptimeColorClass(row.uptimeValue, slaTarget)" :title="$t('Uptime against current SLA target') + ': ' + slaTarget + '%'">{{ row.uptime }}</span>
                 <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">

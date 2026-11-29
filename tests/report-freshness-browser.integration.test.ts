@@ -11,10 +11,14 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
     scope = await workspace(identity, 'Report freshness UI')
     const fresh = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Fresh monitor',type:'http',url:'http://127.0.0.1:1/',active:true}))
     const old = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Old monitor',type:'http',url:'http://127.0.0.1:2/',active:true}))
+    const hourly = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Hourly monitor',type:'http',url:'http://127.0.0.1:3/',active:true,interval:3600}))
+    const overdue = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Overdue monitor',type:'http',url:'http://127.0.0.1:4/',active:true,interval:60}))
     const now = Date.now()
     await prisma.monitorState.createMany({data:[
       {monitorId:fresh.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-60000), statusChangedAt:new Date(now-60000)},
       {monitorId:old.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-4*3600_000), statusChangedAt:new Date(now-4*3600_000)},
+      {monitorId:hourly.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-40*60000), statusChangedAt:new Date(now-40*60000)},
+      {monitorId:overdue.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-40*60000), statusChangedAt:new Date(now-40*60000)},
     ]})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}, timezoneId:'Asia/Taipei'})
@@ -28,7 +32,7 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
     await page.goto(`${base}/reports`)
     await page.getByText('Fresh monitor').first().waitFor()
     const rows = page.locator('table tbody tr.hover-row')
-    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 4)
     const text = await rows.allInnerTexts().then(values => values.join('\n'))
     assert.match(text, /ago|just now|小時|分鐘/)
     const checkedIndex = (await page.locator('thead th').allInnerTexts()).findIndex(label => /Last checked|最後檢查/.test(label))
@@ -38,6 +42,10 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
     assert.match(await freshCell.locator('span').first().innerText(), /just now|1m ago|剛才|1 分鐘前/, 'a one-minute-old check is not reported as hours old in UTC+8')
     assert.match(await oldCell.locator('span').first().innerText(), /4h ago|4 小時前/)
     assert.match(await freshCell.locator('span').first().getAttribute('title') || '', /Z/, 'the tooltip keeps the UTC instant')
+    const hourlyCell = rows.filter({hasText:'Hourly monitor'}).locator('td').nth(checkedIndex).locator('span').first()
+    const overdueCell = rows.filter({hasText:'Overdue monitor'}).locator('td').nth(checkedIndex).locator('span').first()
+    assert.match(await hourlyCell.getAttribute('class') || '', /green/, '40 minutes is fresh for an hourly monitor')
+    assert.match(await overdueCell.getAttribute('class') || '', /red/, '40 minutes is stale for a default-interval monitor')
 
     const header = page.locator('th[aria-sort]').filter({hasText:/Last checked|最後檢查/})
     assert.equal(await header.count(), 1)

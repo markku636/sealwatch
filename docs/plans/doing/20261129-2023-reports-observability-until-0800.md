@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R201 ✅ 依 stale 修正最後檢查色階 — commit 待填：
+- 規劃：Kimi K3.1 Pro；原本以時間門檻猜新鮮度，會誤紅長間隔、漏紅 stale。
+- `utils/report-freshness.ts` 接收 viewStatus：stale 紅、有效檢查綠、paused/pending 灰，保留時間文字；順手修正 31–59 分顯示 0h ago 的文字；`pages/reports.vue` 傳入 row.viewStatus。
+- browser 以 hourly 40 分鐘綠、default 40 分鐘 stale 紅驗證。
+- 驗證：unit 369/369、typecheck 0、build 成功、31 個 browser 測試 31/31。
+- 部署：無（隔離 worktree）。
+
 R200 ✅ 鑽取返回原報表 — commit `42a76b9`：
 - 規劃：Kimi K3.1 Pro；詳情頁只回 Dashboard，返回原篩選／頁碼可加速 triage。
 - `pages/reports.vue` 監測連結帶 `from=目前 fullPath`；`pages/monitors/[id]/index.vue` 用白名單驗證 only `/reports` 內部路徑，否則回 Dashboard；兩 locale 補 2 個 key。
