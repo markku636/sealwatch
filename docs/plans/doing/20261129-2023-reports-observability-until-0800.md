@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R149 ✅ 報表雙時段比較（Compare with + Δ）— commit 待填：
+R149 ✅ 報表雙時段比較（Compare with + Δ）— commit `671d18d`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `uptime-batch`，無新 API／DB。
 - `utils/report-sort.ts` 新增 delta／trend／色階；`pages/reports.vue` 加 Compare with 下拉（排除當前時段）、並列第二時段 uptime、有號 Δ 可排序欄、改善/惡化摘要，CSV 啟用時增兩欄；兩 locale 補 6 個 key。
 - 第一次 browser 測試因新增舊心跳使 below-99% 與 delta 數值改變（2、-33.33）、摘要標籤為 zh-TW，改為實際值與語言無關比對。
