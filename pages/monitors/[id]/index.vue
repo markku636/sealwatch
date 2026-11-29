@@ -267,6 +267,8 @@
               <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
               <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
               <span class="text-secondary">{{ $t('Uptime') }}: {{ heartbeatWindow.uptimePct === null ? '—' : `${heartbeatWindow.uptimePct}%` }}</span>
+              <span class="text-secondary">{{ $t('Coverage') }}: {{ heartbeatCoverage.pct === null ? '—' : `${heartbeatCoverage.pct}% (${heartbeatCoverage.observed}/${heartbeatCoverage.total})` }}</span>
+              <span v-if="heartbeatWindow.empty" class="badge badge-secondary">{{ $t('Unknown') }}: {{ heartbeatWindow.empty }}</span>
               <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
               <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
               <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ heartbeatWindow.windowStart }} → {{ heartbeatWindow.windowEnd }} (UTC)</span>
@@ -1165,6 +1167,14 @@ onMounted(() => {
 onUnmounted(() => { if (cadenceTimer) clearInterval(cadenceTimer) })
 const cadence = computed(() => summarizeCadence(heartbeats.value, monitor.value?.interval || 60, cadenceNow.value))
 const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
+const heartbeatCoverage = computed(() => {
+  const summary = heartbeatWindow.value
+  return {
+    pct: summary.total ? Math.round((summary.total - summary.empty) / summary.total * 100) : null,
+    observed: summary.total - summary.empty,
+    total: summary.total,
+  }
+})
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
 const selectedBar = ref<number|null>(null)
 function inspectBeat(index:number) {

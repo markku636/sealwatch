@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R170 ✅ 心跳 50 格覆蓋率提示 — commit 待填：
+- 規劃：Kimi K3.1 Pro（配額恢復）；避免 1 筆 UP 就把 100% uptime 誤當完整可用性。
+- `pages/monitors/[id]/index.vue` 重用 heartbeatWindow 的 empty/total 新增 coverage computed；摘要列顯示 `Coverage: n% (observed/50)` 與 `Unknown: 空槽數`；沿用既有翻譯鍵，無新 util／API／DB。
+- browser 測試沿用既有 5 筆心跳 fixture，加驗 10% (5/50) 與未知 45。
+- 驗證：unit 360/360、typecheck 0、build 成功、20 個 browser 測試 20/20。
+- 部署：無（隔離 worktree）。
+
 R169 ✅ 比較結果可直接篩選（Declining／Improving）— commit `590c72e`：
 - 規劃：免費模型替代（Kimi 仍受限）；比較 Δ 只能看數字，新增可點焦點形成 triage 閉環。
 - `utils/report-sort.ts` 加 declining／improving 焦點與計數；view-state 白名單同步；`pages/reports.vue` 僅 compare≠none 時顯示兩 chip，摘要 Improving／Declining 徽章改為可點；unit／browser 測試各補一組。

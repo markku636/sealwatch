@@ -42,6 +42,8 @@ test('browser summarizes the heartbeat window on monitor detail', {timeout:60000
     const text = await summary.innerText()
     assert.match(text, /:\s*2/, 'down count is shown')
     assert.match(text, /:\s*1/, 'maintenance count is shown')
+    assert.match(text, /(?:Coverage|覆蓋率):\s*10% \(5\/50\)/, 'coverage exposes the 50-slot denominator')
+    assert.match(text, /(?:Unknown|未知):\s*45/, 'missing slots are visible')
     assert.match(text, /→\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, 'UTC window is fixed-format')
     assert.deepEqual(errors, [])
   } finally {
