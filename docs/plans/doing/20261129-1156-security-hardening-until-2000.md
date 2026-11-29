@@ -85,3 +85,13 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
   目前 node 回 400「Cannot delete the current node」；新增 `tests/nodes.integration.test.ts`（1/1 通過）。
 - 驗證：unit 320/320、tsc 0、build 0；整合測試 1/1。
 - 部署：乾净 worktree artifact `228cae79…` → loader `4d84b79` → app `8e6cde2`（**rev742** Healthy/Synced，兩域 200）。
+
+## 20:00 收尾（19:45 CST 唯讀驗證）
+
+- Deploy（`deploy_get_status`）：revision **751**、health **Healthy**、sync **Synced**，
+  lastDeployedAt `2026-11-29T18:45:11+08:00`。
+- 兩域 `/login`：`https://uptime.markkulab.net/login` **200**、`https://uptime.226network.com/login` **200**。
+- CSP：`script-src 'self' 'unsafe-eval' 'nonce-…' blob:` — **有 nonce**、**無 unsafe-inline**、**無外部網域例外**；
+  `x-powered-by` **不存在**（curl 該 header 無輸出）。
+- `GET /.well-known/security.txt`：**200**。
+- 以上全數符合預期；未改任何應用程式碼、未部署、未動他人 WIP。
