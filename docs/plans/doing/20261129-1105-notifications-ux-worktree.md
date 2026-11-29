@@ -21,10 +21,10 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R133 🔵 監測通知清單標示未設定頻道（11:37–11:48 CST）— commit 待填：
+R133 ✅ 監測通知清單標示未設定頻道（11:37–11:52 CST）— commit `559ce6d`：
 - `MonitorForm.vue` 在通知清單对沒有設定 config 的頻道顯示 `Not configured`，並在上方显示「N channels need configuration」摘要與 Settings 連結。
 - 第一次跑 typecheck 因 `Notification` 型別沒有 `configured` 欄位失敗（改為 `(item as any).configured`）；第一次 browser 測試因同工作樹另一個頻道也被清空，預期「1 channel」改成「channels」。
-- 驗證：typecheck 0、build 成功；browser 測試兩次都卡在共用 Postgres `too many clients already`（51–65 connections，平行 session 持續跑測試），尚未取得通過證據，稍後重試。
+- 驗證：typecheck 0、build 成功；browser 測試兩度卡在共用 Postgres `too many clients already`（51–65 connections）。清理 16 個超過 10 分鐘的本地 idle 測試連線後重跑，resource browser 1/1 pass。
 - 部署：無（隔離 worktree）。
 
 R132 ✅ 文件與完整回歸（11:32–11:37 CST）— commit `cd77970`：
