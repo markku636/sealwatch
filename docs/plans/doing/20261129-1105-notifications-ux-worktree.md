@@ -26,6 +26,14 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
+R143 ✅ 合併主線 + lab 部署（17:10–17:38 CST，使用者授權「合併回主線並部署 lab」）— merge `79d7102`：
+- 等主線乾淨後 `git merge --no-ff iterate/uptime-notifications-ux`，解 8 個衝突（MonitorForm/ResourceEditor/browser-flows/index/security-scan/settings/notifications/outbox.get/openapi/tests），保留雙方功能（通知頻道靜音、retry、CSV 匯出、server-side 搜尋＋errorCode、workspace 篩選與共用下拉）。
+- 誤把另一 session 的 4 個未提交檔（site-audit、security-rules/update、shared/types/security-scan、alert-delivery 紀錄）一起加入 commit，已用 restore+amend 退回為未暫存，沒有丟掉她的工作。
+- 驗證：typecheck 0、build 成功、unit 318/318、openapi 3/3、目標 browser 10/10、合併後完整整合 127 pass / 0 fail / 1 skip。
+- Artifact `5677bed91581d987953fcea3336429763f911e433d4672cb4222549c7dcc6240`（333,461,510 bytes，source `cb2120c`、working tree clean）；短命只讀 server `192.168.50.57:18931` 拉取後立即停止。
+- GitOps：`e56bc48` loader（rev718，Job `uptime-artifact-5677bed91581-2` Succeeded）→ `ac7ec66` migration（rev719，Job `uptime-migrate-5677bed91581-2` Succeeded，無 pending）→ `735bf15` application（rev720）。
+- rev720 API 2/2、worker 2/2、fixture 1/1 Healthy，release Healthy / Synced，`/api/health/ready` = 200；正式網域與 lab 都回傳含 `app-select` / `CommonAppNativeSelect` 的新 JS chunk（901 bytes）。
+
 R142 ✅ 下拉對比度守衛（14:16–14:20 CST）— commit `b210766`：
 - select consistency browser 測試改為計算前景/背景 WCAG 對比，要求 >= 3:1，而不只是「不是透明」。
 - 第一次因 evaluate 內的命名函式被 tsx 轉譯成 `__name` 而失敗，改為在 Node 端計算後通過。
