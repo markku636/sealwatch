@@ -310,6 +310,16 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       },
     },
     {
+      name: 'recent_events',
+      description: '列出目前 scope 所有監控項的重要事件（狀態轉換），依時間倒序，上限 50 筆。',
+      schema: z.object({ limit: boundedLimit(50, 25) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const rows = await prisma.$queryRaw<any[]>(Prisma.sql`SELECT h.*,m.name AS "monitorName" FROM monitors m CROSS JOIN LATERAL (SELECT id,monitor_id AS "monitorId",status,time,ping,important,duration,check_code AS "checkCode",assertion_results AS "assertionResults" FROM heartbeats WHERE monitor_id=m.id AND important=true ORDER BY time DESC,id DESC LIMIT 25) h WHERE m.workspace_id=${scope.workspaceId} AND m.environment_id=${scope.environmentId} ORDER BY h.time DESC,h.id DESC LIMIT ${args.limit}`)
+        return { ok: true, data: rows.map(row => ({ ...heartbeatSummary(row), monitorName: row.monitorName })), count: rows.length }
+      },
+    },
+    {
       name: 'get_status_page',
       description: '讀取單一狀態頁的公開設定、收錄的監控項與最近事件；必須屬於目前 workspace。',
       schema: z.object({ slug: z.string().trim().min(1).max(200) }),
