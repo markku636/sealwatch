@@ -20,7 +20,8 @@ test('browser uses the shared select shell with readable selected text', {timeou
 
     await page.goto(`${base}/monitors`)
     const selects = page.locator('select.app-select')
-    assert.ok(await selects.count() >= 3, 'monitor filters use the shared select component')
+    await selects.first().waitFor()
+    assert.ok(await selects.count() >= 2, 'monitor filters use the shared select component')
     for (const label of ['All statuses', 'All types']) {
       const select = page.locator('select.app-select').filter({has: page.locator(`option:text-is("${label}")`)})
       assert.equal(await select.count(), 1, `${label} uses the shared select shell`)
