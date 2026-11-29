@@ -2,21 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { user, workspace, cleanup, request, prisma, type Identity, type Scope } from './helpers/http'
+import { exportMetrics } from '../server/utils/metrics-exporter'
 
-async function seed(scope: Scope, owner: Identity, status: string, createdAt: Date, payload: unknown) {
-  const channel = await prisma.notification.create({ data: {
+async function seed(scope: Scope, owner: Identity, status: string, createdAt: Date, payload: unknown, db: any = prisma, nextAttemptAt?: Date) {
+  const channel = await db.notification.create({ data: {
     name: `Metrics ${status} ${randomUUID().slice(0, 6)}`, type: 'webhook', active: false,
     config: { url: 'http://127.0.0.1:1/notify' }, workspaceId: scope.workspaceId, userId: owner.id,
   } })
-  const monitor = await prisma.monitor.create({ data: {
+  const monitor = await db.monitor.create({ data: {
     name: `Metrics target ${randomUUID().slice(0, 6)}`, type: 'http', url: 'http://127.0.0.1:1/', active: false,
     workspaceId: scope.workspaceId, environmentId: scope.environmentId, userId: owner.id,
   } })
-  await prisma.notificationOutbox.create({ data: {
+  await db.notificationOutbox.create({ data: {
     runId: randomUUID(), eventType: 'status', status, attempts: 1,
     notificationId: channel.id, workspaceId: scope.workspaceId, environmentId: scope.environmentId,
     monitorId: monitor.id, payload: payload as any, createdAt,
-    nextAttemptAt: new Date(Date.now() + 3_600_000),
+    nextAttemptAt: nextAttemptAt || new Date(Date.now() + 3_600_000),
   } })
 }
 
@@ -43,8 +44,30 @@ test('scoped metrics expose outbox health without tenant leakage or secrets', { 
     assert.match(text, /uptime_kuma_notification_outbox\{status="delivered"\} 0/)
     const oldest = Number(/uptime_kuma_notification_outbox_oldest_unfinished_seconds (\d+)/.exec(text)?.[1])
     assert.ok(oldest >= 100 && oldest <= 600, `oldest=${oldest}`)
+    const dueOldest = Number(/uptime_kuma_notification_outbox_oldest_due_seconds (\d+)/.exec(text)?.[1])
+    assert.equal(dueOldest, 0)
     assert.equal(text.includes(secret), false)
     assert.equal(/url=|hostname=|token=/.test(text), false)
+  } finally {
+    if (owner && scope) await cleanup([owner], [scope])
+  }
+})
+
+
+test('due backlog gauge counts only overdue, unleashed rows', { timeout: 60000 }, async () => {
+  let owner: Identity | undefined, scope: Scope | undefined
+  try {
+    owner = await user('metrics-due')
+    scope = await workspace(owner, 'Metrics due')
+    await prisma.$transaction(async tx => {
+      await seed(scope!, owner!, 'pending', new Date(Date.now() - 300_000), {}, tx, new Date(Date.now() - 30_000))
+      const text = await exportMetrics(scope, tx)
+      const due = Number(/uptime_kuma_notification_outbox_oldest_due_seconds (\d+)/.exec(text)?.[1])
+      const age = Number(/uptime_kuma_notification_outbox_oldest_unfinished_seconds (\d+)/.exec(text)?.[1])
+      assert.ok(due >= 20 && due < 120, `due=${due}`)
+      assert.ok(age >= 290, `age=${age}`)
+      throw new Error('ROLLBACK_FIXTURE')
+    }).catch(error => { if (!(error instanceof Error) || error.message !== 'ROLLBACK_FIXTURE') throw error })
   } finally {
     if (owner && scope) await cleanup([owner], [scope])
   }
