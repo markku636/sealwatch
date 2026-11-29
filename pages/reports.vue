@@ -3,6 +3,7 @@ definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
 import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
 import { matchReportRows } from '~/utils/report-search'
+import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 const { flat: groupFlat, load: loadGroups } = useMonitorGroups()
 
 const periods = [
@@ -23,9 +24,13 @@ onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const statusFilter = ref<ReportStatus>('all')
+const statusCounts = computed(() => reportStatusCounts(searchedRows.value as ReportRow[]))
+function clearStatus() { statusFilter.value = 'all' }
 const focus = ref<ReportFocus>('all')
 const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
-const focusCounts = computed(() => reportFocusCounts(searchedRows.value as ReportRow[]))
+const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
+const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[]))
 const focusedRows = computed(() => filterReportRows(searchedRows.value as ReportRow[], focus.value))
 function clearFocus() { focus.value = 'all' }
 const groupFilter = ref('all')
@@ -36,6 +41,7 @@ const groupOptions = computed(() => [
 ])
 const groupedRows = computed(() => groupReportRows((focusedRows.value as ReportRow[]).map(row => ({
   ...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
+  viewStatus: row.viewStatus || (row.active === false ? 'paused' : 'pending'),
 }))))
 const collapsedGroups = ref<Set<string>>(new Set())
 function toggleGroup(key: string) {
@@ -46,11 +52,11 @@ function toggleGroup(key: string) {
 }
 const comparePeriod = ref<string>('none')
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
-const trend = computed(() => reportTrendSummary(searchedRows.value as ReportRow[]))
+const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>('uptimeValue')
 const sortDir = ref<ReportSortDirection>('asc')
 const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
-const summary = computed(() => reportSummary(searchedRows.value as ReportRow[]))
+const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[]))
 
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
@@ -95,6 +101,9 @@ async function load() {
         type: m.type,
         active: m.active,
         groupId: m.groupId ?? null,
+        viewStatus: m.viewStatus || null,
+        lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt).slice(0, 16) : null,
+        lastCheckCode: m.state?.checkCode || null,
         uptimeValue,
         compareUptimeValue,
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
@@ -125,12 +134,12 @@ function csvCell(value: unknown) {
 function exportCsv() {
   if (!rows.value.length) return
   const comparing = comparePeriod.value !== 'none'
-  const header = ['Monitor', 'Group', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
+  const header = ['Monitor', 'Group', 'Current status', 'Type', 'Status', 'Uptime', 'Downtime', 'Checks (up/total)', 'Coverage',
     ...(comparing ? [`Uptime (${comparePeriod.value})`, 'Change'] : [])]
   const lines = [header.map(csvCell).join(',')]
   for (const row of sortedRows.value) {
     const groupName = row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')
-    lines.push([row.name, groupName, row.type, row.active ? 'active' : 'paused', row.uptime,
+    lines.push([row.name, groupName, row.viewStatus || 'pending', row.type, row.active ? 'active' : 'paused', row.uptime,
       row.downtime, row.checks, row.coverage,
       ...(comparing ? [row.compareUptimeValue === null ? '—' : `${row.compareUptimeValue.toFixed(2)}%`,
         row.uptimeDelta === null ? '—' : `${row.uptimeDelta > 0 ? '+' : ''}${row.uptimeDelta.toFixed(2)}`] : []),
@@ -190,11 +199,18 @@ watch([period, limit, comparePeriod, groupFilter], load)
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
     <p v-if="loading" class="text-secondary">{{$t('Loading report…')}}</p>
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
-    <div v-else-if="!focusedRows.length" class="card card-body text-center text-secondary">
+    <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
       {{ $t('No monitors match this focus') }}
-      <button type="button" class="link ml-2" @click="clearFocus">{{ $t('Clear focus') }}</button>
+      <button type="button" class="link ml-2" @click="clearFocus(); clearStatus()">{{ $t('Clear focus') }}</button>
     </div>
     <div v-else>
+      <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report status">
+        <button v-for="option in (['all','up','down','maintenance','stale','paused'] as ReportStatus[])" :key="option" type="button"
+          class="badge cursor-pointer" :class="statusFilter === option ? 'badge-primary' : 'badge-secondary'"
+          :aria-pressed="statusFilter === option" @click="statusFilter = option">
+          {{ $t(option === 'all' ? 'All statuses' : option === 'stale' ? 'Stale' : option === 'paused' ? 'Paused' : option === 'up' ? 'Up' : option === 'down' ? 'Down' : 'Maintenance') }}: {{ statusCounts[option] }}
+        </button>
+      </div>
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
         <button v-for="option in (['all','below99','downtime','paused'] as ReportFocus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
@@ -218,6 +234,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
           <tr>
             <th :aria-sort="ariaSort('name')"><button class="link text-xs" @click="toggleSort('name')">{{$t('Monitor')}} {{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th>{{$t('Type')}}</th>
+            <th>{{$t('Current status')}}</th>
             <th :aria-sort="ariaSort('uptimeValue')"><button class="link text-xs" @click="toggleSort('uptimeValue')">{{$t('Uptime')}} {{ sortKey === 'uptimeValue' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('downtimeMinutes')"><button class="link text-xs" @click="toggleSort('downtimeMinutes')">{{$t('Downtime')}} {{ sortKey === 'downtimeMinutes' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
             <th :aria-sort="ariaSort('checksUp')"><button class="link text-xs" @click="toggleSort('checksUp')">{{$t('Checks (up/total)')}} {{ sortKey === 'checksUp' ? (sortDir === 'asc' ? '↑' : '↓') : '' }}</button></th>
@@ -230,7 +247,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
         </thead>
         <tbody v-for="group in groupedRows" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
-            <td :colspan="8 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
+            <td :colspan="9 + (comparePeriod !== 'none' ? 2 : 0)" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
@@ -243,6 +260,9 @@ watch([period, limit, comparePeriod, groupFilter], load)
               <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
             </td>
             <td class="text-secondary uppercase text-sm">{{ row.type }}</td>
+            <td>
+              <span :class="statusBadgeTone(row.viewStatus)" class="badge" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ $t(row.viewStatus || 'pending') }}</span>
+            </td>
             <td class="font-medium">
               <span :class="uptimeColorClass(row.uptimeValue)">{{ row.uptime }}</span>
               <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">

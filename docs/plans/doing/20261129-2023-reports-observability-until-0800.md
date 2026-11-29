@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R158 ✅ 報表目前狀態 triage — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用 `monitorListDTO.viewStatus`／state，無新 API／DB。
+- `utils/report-sort.ts` 加 status 篩選／計數／badge tone；`pages/reports.vue` 映射 viewStatus／lastCheckedAt／checkCode，加狀態 chips、目前狀態欄（UTC title）、CSV 欄位、群組 colspan；既有 focus／群組／搜尋／比較／摘要共用 statusFilteredRows；兩 locale 補 3 個 key。
+- 第一次 browser 測試因 zh-TW 標籤、status 快照計數與排序欄數 8→9 失敗，改語言無關定位與預期欄數。
+- 驗證：unit 346/346、typecheck 0、build 成功、14 個 browser 測試 14/14。
+- 部署：無（隔離 worktree）。
+
 R157 ✅ 心跳格單筆監察器 — commit `29a3c23`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用已載入 heartbeats，無 API／DB 異動。
 - 新增 `utils/heartbeat-inspector.ts`；詳情頁 50 格改 `<button>`（保留 `.heartbeat-bar`／title、補 aria-label、ring 選中），點格顯示 UTC／狀態／ping／msg／checkCode／斷言標記與「在重要事件中顯示」（帶 checkCode 填入事件搜尋）；兩 locale 補 3 個 key。

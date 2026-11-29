@@ -11,6 +11,9 @@ export interface ReportRow {
   coverageValue: number | null
   groupId?: number | null
   groupName?: string
+  viewStatus?: string | null
+  lastCheckedAt?: string | null
+  lastCheckCode?: string | null
   compareUptimeValue?: number | null
   uptimeDelta?: number | null
   [key: string]: unknown
@@ -38,6 +41,30 @@ export function reportSummary(rows: ReportRow[]) {
     belowTarget: numeric.filter(row => row.uptimeValue < 99).length,
     totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
   }
+}
+
+export type ReportStatus = 'all' | 'up' | 'down' | 'maintenance' | 'stale' | 'paused'
+
+export function filterReportStatus(rows: ReportRow[], status: ReportStatus) {
+  if (status === 'all') return rows
+  return rows.filter(row => (row.viewStatus || 'pending') === status)
+}
+
+export function reportStatusCounts(rows: ReportRow[]) {
+  const counts: Record<ReportStatus, number> = {all:rows.length, up:0, down:0, maintenance:0, stale:0, paused:0}
+  for (const row of rows) {
+    const status = (row.viewStatus || 'pending') as ReportStatus
+    if (status in counts) counts[status]++
+  }
+  return counts
+}
+
+export function statusBadgeTone(status: string | null | undefined) {
+  if (status === 'up') return 'badge-success'
+  if (status === 'down') return 'badge-danger'
+  if (status === 'maintenance') return 'badge-info'
+  if (status === 'stale' || status === 'pending') return 'badge-warning'
+  return 'badge-secondary'
 }
 
 export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused'
