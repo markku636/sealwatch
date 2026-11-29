@@ -1284,6 +1284,8 @@
   "Clear focus": "Clear focus",
   "Search loaded report rows": "Search loaded report rows",
   "Check code": "Check code",
+  "Comparison": "Comparison",
+  "Report load cancelled": "Report load cancelled",
   "Show in important events": "Show in important events",
   "Assertions recorded": "Assertions recorded",
   "Stale": "Stale",

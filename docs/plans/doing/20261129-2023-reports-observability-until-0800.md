@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R174 ✅ 大報表載入保護 — commit 待填：
+- 規劃：Kimi K3.1 Pro；避免盲等與舊回應覆蓋新條件，讓表格／CSV 對應同一快照。
+- `pages/reports.vue` 的 `load()` 快照 period／compare／limit／group／sla，request id + AbortController 只讓最新請求寫入；分批進度（monitors／uptime／compare）與取消／重試按鈕，離頁中止；兩 locale 補 2 個 key。
+- browser 測試以延遲 30d uptime 回應驗證 24h 不被覆蓋，並驗取消／重試與進度。
+- 驗證：unit 360/360、typecheck 0、build 成功、22 個 browser 測試 22/22。
+- 部署：無（隔離 worktree）。
+
 R173 ✅ 修復大報表游標載入 — commit `474d0f1`：
 - 規劃：Kimi K3.1 Pro；Limit 500／1000 會被 API 單頁上限 200 拒絕，需逐頁 cursor 才能讓摘要／搜尋／CSV 涵蓋完整範圍。
 - `pages/reports.vue` 的 `load()` 改為每頁 `min(200, 剩餘)` 並帶 `cursor`／`groupId` 逐頁抓取、依 id 去重，直到 limit 或無下一頁；既有 100 筆 uptime 批次不變。

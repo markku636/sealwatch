@@ -103,3 +103,59 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser ignores stale responses and supports cancelling and retrying a load', {timeout:90000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-race-ui')
+    scope = await workspace(identity, 'Report race UI')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Race target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:1, time:new Date(now-2*3600_000), coverageSeconds:7200, ping:5},
+      {monitorId:monitor.data.id, status:0, time:new Date(now-48*3600_000), coverageSeconds:3600, ping:5},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let delay30d = true
+    await page.route('**/api/v1/monitors/uptime-batch*', async route => {
+      try {
+        if (delay30d && route.request().url().includes('period=30d')) await new Promise(resolve => setTimeout(resolve, 1200))
+        await route.continue()
+      } catch { /* the request was cancelled by a newer load */ }
+    })
+    const progress = page.getByLabel('Report loading progress')
+    await page.goto(`${base}/reports`)
+    await progress.waitFor()
+    await page.waitForFunction(() => /\d+\/\d+/.test(document.querySelector('[aria-label="Report loading progress"]')?.textContent || ''))
+    assert.match(await progress.innerText(), /\d+\/\d+/, 'progress shows how many batches are done')
+
+    await page.getByRole('button', {name:/Last 24 hours|最近 24 小時/}).click()
+    await page.waitForFunction(() => document.body.innerText.includes('100.00%'))
+    await page.waitForTimeout(1600)
+    const row = page.locator('table tbody tr.hover-row').filter({hasText:'Race target'})
+    assert.match(await row.innerText(), /100\.00%/, 'the delayed 30d response must not overwrite the 24h view')
+    assert.doesNotMatch(await row.innerText(), /66\.67%/)
+
+    delay30d = true
+    await page.getByRole('button', {name:/Last 30 days|最近 30 天/}).click()
+    await progress.getByRole('button', {name:/Cancel|取消/}).click()
+    await progress.waitFor({state:'hidden'})
+    assert.match(await page.getByRole('alert').innerText(), /cancelled|取消/, 'cancelling reports why the table is stale')
+    delay30d = false
+    await page.getByRole('button', {name:/Retry|重試/}).click()
+    await page.waitForFunction(() => document.body.innerText.includes('66.67%'))
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

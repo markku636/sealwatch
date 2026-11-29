@@ -88,6 +88,7 @@ watch(searchInput, value => {
   searchTimer = setTimeout(() => { search.value = value.trim() }, 300)
 })
 onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
+onUnmounted(() => { loadSeq++; loadAbort?.abort() })
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
@@ -134,45 +135,78 @@ function ariaSort(key: ReportSortKey) {
   return sortKey.value === key ? (sortDir.value === 'asc' ? 'ascending' : 'descending') : 'none'
 }
 
+const loadProgress = ref<{stage:'monitors'|'uptime'|'compare'; done:number; total:number} | null>(null)
+let loadSeq = 0
+let loadAbort: AbortController | undefined
+function cancelLoad() {
+  loadSeq++
+  loadAbort?.abort(); loadAbort = undefined
+  loading.value = false
+  loadProgress.value = null
+  error.value = t('Report load cancelled')
+}
+function retryLoad() { void load() }
+
 async function load() {
+  const seq = ++loadSeq
+  loadAbort?.abort()
+  const controller = new AbortController()
+  loadAbort = controller
+  const signal = controller.signal
+  // Snapshot the filters so a late response cannot mix with a newer selection.
+  const snapshot = {
+    period: period.value, compare: comparePeriod.value,
+    limit: limit.value, group: groupFilter.value, sla: slaTarget.value,
+  }
+  const isLatest = () => seq === loadSeq && !signal.aborted
+  const progress = (stage:'monitors'|'uptime'|'compare', done:number, total:number) => {
+    if (isLatest()) loadProgress.value = {stage, done, total}
+  }
   loading.value = true
   error.value = ''
+  progress('monitors', 0, snapshot.limit)
   try {
     // The API caps a page at 200; walk cursors until the chosen limit is covered.
     const monitors: any[] = []
     const seenIds = new Set<number>()
     let cursor: string | undefined
-    while (monitors.length < limit.value) {
+    while (monitors.length < snapshot.limit) {
       const result = await $fetch<any>('/api/v1/monitors', { query: {
-        limit: Math.min(200, limit.value - monitors.length),
+        limit: Math.min(200, snapshot.limit - monitors.length),
         ...(cursor ? { cursor } : {}),
-        ...(groupFilter.value !== 'all' ? { groupId: groupFilter.value } : {}),
-      } })
+        ...(snapshot.group !== 'all' ? { groupId: snapshot.group } : {}),
+      }, signal })
       const page = result?.data || []
       let added = 0
       for (const monitor of page) {
         if (seenIds.has(monitor.id)) continue
         seenIds.add(monitor.id); monitors.push(monitor); added++
       }
+      progress('monitors', monitors.length, snapshot.limit)
       const next = result?.page?.nextCursor
       if (!page.length || !added || !result?.page?.hasMore || !next) break
       cursor = next
     }
-    if (!monitors.length) { rows.value = []; return }
+    if (!monitors.length) { if (isLatest()) rows.value = []; return }
     // Batches of 100 keep the endpoint within its bounded fan-out.
     const batches: string[] = []
     for (let i = 0; i < monitors.length; i += 100) batches.push(monitors.slice(i, i + 100).map((m: any) => m.id).join(','))
+    progress('uptime', 0, batches.length)
+    let uptimeDone = 0
     const responses = await Promise.all(batches.map(idsPart => $fetch<any>('/api/v1/monitors/uptime-batch', {
-      query: { ids: idsPart, period: period.value, details: 'true' },
-    })))
+      query: { ids: idsPart, period: snapshot.period, details: 'true' }, signal,
+    }).then(result => { progress('uptime', ++uptimeDone, batches.length); return result })))
     const details = Object.assign({}, ...responses.map(r => r.details || {}))
     let compareDetails: Record<string, any> = {}
-    if (comparePeriod.value !== 'none') {
+    if (snapshot.compare !== 'none') {
+      progress('compare', 0, batches.length)
+      let compareDone = 0
       const compareResponses = await Promise.all(batches.map(idsPart => $fetch<any>('/api/v1/monitors/uptime-batch', {
-        query: { ids: idsPart, period: comparePeriod.value, details: 'true' },
-      })))
+        query: { ids: idsPart, period: snapshot.compare, details: 'true' }, signal,
+      }).then(result => { progress('compare', ++compareDone, batches.length); return result })))
       compareDetails = Object.assign({}, ...compareResponses.map(r => r.details || {}))
     }
+    if (!isLatest()) return
     rows.value = monitors.map((m: any) => {
       const d = details[String(m.id)] || {}
       const uptimeValue = typeof d.uptime === 'number' ? d.uptime : null
@@ -188,7 +222,7 @@ async function load() {
         lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt).slice(0, 16) : null,
         lastCheckCode: m.state?.checkCode || null,
         uptimeValue,
-        errorBudgetMinutes: errorBudgetMinutes(uptimeValue, d.downtimeMinutes || 0, period.value, slaTarget.value),
+        errorBudgetMinutes: errorBudgetMinutes(uptimeValue, d.downtimeMinutes || 0, snapshot.period, snapshot.sla),
         compareUptimeValue,
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
@@ -202,9 +236,14 @@ async function load() {
       }
     })
   } catch (e: any) {
-    error.value = e?.data?.message || t('Unable to load report')
+    if (!isLatest()) return
+    error.value = signal.aborted ? t('Report load cancelled') : (e?.data?.message || t('Unable to load report'))
   } finally {
-    loading.value = false
+    if (isLatest()) {
+      loading.value = false
+      loadProgress.value = null
+      loadAbort = undefined
+    }
   }
 }
 
@@ -289,8 +328,12 @@ watch([period, limit, comparePeriod, groupFilter], load)
       </div>
     </div>
 
-    <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
-    <p v-if="loading" class="text-secondary">{{$t('Loading report…')}}</p>
+    <p v-if="error" role="alert" class="text-red-400">{{ error }} <button type="button" class="link ml-2" @click="retryLoad">{{ $t('Retry') }}</button></p>
+    <p v-if="loading" class="text-secondary" aria-label="Report loading progress">
+      {{$t('Loading report…')}}
+      <template v-if="loadProgress"> · {{ $t(loadProgress.stage === 'monitors' ? 'Monitors' : loadProgress.stage === 'uptime' ? 'Uptime' : 'Comparison') }} {{ loadProgress.done }}/{{ loadProgress.total }}</template>
+      <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
+    </p>
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
     <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}

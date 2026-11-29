@@ -1325,6 +1325,8 @@
   "Clear focus": "清除焦點",
   "Search loaded report rows": "搜尋已載入的報表列",
   "Check code": "檢查代碼",
+  "Comparison": "比較",
+  "Report load cancelled": "報表載入已取消",
   "Show in important events": "在重要事件中顯示",
   "Assertions recorded": "已記錄斷言",
   "Stale": "過期",
