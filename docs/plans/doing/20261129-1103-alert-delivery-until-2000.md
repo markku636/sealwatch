@@ -62,7 +62,7 @@ R177 ✅ Delivery log CSV 匯出 — commit `ee31421` 後；部署 rev708。線�
 - `git status --short` 無輸出；unit **314 pass / 0 fail**、typecheck 0。
 - 完整整合測試 **124 pass / 0 fail / 1 skip**（全綠）。
 
-R178 🔵 通道靜音開關 — 程式完成，待部署。
+R178 ✅ 通道靜音開關 — commit `ca66898` 後；部署 rev716，Healthy/Synced，兩域 200。
 - `/api/v1/notifications/health` 回傳 `active` 且包含已停用通道；Channel health 表加 Mute／Enable
   按鈕，走既有 `PUT /api/v1/notifications/{id}`（只改 active），完成後重載通道與健康狀態。
 - unit 314/314、typecheck 0、build 成功。
