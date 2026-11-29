@@ -5,6 +5,30 @@ import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, fil
 import { matchReportRows } from '~/utils/report-search'
 import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportStatus } from '~/utils/report-sort'
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
+import { parseReportView, serializeReportView, REPORT_VIEW_DEFAULTS } from '~/utils/report-view-state'
+const route = useRoute(), router = useRouter()
+const initialView = parseReportView(route.query as Record<string, unknown>)
+let syncingQuery = false
+onMounted(() => {
+  watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir], () => {
+    if (syncingQuery || !import.meta.client) return
+    const state = {
+      period: period.value, group: groupFilter.value, sla: slaTarget.value,
+      compare: comparePeriod.value, limit: limit.value, focus: focus.value,
+      status: statusFilter.value, q: search.value, sort: sortKey.value, dir: sortDir.value,
+    }
+    void router.replace({query:serializeReportView(state, route.query as Record<string, unknown>)})
+  })
+})
+function resetView() {
+  syncingQuery = true
+  Object.assign(initialView, REPORT_VIEW_DEFAULTS)
+  period.value = '30d'; groupFilter.value = 'all'; slaTarget.value = 99
+  comparePeriod.value = 'none'; limit.value = 200; focus.value = 'all'
+  statusFilter.value = 'all'; searchInput.value = ''; search.value = ''
+  sortKey.value = 'uptimeValue'; sortDir.value = 'asc'
+  void router.replace({query:{}}).finally(() => { syncingQuery = false })
+}
 const reportNow = ref<number|null>(null)
 let freshnessTimer:ReturnType<typeof setInterval>|undefined
 onMounted(() => {
@@ -20,9 +44,9 @@ const periods = [
   { value: '30d', label: 'Last 30 days' },
   { value: '1y', label: 'Last year' },
 ] as const
-const period = ref<(typeof periods)[number]['value']>('30d')
-const limit = ref(200)
-const search = ref(''), searchInput = ref('')
+const period = ref<(typeof periods)[number]['value']>(initialView.period)
+const limit = ref(initialView.limit)
+const search = ref(initialView.q), searchInput = ref(initialView.q)
 let searchTimer:ReturnType<typeof setTimeout>|undefined
 watch(searchInput, value => {
   if (searchTimer) clearTimeout(searchTimer)
@@ -32,17 +56,17 @@ onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
-const slaTarget = ref(99)
-const statusFilter = ref<ReportStatus>('all')
+const slaTarget = ref(initialView.sla)
+const statusFilter = ref<ReportStatus>(initialView.status)
 const statusCounts = computed(() => reportStatusCounts(searchedRows.value as ReportRow[]))
 function clearStatus() { statusFilter.value = 'all' }
-const focus = ref<ReportFocus>('all')
+const focus = ref<ReportFocus>(initialView.focus)
 const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
 const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[], slaTarget.value))
 const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value, slaTarget.value))
 function clearFocus() { focus.value = 'all' }
-const groupFilter = ref('all')
+const groupFilter = ref(initialView.group)
 const groupOptions = computed(() => [
   {value:'all', label:t('All groups'), depth:0},
   {value:'none', label:t('Ungrouped'), depth:0},
@@ -59,11 +83,11 @@ function toggleGroup(key: string) {
   else next.add(key)
   collapsedGroups.value = next
 }
-const comparePeriod = ref<string>('none')
+const comparePeriod = ref<string>(initialView.compare)
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
-const sortKey = ref<ReportSortKey>('uptimeValue')
-const sortDir = ref<ReportSortDirection>('asc')
+const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
+const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
 const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
 const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[], slaTarget.value))
 
@@ -177,6 +201,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
         <p class="text-sm text-toned mt-1">{{$t('Uptime, downtime and check counts across your monitors.')}}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-secondary" @click="resetView">{{ $t('Reset filters') }}</button>
         <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
         <span class="text-xs text-secondary">{{ searchedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}

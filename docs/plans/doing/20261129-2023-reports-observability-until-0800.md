@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R163 ✅ 報表視圖寫入 URL（可分享）— commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端，無 API／DB 異動。
+- 新增 `utils/report-view-state.ts`（白名單 parse／省略預設 serialize）；`pages/reports.vue` 由 query 初始化、mount 後 watch 寫回（router.replace＋guard）、Reset filters 清空；兩 locale 補 1 個 key。
+- 第一次 browser 測試用 `status=down` 把監測本身篩掉，改只用 sla／period query。
+- 驗證：unit 351/351、typecheck 0、build 成功、16 個 browser 測試 16/16。
+- 部署：無（隔離 worktree）。
+
 R162 ✅ 當日心跳摘要與快速篩選 — commit `b318cd1`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `summarizeHeartbeatWindow`／`filterHeartbeatEvents`，無新 util／API／DB。
 - 詳情頁當日鑽取面板加摘要 chips、狀態下拉、關鍵字搜尋、n/200、專用空狀態；換日／關閉時重置篩選；表格加 aria-label；既有 i18n key 足夠。

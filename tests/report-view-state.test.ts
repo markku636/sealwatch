@@ -1,0 +1,22 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { parseReportView, serializeReportView, REPORT_VIEW_DEFAULTS } from '../utils/report-view-state'
+
+test('parse applies a strict whitelist and ignores junk', () => {
+  const state = parseReportView({period:'7d', sla:'99.9', focus:'below99', status:'down', q:'api', sort:'uptimeDelta', dir:'desc', bogus:'x'})
+  assert.equal(state.period, '7d')
+  assert.equal(state.sla, 99.9)
+  assert.equal(state.focus, 'below99')
+  assert.equal(state.status, 'down')
+  assert.equal(state.q, 'api')
+  assert.equal(state.dir, 'desc')
+  assert.deepEqual(parseReportView({period:'evil', sla:'50', group:'a/b', sort:'drop'}), REPORT_VIEW_DEFAULTS)
+})
+
+test('serialize omits defaults and round-trips with unrelated query preserved', () => {
+  const query = serializeReportView({...REPORT_VIEW_DEFAULTS, group:'12', q:'api'}, {tab:'alerts'})
+  assert.deepEqual(query, {tab:'alerts', group:'12', q:'api'})
+  assert.deepEqual(parseReportView(query).group, '12')
+  assert.equal(parseReportView(query).q, 'api')
+  assert.deepEqual(serializeReportView(REPORT_VIEW_DEFAULTS), {})
+})
