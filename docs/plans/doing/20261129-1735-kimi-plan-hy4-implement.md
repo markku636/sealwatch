@@ -85,3 +85,11 @@ R184 ✅ OpenAPI 補登批次重排與清理 — Hy4 規劃／實作；部署 re
 - `server/utils/openapi.ts` 補 `/v1/notifications/outbox/retry-dead`、`/v1/notifications/outbox/cleanup`，
   並讓 export 文件反映 eventType 篩選（Kimi R179 plan 原先刻意延後，現共用檔已空閒）。
 - unit 323/323、typecheck 0、build 成功。
+
+## 檢查點 02:02 CST（2026-11-30）
+
+- `deploy_get_status`: revision **783**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=f76104cd…`。
+- `git status --short` 無輸出；typecheck 0；unit 323/323（另一條 session 的 recorder 為 324/324）。
+- 完整整合（另一條 session 00:10）133 tests / 132 pass / 0 fail / 1 skip，exit 0。
+- 另一條 session 已做 08:00 收尾，但仍依 checkpoint 指示再跑一小輪（不碰其交接遺留的 select 高度）。
+- Kimi K3 用量上限可能已恢復，已再委派 R185 規劃；若失敗由 Hy4 自行規劃。
