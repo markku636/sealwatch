@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R176 ✅ 大報表前端分頁（每頁 100）— commit 待填：
+- 規劃：Kimi K3.1 Pro；1000 筆仍全量渲染，改為每頁 100 筆降低 DOM 負擔，CSV 不受影響。
+- `pages/reports.vue` 重用 `CommonPagination`，以排序後的完整結果切頁；群組標頭保留全量小計但只渲染本頁列；條件／排序變動重置頁碼、頁數縮減時夾住；CSV 仍匯出全部篩選列。
+- browser 測試擴充 201 筆案例：首頁 100、第 2 頁 100、第 3 頁 1、搜尋重置頁碼、CSV 仍 202 行。
+- 驗證：unit 360/360、typecheck 0、build 成功、22 個 browser 測試 22/22。
+- 部署：無（隔離 worktree）。
+
 R175 ✅ SLA 切換即時重算預算 — commit `f2fd3a1`：
 - 規劃：Kimi K3.1 Pro；原本預算只在 load 算，改目標後色階更新但預算欄／透支焦點／CSV 留舊值。
 - `pages/reports.vue` 新增 budgetedRows computed，按目前 period／slaTarget 重算 errorBudgetMinutes 並餵 searchedRows；load 不再固定寫入預算，無新請求；browser 測試驗切換後預算與 CSV 同步。

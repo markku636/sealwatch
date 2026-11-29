@@ -133,6 +133,20 @@ const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
 const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
 const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[], slaTarget.value))
 
+// Only render a page of rows; group headers keep their full-window subtotals.
+const REPORT_PAGE_SIZE = 100
+const reportPage = ref(1)
+const allDisplayRows = computed(() => sortReportRows(groupedRows.value.flatMap(group => group.rows), sortKey.value, sortDir.value))
+const pageCount = computed(() => Math.max(1, Math.ceil(allDisplayRows.value.length / REPORT_PAGE_SIZE)))
+const pagedGroups = computed(() => {
+  const ids = new Set(allDisplayRows.value.slice((reportPage.value - 1) * REPORT_PAGE_SIZE, reportPage.value * REPORT_PAGE_SIZE).map(row => row.id))
+  return groupedRows.value
+    .map(group => ({...group, rows: group.rows.filter(row => ids.has(row.id))}))
+    .filter(group => group.rows.length)
+})
+watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir], () => { reportPage.value = 1 })
+watch(pageCount, count => { if (reportPage.value > count) reportPage.value = count })
+
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
   else { sortKey.value = key; sortDir.value = 'asc' }
@@ -381,7 +395,7 @@ watch([period, limit, comparePeriod, groupFilter], load)
             </th>
           </tr>
         </thead>
-        <tbody v-for="group in groupedRows" :key="group.key">
+        <tbody v-for="group in pagedGroups" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
             <td :colspan="visibleColumns.length" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
@@ -390,7 +404,8 @@ watch([period, limit, comparePeriod, groupFilter], load)
               </button>
             </td>
           </tr>
-          <tr v-for="row in sortReportRows(group.rows, sortKey, sortDir)" v-show="!collapsedGroups.has(group.key)" :key="`${group.key}-${row.id}`" class="hover-row">
+          <template v-for="row in sortReportRows(group.rows, sortKey, sortDir)" :key="`${group.key}-${row.id}`">
+          <tr v-if="!collapsedGroups.has(group.key)" class="hover-row">
             <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
               <template v-if="key === 'name'">
                 <NuxtLink :to="`/monitors/${row.id}`" class="link font-medium">{{ row.name }}</NuxtLink>
@@ -409,8 +424,12 @@ watch([period, limit, comparePeriod, groupFilter], load)
               <span v-else>{{ cellText(row, key) }}</span>
             </td>
           </tr>
+          </template>
         </tbody>
       </table>
+      </div>
+      <div class="flex items-center justify-end mt-3" aria-label="Report pagination">
+        <CommonPagination v-model:current-page="reportPage" :total-pages="pageCount" />
       </div>
     </div>
   </div>
