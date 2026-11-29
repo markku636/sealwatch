@@ -42,6 +42,15 @@
 - **Security Scan**：風險儀表板／嚴重度分群／來源與建議、rule 搜尋篩選與批量啟停、表單與批次驗證；unit 30/30、security-rules integration 2/2。
 - 統一驗證：build OK、typecheck 0、unit 307/307；完整整合兩輪因併發逾時／他項失敗，五功能目標整合皆綠。
 
+### Artifact 一致性修復（rev662）
+
+- 併行 build 讓先前 artifact 的 `.output/server/chunks/build/*.mjs` 與 `server.mjs` 不一致，
+  造成 `/bruno-tests`、`/monitoring-as-code` 505/500（`ERR_MODULE_NOT_FOUND`）。
+- 處理：agents 全數結束後重新單一 build→封裝 `c3de2b61…`→清掉失敗 loader 留下的空 release 目錄→
+  artifact attempt 1→4 才成功（兩次 integrity mismatch/incomplete release）→app stage。
+- 驗證：rev662 Healthy/Synced，API/worker/fixture 全 Healthy，五個頁面 `/bruno-tests`、`/monitoring-as-code`、
+  `/browser-flows`、`/site-audit`、`/security-scan` 皆 200。
+
 ## 紀律
 
 - 五個子代理各只改自己的檔案；共用檔（openapi、main.css、layouts、locales、prisma）由主代理統一動。
