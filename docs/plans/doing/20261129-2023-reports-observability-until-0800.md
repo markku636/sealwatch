@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R162 ✅ 當日心跳摘要與快速篩選 — commit 待填：
+R162 ✅ 當日心跳摘要與快速篩選 — commit `b318cd1`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `summarizeHeartbeatWindow`／`filterHeartbeatEvents`，無新 util／API／DB。
 - 詳情頁當日鑽取面板加摘要 chips、狀態下拉、關鍵字搜尋、n/200、專用空狀態；換日／關閉時重置篩選；表格加 aria-label；既有 i18n key 足夠。
 - 第一次 typecheck 因 `:key="beat.id"` unknown 改 `String(...)`；browser 測試因 zh-TW 空狀態與其他表格干擾，加雙語 regex 與 table aria-label。
