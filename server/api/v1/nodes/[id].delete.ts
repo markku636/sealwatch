@@ -1,47 +1,30 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from '../../../utils/prisma'
+import { getCurrentNodeId } from '../../../utils/cluster-config'
 
-const prisma = new PrismaClient();
+export default defineEventHandler(async event => {
+  // Require authentication
+  await requireRequestSession(event)
 
-export default defineEventHandler(async (event) => {
-    // Require authentication
-    await requireRequestSession(event);
+  const id = getRouterParam(event, 'id')
+  if (!id) {
+    throw createError({ statusCode: 400, message: 'Node ID is required' })
+  }
 
-    const id = getRouterParam(event, "id");
+  const nodeId = parseInt(id)
+  if (!Number.isSafeInteger(nodeId)) {
+    throw createError({ statusCode: 400, message: 'Invalid node ID' })
+  }
 
-    if (!id) {
-        throw createError({
-            statusCode: 400,
-            message: "Node ID is required"
-        });
-    }
+  const existingNode = await prisma.node.findUnique({ where: { id: nodeId } })
+  if (!existingNode) {
+    throw createError({ statusCode: 404, message: 'Node not found' })
+  }
 
-    const nodeId = parseInt(id);
-    if (isNaN(nodeId)) {
-        throw createError({
-            statusCode: 400,
-            message: "Invalid node ID"
-        });
-    }
+  // 刪掉目前 node 會讓這台檢查/派發服務失去自己的紀錄，明確擋下。
+  if (existingNode.nodeId === getCurrentNodeId()) {
+    throw createError({ statusCode: 400, message: 'Cannot delete the current node' })
+  }
 
-    // Check if node exists
-    const existingNode = await prisma.node.findUnique({
-        where: { id: nodeId }
-    });
-
-    if (!existingNode) {
-        throw createError({
-            statusCode: 404,
-            message: "Node not found"
-        });
-    }
-
-    // TODO: Check if this is the current node and prevent deletion
-    // This would require comparing with the server's nodeId from config
-
-    await prisma.node.delete({
-        where: { id: nodeId }
-    });
-
-    return { ok: true,
-        message: "Node deleted successfully" };
-});
+  await prisma.node.delete({ where: { id: nodeId } })
+  return { ok: true, message: 'Node deleted successfully' }
+})
