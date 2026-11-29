@@ -40,17 +40,19 @@ const route = useRoute(), router = useRouter()
 const initialView = parseReportView(route.query as Record<string, unknown>)
 selectedColumns.value = parseReportColumns(initialView.cols)
 let syncingQuery = false
+function currentReportQuery() {
+  return serializeReportView({
+    period: period.value, group: groupFilter.value, sla: slaTarget.value,
+    compare: comparePeriod.value, limit: limit.value, focus: focus.value,
+    status: statusFilter.value, q: search.value, sort: sortKey.value, dir: sortDir.value,
+    page: reportPage.value,
+    cols: serializeReportColumns(selectedColumns.value),
+  }, route.query as Record<string, unknown>)
+}
 onMounted(() => {
   watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir, selectedColumns, reportPage], () => {
     if (syncingQuery || !import.meta.client) return
-    const state = {
-      period: period.value, group: groupFilter.value, sla: slaTarget.value,
-      compare: comparePeriod.value, limit: limit.value, focus: focus.value,
-      status: statusFilter.value, q: search.value, sort: sortKey.value, dir: sortDir.value,
-      page: reportPage.value,
-    }
-    const cols = serializeReportColumns(selectedColumns.value)
-    void router.replace({query:serializeReportView({...state, cols}, route.query as Record<string, unknown>)})
+    void router.replace({query:currentReportQuery()})
   }, {immediate:true})
 })
 function clearEmptyFilters() {
@@ -186,6 +188,17 @@ function cancelLoad() {
   error.value = t('Report load cancelled')
 }
 function retryLoad() { void load() }
+const copyStatus = ref<{ok:boolean; text:string} | null>(null)
+async function copyReportUrl() {
+  try {
+    const resolved = router.resolve({path:route.path, query:currentReportQuery()})
+    const url = new URL(resolved.href, window.location.origin).href
+    await navigator.clipboard.writeText(url)
+    copyStatus.value = {ok:true, text:t('Link copied')}
+  } catch {
+    copyStatus.value = {ok:false, text:t('Unable to copy link')}
+  }
+}
 
 async function load() {
   const seq = ++loadSeq
@@ -335,6 +348,8 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="btn btn-secondary" @click="resetView">{{ $t('Reset filters') }}</button>
         <button type="button" class="btn btn-secondary" :disabled="loading" @click="retryLoad">{{ $t('Refresh') }}</button>
+        <button type="button" class="btn btn-secondary" @click="copyReportUrl">{{ $t('Copy link') }}</button>
+        <span v-if="copyStatus" :role="copyStatus.ok ? 'status' : 'alert'" :class="copyStatus.ok ? 'text-xs text-secondary' : 'text-xs text-red-400'">{{ copyStatus.text }}</span>
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">

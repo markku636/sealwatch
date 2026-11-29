@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R184 ✅ 一鍵複製目前報表視圖 — commit 待填：
+- 規劃：Kimi K3.1 Pro；值班交接免手抄網址，完整保留時段／篩選／比較／欄位／排序／頁碼。
+- `pages/reports.vue` 抽出 currentReportQuery 供 URL watcher 與 Copy link 共用，router.resolve 產生絕對連結；成功 role=status、失敗 role=alert；兩 locale 補 3 個 key。
+- 完整回歸時 drilldown 測試因整合 worker 即時產生額外心跳而失敗，改為比對特定 fixture 列而非假設單列。
+- 驗證：unit 363/363、typecheck 0、build 成功、26 個 browser 測試 26/26。
+- 部署：無（隔離 worktree）。
+
 R183 ✅ 關閉唯一比較欄後不再空白 — commit `b35cab0`：
 - 規劃：Kimi K3.1 Pro；只選 compare 再關閉比較（或 `?cols=compare`）會零欄、CSV 空白。
 - `utils/report-columns.ts` 加 normalizeReportColumns，僅在 compare 停用且無其他欄時回退 `['name']`；`pages/reports.vue` 於 toggleColumn／normalizeComparison 套用；unit＋browser 補驗證。
