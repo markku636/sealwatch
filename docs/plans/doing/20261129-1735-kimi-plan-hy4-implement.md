@@ -109,7 +109,7 @@ R185 ✅ Outbox Prometheus gauges — Kimi K3 規劃／Hy4 實作；部署 rev78
 - 完整整合測試 **exit 0 / 0 fail / 1 skip**（05:0x 重跑）。
 - Kimi K3 已委派 R186 規劃（低風險 20–30 分鐘），回來後由 Hy4 落地。
 
-R186 ✅ 已到期積壓指標 — Kimi K3 規劃／Hy4 實作。
+R186 ✅ 已到期積壓指標 — Kimi K3 規劃／Hy4 實作；部署 rev789，Healthy/Synced，兩域 200。
 - `server/utils/metrics-exporter.ts` 保留 `oldest_unfinished_seconds`，新增固定名稱
   `uptime_kuma_notification_outbox_oldest_due_seconds`：以 `next_attempt_at<=now` 且無有效 lease 計算，
   排除刻意 alert delay／retry backoff；同一第三次 SQL 回傳，無額外 round-trip。
@@ -117,3 +117,4 @@ R186 ✅ 已到期積壓指標 — Kimi K3 規劃／Hy4 實作。
   （HTTP future schedule due=0；transaction 內 overdue 正數且不誤用 created_at）；
   full integration 134 pass / 0 fail / 1 skip、unit 327/327、typecheck 0、build 成功。
 - `docs/REST_API.md` 改建議用 `oldest_due_seconds > 900` 告警；未更動既有 Alertmanager 規則（僅文件）。
+- 線上驗證：`/api/v1/metrics` 同时有 unfinished／due 兩個 gauge 與 due 的 HELP，目前 due=0（無積壓，正常）。
