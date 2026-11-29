@@ -294,6 +294,11 @@
         </div>
       </div>
 
+      <!-- 90-day availability heatmap -->
+      <div class="card card-body mb-6 overflow-x-auto">
+        <MonitorUptimeHistory :data="historyData" :default-range="90" />
+      </div>
+
       <!-- Push endpoint -->
       <div v-if="monitor?.type === 'push'" class="card card-body mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -848,7 +853,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
 async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
 // Fetch data
 onMounted(async () => {
@@ -856,9 +861,14 @@ onMounted(async () => {
     const [monitorRes,heartbeatsRes,uptimeRes]=await Promise.all([
       $fetch<any>(`/api/v1/monitors/${monitorId.value}`),
       $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`)
+      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
     ])
     uptimeData.value=uptimeRes.data.uptime
+    historyData.value=(uptimeRes.data.history||[]).map((day:any)=>({
+      date:String(day.date).slice(0,10),
+      ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
+      ...(day.downCount?{incidents:day.downCount}:{}),
+    }))
     historyCursor.value=heartbeatsRes.page.nextCursor
     monitor.value = monitorRes.data || monitorRes
     heartbeats.value = heartbeatsRes.data || heartbeatsRes || []

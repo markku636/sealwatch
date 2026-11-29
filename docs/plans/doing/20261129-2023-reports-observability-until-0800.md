@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R145 ✅ 監測詳情 90 天可用性熱圖 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用既有 `/uptime?history=true&historyDays=90` 與未使用的 `UptimeHistory.vue`。
+- `pages/monitors/[id]/index.vue`：uptime fetch 改帶 history，映射每日 `{date,uptime,incidents}`；`components/monitor/UptimeHistory.vue`：色階對齊 R144（99/95/90）、日期 title 固定 `YYYY-MM-DD` 避免 hydration，窄螢可橫向捲動；`locales/*` 補 7/30/60/90 days。
+- `tests/uptime-history-browser.integration.test.ts`：90 格、壞日紅色、Summary、無 pageerror。第一次因等待通用 `[title^=20]` 抓到額外元素、且用 hasText 比對 title 失敗，改 scope 到 `.uptime-history` 並用 title 選擇器後 1/1 pass。
+- 驗證：typecheck 0、build 成功、新 browser 1/1。
+- 部署：無（隔離 worktree）。
+
 R144 ✅ 可用性報表可排序＋SLA 色階總覽 — commit `139c34f`：
 - 規劃：Kimi K3 / K3.1 Pro 因 Models credits 不足無法啟動，`opencode-go/kimi-k3` 又遇 5 小時用量上限；改用免費 `opencode/hy4-flash-free` 子代理做唯讀規劃，仍維持「先規劃、後實作」。
 - `utils/report-sort.ts`：pure 排序（null 視為最差）、總覽統計、與 `CommonUptime` 一致的色階函式；`pages/reports.vue` 讓欄頭可點排序（aria-sort）、uptime 顯示色階與細進度條、表上方總覽（筆數／平均／低於 99%／總停機分）、CSV 依畫面順序輸出；`locales/en.json`、`locales/zh-TW.json` 補 4 個 key。

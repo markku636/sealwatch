@@ -164,25 +164,20 @@ function getDayClass(day: DayData): string {
     return 'bg-gray-200 dark:bg-gray-700'
   }
   
-  if (day.uptime === 100) {
+  if (day.uptime >= 99) {
     return 'bg-green-500 text-white'
+  } else if (day.uptime >= 95) {
+    return 'bg-yellow-500 text-white'
   } else if (day.uptime >= 90) {
-    return 'bg-green-400 text-white'
-  } else if (day.uptime >= 75) {
-    return 'bg-yellow-400 text-white'
-  } else if (day.uptime >= 50) {
     return 'bg-orange-500 text-white'
-  } else if (day.uptime > 0) {
-    return 'bg-red-400 text-white'
-  } else {
-    return 'bg-red-600 text-white'
   }
+  return 'bg-red-500 text-white'
 }
 
 function getDayTitle(day: DayData): string {
   if (!day.date) return ''
   
-  const dateStr = day.date.toLocaleDateString()
+  const dateStr = day.date.toISOString().slice(0, 10)
   
   if (day.uptime === undefined) {
     return `${dateStr}: No data`
