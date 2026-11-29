@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R185 ✅ 達 Limit 時明示資料遭截斷 — commit 待填：
+R185 ✅ 達 Limit 時明示資料遭截斷 — commit `9a6cec1`：
 - 規劃：Kimi K3.1 Pro；預設僅載 200 筆，摘要／搜尋／CSV 易被誤認全量。
 - `pages/reports.vue` 以最後一頁 monitors 的 page.hasMore 判定 truncated，與 rows 同批寫入、條件切換清空；顯示警示說明僅含已載入資料；兩 locale 補 1 個帶 count 的 key。
 - browser 201 筆案例驗證 default 200 有警示、500 無警示且第 201 筆／CSV 完整。
