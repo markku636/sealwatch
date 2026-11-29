@@ -21,12 +21,12 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit 待填：
+R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`：
 - `pages/index.vue`：spinner 的視覺隱藏 `Loading...` 與可見 `Loading...` 重複；改為 spinner `aria-hidden`＋單一 `role="status"` 文字。
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
-R138 ✅ 下拉選單一致化（13:40–13:50 CST）— commit 待填：
+R138 ✅ 下拉選單一致化（13:40–13:50 CST）— commit `9f2b534`：
 - 新增 `CommonAppNativeSelect`：全站 26 個檔案的原生 `<select>` 統一走此元件，保留真 `<select>`／既有 class 與自動化定位，套用與「All statuses」相同的 `.app-select` 樣式（含 focus ring）。
 - 支援 `v-model`、`v-model.number`、`multiple`；`pages/settings/notifications.vue` 改為 watch 過濾條件後拉取，避免元件封裝後 `@change` 時序造成舊值查詢。
 - `CommonAppSelect`（USelectMenu 包裝）補回 `text-gray-900 dark:text-white` 與內容/項目文字色，修正「選取的値看不到字」與多語系下拉。
