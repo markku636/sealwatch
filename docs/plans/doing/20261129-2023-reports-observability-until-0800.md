@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R151 ✅ 監測清單密度與最後檢查可讀性 — commit 待填：
+R151 ✅ 監測清單密度與最後檢查可讀性 — commit `be56c52`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端＋localStorage，無 API／DB 異動。
 - 新增 `utils/monitor-list-density.ts`（relativeAge／uptimeTone）；`pages/monitors/index.vue` 加 Compact/Comfortable 鈕（aria-label、持久化、onMounted 讀取避免 hydration）、緊湊模式隱 URL/型別、uptime 色階、最後檢查相對時間（30 秒更新、UTC title）與 checkCode；兩 locale 補 2 個 key。
 - 第一次 browser 測試因 list DTO 的 heartbeats 來自 monitor_states 而非 heartbeats 表，改建立 MonitorState；reload 後 hydraulic 時序改 waitForFunction。
