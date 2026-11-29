@@ -32,14 +32,15 @@ onUnmounted(() => { if (searchTimer) clearTimeout(searchTimer) })
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const slaTarget = ref(99)
 const statusFilter = ref<ReportStatus>('all')
 const statusCounts = computed(() => reportStatusCounts(searchedRows.value as ReportRow[]))
 function clearStatus() { statusFilter.value = 'all' }
 const focus = ref<ReportFocus>('all')
 const searchedRows = computed(() => matchReportRows(rows.value as ReportRow[], search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
-const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[]))
-const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value))
+const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[], slaTarget.value))
+const focusedRows = computed(() => filterReportRows(statusFilteredRows.value as ReportRow[], focus.value, slaTarget.value))
 function clearFocus() { focus.value = 'all' }
 const groupFilter = ref('all')
 const groupOptions = computed(() => [
@@ -64,7 +65,7 @@ const trend = computed(() => reportTrendSummary(statusFilteredRows.value as Repo
 const sortKey = ref<ReportSortKey>('uptimeValue')
 const sortDir = ref<ReportSortDirection>('asc')
 const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
-const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[]))
+const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[], slaTarget.value))
 
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
@@ -183,6 +184,11 @@ watch([period, limit, comparePeriod, groupFilter], load)
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
           </CommonAppNativeSelect>
         </label>
+        <label class="text-sm text-secondary">{{$t('SLA target')}}
+          <CommonAppNativeSelect v-model.number="slaTarget" class="select-field ml-2 w-24" aria-label="SLA target">
+            <option :value="99">99%</option><option :value="99.9">99.9%</option><option :value="95">95%</option>
+          </CommonAppNativeSelect>
+        </label>
         <label class="text-sm text-secondary">{{$t('Compare with')}}
           <CommonAppNativeSelect v-model="comparePeriod" class="select-field ml-2" aria-label="Compare with period">
             <option value="none">{{$t('None')}}</option>
@@ -223,13 +229,13 @@ watch([period, limit, comparePeriod, groupFilter], load)
         <button v-for="option in (['all','below99','downtime','paused'] as ReportFocus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="focus === option" @click="focus = option">
-          {{ $t(option === 'all' ? 'All' : option === 'below99' ? 'Below 99%' : option === 'downtime' ? 'With downtime' : 'Paused') }}: {{ focusCounts[option] }}
+          {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : 'Paused') }}: {{ focusCounts[option] }}
         </button>
       </div>
       <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
         <span class="badge badge-secondary">{{ summary.monitors }} {{ $t('Monitors') }}</span>
         <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
-        <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below 99%') }}: {{ summary.belowTarget }}</button>
+        <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below') }} {{ slaTarget }}%: {{ summary.belowTarget }}</button>
         <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
         <template v-if="comparePeriod !== 'none'">
           <span class="badge badge-success">{{ $t('Improving') }}: {{ trend.improving }}</span>

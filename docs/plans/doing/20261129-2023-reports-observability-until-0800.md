@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R161 ✅ SLA 目標可調 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；把硬編碼 99 收斂為單一目標，預設 99 不變。
+- `utils/report-sort.ts` 三函式加 `target` 參數；`pages/reports.vue` 加 SLA 下拉（99／99.9／95），chips、焦點、摘要徽章同步；兩 locale 補 2 個 key。
+- 第一次 unit 因 test 未 import `reportFocusCounts`／`filterReportRows` 與期望值用 null 列計算失敗，修正 import 與預期值。
+- 驗證：unit 349/349、typecheck 0、build 成功、15 個 browser 測試 15/15。
+- 部署：無（隔離 worktree）。
+
 R160 ✅ 報表最後檢查新鮮度欄 — commit `06c9e99`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用 `lastCheckedAt`，無 API／DB 異動。
 - 新增 `utils/report-freshness.ts`（<5m 綠／5–30m 黃／>30m 紅、30s 更新、SSR 用固定 UTC 字串）；`utils/report-sort.ts` 加 `lastCheckedAt` 排序；`pages/reports.vue` 加可排序欄、UTC tooltip 含 checkCode、CSV `Last checked`；兩 locale 補 1 個 key。

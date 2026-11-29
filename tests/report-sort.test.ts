@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sortReportRows, reportSummary, groupReportRows, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
+import { sortReportRows, reportSummary, filterReportRows, reportFocusCounts, groupReportRows, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
 
 const rows: ReportRow[] = [
   { id: 1, name: 'alpha', uptimeValue: 99.9, downtimeMinutes: 1, checksUp: 100, checksTotal: 100, coverageValue: 100 },
@@ -19,6 +19,16 @@ test('sorting does not mutate the source and is stable for equal values', () => 
   assert.equal(input[0]!.name, 'alpha')
   assert.deepEqual(first.map(r => r.name), ['gamma', 'alpha', 'beta'])
   assert.deepEqual(sortReportRows(input, 'downtimeMinutes', 'asc').map(r => r.name), first.map(r => r.name))
+})
+
+test('SLA target changes below-target counts and focus scope', () => {
+  const targeted = [
+    {...rows[0]!, uptimeValue:99.5}, {...rows[1]!, uptimeValue:99.5}, {...rows[2]!, uptimeValue:null},
+  ] as ReportRow[]
+  assert.equal(reportSummary(targeted, 99).belowTarget, 0)
+  assert.equal(reportSummary(targeted, 99.9).belowTarget, 2)
+  assert.equal(reportFocusCounts(targeted, 95).below99, 1)
+  assert.equal(filterReportRows(targeted, 'below99', 99.9).length, 3)
 })
 
 test('summary ignores missing uptime but counts all downtime', () => {

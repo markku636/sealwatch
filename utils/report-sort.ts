@@ -36,13 +36,13 @@ export function sortReportRows(rows: ReportRow[], key: ReportSortKey, direction:
   })
 }
 
-export function reportSummary(rows: ReportRow[]) {
+export function reportSummary(rows: ReportRow[], target = 99) {
   const numeric = rows.filter(row => typeof row.uptimeValue === 'number') as Array<ReportRow & {uptimeValue: number}>
   const average = numeric.length ? numeric.reduce((sum, row) => sum + row.uptimeValue, 0) / numeric.length : null
   return {
     monitors: rows.length,
     averageUptime: average === null ? null : `${average.toFixed(2)}%`,
-    belowTarget: numeric.filter(row => row.uptimeValue < 99).length,
+    belowTarget: numeric.filter(row => row.uptimeValue < target).length,
     totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
   }
 }
@@ -73,17 +73,17 @@ export function statusBadgeTone(status: string | null | undefined) {
 
 export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused'
 
-export function filterReportRows(rows: ReportRow[], focus: ReportFocus) {
-  if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99)
+export function filterReportRows(rows: ReportRow[], focus: ReportFocus, target = 99) {
+  if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < target)
   if (focus === 'downtime') return rows.filter(row => (row.downtimeMinutes || 0) > 0)
   if (focus === 'paused') return rows.filter(row => row.active === false)
   return rows
 }
 
-export function reportFocusCounts(rows: ReportRow[]) {
+export function reportFocusCounts(rows: ReportRow[], target = 99) {
   return {
     all: rows.length,
-    below99: filterReportRows(rows, 'below99').length,
+    below99: filterReportRows(rows, 'below99', target).length,
     downtime: filterReportRows(rows, 'downtime').length,
     paused: filterReportRows(rows, 'paused').length,
   }
