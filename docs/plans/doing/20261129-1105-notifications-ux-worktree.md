@@ -21,6 +21,12 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
+R131 ✅ 資源清單顯示最近測試結果（11:30–11:32 CST）— commit 待填：
+- `ResourceSettings.vue` 每次 Test／Test DOWN 後在該列 `Last test` 欄顯示結果（含 up/down 標記），不必回頭讀底部訊息。
+- browser 測試驗證按 Test 後出現 `CONNECTION_OK` cell（第一次跑遇到 port-forward 短暫掉線，重啟後通過）。
+- 驗證：typecheck 0、build 成功、resource browser 1/1 pass。
+- 部署：無（隔離 worktree）。
+
 R130 ✅ Delivery log 一鍵複製摘要（11:26–11:30 CST）— commit `24b1783`：
 - `Copy summary` 把目前篩選後的列複製成 TSV（含表頭與工作區欄），成功以 toast 回饋；無資料時禁用。
 - browser 測試授與 clipboard 權限後驗證內容含表頭、錯誤碼與狀態。

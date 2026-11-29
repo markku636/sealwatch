@@ -25,6 +25,14 @@ test('resource UI preserves write-only notification and browser settings, tests 
       await page.getByLabel('Name',{exact:true}).fill(name)
       await page.getByLabel(urlField,{exact:true}).fill(origin+'/?token=UI_SECRET')
       await page.getByRole('button',{name:'Save resource',exact:true}).click();await page.getByRole('cell',{name,exact:true}).waitFor()
+      if(kind==='notification'){
+        await page.getByLabel('Search resources').fill('no-such-resource')
+        await page.getByText('No resources match this filter.').waitFor()
+        await page.getByLabel('Search resources').fill('')
+        await page.getByLabel('Filter resources by status').selectOption('inactive')
+        await page.getByText('No resources match this filter.').waitFor()
+        await page.getByLabel('Filter resources by status').selectOption('')
+      }
       await page.getByRole('button',{name:'Edit',exact:true}).click()
       if(kind==='notification'){assert.equal(await page.getByLabel('Replace stored configuration',{exact:true}).isChecked(),false);assert.equal(await page.getByLabel('Webhook URL',{exact:true}).count(),0)}
       if(kind==='notification'){
@@ -37,6 +45,7 @@ test('resource UI preserves write-only notification and browser settings, tests 
       await page.getByLabel('Name',{exact:true}).fill(name+' renamed');await page.getByRole('button',{name:'Save resource',exact:true}).click();await page.getByRole('cell',{name:name+' renamed',exact:true}).waitFor()
       await page.reload();await page.getByRole('button',{name:'Test',exact:true}).waitFor();const before=hits
       await page.getByRole('button',{name:'Test',exact:true}).click();await page.getByRole('status').filter({hasText:'CONNECTION_OK'}).waitFor();assert.equal(hits,before+1)
+      await page.getByRole('cell',{name:'CONNECTION_OK',exact:true}).waitFor()
       const stored=await (prisma as any)[kind].findFirst({where:{workspaceId:scope.workspaceId}}),hydrated=hydrateResource(kind,stored)
       assert.ok(JSON.stringify(hydrated).includes('UI_SECRET'));assert.ok(!JSON.stringify(stored).includes('UI_SECRET'));assert.ok(!(await page.locator('body').textContent())?.includes('UI_SECRET'))
       await page.getByRole('button',{name:'Edit',exact:true}).click()
