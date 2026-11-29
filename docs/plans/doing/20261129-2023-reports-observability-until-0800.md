@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R144 ✅ 可用性報表可排序＋SLA 色階總覽 — commit 待填：
+R144 ✅ 可用性報表可排序＋SLA 色階總覽 — commit `139c34f`：
 - 規劃：Kimi K3 / K3.1 Pro 因 Models credits 不足無法啟動，`opencode-go/kimi-k3` 又遇 5 小時用量上限；改用免費 `opencode/hy4-flash-free` 子代理做唯讀規劃，仍維持「先規劃、後實作」。
 - `utils/report-sort.ts`：pure 排序（null 視為最差）、總覽統計、與 `CommonUptime` 一致的色階函式；`pages/reports.vue` 讓欄頭可點排序（aria-sort）、uptime 顯示色階與細進度條、表上方總覽（筆數／平均／低於 99%／總停機分）、CSV 依畫面順序輸出；`locales/en.json`、`locales/zh-TW.json` 補 4 個 key。
 - 驗證：排序 unit 4/4、typecheck 0、build 成功、reports browser 1/1（預設 worst-first、點欄頭反轉、總覽、CSV 順序一致）。
