@@ -151,6 +151,12 @@
                 <button type="button" class="btn btn-secondary" :disabled="flowEvidence.length < 2" @click="toggleCompare">
                   {{ compareTraces ? 'Hide comparison' : 'Compare traces' }}
                 </button>
+                <button type="button" class="btn btn-secondary" @click="copyFlowSummary(flow)">Copy summary</button>
+                <span class="text-xs text-tertiary">
+                  {{ flowEvidence.length }} traces · {{ flowEvidence.filter(item => item.status === 1).length }} pass ·
+                  {{ flowEvidence.filter(item => item.status !== 1).length }} fail
+                </span>
+                <span v-if="copiedFlowId === flow.id" role="status" class="text-xs text-emerald-400">Copied</span>
                 <span v-if="flowEvidence.length < 2" class="text-xs text-tertiary">Need at least two traces to compare.</span>
               </div>
               <div v-if="compareTraces" class="trace-compare">
@@ -501,6 +507,29 @@ const traceDiff = computed<TraceDiffRow[]>(() => {
 const traceRegressions = computed(() => traceDiff.value.filter(row => row.change === 'regression').length)
 const traceFixes = computed(() => traceDiff.value.filter(row => row.change === 'fixed').length)
 
+const copiedFlowId = ref<number | null>(null)
+
+async function copyFlowSummary(flow: FlowRow): Promise<void> {
+  const traces = resultsByFlow.value[flow.id] || []
+  const latest = traces[0]
+  const lines = [
+    `${flow.name} (#${flow.id})`,
+    `${traces.length} traces · ${traces.filter(item => item.status === 1).length} pass · ${traces.filter(item => item.status !== 1).length} fail`,
+  ]
+  if (latest) {
+    lines.push(`Latest: ${latest.status === 1 ? 'PASS' : 'FAIL'} · ${formatRunTime(latest.checkedAt)} · ${totalStepMs(latest)} ms`)
+    for (const step of latest.metrics?.flowSteps || []) {
+      lines.push(`  #${step.index} ${actionLabel(step.action)} · ${step.status} · ${step.elapsedMs} ms${step.detail ? ` · ${step.detail}` : ''}`)
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'))
+    copiedFlowId.value = flow.id
+  } catch {
+    copiedFlowId.value = null
+  }
+}
+
 function toggleCompare(): void {
   compareTraces.value = !compareTraces.value
   if (compareTraces.value && flowEvidence.value.length >= 2) {
@@ -515,6 +544,7 @@ async function toggleResults(id: number): Promise<void> {
   compareTraces.value = false
   compareA.value = ''
   compareB.value = ''
+  copiedFlowId.value = null
   resultsError.value = ''
   resultsLoading.value = id
   try {
