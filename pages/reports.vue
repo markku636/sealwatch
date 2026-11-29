@@ -127,7 +127,7 @@ const groupOptions = computed(() => [
 const groupedRows = computed(() => groupReportRows((focusedRows.value as ReportRow[]).map(row => ({
   ...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
   viewStatus: row.viewStatus || (row.active === false ? 'paused' : 'pending'),
-}))))
+}))).map(group => ({...group, rows:sortReportRows(group.rows, sortKey.value, sortDir.value)})))
 const collapsedGroups = ref<Set<string>>(new Set())
 function toggleGroup(key: string) {
   const next = new Set(collapsedGroups.value)
@@ -162,13 +162,12 @@ const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
 const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
-const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
 const summary = computed(() => reportSummary(statusFilteredRows.value as ReportRow[], slaTarget.value))
 
 // Only render a page of rows; group headers keep their full-window subtotals.
 const REPORT_PAGE_SIZE = 100
 const reportPage = ref(initialView.page)
-const allDisplayRows = computed(() => sortReportRows(groupedRows.value.flatMap(group => group.rows), sortKey.value, sortDir.value))
+const allDisplayRows = computed(() => groupedRows.value.flatMap(group => group.rows))
 const pageCount = computed(() => Math.max(1, Math.ceil(allDisplayRows.value.length / REPORT_PAGE_SIZE)))
 const pagedGroups = computed(() => {
   const ids = new Set(allDisplayRows.value.slice((reportPage.value - 1) * REPORT_PAGE_SIZE, reportPage.value * REPORT_PAGE_SIZE).map(row => row.id))
@@ -330,7 +329,7 @@ function exportCsv() {
   if (!rows.value.length) return
   const columns = visibleColumns.value
   const lines = [columns.map(key => csvCell(columnMeta(key).csv)).join(',')]
-  for (const row of sortedRows.value) {
+  for (const row of allDisplayRows.value) {
     const rowWithGroup = {...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped')}
     lines.push(columns.map(key => csvCell(cellText(rowWithGroup, key))).join(','))
   }
@@ -470,7 +469,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
               </button>
             </td>
           </tr>
-          <template v-for="row in sortReportRows(group.rows, sortKey, sortDir)" :key="`${group.key}-${row.id}`">
+          <template v-for="row in group.rows" :key="`${group.key}-${row.id}`">
           <tr v-if="!collapsedGroups.has(group.key)" class="hover-row">
             <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'ping' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
               <template v-if="key === 'name'">

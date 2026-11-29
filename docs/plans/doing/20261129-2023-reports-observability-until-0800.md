@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R196 ✅ 群組報表排序、分頁與 CSV 同序 — commit 待填：
+- 規劃：Kimi K3.1 Pro；表格按群組、分頁與 CSV 各走不同序列，匯出可能與畫面相反。
+- `pages/reports.vue` 讓 groupedRows 逐組依 sort/dir 排序後攤平為 allDisplayRows，分頁切片與 CSV 共用；移除冗餘 sortedRows，保留小計／折疊／跨頁全量匯出。
+- browser 建立兩個群組（其中一組含好／壞兩台），驗證表格、排序反轉與 CSV 同序。
+- 驗證：unit 368/368、typecheck 0、build 成功、30 個 browser 測試 30/30。
+- 部署：無（隔離 worktree）。
+
 R195 ✅ 修正 Limit 下拉選後跳回 200 — commit `3af2419`：
 - 規劃：Kimi K3.1 Pro；R173 已記錄 URL 同步後選項還原，讓使用者無法依截斷警示提高 Limit。
 - `pages/reports.vue` Limit 改用 :model-value + 數字型 selectLimit handler；201 筆案例改由 UI 選 500，驗證選後與 reload 仍為 500、無截斷警示、摘要／CSV 含 201 筆。
