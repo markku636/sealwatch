@@ -21,7 +21,7 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R129 ✅ Delivery log 依工作區篩選（11:21–11:26 CST）— commit 待填：
+R129 ✅ Delivery log 依工作區篩選（11:21–11:26 CST）— commit `d25ba56`：
 - `outbox.get.ts` 接受 `workspaceId` 查詢參數並回傳工作區名稱；UI 新增 Workspace ID 輸入與 Workspace 欄，搜尋也涵蓋工作區。
 - browser 測試：依工作區 ID 篩選看到工作區名稱、不存在的 ID 顯示空狀態；第一次跑因 getByText 同時匹配下拉 option 與表格 cell 失敗，改為 scope 到 log section 的 cell 後通過。
 - 驗證：typecheck 0、build 成功、新 browser 測試 1/1 pass。
