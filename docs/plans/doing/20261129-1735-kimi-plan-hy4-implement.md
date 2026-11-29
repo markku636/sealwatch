@@ -94,9 +94,10 @@ R184 ✅ OpenAPI 補登批次重排與清理 — Hy4 規劃／實作；部署 re
 - 另一條 session 已做 08:00 收尾，但仍依 checkpoint 指示再跑一小輪（不碰其交接遺留的 select 高度）。
 - Kimi K3 用量上限可能已恢復，已再委派 R185 規劃；若失敗由 Hy4 自行規劃。
 
-R185 ✅ Outbox Prometheus gauges — Kimi K3 規劃／Hy4 實作。
+R185 ✅ Outbox Prometheus gauges — Kimi K3 規劃／Hy4 實作；部署 rev786，Healthy/Synced，兩域 200。
 - `server/utils/metrics-exporter.ts` 加五種 outbox 狀態 gauge 與 oldest unfinished 秒數（scoped 綁 workspace/environment），
   固定維度、不輸出 payload／URL／高基數 label；既有 monitor metrics 保留。
 - 新增 unit 3 項、integration 1 項（tenant 隔離、oldest 100–600 秒、secret sentinel 不出現）；
   REST contract 1/1 綠；unit 327/327、typecheck 0、build 成功。
 - `docs/REST_API.md` 補語意：用 max/min 不用 rate()、oldest 含 retry backoff、建議 >900s 告警。
+- 線上驗證：`/api/v1/metrics` 回 200、5 個 outbox status gauge、oldest gauge 與 monitor gauge 皆存在。
