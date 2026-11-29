@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { runBatchAudit } from '../server/services/site-audit/batch'
+import { runBatchAudit, rowFromReport } from '../server/services/site-audit/batch'
 import type { AuditReport } from '../server/services/site-audit/audit'
 
 function fakeReport(url: string, score: number): AuditReport {
@@ -10,6 +10,19 @@ function fakeReport(url: string, score: number): AuditReport {
     checks: [{ id: 'http', label: '', status: score >= 60 ? 'pass' : 'fail', summary: '' }],
   }
 }
+
+test('rowFromReport matches the batch row shape used by re-check', () => {
+  const report = fakeReport('https://a.example', 45)
+  const row = rowFromReport('https://a.example', report)
+  assert.equal(row.url, 'https://a.example')
+  assert.equal(row.status, 'ok')
+  assert.equal(row.score, 45)
+  assert.equal(row.grade, 'F')
+  assert.equal(row.error, null)
+  assert.deepEqual(row.failedChecks, ['http'])
+  assert.equal(row.findings.length, 1)
+  assert.equal(row.findings[0]!.severity, 'fail')
+})
 
 test('batch audit keeps input order and summarises findings', async () => {
   const result = await runBatchAudit(

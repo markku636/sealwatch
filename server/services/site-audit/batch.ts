@@ -29,7 +29,7 @@ export interface BatchAuditResult { results: BatchAuditRow[]; passed: number; fa
 const CONCURRENCY = 3
 const MAX_FINDING_DETAILS = 8
 
-function toFindings(report: AuditReport): BatchFinding[] {
+export function toFindings(report: AuditReport): BatchFinding[] {
   return report.checks
     .filter(check => check.status === 'fail' || check.status === 'warn')
     .map(check => {
@@ -44,6 +44,17 @@ function toFindings(report: AuditReport): BatchFinding[] {
         ...(reference ? { reference } : {}),
       }
     })
+}
+
+/** 把單筆報告轉成與批次結果相同形狀的列，供單列重查沿用同一份 UI 與分群邏輯。 */
+export function rowFromReport(url: string, report: AuditReport): BatchAuditRow {
+  return {
+    url, status: 'ok', score: report.score, grade: report.grade,
+    finalUrl: report.finalUrl, durationMs: report.durationMs,
+    failedChecks: report.checks.filter(check => check.status === 'fail').map(check => check.id),
+    error: null,
+    findings: toFindings(report),
+  }
 }
 
 /** 有界併發；單一 URL 失敗不影響其他筆，也不丟原始順序。 */
@@ -64,13 +75,7 @@ export async function runBatchAudit(
       const url = urls[index]!
       try {
         const report = await audit({ url, ...(keyword ? { keyword } : {}), ...(checks ? { checks } : {}), ...(expectedStatus ? { expectedStatus } : {}) })
-        rows[index] = {
-          url, status: 'ok', score: report.score, grade: report.grade,
-          finalUrl: report.finalUrl, durationMs: report.durationMs,
-          failedChecks: report.checks.filter(check => check.status === 'fail').map(check => check.id),
-          error: null,
-          findings: toFindings(report),
-        }
+        rows[index] = rowFromReport(url, report)
       } catch (error: any) {
         rows[index] = {
           url, status: 'error', score: null, grade: null, finalUrl: null, durationMs: 0,

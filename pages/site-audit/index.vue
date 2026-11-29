@@ -138,6 +138,7 @@
         </button>
       </div>
       <p v-if="scheduleNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ scheduleNotice }}</p>
+      <p v-if="recheckNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ recheckNotice }}</p>
       <p v-if="scheduleError" role="alert" class="text-sm text-red-400 mb-2">{{ scheduleError }}</p>
       <p v-if="!result.results.length" class="text-sm text-secondary">No URLs were audited.</p>
       <p v-else-if="!visibleRows.length" class="text-sm text-secondary">
@@ -204,6 +205,10 @@
                     </div>
                     <p v-if="!findingsOf(row).length" class="text-sm text-emerald-400">All enabled checks passed for this URL.</p>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
+                      <button type="button" class="btn btn-secondary small-btn" :disabled="!!rechecking"
+                        :aria-label="`Re-check ${row.url}`" @click.stop="recheckRow(row)">
+                        {{ rechecking === row.url ? 'Re-checking…' : 'Re-check this URL' }}
+                      </button>
                       <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">Copy report summary</button>
                       <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
                         Scheduled · <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
@@ -300,6 +305,8 @@ const scheduling = ref(false)
 const scheduled = ref<Record<string, number>>({})
 const scheduleNotice = ref('')
 const scheduleError = ref('')
+const rechecking = ref('')
+const recheckNotice = ref('')
 const schedulableRows = computed(() => (result.value?.results || []).filter(row => row.status !== 'error' && !scheduled.value[row.url]))
 
 const checkOptions = [
@@ -462,6 +469,32 @@ function copyCompare(): void {
   void copyText(lines.join('\n'), 'compare')
 }
 
+async function recheckRow(row: BatchRow): Promise<void> {
+  if (rechecking.value || !result.value) return
+  rechecking.value = row.url
+  recheckNotice.value = ''
+  batchError.value = ''
+  try {
+    const response = await $fetch<{ ok: boolean; data: BatchRow }>('/api/v1/site-audit/recheck', {
+      method: 'POST',
+      body: {
+        url: row.url,
+        checks: Object.fromEntries(checkOptions.map(option => [option.id, enabledChecks.value[option.id] !== false])),
+        ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+        ...(Number.isInteger(expectedStatus.value) && Number(expectedStatus.value) >= 100 && Number(expectedStatus.value) <= 599
+          ? { expectedStatus: Number(expectedStatus.value) } : {}),
+      },
+    })
+    const index = result.value.results.findIndex(item => item.url === row.url)
+    if (index >= 0) result.value.results[index] = response.data
+    recheckNotice.value = `Re-checked ${row.url} · score ${response.data.score ?? '—'}.`
+  } catch (caught: any) {
+    batchError.value = caught?.data?.message || caught?.message || 'Could not re-check this URL.'
+  } finally {
+    rechecking.value = ''
+  }
+}
+
 function scheduleConfig(): string {
   return JSON.stringify({
     minScore: 60,
@@ -538,6 +571,8 @@ async function run(): Promise<void> {
   scheduled.value = {}
   scheduleNotice.value = ''
   scheduleError.value = ''
+  recheckNotice.value = ''
+  rechecking.value = ''
   try {
     const response = await $fetch<{ ok: boolean; data: BatchResult }>('/api/v1/site-audit/batch', {
       method: 'POST',
