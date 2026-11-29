@@ -8,11 +8,11 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ $t('appearanceTheme') }}</label>
         <div class="flex gap-4">
           <button v-for="t in themeOptions" :key="t.value" type="button"
-            class="flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all"
+            class="flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all text-gray-900 dark:text-white"
             :class="theme === t.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="setTheme(t.value)">
             <span class="text-2xl">{{ t.icon }}</span>
-            <span class="text-gray-700 dark:text-gray-300">{{ t.label }}</span>
+            <span class="text-gray-900 dark:text-white">{{ t.label }}</span>
           </button>
         </div>
       </div>
@@ -61,10 +61,10 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ $t('appearanceHeartbeatStyle') }}</label>
         <div class="flex gap-4">
           <button v-for="style in heartbeatBarOptions" :key="style.value" type="button"
-            class="flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all"
+            class="flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all text-gray-900 dark:text-white"
             :class="heartbeatBarStyle === style.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="heartbeatBarStyle = style.value">
-            <span class="text-gray-700 dark:text-gray-300">{{ style.label }}</span>
+            <span class="text-gray-900 dark:text-white">{{ style.label }}</span>
           </button>
         </div>
       </div>
@@ -75,10 +75,10 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ $t('appearanceElapsedStyle') }}</label>
         <div class="flex gap-4 flex-wrap">
           <button v-for="style in elapsedTimeOptions" :key="style.value" type="button"
-            class="flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all"
+            class="flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all text-gray-900 dark:text-white"
             :class="elapsedTimeStyle === style.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="elapsedTimeStyle = style.value">
-            <span class="text-gray-700 dark:text-gray-300 text-sm">{{ style.label }}</span>
+            <span class="text-gray-900 dark:text-white text-sm">{{ style.label }}</span>
           </button>
         </div>
       </div>
