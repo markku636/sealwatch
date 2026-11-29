@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R158 ✅ 報表目前狀態 triage — commit 待填：
+R158 ✅ 報表目前狀態 triage — commit `5950809`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用 `monitorListDTO.viewStatus`／state，無新 API／DB。
 - `utils/report-sort.ts` 加 status 篩選／計數／badge tone；`pages/reports.vue` 映射 viewStatus／lastCheckedAt／checkCode，加狀態 chips、目前狀態欄（UTC title）、CSV 欄位、群組 colspan；既有 focus／群組／搜尋／比較／摘要共用 statusFilteredRows；兩 locale 補 3 個 key。
 - 第一次 browser 測試因 zh-TW 標籤、status 快照計數與排序欄數 8→9 失敗，改語言無關定位與預期欄數。
