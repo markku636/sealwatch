@@ -247,6 +247,9 @@
           </label>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="rulesBusy || !selectedFeeds.length" @click="previewFeeds">
+            Preview changes
+          </button>
           <button type="button" class="btn btn-primary btn-sm" :disabled="rulesBusy || !selectedFeeds.length" @click="updateFeeds">
             {{ rulesBusy ? 'Updating…' : 'Update database from selected sources' }}
           </button>
@@ -256,6 +259,11 @@
           </button>
           <span v-if="feedResult" role="status" class="text-xs text-tertiary">Fetched at {{ new Date(feedResult.fetchedAt).toLocaleString() }}</span>
         </div>
+        <p v-if="feedPreview" role="status" class="text-xs text-toned mt-2">
+          Preview: {{ feedPreview.create }} to create · {{ feedPreview.update }} to update
+          <span v-if="feedPreview.samples.length"> · e.g. {{ feedPreview.samples.map(item => item.key).slice(0, 3).join(', ') }}</span>
+          · nothing was written.
+        </p>
         <ul v-if="feedResult" class="mt-2 space-y-1">
           <li v-for="item in feedResult.sources" :key="item.source" class="text-xs"
             :class="item.error ? 'text-red-400' : 'text-emerald-400'">
@@ -688,6 +696,7 @@ const feedSources = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP
 const selectedFeeds = ref<string[]>([])
 const showFeedKeys = ref(false)
 const feedResult = ref<{ fetchedAt: string; sources: Array<{ source: string; count: number; cached: boolean; error?: string }> } | null>(null)
+const feedPreview = ref<{ create: number; update: number; samples: Array<{ key: string; source: string; title: string }> } | null>(null)
 const keyStatus = ref({ nvdApiKeyConfigured: false, githubTokenConfigured: false })
 const nvdKeyInput = ref('')
 const githubTokenInput = ref('')
@@ -847,11 +856,26 @@ async function saveFeedKeys(): Promise<void> {
   finally { rulesBusy.value = false }
 }
 
+async function previewFeeds(): Promise<void> {
+  if (!selectedFeeds.value.length || rulesBusy.value) return
+  rulesBusy.value = true
+  ruleMessage.value = ''
+  feedPreview.value = null
+  try {
+    const result = await $fetch<{ preview: { create: number; update: number; samples: Array<{ key: string; source: string; title: string }> } }>(
+      '/api/v1/security-rules/update', { method: 'POST', body: { live: true, sources: selectedFeeds.value, dryRun: true } })
+    feedPreview.value = result.preview
+    ruleMessage.value = 'Preview complete — nothing was written.'
+  } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Preview failed.' }
+  finally { rulesBusy.value = false }
+}
+
 async function updateFeeds(): Promise<void> {
   if (!selectedFeeds.value.length || rulesBusy.value) return
   rulesBusy.value = true
   ruleMessage.value = ''
   feedResult.value = null
+  feedPreview.value = null
   try {
     const result = await $fetch<{
       created: number; updated: number; version: string

@@ -32,6 +32,18 @@ test('rules can be enabled and disabled in bulk, with bounded input', async () =
   assert.equal((await request(`/api/v1/security-rules/${id}`, 'DELETE', owner, scope)).status, 200)
 })
 
+test('dry-run previews feed changes without writing', async () => {
+  const before = await data(await request('/api/v1/security-rules', 'GET', owner, scope))
+  const preview = await data(await request('/api/v1/security-rules/update', 'POST', owner, scope, {
+    live: true, sources: ['OWASP Top 10'], dryRun: true,
+  }))
+  assert.equal(preview.dryRun, true)
+  assert.ok(preview.preview.create >= 0)
+  assert.ok(Array.isArray(preview.preview.samples))
+  const after = await data(await request('/api/v1/security-rules', 'GET', owner, scope))
+  assert.equal(after.data.length, before.data.length)
+})
+
 test('feed keys are write-only and encrypted at rest', async () => {
   const before = await data(await request('/api/v1/security-rules/keys', 'GET', owner, scope))
   assert.equal(before.data.nvdApiKeyConfigured, false)
