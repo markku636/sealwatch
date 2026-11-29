@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R180 ✅ 固定報表表頭與 Monitor 欄 — commit 待填：
+R180 ✅ 固定報表表頭與 Monitor 欄 — commit `c43aa46`：
 - 規劃：Kimi K3.1 Pro；100 列寬表捲動後仍能辨識欄位與監測，不動 API／CSV。
 - `pages/reports.vue` 表格容器改為可鍵盤捲動的具名 region、限高 70vh；scoped CSS 讓表頭吸頂、Monitor 欄吸左（排除群組 colspan）；browser 測試驗桌面/390px 下 sticky、橫捲釘住與分頁無回歸。
 - 驗證：unit 361/361、typecheck 0、build 成功、23 個 browser 測試 23/23。
