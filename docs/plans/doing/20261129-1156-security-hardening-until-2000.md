@@ -36,3 +36,8 @@ R126 ✅ 弱點回報指引（security.txt） — commit `e465308`。
   （RFC 9116：Contact／Expires／Preferred-Languages／Canonical／Policy）。
 - unit 310/310、tsc 0、build 0。乾净 worktree artifact `4129c414…` → loader `10cd12a` → app `83a804b`
   （**rev670** Healthy/Synced，兩域 200）；線上 `GET /.well-known/security.txt` 回完整欄位。
+
+R127 ✅ CSP 純函式重構 — commit `227e0c2`。
+- `server/utils/security-headers.ts` 抽出 `buildCsp(nonce)`／`needsFrameGuard(path)`；middleware 改呼叫，
+  `tests/security-headers.test.ts` 2 項。行為不變（modifier 已由其他 session 的 rev671 build 帶上線）。
+- 線上最終檢查：CSP 有 nonce、無 unsafe-inline、無 x-powered-by、security.txt 200、兩域 200。
