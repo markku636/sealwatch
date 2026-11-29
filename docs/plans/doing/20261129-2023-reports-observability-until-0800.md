@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R157 ✅ 心跳格單筆監察器 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；重用已載入 heartbeats，無 API／DB 異動。
+- 新增 `utils/heartbeat-inspector.ts`；詳情頁 50 格改 `<button>`（保留 `.heartbeat-bar`／title、補 aria-label、ring 選中），點格顯示 UTC／狀態／ping／msg／checkCode／斷言標記與「在重要事件中顯示」（帶 checkCode 填入事件搜尋）；兩 locale 補 3 個 key。
+- 第一次 browser 測試因心跳非同步載入抓到 "No data" 空格，改等待 `title^=20` 的有效格。
+- 驗證：unit 344/344、typecheck 0、build 成功、12 個 browser 測試 12/12。
+- 部署：無（隔離 worktree）。
+
 R156 ✅ 報表搜尋即時化（本地篩選）— commit `281747f`：
 - 規劃：免費模型替代（Kimi 仍受限）；移除每鍵 monitors＋uptime-batch 請求，改本地 AND 关键词篩選。
 - 新增 `utils/report-search.ts`；`pages/reports.vue`：input 300ms debounce、`searchedRows` 置於 focus／分群／排序／摘要／CSV 之前、n/total 顯示、onUnmounted 清 timer；兩 locale 補 1 個 key。

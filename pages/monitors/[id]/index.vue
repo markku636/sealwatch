@@ -237,16 +237,31 @@
           <div class="flex-1">
             <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Heartbeat History</h3>
             <div class="flex items-center gap-0.5">
-              <div
+              <button
                 v-for="(beat, i) in displayHeartbeats"
                 :key="i"
+                type="button"
                 class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
-                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '']"
+                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', selectedBar === i ? 'ring-2 ring-blue-400' : '']"
                 :style="{ animationDelay: `${i * 20}ms` }"
                 :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
-              ></div>
+                :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
+                @click="inspectBeat(i)"
+              ></button>
             </div>
             <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
+            <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" aria-label="Heartbeat inspector">
+              <div class="flex flex-wrap items-center gap-2">
+                <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
+                <span class="text-secondary">{{ inspected.timeUtc }} (UTC)</span>
+                <span class="text-secondary">{{ inspected.ping }}</span>
+              </div>
+              <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: {{ inspected.checkCode }}</div>
+              <div class="flex items-center gap-2">
+                <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
+                <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
+              </div>
+            </div>
             <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
               <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
               <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
@@ -640,6 +655,7 @@ import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFil
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
 import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
+import { describeHeartbeat, heartbeatEventQuery } from '~/utils/heartbeat-inspector'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -1118,6 +1134,18 @@ const uptime30dColor = computed(() => {
 
 const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
+const selectedBar = ref<number|null>(null)
+function inspectBeat(index:number) {
+  selectedBar.value = selectedBar.value === index ? null : index
+}
+const inspectedBeat = computed(() => selectedBar.value === null ? null : (displayHeartbeats.value[selectedBar.value] || null))
+const inspected = computed(() => selectedBar.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
+function showBeatInEvents() {
+  eventFilter.value = 'all'
+  eventQuery.value = heartbeatEventQuery(inspectedBeat.value)
+  currentPage.value = 1
+  nextTick(() => document.querySelector('table[aria-label="Important events table"]')?.scrollIntoView({behavior:'smooth', block:'center'}))
+}
 const displayHeartbeats = computed(() => {
   const result = []
   for (let i = 0; i < 50; i++) {
