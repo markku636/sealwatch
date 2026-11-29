@@ -73,7 +73,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_status_pages'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -113,6 +113,16 @@ test('incident and maintenance tools are scoped and bounded', async () => {
   const maintenance = await content(await mcp(owner.key, 'tools/call', { name: 'list_maintenance', arguments: { activeOnly: true, limit: 5 } }))
   assert.equal(maintenance.ok, true)
   assert.equal(maintenance.data.length <= 5, true)
+})
+
+test('delivery tools keep the platform-admin boundary and channel DTO stays redacted', async () => {
+  for (const name of ['delivery_log', 'delivery_health']) {
+    const denied = await mcp(owner.key, 'tools/call', { name, arguments: {} })
+    assert.equal((await denied.json()).result.isError, true, name)
+  }
+  const channels = await content(await mcp(owner.key, 'tools/call', { name: 'list_notification_channels', arguments: { limit: 5 } }))
+  assert.equal(channels.ok, true)
+  assert.equal(JSON.stringify(channels).includes('resourceSecrets'), false)
 })
 
 test('monitor_overview and list_status_pages stay within the caller scope', async () => {

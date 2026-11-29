@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 415, message: 'application/json required' })
   }
   const response = await handleMcpBody(await readBody(event), {
-    tools: buildMcpTools(session),
+    tools: buildMcpTools(session, session.user.platformAdmin === true && event.context.authMethod === 'session'),
     serverInfo: { name: 'sealwatch', version: '1.0.0' },
   })
   if (response === null) {

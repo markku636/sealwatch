@@ -49,10 +49,14 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `list_incidents` | 狀態頁事件（標題／影響／建立時間，內文截斷） | `query`、`impact`、`limit`（≤50） |
 | `get_incident` | 單一事件內文與進度更新（≤50 則） | `id` |
 | `list_maintenance` | 維護窗口與關聯監控／狀態頁 | `query`、`activeOnly`、`limit`（≤50） |
+| `list_notification_channels` | 通知通道中繼資料（不含 webhook URL／權杖） | `limit`（≤100） |
+| `delivery_log` | 投遞紀錄與可讀錯誤指引；**僅平台管理員 session** | `status`、`eventType`、`search`、`workspaceId`、`limit`（≤50） |
+| `delivery_health` | 近 24h 通道健康；**僅平台管理員 session** | 無 |
 | `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
 
 工具結果為 text content（JSON 字串）。所有查詢都綁在呼叫者的 scope，
 輸出沿用 REST list DTO，**不含**監控 URL、headers/basic auth、通知 payload 或狀態頁密碼雜湊。
+`delivery_log`／`delivery_health` 與 REST 一樣要求**平台管理員的已登入 session**；API key 即使有角色也不放寬。
 突發大量寫入、管理動作與憑證讀取都不經由 MCP，仍走既有 REST／背景作業。
 
 ## 驗證

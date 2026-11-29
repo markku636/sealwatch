@@ -6,6 +6,8 @@ import type { WorkspaceScope } from './workspace'
 import { monitorFilter, monitorListDTO, monitorMetadataSelect, monitorListQuery, monitorStatusSql } from './monitor-query'
 import { heartbeatSummary } from './serialize'
 import { calculateUptime, calculateUptimeByPeriod, getDailyUptimeHistory, periodHours } from '../services/uptime/calculator'
+import { resourceDTO } from './resource-secrets'
+import { deliveryErrorInfo } from '../../utils/notification-error'
 import type { McpTool } from './mcp-protocol'
 
 const boundedText = z.string().trim().max(200)
@@ -38,6 +40,13 @@ const incidentsSchema = z.object({
   limit: boundedLimit(50, 25),
 })
 const maintenanceSchema = z.object({ query: boundedText.default(''), activeOnly: z.boolean().default(false), limit: boundedLimit(50, 25) })
+const deliverySchema = z.object({
+  status: z.enum(['pending', 'processing', 'delivered', 'cancelled', 'dead']).optional(),
+  eventType: z.string().regex(/^[a-z-]{1,32}$/).optional(),
+  search: boundedText.optional(),
+  workspaceId: z.number().int().positive().optional(),
+  limit: boundedLimit(50, 25),
+})
 
 async function scopedMonitor(scope: WorkspaceScope, id: number) {
   const monitor = await prisma.monitor.findFirst({
@@ -48,7 +57,10 @@ async function scopedMonitor(scope: WorkspaceScope, id: number) {
   return monitor
 }
 
-export function buildMcpTools(scope: WorkspaceScope): McpTool[] {
+export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): McpTool[] {
+  const requireAdmin = () => {
+    if (!adminSession) throw createError({ statusCode: 403, message: 'Platform administrator session required' })
+  }
   return [
     {
       name: 'search_monitors',
@@ -200,6 +212,87 @@ export function buildMcpTools(scope: WorkspaceScope): McpTool[] {
             monitors: row.monitors.map(link => link.monitor), statusPages: row.statusPages.map(link => link.statusPage) })),
           count: rows.length,
         }
+      },
+    },
+    {
+      name: 'list_notification_channels',
+      description: '列出目前 workspace 的通知通道中繼資料（名稱／類型／啟用／是否已設定），不回傳 webhook URL 或權杖。',
+      schema: z.object({ limit: boundedLimit(100, 50) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const rows = await prisma.notification.findMany({ where: { workspaceId: scope.workspaceId }, orderBy: { id: 'asc' }, take: args.limit })
+        return { ok: true, data: rows.map(row => resourceDTO('notification', row)), count: rows.length }
+      },
+    },
+    {
+      name: 'delivery_log',
+      description: '查詢告警投遞紀錄（狀態／錯誤碼的人類可讀指引）；與 REST 相同，僅平台管理員的已登入 session 可用，API key 不可。',
+      schema: deliverySchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        requireAdmin()
+        const where = {
+          ...(args.status ? { status: args.status } : {}),
+          ...(args.eventType ? { eventType: args.eventType } : {}),
+          ...(args.workspaceId ? { workspaceId: args.workspaceId } : {}),
+          ...(args.search ? { OR: [
+            { monitor: { name: { contains: args.search, mode: 'insensitive' as const } } },
+            { notification: { name: { contains: args.search, mode: 'insensitive' as const } } },
+            { errorCode: { contains: args.search, mode: 'insensitive' as const } },
+          ] } : {}),
+        }
+        const rows = await prisma.notificationOutbox.findMany({
+          where, orderBy: { id: 'desc' }, take: args.limit + 1,
+          select: {
+            id: true, workspaceId: true, eventType: true, status: true, attempts: true, errorCode: true,
+            createdAt: true, completedAt: true, monitor: { select: { name: true } }, notification: { select: { name: true } },
+          },
+        })
+        const hasMore = rows.length > args.limit
+        const shown = rows.slice(0, args.limit)
+        return {
+          ok: true,
+          data: shown.map(row => ({
+            id: String(row.id), workspaceId: row.workspaceId, eventType: row.eventType, status: row.status,
+            attempts: row.attempts, error: typeof row.errorCode === 'string' && /^[A-Z0-9_]{1,64}$/.test(row.errorCode) ? {
+              code: row.errorCode, ...deliveryErrorInfo(row.errorCode),
+            } : null,
+            createdAt: row.createdAt.toISOString(), completedAt: row.completedAt?.toISOString() ?? null,
+            monitor: row.monitor?.name ?? null, channel: row.notification?.name ?? null,
+          })),
+          count: shown.length, hasMore,
+        }
+      },
+    },
+    {
+      name: 'delivery_health',
+      description: '近 24 小時各通知通道的投遞健康摘要（delivered/failed、最後狀態）；僅平台管理員 session 可用。',
+      schema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async () => {
+        requireAdmin()
+        const since = new Date(Date.now() - 86_400_000)
+        const [channels, recent] = await Promise.all([
+          prisma.notification.findMany({ select: { id: true, name: true, type: true, active: true }, orderBy: { id: 'asc' }, take: 200 }),
+          prisma.notificationOutbox.findMany({ where: { createdAt: { gte: since } }, orderBy: { id: 'desc' }, take: 2000,
+            select: { id: true, notificationId: true, status: true, errorCode: true, createdAt: true } }),
+        ])
+        const latest = new Map<number, { status: string; error: string | null; at: string }>()
+        const counts = new Map<number, { delivered: number; failed: number }>()
+        for (const row of recent) {
+          const count = counts.get(row.notificationId) || { delivered: 0, failed: 0 }
+          if (row.status === 'delivered') count.delivered++
+          else if (row.status === 'dead' || row.status === 'cancelled') count.failed++
+          counts.set(row.notificationId, count)
+          if (!latest.has(row.notificationId)) latest.set(row.notificationId, {
+            status: row.status, error: typeof row.errorCode === 'string' && /^[A-Z0-9_]{1,64}$/.test(row.errorCode) ? row.errorCode : null,
+            at: row.createdAt.toISOString(),
+          })
+        }
+        return { ok: true, data: channels.map(channel => ({
+          id: channel.id, name: channel.name, type: channel.type, active: channel.active,
+          last: latest.get(channel.id) ?? null, delivered24h: counts.get(channel.id)?.delivered ?? 0, failed24h: counts.get(channel.id)?.failed ?? 0,
+        })) }
       },
     },
     {
