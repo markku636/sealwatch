@@ -56,3 +56,11 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - unit 312/312、tsc 0、build 0、security-headers/csp-nonce 4/4。
 - 部署：乾净 worktree artifact `27933c49…` → loader `ff581ff` → app `45f7fa2`（**rev683** Healthy/Synced）。
 - 線上驗證：`/api-docs` 用本地 bundle 渲染 88 個操作、console 0 錯誤；CSP 已無任何外部網域例外。
+
+## 整合測試最終狀態（13:15）
+
+- 清掉 10 個過去整合測試留下的孤立 app server（DB 連線 35 → 3），隔離重跑 assertion 測試 **3/3 通過**。
+- 主tree 因平行 session 的 WIP 讓 `.output` 落後原始碼，直接跑整合會出現大量 500；
+  改在乾净 worktree（HEAD `9ee43da`）build 後跑，結果 **121 pass / 1 fail / 1 skip**。
+- 唯一失敗 `resource-secrets.integration.test.ts`：email notification 的 test-by-id 期待 `CONNECTION_FAILED`，
+  實際回别的 code；屬平行 session 的 notifications 領域，未代改。
