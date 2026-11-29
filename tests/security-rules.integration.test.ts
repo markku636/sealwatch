@@ -32,6 +32,19 @@ test('rules can be enabled and disabled in bulk, with bounded input', async () =
   assert.equal((await request(`/api/v1/security-rules/${id}`, 'DELETE', owner, scope)).status, 200)
 })
 
+test('rule test matches locally and stays scoped to editors', async () => {
+  const payload = {
+    ...custom, key: 'test-match-rule', product: 'TestProduct', signature: 'testproduct',
+    maxVersion: '1.0.0', sample: 'TestProduct 1.0.0 detected',
+  }
+  const matched = await data(await request('/api/v1/security-rules/test', 'POST', owner, scope, payload))
+  assert.equal(matched.data.matched, true)
+  assert.equal(matched.data.version, '1.0.0')
+  const noMatch = await data(await request('/api/v1/security-rules/test', 'POST', owner, scope, { ...payload, sample: 'nothing relevant' }))
+  assert.equal(noMatch.data.matched, false)
+  assert.equal((await request('/api/v1/security-rules/test', 'POST', undefined, scope, payload)).status, 401)
+})
+
 test('security rules can be updated from curated sources, maintained and exported', async () => {
   const updated = await data(await request('/api/v1/security-rules/update', 'POST', owner, scope))
   assert.ok(updated.created >= 5)
