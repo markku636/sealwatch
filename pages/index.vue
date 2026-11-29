@@ -2,10 +2,7 @@
   <div class="loading-container">
     <div class="text-center">
       <img src="/sealwatch-mascot.png" alt="SealWatch" width="64" height="64" class="mb-3" />
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-3 text-muted">Loading...</p>
+      <p class="mt-3 text-muted" role="status" aria-live="polite">Loading...</p>
     </div>
   </div>
 </template>
@@ -70,12 +67,4 @@ async function checkEntryPage() {
   background: #161b22;
 }
 
-.spinner-border {
-  width: 2rem;
-  height: 2rem;
-}
-
-.text-primary {
-  color: #5cdd8b !important;
-}
 </style>
