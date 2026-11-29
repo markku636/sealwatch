@@ -6,8 +6,9 @@ test('CSP 使用 nonce 且不含 script-src unsafe-inline', () => {
   const csp = buildCsp('abc-123')
   assert.match(csp, /script-src 'self' 'unsafe-eval' 'nonce-abc-123'/)
   assert.ok(!/script-src[^;]*unsafe-inline/.test(csp))
-  assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/unpkg.com/)
-  assert.match(csp, /font-src 'self' data: https:\/\/unpkg.com/)
+  assert.match(csp, /style-src 'self' 'unsafe-inline'/)
+  assert.match(csp, /font-src 'self' data:/)
+  assert.ok(!csp.includes('unpkg.com'))
   assert.match(csp, /frame-ancestors 'self'/)
 })
 

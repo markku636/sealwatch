@@ -81,12 +81,12 @@ onMounted(async () => {
   // Dynamically load Swagger UI CSS
   const cssLink = document.createElement('link')
   cssLink.rel = 'stylesheet'
-  cssLink.href = 'https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css'
+  cssLink.href = '/vendor/swagger-ui/swagger-ui.css'
   document.head.appendChild(cssLink)
 
   // Dynamically load Swagger UI Bundle
   const script = document.createElement('script')
-  script.src = 'https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js'
+  script.src = '/vendor/swagger-ui/swagger-ui-bundle.js'
   script.onerror=()=>{loadError.value=true}
   script.onload = () => {
     initSwaggerUI()
