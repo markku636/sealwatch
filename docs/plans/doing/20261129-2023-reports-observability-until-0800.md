@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R169 ✅ 比較結果可直接篩選（Declining／Improving）— commit 待填：
+R169 ✅ 比較結果可直接篩選（Declining／Improving）— commit `590c72e`：
 - 規劃：免費模型替代（Kimi 仍受限）；比較 Δ 只能看數字，新增可點焦點形成 triage 閉環。
 - `utils/report-sort.ts` 加 declining／improving 焦點與計數；view-state 白名單同步；`pages/reports.vue` 僅 compare≠none 時顯示兩 chip，摘要 Improving／Declining 徽章改為可點；unit／browser 測試各補一組。
 - 第一次 browser 因站台預設 locale 為 zh-TW（改為雙語 regex）與 URL 更新非同步（加 waitForURL）修正。
