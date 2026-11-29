@@ -15,8 +15,8 @@
         <button class="btn btn-secondary" :disabled="busy" title="Fetch the current configuration and download it as a JSON file" @click="downloadCurrent">Download current</button>
         <button class="btn btn-secondary" :disabled="busy" title="Read a .json / .yaml / .yml file into the editor" @click="fileInput?.click()">Upload file</button>
         <input ref="fileInput" type="file" class="hidden" accept=".json,.yaml,.yml,application/json,text/yaml,text/plain" @change="onFileChange" />
-        <button class="btn btn-primary" :disabled="busy || !text" title="Dry-run: compute the diff without changing anything" @click="preview">
-          {{ busyAction === 'preview' ? 'Previewing…' : 'Preview diff' }}
+        <button class="btn btn-primary" :disabled="busy || !text" title="Dry-run: compute the diff without changing anything (Ctrl/Cmd + Enter)" @click="preview">
+          {{ busyAction === 'preview' ? 'Previewing…' : 'Preview diff' }} <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
         <span class="text-xs text-secondary ml-2">Examples:</span>
         <button class="btn btn-secondary" :disabled="busy" @click="insertExample('json')">JSON</button>
@@ -431,6 +431,15 @@ function planAsText(): string {
   if (unmanaged.value.length) lines.push('', `Not in document (left untouched): ${unmanaged.value.join(', ')}`)
   return lines.join('\n')
 }
+
+function onPreviewShortcut(event: KeyboardEvent): void {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault()
+    void preview()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onPreviewShortcut))
+onUnmounted(() => window.removeEventListener('keydown', onPreviewShortcut))
 
 async function preview(): Promise<void> {
   const doc = parseDocument()

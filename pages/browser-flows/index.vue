@@ -72,7 +72,7 @@
       <p v-if="formError" role="alert" class="text-sm text-red-400 mt-3">{{ formError }}</p>
       <p v-if="formNotice" class="text-sm text-emerald-400 mt-3">{{ formNotice }}</p>
       <div v-if="canEdit" class="flex flex-wrap gap-2 mt-4">
-        <button type="button" class="btn btn-secondary" :disabled="busy || !url" @click="testDraft">Test draft</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy || !url" title="Ctrl/Cmd + Enter" @click="testDraft">Test draft <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span></button>
         <button type="button" class="btn btn-primary" :disabled="busy || !url || !name || !steps.length || !!stepIssueCount" @click="saveFlow">Save flow</button>
       </div>
 
@@ -412,6 +412,15 @@ async function saveFlow(): Promise<void> {
     busy.value = false
   }
 }
+function onTrialShortcut(event: KeyboardEvent): void {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && url.value) {
+    event.preventDefault()
+    testDraft()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onTrialShortcut))
+onUnmounted(() => window.removeEventListener('keydown', onTrialShortcut))
+
 async function load(): Promise<void> {
   loading.value = true
   try {
