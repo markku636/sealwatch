@@ -44,7 +44,11 @@ R180 ✅ 投遞錯誤碼可讀化 — **Kimi K3 已達 5 小時用量上限**，
 - Delivery log 的 Error 欄改顯示標籤＋指引（原始 code 留 tooltip）。新增 2 項 unit。
 - unit 320/320、typecheck 0、build 成功。
 
-R181 🔵 事件影響公開可見 — Hy4 自行規劃／實作（Kimi 用量上限）。
+R181 ⚠️ 事件影響公開可見 — Hy4 自行規劃／實作（Kimi 用量上限）；程式已 commit，部署受並行 session 干擾待重試。
 - `components/status/IncidentBanner.vue` 與公開狀態頁事件歷史顯示 `impact` 標籤
   （major／partial／degraded／maintenance／none），`composables/usePublicStatusPage.ts` 的 Incident 型別補欄位。
 - unit 320/320、typecheck 0、build 成功。
+
+- 部署受阻：另一條 session 在 18:17–18:36 之間連續 GitOps 部署，並數次把 `artifactSha` 寫回較舊的
+  `5677bed9`，loader rollback 兩次與其 sync 碰撞。未強制覆寫，20:00 檢查點再找空檔部署。
+  已 commit 的 R179／R180 功能目前也可能不在線上（live `POST /api/v1/notifications/outbox/retry-dead` 回 SPA HTML）。
