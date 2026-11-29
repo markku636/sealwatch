@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R200 ✅ 鑽取返回原報表 — commit 待填：
+R200 ✅ 鑽取返回原報表 — commit `42a76b9`：
 - 規劃：Kimi K3.1 Pro；詳情頁只回 Dashboard，返回原篩選／頁碼可加速 triage。
 - `pages/reports.vue` 監測連結帶 `from=目前 fullPath`；`pages/monitors/[id]/index.vue` 用白名單驗證 only `/reports` 內部路徑，否則回 Dashboard；兩 locale 補 2 個 key。
 - browser 驗證 q／period／dir 往返與外部 from 被拒；NuxtLink href 為已解析的 `/reports?...`，調整斷言。
