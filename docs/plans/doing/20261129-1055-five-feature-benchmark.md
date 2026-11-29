@@ -51,6 +51,13 @@
 - 驗證：rev662 Healthy/Synced，API/worker/fixture 全 Healthy，五個頁面 `/bruno-tests`、`/monitoring-as-code`、
   `/browser-flows`、`/site-audit`、`/security-scan` 皆 200。
 
+### 排程入口補齊（commit `23cc6f3`，rev668 Healthy/Synced）
+
+- 三個排程型別（Browser flow／Website audit／Security scan）原本只能靠 API 建立，監控表單沒有入口。
+- 加入下拉選項 + JSON 設定區塊（Load example 範本、JSON root 驗證、URL 自動合併進 body）。
+- 驗證：選 site-audit → Load example 得 `{"minScore":60}` → 填名稱/URL → Create Monitor 成功（id 83）→
+  `scheduleSupported=true`、`runtimeStatus=scheduled`、30 秒內產生 1 筆心跳 → 清理測試監控。兩域 /login 皆 200。
+
 ## 紀律
 
 - 五個子代理各只改自己的檔案；共用檔（openapi、main.css、layouts、locales、prisma）由主代理統一動。
