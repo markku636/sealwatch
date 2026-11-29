@@ -101,3 +101,13 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - 本站自掃：`100/100 · A`、**0 findings**（HTTP 200、指紋 Nuxt/React、DNS_MAIL_SKIPPED 正常）。
 - 乾净 worktree（HEAD `57d7381`）build + 完整整合：**128 pass / 1 fail / 1 skip**。
   唯一失敗 `scheduler` 的「500 local monitors」在隔離重跑 **13/13 通過**，判定為全量跑時的時序波動，非 regression。
+
+## 08:00 收尾（2026-11-30 07:45 CST 唯讀驗證）
+
+- Deploy（`deploy_get_status`）：revision **814**、health **Healthy**、sync **Synced**，
+  lastDeployedAt `2026-11-30T06:26:29+08:00`。
+- 兩域 `/login`：`https://uptime.markkulab.net/login` **200**、`https://uptime.226network.com/login` **200**。
+- CSP：`script-src 'self' 'unsafe-eval' 'nonce-…' blob:` — **有 nonce**、**無 unsafe-inline**、**無外部網域例外**；
+  `x-powered-by` **不存在**（curl 無該 header 輸出）。
+- `GET /.well-known/security.txt`：**200**。
+- 全程唯讀，未改應用程式碼、未部署、未動他人 WIP；只 commit 本紀錄檔。
