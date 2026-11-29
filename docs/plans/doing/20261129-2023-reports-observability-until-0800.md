@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R191 ✅ 無資料顯示未知 — commit 待填：
+R191 ✅ 無資料顯示未知 — commit `2148fdf`：
 - 規劃：Kimi K3.1 Pro；無心跳列不應顯示停機 0／檢查 0／覆蓋率 0%，避免誤以為正常。
 - `utils/report-sort.ts` 放寬數值欄型別為 nullable；`pages/reports.vue` 在 uptimeValue 為 null 時把 downtime／checks／coverage 設 null 並顯示 —，CSV 同步；排序沿用 null 雙向置底。
 - browser 驗證無資料列三欄皆 —、CSV 亦為 —；unit 補三欄雙向置底。
