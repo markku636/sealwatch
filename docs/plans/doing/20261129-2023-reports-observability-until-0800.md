@@ -15,6 +15,12 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R198 ✅ UTC 熱圖補齊 DST 缺日 — commit 待填：
+- 規劃：Kimi K3.1 Pro；本地／UTC 混算會在 DST 漏事故日、多帶舊日。
+- `components/monitor/UptimeHistory.vue` 的 calendarDays 改用 Date.UTC／getUTC* 與固定 86400000 步進；browser 以 America/Los_Angeles＋固定 2026-01-01T00:00Z 驗證 90 日唯一、含 2025-11-02、不含 2025-10-03、點日查同 UTC 日。
+- 驗證：unit 368/368、typecheck 0、build 成功、31 個 browser 測試 31/31。
+- 部署：無（隔離 worktree）。
+
 R197 ✅ 修正跨時區最後檢查誤判 — commit `8ac678a`：
 - 規劃：Kimi K3.1 Pro；原本截掉 ISO 的 Z，UTC+8 會把 1 分鐘前檢查誤判為 8 小時前並標紅。
 - `pages/reports.vue` 保留完整 checkedAt ISO，讓相對時間／排序／tooltip／CSV 用同一時刻；browser 改用 Asia/Taipei context 驗證新資料仍綠、舊資料 4h ago、CSV／tooltip 含 Z。

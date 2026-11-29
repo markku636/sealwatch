@@ -130,20 +130,20 @@ const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 // Generate calendar days based on selected range
 const calendarDays = computed<DayData[]>(() => {
   const days: DayData[] = []
-  const today = new Date()
-  const startDate = new Date(today)
-  startDate.setDate(startDate.getDate() - selectedRange.value + 1)
-  
+  // Work in UTC so DST transitions neither drop nor repeat a calendar day.
+  const now = new Date()
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const startDateMs = todayUtc - (selectedRange.value - 1) * 86_400_000
+
   // Pad with empty days to start on Sunday
-  const startDay = startDate.getDay()
+  const startDay = new Date(startDateMs).getUTCDay()
   for (let i = 0; i < startDay; i++) {
     days.push({ date: null, isEmpty: true })
   }
   
   // Add actual days
   for (let i = 0; i < selectedRange.value; i++) {
-    const date = new Date(startDate)
-    date.setDate(date.getDate() + i)
+    const date = new Date(startDateMs + i * 86_400_000)
     
     // Find data for this day
     const dayStr = date.toISOString().split('T')[0]
