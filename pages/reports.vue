@@ -147,6 +147,10 @@ function selectPeriod(value:(typeof periods)[number]['value']) {
   period.value = value
   normalizeComparison()
 }
+function selectLimit(value: string | number) {
+  const parsed = Number(value)
+  limit.value = [200,500,1000].includes(parsed) ? parsed : 200
+}
 function selectCompare(value: string) {
   comparePeriod.value = value
   normalizeComparison()
@@ -391,7 +395,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           </CommonAppNativeSelect>
         </label>
         <label class="text-sm text-secondary">{{$t('Limit')}}
-          <CommonAppNativeSelect v-model.number="limit" class="select-field ml-2" aria-label="Report limit">
+          <CommonAppNativeSelect :model-value="limit" class="select-field ml-2" aria-label="Report limit" @update:model-value="selectLimit">
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
           </CommonAppNativeSelect>
         </label>

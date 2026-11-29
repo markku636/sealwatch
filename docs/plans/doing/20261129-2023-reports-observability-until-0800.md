@@ -15,6 +15,12 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R195 ✅ 修正 Limit 下拉選後跳回 200 — commit 待填：
+- 規劃：Kimi K3.1 Pro；R173 已記錄 URL 同步後選項還原，讓使用者無法依截斷警示提高 Limit。
+- `pages/reports.vue` Limit 改用 :model-value + 數字型 selectLimit handler；201 筆案例改由 UI 選 500，驗證選後與 reload 仍為 500、無截斷警示、摘要／CSV 含 201 筆。
+- 驗證：unit 368/368、typecheck 0、build 成功、29 個 browser 測試 29/29。
+- 部署：無（隔離 worktree）。
+
 R194 ✅ 載入失敗不再顯示假空態 — commit `8aaca3d`：
 - 規劃：Kimi K3.1 Pro；條件切換失敗清空 rows 後會落入「無符合篩選」空態，誤導使用者清條件而非 Retry。
 - `pages/reports.vue` 篩選空態分支加 `!error` 守衛；真正無監測／搜尋無結果與 Refresh 失敗保留快照的行為不變。
