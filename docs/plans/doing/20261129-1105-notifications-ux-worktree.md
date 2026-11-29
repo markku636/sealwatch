@@ -21,7 +21,7 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
-R126 ✅ Delivery log 可讀性（11:12–11:16 CST）— commit 待填：
+R126 ✅ Delivery log 可讀性（11:12 CST）— commit `626fbbf`：
 - `pages/settings/notifications.vue`：新增狀態摘要計數、搜尋（monitor/channel/event/error）、新舊排序、狀態標題色與錯誤欄 truncate＋title；空狀態依是否搜尋顯示不同訊息。
 - `tests/notification-log-browser.integration.test.ts`：建立 delivered/dead 兩筆 outbox 與平台管理員身分，驗證摘要、搜尋、排序與狀態篩選。
 - 驗證（worktree）：typecheck 0、build 成功、新 browser 測試 1/1 pass。
