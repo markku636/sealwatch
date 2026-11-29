@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R179 ✅ 比較狀態正規化 — commit 待填：
+R179 ✅ 比較狀態正規化 — commit `da84b42`：
 - 規劃：Kimi K3.1 Pro；同時段自我比較會產生假 Δ=0，關閉比較後 Declining／Improving 焦點會變成隱形空篩選。
 - `pages/reports.vue` 新增 normalizeComparison，由初始化／selectPeriod／selectCompare 同批更新；Compare 下拉改 handler；URL watcher 加 immediate 以清掉初始化前的無效 query。
 - browser 測試涵蓋無效 URL、關閉比較、切到同時段、reload 與表格恢復。
