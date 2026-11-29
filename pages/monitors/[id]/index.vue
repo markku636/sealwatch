@@ -247,6 +247,15 @@
               ></div>
             </div>
             <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
+              <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
+              <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
+              <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
+              <span class="text-secondary">{{ $t('Uptime') }}: {{ heartbeatWindow.uptimePct === null ? '—' : `${heartbeatWindow.uptimePct}%` }}</span>
+              <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
+              <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
+              <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ heartbeatWindow.windowStart }} → {{ heartbeatWindow.windowEnd }} (UTC)</span>
+            </div>
           </div>
           <div class="text-center lg:text-right">
             <div 
@@ -596,6 +605,7 @@
 
 <script setup lang="ts">
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
+import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -1072,6 +1082,7 @@ const uptime30dColor = computed(() => {
   return 'text-red-400'
 })
 
+const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
 const displayHeartbeats = computed(() => {
   const result = []
   for (let i = 0; i < 50; i++) {
