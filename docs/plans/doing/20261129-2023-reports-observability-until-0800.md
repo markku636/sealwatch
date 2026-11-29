@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R146 ✅ 熱圖點日鑽取心跳 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限），重用既有 `/heartbeats?from&to`，無新 API／DB。
+- `UptimeHistory.vue`：每日格子改 button、emit `day-selected`、selectedDate ring、空白格不可點、Hydration-safe title；詳情頁以 UTC 當日區間取 200 筆心跳，DOWN 優先的表格、錯誤/空狀態、關閉鈕與上限註記；兩 locale 補 4 個 key。
+- `tests/uptime-history-drilldown.integration.test.ts`：點當日格看到 Check failed／CONNECTION_REFUSED／09:00:00、選取樣式、關閉；第一次 typecheck 因 emit payload 型別缺少 optional uptime 失敗，改為選用後 0。
+- 驗證：unit 324/324、typecheck 0、build 成功、3 個 browser 測試 3/3。
+- 部署：無（隔離 worktree）。
+
 R145 ✅ 監測詳情 90 天可用性熱圖 — commit `3f908d7`：
 - 規劃：免費模型替代（Kimi 仍受限）；重用既有 `/uptime?history=true&historyDays=90` 與未使用的 `UptimeHistory.vue`。
 - `pages/monitors/[id]/index.vue`：uptime fetch 改帶 history，映射每日 `{date,uptime,incidents}`；`components/monitor/UptimeHistory.vue`：色階對齊 R144（99/95/90）、日期 title 固定 `YYYY-MM-DD` 避免 hydration，窄螢可橫向捲動；`locales/*` 補 7/30/60/90 days。

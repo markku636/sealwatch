@@ -296,7 +296,34 @@
 
       <!-- 90-day availability heatmap -->
       <div class="card card-body mb-6 overflow-x-auto">
-        <MonitorUptimeHistory :data="historyData" :default-range="90" />
+        <MonitorUptimeHistory :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
+      </div>
+
+      <!-- Selected day heartbeats (UTC) -->
+      <div v-if="selectedDay" class="card card-body mb-6">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
+            <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
+          </div>
+          <button class="btn btn-secondary" @click="closeDay">×</button>
+        </div>
+        <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
+        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">{{ dayError }}</p>
+        <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
+        <div v-else class="overflow-x-auto">
+          <table class="table">
+            <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="beat in dayBeats" :key="beat.id">
+                <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
+                <td :class="beat.status === 1 ? 'text-green-500' : 'text-red-400'">{{ beat.msg }}</td>
+                <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
+                <td class="text-secondary">{{ beat.checkCode || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Push endpoint -->
@@ -854,6 +881,16 @@ const formatDate = (date: string | Date | null) => {
 }
 
 const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
+async function onDaySelected(day:{date:string}){
+  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true
+  try{
+    const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200}})
+    dayBeats.value=result.data||[]
+  }catch(e:any){dayError.value=e?.data?.message||'Unable to load heartbeats'}finally{dayLoading.value=false}
+}
+function closeDay(){selectedDay.value=null;dayBeats.value=[];dayError.value=''}
 async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
 // Fetch data
 onMounted(async () => {

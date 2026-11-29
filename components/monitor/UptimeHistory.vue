@@ -27,17 +27,25 @@
       </div>
 
       <!-- Calendar Days -->
-      <div
-        v-for="(day, index) in calendarDays"
-        :key="index"
-        class="aspect-square rounded-sm flex items-center justify-center text-xs"
-        :class="getDayClass(day)"
-        :title="getDayTitle(day)"
-      >
-        <span v-if="showDayNumbers" class="opacity-50">
-          {{ day.date?.getDate() }}
-        </span>
-      </div>
+      <template v-for="(day, index) in calendarDays" :key="index">
+        <div
+          v-if="day.isEmpty || !day.date"
+          class="aspect-square rounded-sm bg-transparent"
+        />
+        <button
+          v-else
+          type="button"
+          class="aspect-square rounded-sm flex items-center justify-center text-xs w-full transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
+          :class="[getDayClass(day), selectedDate === dayKey(day) ? 'ring-2 ring-blue-400' : '']"
+          :title="getDayTitle(day)"
+          :aria-label="`${dayKey(day)} ${$t('View heartbeats')}`"
+          @click="emit('day-selected', {date: dayKey(day), ...(day.uptime !== undefined ? {uptime: day.uptime} : {}), ...(day.incidents ? {incidents: day.incidents} : {})})"
+        >
+          <span v-if="showDayNumbers" class="opacity-50">
+            {{ day.date.toISOString().slice(8, 10) }}
+          </span>
+        </button>
+      </template>
     </div>
 
     <!-- Legend -->
@@ -84,7 +92,7 @@ interface DayData {
 
 interface DailyUptime {
   date: string
-  uptime: number
+  uptime?: number
   incidents?: number
 }
 
@@ -93,13 +101,20 @@ const props = withDefaults(defineProps<{
   defaultRange?: number
   showDayNumbers?: boolean
   showSummary?: boolean
+  selectedDate?: string | null
 }>(), {
   defaultRange: 30,
   showDayNumbers: false,
   showSummary: true,
+  selectedDate: null,
 })
+const emit = defineEmits<{ 'day-selected': [day: DailyUptime] }>()
 
 const { t } = (useI18n as any)()
+
+function dayKey(day: DayData) {
+  return day.date ? day.date.toISOString().slice(0, 10) : ''
+}
 
 const selectedRange = ref(props.defaultRange)
 
