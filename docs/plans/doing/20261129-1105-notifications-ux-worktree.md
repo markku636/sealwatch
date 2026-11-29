@@ -26,10 +26,16 @@ R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit `9f2b534`�
 - `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
 - 驗證：typecheck 0、build 成功。
 
-R139 🔵 下拉封裝時序修正（13:50–13:59 CST）— commit `1d6c4ac`：
+R140 🔵 下拉初始值修正（14:00–14:07 CST）— commit `7bf16ef`：
+- R139 完整整合 121 pass / 1 fail：profile 手機頁的 Settings section 下拉顯示第一個選項而非目前路由；根因是 `:value` 在 `<option>` 掛載前設定，被瀏覽器重置為第一項。
+- 改用元件內部 `localValue` + `v-model`（Vue 會在 options 掛載後套用初始值），同時保留對外 `update:modelValue` 與 change 時序。
+- 驗證：typecheck 0、build 成功；profile／assertion／bruno／resource／select browser 15/15 pass；完整整合重跑在背景。
+- 部署：無（隔離 worktree）。
+
+R139 ✅ 下拉封裝時序修正（13:50–13:59 CST）— commit `1d6c4ac`：
 - 完整整合 115 pass / 6 fail：assertion 與 Bruno 環境對話框在 `<CommonAppNativeSelect>` 上讀到舊值；根因是元件把 caller 的 `@change` 直接透傳，Handler 比 `v-model` 更新早跑。
 - 改為 `$attrs` 排除 `onChange`，於 emit 後用 `nextTick` 呼叫外部 handler；新增 select consistency browser 測試（共用 class、文字不透明、與背景有對比、多語系按鈕文字可見）。
-- 驗證：typecheck 0、build 成功；先前失敗的 assertion-browser／assertion-flow／bruno-editor 與新測試單獨跑皆通過；完整整合重跑在背景。
+- 驗證：typecheck 0、build 成功；先前失敗的 assertion-browser／assertion-flow／bruno-editor 與新測試單獨跑皆通過；完整整合 121 pass / 1 fail（profile 初始值，見 R140）。
 - 部署：無（隔離 worktree）。
 
 R138 ✅ 下拉選單一致化（13:40–13:50 CST）— commit `9f2b534`：
