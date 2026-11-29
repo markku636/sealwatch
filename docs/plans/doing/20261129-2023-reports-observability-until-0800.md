@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R199 ✅ 焦點篩選摘要同步 — commit 待填：
+R199 ✅ 焦點篩選摘要同步 — commit `3a2e915`：
 - 規劃：Kimi K3.1 Pro；focus 已套用表格／CSV，但主摘要與 n/total 仍含被排除列。
 - `pages/reports.vue` 讓 summary 與顯示筆數改用 focusedRows；trend／狀態與焦點 chip 仍保留 focus 前計數以便切換。
 - browser 驗證 Below／Paused 下摘要、筆數、表格與 CSV 同集合，All 還原。
