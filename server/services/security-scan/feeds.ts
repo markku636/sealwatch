@@ -191,7 +191,9 @@ export async function fetchFeed(source: FeedSource, products: string[] = [], cre
   else if (source === 'OSV') {
     // OSV requires an ecosystem; querybatch keeps this to one bounded request.
     const ecosystems = ['npm', 'PyPI', 'Maven']
-    const queries = products.slice(0, 10).flatMap(name => ecosystems.map(ecosystem => ({ package: { name, ecosystem } })))
+    // OSV names are case-sensitive; use lowercase catalog products plus common packages.
+    const names = [...new Set([...products.map(name => name.toLowerCase()), 'jquery', 'lodash', 'axios', 'express', 'django', 'flask', 'requests', 'log4j'])].slice(0, 10)
+    const queries = names.flatMap(name => ecosystems.map(ecosystem => ({ package: { name, ecosystem } })))
     const response = await fetchJson(OSV_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }) })
     rules = parseOsvFeed(Array.isArray(response?.results) ? response.results : [])
   } else rules = []
