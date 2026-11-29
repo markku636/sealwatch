@@ -81,7 +81,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'get_status_page', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {

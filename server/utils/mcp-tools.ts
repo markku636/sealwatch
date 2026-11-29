@@ -310,6 +310,34 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       },
     },
     {
+      name: 'get_status_page',
+      description: '讀取單一狀態頁的公開設定、收錄的監控項與最近事件；必須屬於目前 workspace。',
+      schema: z.object({ slug: z.string().trim().min(1).max(200) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const page = await prisma.statusPage.findFirst({
+          where: { slug: args.slug, workspaceId: scope.workspaceId },
+          select: { id: true, slug: true, title: true, description: true, theme: true, published: true, createdAt: true },
+        })
+        if (!page) throw createError({ statusCode: 404, message: 'Status page not found' })
+        const [groups, links, incidents] = await Promise.all([
+          prisma.statusPageGroup.findMany({ where: { statusPageId: page.id }, select: { id: true, name: true, weight: true }, orderBy: { weight: 'asc' }, take: 100 }),
+          prisma.statusPageMonitor.findMany({ where: { group: { statusPageId: page.id }, monitor: { workspaceId: scope.workspaceId, environmentId: scope.environmentId } },
+            select: { groupId: true, monitor: { select: monitorMetadataSelect } }, orderBy: { id: 'asc' }, take: 200 }),
+          prisma.incident.findMany({ where: { statusPageId: page.id }, select: { id: true, title: true, impact: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 10 }),
+        ])
+        return {
+          ok: true,
+          data: {
+            ...page, createdAt: page.createdAt.toISOString(),
+            groups,
+            monitors: links.map(link => ({ ...monitorListDTO(link.monitor), groupId: link.groupId })),
+            incidents: incidents.map(incident => ({ ...incident, createdAt: incident.createdAt.toISOString() })),
+          },
+        }
+      },
+    },
+    {
       name: 'search',
       description: '整合搜尋：同一關鍵字跨監控項、事件、維護、狀態頁、通知通道（管理員另可查投遞紀錄）；每類結果有上限。',
       schema: z.object({
