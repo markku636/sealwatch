@@ -40,6 +40,24 @@ export function reportSummary(rows: ReportRow[]) {
   }
 }
 
+export type ReportFocus = 'all' | 'below99' | 'downtime' | 'paused'
+
+export function filterReportRows(rows: ReportRow[], focus: ReportFocus) {
+  if (focus === 'below99') return rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99)
+  if (focus === 'downtime') return rows.filter(row => (row.downtimeMinutes || 0) > 0)
+  if (focus === 'paused') return rows.filter(row => row.active === false)
+  return rows
+}
+
+export function reportFocusCounts(rows: ReportRow[]) {
+  return {
+    all: rows.length,
+    below99: filterReportRows(rows, 'below99').length,
+    downtime: filterReportRows(rows, 'downtime').length,
+    paused: filterReportRows(rows, 'paused').length,
+  }
+}
+
 export function groupReportRows(rows: ReportRow[]) {
   const groups = new Map<string, {key: string; name: string; rows: ReportRow[]}>()
   for (const row of rows) {

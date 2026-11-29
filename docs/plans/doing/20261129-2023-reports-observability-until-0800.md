@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R155 ✅ 報表焦點篩選 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；純前端、零新 API／DB，與排序／分群／比較／CSV 疊加。
+- `utils/report-sort.ts` 加 `filterReportRows`／`reportFocusCounts`；`pages/reports.vue` 加焦點 chips（aria-pressed、各類計數）、可點摘要徽章、單一 `focusedRows` 供分群／排序／CSV 共用、空結果清除焦點；兩 locale 補 3 個 key。
+- 第一次 browser 測試非同步等待用全域 `waitForFunction` 超時，改為 scope 到列數輪詢，並移除 debug log。
+- 驗證：unit 340/340、typecheck 0、build 成功、10 個 browser 測試 10/10。
+- 部署：無（隔離 worktree）。
+
 R154 ✅ 停機事件與 MTTR 摘要 — commit `148f700`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端重用已載入 heartbeats，無 API／DB 異動。
 - 新增 `utils/outage-episodes.ts`（連續 DOWN 合併、歷時、MTTR、最近 3 筆＋UTC 格式）與 unit；詳情頁心跳卡下加事件 badges／小表；事件表補 aria-label 避免與新表混淆；兩 locale 補 8 個 key。

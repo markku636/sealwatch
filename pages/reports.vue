@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
-import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection } from '~/utils/report-sort'
+import { sortReportRows, reportSummary, reportTrendSummary, groupReportRows, filterReportRows, reportFocusCounts, uptimeDelta, uptimeDeltaClass, uptimeColorClass, uptimeBarClass, type ReportRow, type ReportSortKey, type ReportSortDirection, type ReportFocus } from '~/utils/report-sort'
 const { flat: groupFlat, load: loadGroups } = useMonitorGroups()
 
 const periods = [
@@ -16,13 +16,17 @@ const search = ref('')
 const loading = ref(true)
 const rows = ref<any[]>([])
 const error = ref('')
+const focus = ref<ReportFocus>('all')
+const focusCounts = computed(() => reportFocusCounts(rows.value as ReportRow[]))
+const focusedRows = computed(() => filterReportRows(rows.value as ReportRow[], focus.value))
+function clearFocus() { focus.value = 'all' }
 const groupFilter = ref('all')
 const groupOptions = computed(() => [
   {value:'all', label:t('All groups'), depth:0},
   {value:'none', label:t('Ungrouped'), depth:0},
   ...groupFlat.value.map(group => ({value:String(group.id), label:group.name, depth:group.depth})),
 ])
-const groupedRows = computed(() => groupReportRows((rows.value as ReportRow[]).map(row => ({
+const groupedRows = computed(() => groupReportRows((focusedRows.value as ReportRow[]).map(row => ({
   ...row, groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
 }))))
 const collapsedGroups = ref<Set<string>>(new Set())
@@ -37,7 +41,7 @@ const compareOptions = computed(() => periods.filter(item => item.value !== peri
 const trend = computed(() => reportTrendSummary(rows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>('uptimeValue')
 const sortDir = ref<ReportSortDirection>('asc')
-const sortedRows = computed(() => sortReportRows(rows.value as ReportRow[], sortKey.value, sortDir.value))
+const sortedRows = computed(() => sortReportRows(focusedRows.value as ReportRow[], sortKey.value, sortDir.value))
 const summary = computed(() => reportSummary(rows.value as ReportRow[]))
 
 function toggleSort(key: ReportSortKey) {
@@ -178,11 +182,22 @@ watch([period, limit, search, comparePeriod, groupFilter], load)
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
     <p v-if="loading" class="text-secondary">{{$t('Loading report…')}}</p>
     <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
+    <div v-else-if="!focusedRows.length" class="card card-body text-center text-secondary">
+      {{ $t('No monitors match this focus') }}
+      <button type="button" class="link ml-2" @click="clearFocus">{{ $t('Clear focus') }}</button>
+    </div>
     <div v-else>
+      <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
+        <button v-for="option in (['all','below99','downtime','paused'] as ReportFocus[])" :key="option" type="button"
+          class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
+          :aria-pressed="focus === option" @click="focus = option">
+          {{ $t(option === 'all' ? 'All' : option === 'below99' ? 'Below 99%' : option === 'downtime' ? 'With downtime' : 'Paused') }}: {{ focusCounts[option] }}
+        </button>
+      </div>
       <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
         <span class="badge badge-secondary">{{ summary.monitors }} {{ $t('Monitors') }}</span>
         <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
-        <span class="badge badge-warning">{{ $t('Below 99%') }}: {{ summary.belowTarget }}</span>
+        <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below 99%') }}: {{ summary.belowTarget }}</button>
         <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
         <template v-if="comparePeriod !== 'none'">
           <span class="badge badge-success">{{ $t('Improving') }}: {{ trend.improving }}</span>

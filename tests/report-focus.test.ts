@@ -1,0 +1,22 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { filterReportRows, reportFocusCounts, type ReportRow } from '../utils/report-sort'
+
+const rows: ReportRow[] = [
+  {id:1, name:'good', uptimeValue:99.9, downtimeMinutes:0, checksUp:10, checksTotal:10, coverageValue:100, active:true},
+  {id:2, name:'bad', uptimeValue:95, downtimeMinutes:20, checksUp:8, checksTotal:10, coverageValue:80, active:true},
+  {id:3, name:'unknown', uptimeValue:null, downtimeMinutes:0, checksUp:0, checksTotal:0, coverageValue:null, active:true},
+  {id:4, name:'paused', uptimeValue:100, downtimeMinutes:0, checksUp:10, checksTotal:10, coverageValue:100, active:false},
+]
+
+test('focus filters treat missing uptime as a problem', () => {
+  assert.deepEqual(filterReportRows(rows, 'all').map(row => row.name), ['good','bad','unknown','paused'])
+  assert.deepEqual(filterReportRows(rows, 'below99').map(row => row.name), ['bad','unknown'])
+  assert.deepEqual(filterReportRows(rows, 'downtime').map(row => row.name), ['bad'])
+  assert.deepEqual(filterReportRows(rows, 'paused').map(row => row.name), ['paused'])
+})
+
+test('focus counts match the summary and CSV scope', () => {
+  assert.deepEqual(reportFocusCounts(rows), {all:4, below99:2, downtime:1, paused:1})
+  assert.equal(reportFocusCounts(rows).below99, rows.filter(row => row.uptimeValue === null || row.uptimeValue < 99).length)
+})
