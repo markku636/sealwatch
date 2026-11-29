@@ -314,7 +314,12 @@ function exportCsv() {
 }
 
 onMounted(async () => { await loadGroups().catch(() => {}); await load() })
-watch([period, limit, comparePeriod, groupFilter], load)
+watch([period, limit, comparePeriod, groupFilter], () => {
+  // Never present a failed new condition with the old condition's rows/timestamp.
+  rows.value = []
+  lastUpdatedAt.value = null
+  void load()
+})
 </script>
 
 <template>
@@ -376,12 +381,12 @@ watch([period, limit, comparePeriod, groupFilter], load)
       <template v-if="loadProgress"> · {{ $t(loadProgress.stage === 'monitors' ? 'Monitors' : loadProgress.stage === 'uptime' ? 'Uptime' : 'Comparison') }} {{ loadProgress.done }}/{{ loadProgress.total }}</template>
       <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
     </p>
-    <div v-else-if="!rows.length" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
+    <div v-else-if="!rows.length && !error" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
     <div v-else-if="!statusFilteredRows.length || !focusedRows.length" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}
       <button type="button" class="link ml-2" @click="clearEmptyFilters()">{{ $t('Reset filters') }}</button>
     </div>
-    <div v-else>
+    <div v-else-if="rows.length">
       <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report status">
         <button v-for="option in (['all','up','down','maintenance','stale','paused'] as ReportStatus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="statusFilter === option ? 'badge-primary' : 'badge-secondary'"

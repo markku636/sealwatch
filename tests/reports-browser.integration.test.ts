@@ -159,9 +159,10 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
     const page = await context.newPage(), errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
-    let delay30d = true
+    let delay30d = true, fail30d = false
     await page.route('**/api/v1/monitors/uptime-batch*', async route => {
       try {
+        if (fail30d && route.request().url().includes('period=30d')) { await route.abort('failed'); return }
         if (delay30d && route.request().url().includes('period=30d')) await new Promise(resolve => setTimeout(resolve, 1200))
         await route.continue()
       } catch { /* the request was cancelled by a newer load */ }
@@ -201,6 +202,25 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     })
     assert.notEqual(await timestamp.innerText(), before, 'refresh moves the snapshot time')
     assert.equal(await page.locator('button.ring-2').filter({hasText:/Last 30 days|最近 30 天/}).count(), 1, 'refresh keeps the selected period')
+
+    await page.getByRole('button', {name:/Last 24 hours|最近 24 小時/}).click()
+    await page.getByLabel('Report loading progress').waitFor({state:'hidden'})
+    fail30d = true
+    await page.getByRole('button', {name:/Last 30 days|最近 30 天/}).click()
+    await page.getByRole('alert').waitFor()
+    assert.equal(await page.locator('table tbody tr.hover-row').count(), 0, 'stale rows are dropped on a failed condition change')
+    assert.equal(await page.getByLabel('Report last updated').count(), 0, 'stale snapshot time is dropped')
+    assert.equal(await page.getByRole('button', {name:/CSV/}).isDisabled(), true)
+    assert.equal(await page.getByText(/No monitors to report yet|尚無可產生報表/).count(), 0)
+    fail30d = false
+    await page.getByRole('button', {name:/Retry|重試/}).click()
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
+    assert.equal(await page.getByRole('alert').count(), 0)
+
+    fail30d = true
+    await page.getByRole('button', {name:/Refresh|重新整理/}).click()
+    await page.getByRole('alert').waitFor()
+    assert.equal(await page.locator('table tbody tr.hover-row').count(), 1, 'manual refresh failure keeps the snapshot')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
