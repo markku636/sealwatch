@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R195 ✅ 修正 Limit 下拉選後跳回 200 — commit 待填：
+R195 ✅ 修正 Limit 下拉選後跳回 200 — commit `3af2419`：
 - 規劃：Kimi K3.1 Pro；R173 已記錄 URL 同步後選項還原，讓使用者無法依截斷警示提高 Limit。
 - `pages/reports.vue` Limit 改用 :model-value + 數字型 selectLimit handler；201 筆案例改由 UI 選 500，驗證選後與 reload 仍為 500、無截斷警示、摘要／CSV 含 201 筆。
 - 驗證：unit 368/368、typecheck 0、build 成功、29 個 browser 測試 29/29。
