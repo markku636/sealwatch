@@ -62,6 +62,6 @@ R181 ⚠️ 事件影響公開可見 — Hy4 自行規劃／實作（Kimi 用量
   → R179／R180／R181 已全部上線（先前碰撞造成的疑慮已排除）。
 - Kimi K3 仍達 5 小時用量上限，本輪由 Hy4 自行規劃／實作並註記。
 
-R182 🔵 CSV 匯出補 eventType 篩選 — Hy4 規劃／實作。
+R182 ✅ CSV 匯出補 eventType 篩選 — Hy4 規劃／實作；部署 rev754，Healthy/Synced，兩域 200。
 - `GET /api/v1/notifications/outbox/export` 補 `eventType`（與列表一致）；後台 Export CSV 帶入目前事件下拉值。
 - unit 320/320、typecheck 0、build 成功。
