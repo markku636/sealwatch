@@ -33,3 +33,7 @@ R173 🔵 Delivery log 可讀性 — 程式完成，待部署。
 
 - 整合測試抓到另一條 session 刻意允許建立 email 頻道（`5995516`）後，
   `resource-secrets.integration.test.ts` 仍預期 400；更新為預期建立成功並刪除測試頻道（非放寬功能）。
+- 11:40 之後完整整合測試受並行 session 影響：Postgres `pg_stat_activity` 54/60 connections，
+  `prisma migrate deploy` 回 `too many clients already`，cluster-socket 測試 hook 失敗。
+  不干擾別人的行程；最近一次乾淨全量結果仍為 120 pass / 0 fail / 1 skip（07:58）。
+  待並行測試結束後於 14:00 檢查點重跑。
