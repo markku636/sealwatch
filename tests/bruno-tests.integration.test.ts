@@ -74,6 +74,27 @@ test('a Bruno collection runs in order, extracts a token and produces a redacted
   assert.equal((await request(`/api/v1/bruno/tests/${created.data.id}/runs/${run.data.runId}`, 'GET', viewer, scope)).status, 200)
 })
 
+test('a single step can be re-run in isolation with only its own extraction', { timeout: 40000 }, async () => {
+  const body = manifest('Single step flow')
+  const prepared = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))
+  const suite = await data(await request('/api/v1/bruno/tests', 'POST', owner, scope, { ...body, digest: prepared.digest }))
+
+  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}/run-step`, 'POST', owner, scope, { stepIndex: -1 })).status, 400)
+  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}/run-step`, 'POST', owner, scope, { stepIndex: 99 })).status, 400)
+  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}/run-step`, 'POST', viewer, scope, { stepIndex: 0 })).status, 403)
+
+  const isolated = await data(await request(`/api/v1/bruno/tests/${suite.data.id}/run-step`, 'POST', owner, scope, { stepIndex: 0 }))
+  assert.equal(isolated.data.status, 'pass')
+  assert.equal(isolated.data.summary.scope, 'step')
+  assert.equal(isolated.data.summary.stepIndex, 0)
+  assert.equal(isolated.data.summary.total, 1)
+  assert.deepEqual(isolated.data.summary.extractedNames, ['token'])
+
+  const report = await data(await request(`/api/v1/bruno/tests/${suite.data.id}/runs/${isolated.data.runId}`, 'GET', owner, scope))
+  assert.ok(report.data)
+  assert.ok(!JSON.stringify(report.data).includes('fixture-token'))
+})
+
 test('a suite step request can be edited afterwards and stays runnable', { timeout: 40000 }, async () => {
   const body = manifest('Editable flow')
   const prepared = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))

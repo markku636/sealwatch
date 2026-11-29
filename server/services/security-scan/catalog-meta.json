@@ -1,0 +1,5 @@
+{
+  "version": "2026-11-29",
+  "sources": ["NVD", "OWASP", "CISA KEV", "GitHub Advisory"],
+  "description": "Curated, non-executable fingerprints with fixed version bounds. Update with the built-in catalog button; custom rules are preserved."
+}

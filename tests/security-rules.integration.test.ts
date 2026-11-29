@@ -35,7 +35,11 @@ test('rules can be enabled and disabled in bulk, with bounded input', async () =
 test('security rules can be updated from curated sources, maintained and exported', async () => {
   const updated = await data(await request('/api/v1/security-rules/update', 'POST', owner, scope))
   assert.ok(updated.created >= 5)
+  assert.ok(updated.version)
   const list = await data(await request('/api/v1/security-rules', 'GET', owner, scope))
+  assert.equal(list.catalog.version, updated.version)
+  assert.ok(list.catalog.builtInCount >= 5)
+  assert.ok(list.catalog.sources.includes('NVD'))
   assert.ok(list.data.some((rule: any) => rule.source === 'NVD'))
   assert.ok(list.data.some((rule: any) => rule.source === 'CISA KEV'))
   assert.ok(list.data.every((rule: any) => rule.sourceUrl))

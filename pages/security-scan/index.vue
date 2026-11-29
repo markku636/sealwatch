@@ -155,6 +155,9 @@
         <div>
           <h2 class="section-title !mb-0">Vulnerability database</h2>
           <p class="text-sm text-secondary">Curated rules from NVD, OWASP, CISA KEV and GitHub Advisory. Every rule and finding shows its source.</p>
+          <p v-if="catalogInfo" class="text-xs text-tertiary" role="status">
+            Built-in catalog v{{ catalogInfo.version }} · {{ catalogInfo.builtInCount }} curated rules · {{ catalogInfo.sources.join(', ') }}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-secondary" :disabled="rulesBusy" @click="updateBuiltin">更新內建規則</button>
@@ -538,11 +541,15 @@ async function bulkSetActive(active: boolean): Promise<void> {
   } finally { rulesBusy.value = false }
 }
 
+interface CatalogInfo { version: string; sources: string[]; builtInCount: number; description: string }
+const catalogInfo = ref<CatalogInfo | null>(null)
+
 async function loadRules() {
   try {
-    const response = await $fetch<{ data: VulnRule[] }>('/api/v1/security-rules')
+    const response = await $fetch<{ data: VulnRule[]; catalog?: CatalogInfo }>('/api/v1/security-rules')
     rules.value = response.data || []
-  } catch { rules.value = [] }
+    catalogInfo.value = response.catalog || null
+  } catch { rules.value = []; catalogInfo.value = null }
 }
 
 async function saveRule() {
@@ -570,8 +577,8 @@ async function deleteRule(id?: number) {
 async function updateBuiltin() {
   rulesBusy.value = true; ruleMessage.value = ''
   try {
-    const result = await $fetch<{ created: number; updated: number }>('/api/v1/security-rules/update', { method: 'POST' })
-    ruleMessage.value = `內建規則已更新：新增 ${result.created}、更新 ${result.updated}。`
+    const result = await $fetch<{ created: number; updated: number; version: string }>('/api/v1/security-rules/update', { method: 'POST' })
+    ruleMessage.value = `內建規則 v${result.version} 已更新：新增 ${result.created}、更新 ${result.updated}。`
     await loadRules()
   } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Update failed.' }
   finally { rulesBusy.value = false }
