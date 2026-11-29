@@ -30,7 +30,7 @@ const visibleRows=computed(()=>rows.value.filter(row=>{
   <p class="text-sm">Credentials and endpoint settings stay private. Editors can use and replace stored configuration.</p>
   <div class="flex flex-wrap items-center gap-2">
     <input v-model="search" type="search" class="input-field max-w-xs" aria-label="Search resources" placeholder="Search name or type">
-    <select v-model="activeFilter" class="select-field" aria-label="Filter resources by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+    <CommonAppNativeSelect v-model="activeFilter" class="select-field" aria-label="Filter resources by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></CommonAppNativeSelect>
     <span class="text-xs text-secondary">Showing {{ visibleRows.length }} of {{ rows.length }}</span>
   </div>
   <p v-if="message" role="status">{{message}}</p><p v-if="loading">Loading…</p>

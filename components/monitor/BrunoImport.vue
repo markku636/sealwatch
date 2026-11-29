@@ -265,19 +265,19 @@ async function downloadRedacted() {
 
       <div class="grid-2">
         <label class="block">Place in group
-          <select v-model="targetGroup" aria-label="Place in group" class="select-field" :disabled="busy">
+          <CommonAppNativeSelect v-model="targetGroup" aria-label="Place in group" class="select-field" :disabled="busy">
             <option value="collection">New group named after the collection</option>
             <option value="none">No group (folders become top-level groups)</option>
             <option v-for="group in groupOptions" :key="group.id" :value="String(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
         <label class="block">Collection identity<input v-model="collectionId" class="input-field" :disabled="busy || !canEdit" placeholder="stable-collection-id"></label>
       </div>
       <p class="text-sm text-tertiary">Re-importing with the same identity updates the same monitors (matched by file path), even after groups were renamed or moved.</p>
 
       <div class="grid-2">
-        <label class="block">Source environment<select v-model="sourceEnvironment" aria-label="Source environment" class="select-field" :disabled="busy"><option value="">Use existing target environment</option><option v-for="path in environments" :key="path" :value="path">{{ path }}</option></select></label>
-        <label class="block">Existing source policy<select v-model="mode" aria-label="Existing source policy" class="select-field" :disabled="busy"><option value="create">Create — reject existing identities</option><option value="skip">Skip existing identities</option><option value="replace">Replace matching identities and pause</option></select></label>
+        <label class="block">Source environment<CommonAppNativeSelect v-model="sourceEnvironment" aria-label="Source environment" class="select-field" :disabled="busy"><option value="">Use existing target environment</option><option v-for="path in environments" :key="path" :value="path">{{ path }}</option></CommonAppNativeSelect></label>
+        <label class="block">Existing source policy<CommonAppNativeSelect v-model="mode" aria-label="Existing source policy" class="select-field" :disabled="busy"><option value="create">Create — reject existing identities</option><option value="skip">Skip existing identities</option><option value="replace">Replace matching identities and pause</option></CommonAppNativeSelect></label>
       </div>
 
       <details class="advanced" open>

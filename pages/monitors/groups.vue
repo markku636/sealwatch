@@ -268,11 +268,11 @@ if (import.meta.client) useEventListener(document, 'click', event => {
     <div v-if="selected.size" class="selection-bar" role="region" aria-label="Selected monitors">
       <strong>{{ selected.size }} selected</strong>
       <template v-if="canEdit">
-        <select v-model="moveTarget" class="select-field move-select" aria-label="Move selected monitors to">
+        <CommonAppNativeSelect v-model="moveTarget" class="select-field move-select" aria-label="Move selected monitors to">
           <option value="" disabled>Move to…</option>
           <option value="none">Ungrouped</option>
           <option v-for="group in flat" :key="group.id" :value="String(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
-        </select>
+        </CommonAppNativeSelect>
         <button class="btn btn-secondary" :disabled="busy || moveTarget === ''" @click="moveSelected">Move</button>
       </template>
       <button v-if="canManage" class="btn btn-primary" :disabled="busy" @click="exportBruno({ids: [...selected].join(',')})">
@@ -287,10 +287,10 @@ if (import.meta.client) useEventListener(document, 'click', event => {
         <label class="input-label" for="group-name">Name</label>
         <input id="group-name" v-model="form.name" class="input-field" maxlength="150" required autofocus>
         <label class="input-label mt-4" for="group-parent">Inside</label>
-        <select id="group-parent" v-model="form.parentId" class="select-field">
+        <CommonAppNativeSelect id="group-parent" v-model="form.parentId" class="select-field">
           <option :value="null">Top level</option>
           <option v-for="group in flat" :key="group.id" :value="group.id" :disabled="blockedParents(form.id).has(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
-        </select>
+        </CommonAppNativeSelect>
         <p v-if="form.id !== null && flat.find(g => g.id === form.id)?.sourceKind === 'bruno'" class="hint mt-3">
           Renaming or moving does not affect re-imports: Bruno files are matched by their folder path, not by the group name.
         </p>

@@ -61,13 +61,13 @@ watch([mode,rules],()=>update(),{deep:true})
     <p class="text-sm text-secondary">Add checks on status, response time, headers, body text or JSON. Values use JSON syntax (true, 200, "ready"). JSON paths support properties and array indexes.</p>
     <div class="flex flex-wrap gap-2 items-center">
       <label class="block min-w-48">Pass when
-        <select v-model="mode" class="select-field mt-1"><option value="all">All rules pass</option><option value="any">Any rule passes</option></select>
+        <CommonAppNativeSelect v-model="mode" class="select-field mt-1"><option value="all">All rules pass</option><option value="any">Any rule passes</option></CommonAppNativeSelect>
       </label>
       <label class="block min-w-64">Quick add
-        <select v-model="preset" class="select-field mt-1" @change="addPreset">
+        <CommonAppNativeSelect v-model="preset" class="select-field mt-1" @change="addPreset">
           <option value="">Choose a preset…</option>
           <option v-for="item in presets" :key="item.label" :value="item.label">{{ item.label }}</option>
-        </select>
+        </CommonAppNativeSelect>
       </label>
     </div>
     <div v-for="(rule,index) in rules" :key="rule.id" class="rounded border border-default p-3 space-y-2">
@@ -77,10 +77,10 @@ watch([mode,rules],()=>update(),{deep:true})
       </div>
       <div class="grid gap-2 md:grid-cols-2">
         <label class="block">Source
-          <select v-model="rule.source" class="select-field mt-1"><option v-for="source in sources" :key="source" :value="source">{{ sourceLabels[source] }}</option></select>
+          <CommonAppNativeSelect v-model="rule.source" class="select-field mt-1"><option v-for="source in sources" :key="source" :value="source">{{ sourceLabels[source] }}</option></CommonAppNativeSelect>
         </label>
         <label class="block">Operator
-          <select v-model="rule.operator" class="select-field mt-1"><option v-for="operator in rule.source==='jsonSchema'?['schemaValid']:operators" :key="operator" :value="operator">{{ operatorLabels[operator] }} ({{ operator }})</option></select>
+          <CommonAppNativeSelect v-model="rule.operator" class="select-field mt-1"><option v-for="operator in rule.source==='jsonSchema'?['schemaValid']:operators" :key="operator" :value="operator">{{ operatorLabels[operator] }} ({{ operator }})</option></CommonAppNativeSelect>
         </label>
       </div>
       <label v-if="['header','json'].includes(rule.source)" class="block">{{ rule.source==='json'?'JSON path':'Header name' }}

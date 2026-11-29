@@ -38,9 +38,9 @@
       <div class="grid gap-3 md:grid-cols-[120px_1fr]">
         <div>
           <label class="input-label">Method</label>
-          <select v-model="model.method" class="select-field" :disabled="disabled">
+          <CommonAppNativeSelect v-model="model.method" class="select-field" :disabled="disabled">
             <option v-for="method in methods" :key="method" :value="method">{{ method }}</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <div>
           <label class="input-label">URL</label>
@@ -77,10 +77,10 @@
               <td><input v-model="row.name" type="text" class="bruno-cell" placeholder="Name" :disabled="disabled"></td>
               <td><input v-model="row.value" type="text" class="bruno-cell" placeholder="Value" :disabled="disabled"></td>
               <td>
-                <select v-model="row.type" class="bruno-cell" :disabled="disabled">
+                <CommonAppNativeSelect v-model="row.type" class="bruno-cell" :disabled="disabled">
                   <option value="query">query</option>
                   <option value="path">path</option>
-                </select>
+                </CommonAppNativeSelect>
               </td>
               <td><button type="button" class="bruno-icon" :disabled="disabled" aria-label="Remove parameter" @click="model.params.splice(index, 1)">×</button></td>
             </tr>
@@ -93,12 +93,12 @@
       <section v-else-if="activeTab === 'body'" class="space-y-2">
         <div class="flex items-center gap-2">
           <label class="input-label mb-0">Body mode</label>
-          <select v-model="model.body.mode" class="select-field w-40" aria-label="Body mode" :disabled="disabled">
+          <CommonAppNativeSelect v-model="model.body.mode" class="select-field w-40" aria-label="Body mode" :disabled="disabled">
             <option value="none">none</option>
             <option value="json">json</option>
             <option value="text">text</option>
             <option value="formUrlEncoded">form-url-encoded</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <textarea v-if="model.body.mode !== 'none'" v-model="model.body.content" class="input-field font-mono text-xs" rows="12" spellcheck="false" :disabled="disabled" :placeholder="model.body.mode === 'json' ? '{ }' : model.body.mode === 'formUrlEncoded' ? 'name: value' : 'Body content'" />
         <p v-if="bodyWarning" role="status" class="text-xs text-amber-500">{{ bodyWarning }}</p>
@@ -131,12 +131,12 @@
       <section v-else-if="activeTab === 'auth'" class="space-y-3">
         <div class="flex items-center gap-2">
           <label class="input-label mb-0">Auth mode</label>
-          <select v-model="model.auth.mode" class="select-field w-48" aria-label="Auth mode" :disabled="disabled">
+          <CommonAppNativeSelect v-model="model.auth.mode" class="select-field w-48" aria-label="Auth mode" :disabled="disabled">
             <option value="none">none</option>
             <option value="inherit">inherit</option>
             <option value="basic">basic</option>
             <option value="bearer">bearer</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <label class="flex items-center gap-2 text-xs text-secondary">
           <input v-model="revealCredentials" type="checkbox" class="mr-1" aria-label="Show credentials" :disabled="disabled"> Show credentials
@@ -208,9 +208,9 @@
               <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" aria-label="Enable assertion"></td>
               <td><input v-model="row.expression" type="text" class="bruno-cell" list="bruno-assertion-expressions" placeholder="res.status" :disabled="disabled"></td>
               <td>
-                <select v-model="row.operator" class="bruno-cell" :disabled="disabled" @change="row.value = isUnary(row.operator) ? '' : row.value">
+                <CommonAppNativeSelect v-model="row.operator" class="bruno-cell" :disabled="disabled" @change="row.value = isUnary(row.operator) ? '' : row.value">
                   <option v-for="operator in operators" :key="operator" :value="operator">{{ operator }}</option>
-                </select>
+                </CommonAppNativeSelect>
               </td>
               <td><input v-if="!isUnary(row.operator)" v-model="row.value" type="text" class="bruno-cell" :placeholder="valuePlaceholder(row.operator)" :disabled="disabled"></td>
               <td><input v-if="!isUnary(row.operator)" v-model="row.description" type="text" class="bruno-cell" placeholder="Description" :disabled="disabled"></td>
@@ -220,12 +220,12 @@
         </table></div>
         <div class="flex items-center gap-2">
           <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('assert')">+ Add assertion</button>
-          <select class="select-field w-48 !py-1 text-xs" aria-label="Quick add assertion" :disabled="disabled" @change="addAssertionPreset($event)">
+          <CommonAppNativeSelect class="select-field w-48 !py-1 text-xs" aria-label="Quick add assertion" :disabled="disabled" @change="addAssertionPreset($event)">
             <option value="">Quick add…</option>
             <option value="status200">Status is 200</option>
             <option value="responseTime">Response time under 1000 ms</option>
             <option value="jsonField">JSON field equals…</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <p class="text-xs text-secondary">Value format: a literal for eq / gt / lt / contains…; a JSON array for <code>in</code> and <code>notIn</code>; <code>min max</code> for <code>between</code>; a bounded regex literal for <code>matches</code> / <code>notMatches</code> (no groups, alternation or backreferences). Unary operators need no value.</p>
       </section>

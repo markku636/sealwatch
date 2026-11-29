@@ -60,7 +60,7 @@ test('browser filters and searches the platform delivery log', {timeout:60000}, 
     const workspaceFilter = page.getByLabel('Workspace ID filter')
     await workspaceFilter.fill(String(scope.workspaceId))
     await workspaceFilter.press('Tab')
-    await logSection.getByRole('cell', {name:'Notification log browser'}).waitFor()
+    await logSection.getByRole('cell', {name:'Notification log browser'}).first().waitFor()
     await workspaceFilter.fill('999999')
     await workspaceFilter.press('Tab')
     await page.getByText('No delivery attempts found.').waitFor()

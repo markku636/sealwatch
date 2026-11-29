@@ -23,12 +23,12 @@
         </label>
         <label class="block">
           <span class="text-sm text-toned">Run interval</span>
-          <select v-model.number="interval" class="select-field mt-1" aria-label="Flow interval">
+          <CommonAppNativeSelect v-model.number="interval" class="select-field mt-1" aria-label="Flow interval">
             <option :value="60">Every minute</option>
             <option :value="300">Every 5 minutes</option>
             <option :value="900">Every 15 minutes</option>
             <option :value="3600">Every hour (recommended)</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
       </div>
 
@@ -39,9 +39,9 @@
       <div class="space-y-2 mt-2">
         <div v-for="(step, index) in steps" :key="index" class="grid gap-2 md:grid-cols-[40px_170px_1fr_1fr_110px_110px] items-center">
           <span class="text-xs text-tertiary">#{{ index + 1 }}</span>
-          <select v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`">
+          <CommonAppNativeSelect v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`">
             <option v-for="action in actions" :key="action" :value="action">{{ action }}</option>
-          </select>
+          </CommonAppNativeSelect>
           <input v-model="step.selector" type="text" maxlength="512" class="input-field" :aria-label="`Step ${index + 1} selector`" :placeholder="step.action === 'goto' ? '(uses start URL)' : 'CSS selector'" :disabled="!usesSelector(step.action)" />
           <input v-model="step.value" type="text" maxlength="4096" class="input-field" :aria-label="`Step ${index + 1} value`" :placeholder="valuePlaceholder(step.action)" :disabled="!usesValue(step.action)" />
           <input v-model.number="step.timeoutMs" type="number" min="0" max="30000" class="input-field" :aria-label="`Step ${index + 1} timeout`" placeholder="default" />

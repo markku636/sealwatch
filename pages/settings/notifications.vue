@@ -112,6 +112,7 @@ async function fetchOutbox(reset = true) {
     outboxLoading.value = false
   }
 }
+watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
 
 </script>
 <template>
@@ -156,11 +157,11 @@ async function fetchOutbox(reset = true) {
       <p class="text-sm text-secondary">{{ 'Recent notification attempts. Payloads and integration URLs are never shown.' }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <select v-model="outboxStatus" class="select-field" aria-label="Filter delivery status" @change="fetchOutbox()">
+      <CommonAppNativeSelect v-model="outboxStatus" class="select-field" aria-label="Filter delivery status">
         <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
-      </select>
-      <select v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
-      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID" @change="fetchOutbox()">
+      </CommonAppNativeSelect>
+      <CommonAppNativeSelect v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></CommonAppNativeSelect>
+      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID">
       <input v-model="logSearch" type="search" class="input-field max-w-xs" aria-label="Search delivery log" placeholder="Search monitor, channel, event or error">
       <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
       <button class="btn btn-secondary" aria-label="Copy delivery log summary" :disabled="!visibleOutbox.length" @click="copyLogSummary">Copy summary</button>

@@ -960,14 +960,14 @@ function formatLastUpdated(date: Date | null) {
             <!-- Add to Group Button Row -->
             <div v-if="selectedMonitorToAdd" class="flex items-center gap-2 mt-2">
               <span class="text-sm edit-mode-label">Add to:</span>
-              <select
+              <CommonAppNativeSelect
                 v-model="selectedGroupForMonitor"
                 class="form-select flex-shrink-0"
               >
                 <option v-for="group in displayedGroups" :key="group.id" :value="group.id">
                   {{ group.name }}
                 </option>
-              </select>
+              </CommonAppNativeSelect>
               <button
                 type="button"
                 class="btn btn-primary btn-sm"

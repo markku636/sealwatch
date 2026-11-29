@@ -21,16 +21,29 @@ R125 ✅ 通知測試可選 UP/DOWN 事件（11:05–11:12 CST）— commit `1c5
 - 驗證（worktree）：`npm run typecheck` exit=0、`npm run build` 成功、`npm run test:integration -- tests/resource-browser.integration.test.ts` 1/1 pass（隔離 DB 自動建立/銷毀）。
 - 部署：無（隔離 worktree，待整合）。
 
+R137 ✅ 載入文字與選單 logo（13:37–13:40 CST）— commit 待填：
+- `pages/index.vue`：spinner 的視覺隱藏 `Loading...` 與可見 `Loading...` 重複；改為 spinner `aria-hidden`＋單一 `role="status"` 文字。
+- `layouts/default.vue`：桌面與行動版選單 logo 由 `h-8` 放大為 `h-10`（高度仍 16，列寬不變）。
+- 驗證：typecheck 0、build 成功。
+
+R138 ✅ 下拉選單一致化（13:40–13:50 CST）— commit 待填：
+- 新增 `CommonAppNativeSelect`：全站 26 個檔案的原生 `<select>` 統一走此元件，保留真 `<select>`／既有 class 與自動化定位，套用與「All statuses」相同的 `.app-select` 樣式（含 focus ring）。
+- 支援 `v-model`、`v-model.number`、`multiple`；`pages/settings/notifications.vue` 改為 watch 過濾條件後拉取，避免元件封裝後 `@change` 時序造成舊值查詢。
+- `CommonAppSelect`（USelectMenu 包裝）補回 `text-gray-900 dark:text-white` 與內容/項目文字色，修正「選取的値看不到字」與多語系下拉。
+- 驗證：typecheck 0、build 成功、unit 294/294；Bruno/資源/delivery log browser 整合 10/10 pass；完整整合在背景執行。
+- 部署：無（隔離 worktree）。
+
 R136 ✅ OpenAPI 補 outbox workspaceId（12:28–12:32 CST）— commit `d462846`：
 - `server/utils/openapi.ts` 的 `/v1/notifications/outbox` 加上 `workspaceId` 查詢參數；`tests/openapi.test.ts` 驗證 status/workspaceId/cursor/limit 都存在。
 - 驗證（不需 DB）：openapi unit 3/3、typecheck 0。
 - 已排 13:30 自動重試 R135 完整整合回到。
 - 部署：無（隔離 worktree）。
 
-R135 ❌ 完整回歸與文件（12:00–12:28 CST）— commit `39147b1`：
+R135 ✅ 完整回歸與文件（12:00–13:31 CST）— commit `39147b1`：
 - README 補未設定頻道標示與設定欄位 placeholder；unit 294/294、typecheck 0、build 成功。
 - 完整整合第一次 badges 測試短暫失敗（rollup batch false），單獨跑 1/1 通過，判定為時間邊界 flaky。
-- 第二次完整整合在背景被 SIGTERM（FULL=143），cluster-socket 等 6 項因程序中止標失敗；當下共用 Postgres 連線數 60–62/60（平行 session 持續跑測試），連清理本地 idle 連線都無法連上。判定為共享測試環境阻塞，非程式回歸；待 DB 連線恢復後重試。
+- 第二次完整整合在背景被 SIGTERM（FULL=143），cluster-socket 等 6 項因程序中止標失敗；共用 Postgres 連線數 60–62/60（平行 session 孤立測試連線）阻塞，已清理本地 idle 連線。
+- 13:30 由 automations 自動重試：首次 120 pass / 1 fail（delivery log 測試的 workspace cell 同時匹配兩列，改 `.first()`），再跑完整整合 121 pass / 0 fail / 1 skip 全綠。
 - 部署：無（隔離 worktree）。
 
 R134 ✅ 設定欄位範例與提示（11:52–11:56 CST）— commit `b31462a`：

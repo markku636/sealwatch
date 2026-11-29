@@ -15,9 +15,9 @@
       <div v-if="editMode && incident.id" class="incident-update-form">
         <label class="form-label">Add progress update</label>
         <div class="update-row">
-          <select v-model="updateStatus" class="form-control update-status" aria-label="Update status">
+          <CommonAppNativeSelect v-model="updateStatus" class="form-control update-status" aria-label="Update status">
             <option v-for="option in updateStatuses" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+          </CommonAppNativeSelect>
           <input v-model="updateMessage" class="form-control" maxlength="5000" placeholder="What changed?" aria-label="Update message" @keyup.enter="submitUpdate" />
           <button class="btn btn-light" :disabled="sendingUpdate || !updateMessage.trim()" @click="submitUpdate">
             {{ sendingUpdate ? 'Posting…' : 'Post update' }}
@@ -77,13 +77,13 @@
 
       <div class="form-group">
         <label class="form-label">Impact on overall status</label>
-        <select v-model="localIncident.impact" class="form-control">
+        <CommonAppNativeSelect v-model="localIncident.impact" class="form-control">
           <option value="major">Major outage</option>
           <option value="partial">Partial outage</option>
           <option value="degraded">Degraded performance</option>
           <option value="maintenance">Under maintenance</option>
           <option value="none">None (informational)</option>
-        </select>
+        </CommonAppNativeSelect>
       </div>
 
       <div class="form-group">

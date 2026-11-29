@@ -89,9 +89,9 @@ watch([period, limit, search], load)
       <div class="flex flex-wrap items-center gap-2">
         <input v-model="search" class="input-field max-w-xs" :placeholder="$t('Search monitors')" aria-label="Search monitors" />
         <label class="text-sm text-secondary">{{$t('Limit')}}
-          <select v-model.number="limit" class="select-field ml-2" aria-label="Report limit">
+          <CommonAppNativeSelect v-model.number="limit" class="select-field ml-2" aria-label="Report limit">
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
-          </select>
+          </CommonAppNativeSelect>
         </label>
         <button v-for="item in periods" :key="item.value" class="btn btn-secondary"
           :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="period = item.value">

@@ -17,14 +17,14 @@
       </div>
     </div>
 
-    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><select v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></select><select v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option value="http">HTTP</option><option value="keyword">Keyword</option><option value="json-query">JSON query</option><option value="push">Push</option><option value="tcp">TCP (unsupported)</option></select></div>
+    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option value="http">HTTP</option><option value="keyword">Keyword</option><option value="json-query">JSON query</option><option value="push">Push</option><option value="tcp">TCP (unsupported)</option></CommonAppNativeSelect></div>
     <div v-if="canEdit && monitors.length" class="flex flex-wrap items-center gap-2 mb-4 card card-body">
       <span class="text-sm text-secondary">{{ selected.size }} selected</span>
       <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('pause')">Pause</button>
       <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('resume')">Resume</button>
       <button class="btn btn-danger" :disabled="!selected.size||bulkBusy" @click="bulkAction('delete')">Delete</button>
       <label class="ml-auto text-sm">Sort this page
-        <select v-model="pageSort" class="select-field ml-2"><option value="id">ID</option><option value="name">Name</option><option value="type">Type</option><option value="uptime">Uptime</option><option value="response">Response time</option></select>
+        <CommonAppNativeSelect v-model="pageSort" class="select-field ml-2"><option value="id">ID</option><option value="name">Name</option><option value="type">Type</option><option value="uptime">Uptime</option><option value="response">Response time</option></CommonAppNativeSelect>
       </label>
     </div>
     <p v-if="error" role="alert">Unable to load monitors.</p>

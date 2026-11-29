@@ -203,9 +203,9 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
           <h2 class="font-semibold">Environment variables</h2>
           <p class="text-xs text-secondary mt-1">Use <code v-pre>{{name}}</code> in URLs, headers and bodies. Saved as a JSON object.</p>
         </div>
-        <select v-model.number="environmentId" class="field min-w-40" aria-label="Environment" @change="selectEnvironment">
+        <CommonAppNativeSelect v-model.number="environmentId" class="field min-w-40" aria-label="Environment" @change="selectEnvironment">
           <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        </CommonAppNativeSelect>
       </div>
 
       <template v-if="canManage">
@@ -243,7 +243,7 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
         <p class="text-xs text-secondary mt-1">Scoped keys can be read-only or read/write, and can be pinned to an environment.</p>
         <div class="flex flex-wrap gap-3 mt-4">
           <input v-model="keyName" class="field flex-1 min-w-40" placeholder="Key name" aria-label="Key name">
-          <select v-model="keyScope" class="field" aria-label="Key scope"><option value="read">Read</option><option value="write">Read / write</option></select>
+          <CommonAppNativeSelect v-model="keyScope" class="field" aria-label="Key scope"><option value="read">Read</option><option value="write">Read / write</option></CommonAppNativeSelect>
           <label class="flex items-center gap-2 text-sm"><input v-model="pinEnvironment" type="checkbox"> Pin to environment</label>
           <input v-model="keyExpiry" type="datetime-local" class="field" aria-label="Expiry">
           <UButton @click="generateKey">Generate</UButton>

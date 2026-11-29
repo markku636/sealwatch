@@ -34,10 +34,10 @@
           <button type="button" class="btn btn-secondary" :disabled="issuing || !url" @click="issueToken">
             {{ issuing ? 'Issuing…' : 'Get verification code' }}
           </button>
-          <select v-model="verifyMethod" aria-label="Verification method" class="input-field w-auto">
+          <CommonAppNativeSelect v-model="verifyMethod" aria-label="Verification method" class="input-field w-auto">
             <option value="dns-txt">DNS TXT</option>
             <option value="well-known">Well-known file</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
         <div v-if="issued" class="mt-3 text-sm font-mono space-y-1">
           <p v-for="(line, index) in issued.instructions" :key="index" class="text-secondary break-all">{{ line }}</p>
@@ -122,12 +122,12 @@
 
       <div class="grid gap-3 md:grid-cols-2 mb-4">
         <label class="block text-sm">Key<input v-model="ruleForm.key" class="input-field mt-1" placeholder="nvd-example-2024" /></label>
-        <label class="block text-sm">Source<select v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></select></label>
+        <label class="block text-sm">Source<CommonAppNativeSelect v-model="ruleForm.source" class="input-field mt-1"><option v-for="source in ruleSources" :key="source" :value="source">{{ source }}</option></CommonAppNativeSelect></label>
         <label class="block text-sm">Source URL<input v-model="ruleForm.sourceUrl" class="input-field mt-1" placeholder="https://nvd.nist.gov/vuln/detail/CVE-..." /></label>
         <label class="block text-sm">Product<input v-model="ruleForm.product" class="input-field mt-1" placeholder="jQuery" /></label>
         <label class="block text-sm">Signature (string, not regex)<input v-model="ruleForm.signature" class="input-field mt-1" placeholder="jquery" /></label>
         <label class="block text-sm">Max vulnerable version<input v-model="ruleForm.maxVersion" class="input-field mt-1" placeholder="3.5.1" /></label>
-        <label class="block text-sm">Severity<select v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></select></label>
+        <label class="block text-sm">Severity<CommonAppNativeSelect v-model="ruleForm.severity" class="input-field mt-1"><option v-for="level in severityOrder" :key="level" :value="level">{{ level }}</option></CommonAppNativeSelect></label>
         <label class="block text-sm">Title<input v-model="ruleForm.title" class="input-field mt-1" /></label>
         <label class="block md:col-span-2 text-sm">Detail<textarea v-model="ruleForm.detail" rows="2" class="input-field mt-1"></textarea></label>
         <label class="block md:col-span-2 text-sm">Recommendation<textarea v-model="ruleForm.recommendation" rows="2" class="input-field mt-1"></textarea></label>

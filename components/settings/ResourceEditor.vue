@@ -35,9 +35,9 @@ async function test(){testing.value=true;result.value='';try{
   <p class="text-sm">Stored credentials are write-only. Leave blank to keep them, enter replacement values, or select a field to clear.</p>
   <label v-if="kind!=='proxy'" class="block">Name<input v-model="form.name" aria-label="Name" required maxlength="200" class="input-field mt-1" /></label>
   <template v-if="kind==='notification'">
-    <label class="block">Provider<select v-model="form.type" aria-label="Provider" class="select-field mt-1"><option v-for="value in ['webhook','discord','slack','telegram','line','email']" :key="value" :value="value">{{value}}</option><option v-if="!['webhook','discord','slack','telegram','line','email'].includes(form.type)" :value="form.type">{{form.type}} (unsupported)</option></select></label>
+    <label class="block">Provider<CommonAppNativeSelect v-model="form.type" aria-label="Provider" class="select-field mt-1"><option v-for="value in ['webhook','discord','slack','telegram','line','email']" :key="value" :value="value">{{value}}</option><option v-if="!['webhook','discord','slack','telegram','line','email'].includes(form.type)" :value="form.type">{{form.type}} (unsupported)</option></CommonAppNativeSelect></label>
     <p class="text-sm">Supported delivery: webhook, Discord, Slack, Telegram, LINE Messaging API and email (requires operator-configured SMTP relay). Other providers are unavailable.</p>
-    <label class="block">Test event<select v-model="testEvent" aria-label="Test event status" class="select-field mt-1"><option value="up">UP (recovery)</option><option value="down">DOWN (alert)</option></select><span class="text-xs text-secondary">DOWN sends agent instructions and alert-only content.</span></label>
+    <label class="block">Test event<CommonAppNativeSelect v-model="testEvent" aria-label="Test event status" class="select-field mt-1"><option value="up">UP (recovery)</option><option value="down">DOWN (alert)</option></CommonAppNativeSelect><span class="text-xs text-secondary">DOWN sends agent instructions and alert-only content.</span></label>
     <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" aria-label="Replace stored configuration" />Replace stored configuration</label>
     <fieldset v-if="replaceConfig" class="space-y-3">
       <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :placeholder="configPlaceholders[field[0]!]||''" :type="/token/i.test(field[0]!)?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
@@ -47,11 +47,11 @@ async function test(){testing.value=true;result.value='';try{
     </fieldset>
   </template>
   <template v-if="kind==='proxy'">
-    <label class="block">Protocol<select v-model="form.protocol" aria-label="Protocol" class="select-field"><option v-for="value in ['http','https','socks','socks5']" :value="value">{{value}}</option></select></label>
+    <label class="block">Protocol<CommonAppNativeSelect v-model="form.protocol" aria-label="Protocol" class="select-field"><option v-for="value in ['http','https','socks','socks5']" :value="value">{{value}}</option></CommonAppNativeSelect></label>
     <label class="block">Port<input v-model.number="form.port" aria-label="Port" type="number" min="1" max="65535" class="input-field" /></label>
     <label class="flex gap-2"><input v-model="form.auth" type="checkbox" />Authentication</label>
   </template>
-  <label v-if="kind==='dockerHost'" class="block">Connection type<select v-model="form.dockerType" aria-label="Connection type" class="select-field"><option value="socket">Socket</option><option value="tcp">TCP</option></select></label>
+  <label v-if="kind==='dockerHost'" class="block">Connection type<CommonAppNativeSelect v-model="form.dockerType" aria-label="Connection type" class="select-field"><option value="socket">Socket</option><option value="tcp">TCP</option></CommonAppNativeSelect></label>
   <template v-if="kind!=='notification'">
     <div v-for="field in secretFields" :key="field">
       <label class="block">{{field}}<input v-model="form[field]" :aria-label="field" :type="field==='password'?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" :placeholder="resource?.configured?.[field]?'Configured — leave blank to preserve':''" /></label>

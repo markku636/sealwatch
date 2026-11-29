@@ -19,7 +19,7 @@ async function save(){busy.value=true;error.value='';try{
   <label class="block">Title<input v-model="form.title" aria-label="Maintenance title" class="form-control mt-1" maxlength="200" required /></label>
   <label class="block">Description<textarea v-model="form.description" aria-label="Maintenance description" class="form-control mt-1" rows="2" /></label>
   <div class="grid sm:grid-cols-2 gap-4">
-   <label>Strategy<select v-model="form.strategy" aria-label="Maintenance strategy" class="form-control mt-1"><option v-for="[value,label] in strategies" :key="value" :value="value">{{label}}</option></select></label>
+   <label>Strategy<CommonAppNativeSelect v-model="form.strategy" aria-label="Maintenance strategy" class="form-control mt-1"><option v-for="[value,label] in strategies" :key="value" :value="value">{{label}}</option></CommonAppNativeSelect></label>
    <label>Timezone<input v-model="form.timezone" aria-label="Maintenance timezone" class="form-control mt-1" placeholder="UTC or Asia/Taipei" required /></label>
   </div>
   <label class="flex items-center gap-2"><input v-model="form.active" type="checkbox" /> Enabled</label>
@@ -36,7 +36,7 @@ async function save(){busy.value=true;error.value='';try{
   <fieldset v-if="form.strategy==='recurring-day-of-month'"><legend class="mb-2">Days of month</legend><div class="grid grid-cols-7 gap-2"><label v-for="day in 31" :key="day" class="flex gap-1"><input v-model="form.daysOfMonth" type="checkbox" :value="day" />{{day}}</label><label class="col-span-3"><input v-model="form.daysOfMonth" type="checkbox" value="lastDay1" /> Last day</label></div></fieldset>
   <div v-if="form.strategy==='cron'" class="grid sm:grid-cols-2 gap-4"><label>Cron expression<input v-model="form.cron" aria-label="Cron expression" class="form-control mt-1" required /></label><label>Duration (minutes)<input v-model.number="form.durationMinutes" type="number" min="1" max="10080" aria-label="Duration minutes" class="form-control mt-1" /></label></div>
   <div><h2 class="font-medium mb-1">Affected monitors</h2><p class="text-sm text-gray-400 mb-2">Search the current environment. Existing selections from other environments remain selected. Empty means no monitors.</p><StatusPageMonitorSelector v-model="form.monitorIds" :monitors="metadata" /></div>
-  <label class="block">Status pages<select v-model="form.statusPageIds" multiple aria-label="Affected status pages" class="form-control mt-1" size="3"><option v-for="page in statusPages" :key="page.id" :value="page.id">{{page.title}}</option></select></label>
+  <label class="block">Status pages<CommonAppNativeSelect v-model="form.statusPageIds" multiple aria-label="Affected status pages" class="form-control mt-1" size="3"><option v-for="page in statusPages" :key="page.id" :value="page.id">{{page.title}}</option></CommonAppNativeSelect></label>
   <div class="flex flex-wrap justify-end gap-3 pt-3"><button type="button" class="btn btn-secondary" @click="emit('cancel')">Cancel</button><button v-if="canEdit" type="submit" class="btn btn-primary" :disabled="busy">{{busy?'Saving…':props.maintenance?'Update maintenance':'Create maintenance'}}</button></div>
  </form>
 </template>

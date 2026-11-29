@@ -16,13 +16,13 @@
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-gray-300 mb-2">Badge Type</label>
-          <select v-model="badge.type" class="input w-full">
+          <CommonAppNativeSelect v-model="badge.type" class="input w-full">
             <option value="status">Status</option>
             <option value="uptime">Uptime</option>
             <option value="ping">Ping</option>
             <option value="avg-response">Average Response</option>
             <option value="cert-exp">Certificate Expiry</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <!-- Duration (for uptime, ping, avg-response) -->
@@ -40,12 +40,12 @@
         <!-- Style -->
         <div>
           <label class="block text-sm font-medium text-gray-300 mb-2">Style</label>
-          <select v-model="badge.style" class="input w-full">
+          <CommonAppNativeSelect v-model="badge.style" class="input w-full">
             <option value="flat">Flat</option>
             <option value="plastic">Plastic</option>
             <option value="flat-square">Flat Square</option>
             <option value="for-the-badge">For the Badge</option>
-          </select>
+          </CommonAppNativeSelect>
         </div>
 
         <!-- Colors (collapsible) -->
