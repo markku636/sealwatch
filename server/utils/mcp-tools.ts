@@ -32,6 +32,12 @@ const uptimeSchema = z.object({
   historyDays: z.number().int().min(1).max(365).default(90),
 })
 const statusPagesSchema = z.object({ query: boundedText.default(''), limit: boundedLimit(50, 25) })
+const incidentsSchema = z.object({
+  query: boundedText.default(''),
+  impact: z.enum(['none', 'degraded', 'partial', 'major', 'maintenance']).optional(),
+  limit: boundedLimit(50, 25),
+})
+const maintenanceSchema = z.object({ query: boundedText.default(''), activeOnly: z.boolean().default(false), limit: boundedLimit(50, 25) })
 
 async function scopedMonitor(scope: WorkspaceScope, id: number) {
   const monitor = await prisma.monitor.findFirst({
@@ -117,6 +123,82 @@ export function buildMcpTools(scope: WorkspaceScope): McpTool[] {
             monitorId: args.id, monitorName: monitor.name, period: args.period, uptime,
             ...(args.history ? { history: await getDailyUptimeHistory(args.id, args.historyDays) } : {}),
           },
+        }
+      },
+    },
+    {
+      name: 'list_incidents',
+      description: '列出目前 workspace 的狀態頁事件（標題／影響／建立時間），可依關鍵字與 impact 篩選；內文截斷至 2000 字。',
+      schema: incidentsSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const rows = await prisma.incident.findMany({
+          where: {
+            statusPage: { workspaceId: scope.workspaceId },
+            ...(args.query ? { OR: [{ title: { contains: args.query, mode: 'insensitive' as const } }, { content: { contains: args.query, mode: 'insensitive' as const } }] } : {}),
+            ...(args.impact ? { impact: args.impact } : {}),
+          },
+          select: {
+            id: true, title: true, content: true, style: true, impact: true, pin: true, createdAt: true, updatedAt: true,
+            statusPage: { select: { slug: true, title: true } },
+          },
+          orderBy: { createdAt: 'desc' }, take: args.limit,
+        })
+        return {
+          ok: true,
+          data: rows.map(row => ({ ...row, content: row.content.slice(0, 2000), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt?.toISOString() ?? null })),
+          count: rows.length,
+        }
+      },
+    },
+    {
+      name: 'get_incident',
+      description: '讀取單一事件的完整內文與最多 50 則進度更新；事件必須屬於目前 workspace。',
+      schema: z.object({ id: monitorId }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const incident = await prisma.incident.findFirst({
+          where: { id: args.id, statusPage: { workspaceId: scope.workspaceId } },
+          select: {
+            id: true, title: true, content: true, style: true, impact: true, pin: true, createdAt: true, updatedAt: true,
+            statusPage: { select: { slug: true, title: true } },
+            updates: { select: { id: true, status: true, message: true, createdAt: true }, orderBy: { createdAt: 'asc' }, take: 50 },
+          },
+        })
+        if (!incident) throw createError({ statusCode: 404, message: 'Incident not found' })
+        return {
+          ok: true,
+          data: { ...incident, createdAt: incident.createdAt.toISOString(), updatedAt: incident.updatedAt?.toISOString() ?? null,
+            updates: incident.updates.map(update => ({ ...update, createdAt: update.createdAt.toISOString() })) },
+        }
+      },
+    },
+    {
+      name: 'list_maintenance',
+      description: '列出目前 workspace 的維護窗口（標題／策略／起訖／關聯監控與狀態頁），可只看生效中；上限 50 筆。',
+      schema: maintenanceSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const rows = await prisma.maintenance.findMany({
+          where: {
+            workspaceId: scope.workspaceId,
+            ...(args.activeOnly ? { active: true } : {}),
+            ...(args.query ? { title: { contains: args.query, mode: 'insensitive' as const } } : {}),
+          },
+          select: {
+            id: true, title: true, description: true, strategy: true, active: true, startDate: true, endDate: true,
+            duration: true, timezone: true, createdAt: true,
+            monitors: { select: { monitor: { select: { id: true, name: true } } } },
+            statusPages: { select: { statusPage: { select: { slug: true, title: true } } } },
+          },
+          orderBy: { createdAt: 'desc' }, take: args.limit,
+        })
+        return {
+          ok: true,
+          data: rows.map(row => ({ ...row, createdAt: row.createdAt.toISOString(),
+            startDate: row.startDate?.toISOString() ?? null, endDate: row.endDate?.toISOString() ?? null,
+            monitors: row.monitors.map(link => link.monitor), statusPages: row.statusPages.map(link => link.statusPage) })),
+          count: rows.length,
         }
       },
     },

@@ -73,7 +73,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_status_pages'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_status_pages'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -102,6 +102,17 @@ test('monitor detail, heartbeats and uptime follow the same scope and bounds', a
   const uptime = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_uptime', arguments: { id: monitorId, period: '24h' } }))
   assert.equal(uptime.data.monitorId, monitorId)
   assert.ok(uptime.data.uptime)
+})
+
+test('incident and maintenance tools are scoped and bounded', async () => {
+  const incidents = await content(await mcp(owner.key, 'tools/call', { name: 'list_incidents', arguments: { impact: 'major', limit: 5 } }))
+  assert.equal(incidents.ok, true)
+  assert.equal(incidents.data.every((row: any) => row.impact === 'major'), true)
+  const missing = await mcp(owner.key, 'tools/call', { name: 'get_incident', arguments: { id: 99999999 } })
+  assert.equal((await missing.json()).result.isError, true)
+  const maintenance = await content(await mcp(owner.key, 'tools/call', { name: 'list_maintenance', arguments: { activeOnly: true, limit: 5 } }))
+  assert.equal(maintenance.ok, true)
+  assert.equal(maintenance.data.length <= 5, true)
 })
 
 test('monitor_overview and list_status_pages stay within the caller scope', async () => {
