@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sortReportRows, reportSummary, filterReportRows, reportFocusCounts, groupReportRows, uptimeColorClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
+import { sortReportRows, reportSummary, filterReportRows, reportFocusCounts, groupReportRows, uptimeColorClass, uptimeBarClass, uptimeDelta, uptimeDeltaClass, reportTrendSummary, type ReportRow } from '../utils/report-sort'
 
 const rows: ReportRow[] = [
   { id: 1, name: 'alpha', uptimeValue: 99.9, downtimeMinutes: 1, checksUp: 100, checksTotal: 100, coverageValue: 100 },
@@ -73,4 +73,12 @@ test('uptime colour thresholds match the shared Uptime component', () => {
   assert.match(uptimeColorClass(90), /orange/)
   assert.match(uptimeColorClass(89), /red/)
   assert.equal(uptimeColorClass(null), 'text-secondary')
+})
+
+test('uptime colours follow the configured SLA target', () => {
+  assert.match(uptimeColorClass(99.5, 99.9), /yellow/)
+  assert.match(uptimeColorClass(99.5, 99), /green/)
+  assert.match(uptimeColorClass(95, 99.9), /orange/)
+  assert.match(uptimeBarClass(99.5, 99.9), /yellow/)
+  assert.equal(uptimeColorClass(99.5, 99), uptimeColorClass(99.5))
 })

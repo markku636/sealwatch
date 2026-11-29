@@ -43,6 +43,9 @@ test('browser changes the SLA target and keeps chips consistent', {timeout:60000
     const strictText = await focus.innerText()
     assert.match(strictText, /99\.9%/)
     assert.notEqual(strictText, defaultText, 'changing the target updates the chips')
+    const borderline = page.locator('table tbody tr.hover-row').filter({hasText:'SLA borderline'})
+    assert.match(await borderline.locator('span[title*="SLA"]').first().getAttribute('class') || '', /yellow|orange|green/)
+    assert.match(await borderline.locator('span[title*="SLA"]').first().getAttribute('title') || '', /99\.9/)
     assert.match(await page.getByLabel('Report summary').innerText(), /99\.9%/)
     assert.deepEqual(errors, [])
   } finally {

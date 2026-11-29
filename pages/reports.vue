@@ -307,9 +307,9 @@ watch([period, limit, comparePeriod, groupFilter], load)
               <span :class="reportFreshness(row.lastCheckedAt, reportNow).tone">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
             </td>
             <td class="font-medium">
-              <span :class="uptimeColorClass(row.uptimeValue)">{{ row.uptime }}</span>
+              <span :class="uptimeColorClass(row.uptimeValue, slaTarget)" :title="$t('Uptime against current SLA target') + ': ' + slaTarget + '%'">{{ row.uptime }}</span>
               <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
-                <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
+                <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
               </span>
             </td>
             <td class="text-secondary">{{ row.downtime }}</td>

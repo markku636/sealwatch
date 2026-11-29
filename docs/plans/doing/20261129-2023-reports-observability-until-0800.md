@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R164 ✅ SLA 目標連動 uptime 色階 — commit 待填：
+- 規劃：免費模型替代（Kimi 仍受限）；讓 99/99.9/95 目標與顏色一致，預設 99 不變。
+- `utils/report-sort.ts` 抽 `uptimeTone`，`uptimeColorClass`／`uptimeBarClass` 加可選 target；`pages/reports.vue` 兩處傳 `slaTarget` 並加 tooltip；兩 locale 補 1 個 key。
+- 第一次 unit 因預期 95 在 99.9 目標下為紅（實為橘）與未 import `uptimeBarClass` 失敗，修正後全綠。
+- 驗證：unit 352/352、typecheck 0、build 成功、16 個 browser 測試 16/16。
+- 部署：無（隔離 worktree）。
+
 R163 ✅ 報表視圖寫入 URL（可分享）— commit `977b474`：
 - 規劃：免費模型替代（Kimi 仍受限）；純前端，無 API／DB 異動。
 - 新增 `utils/report-view-state.ts`（白名單 parse／省略預設 serialize）；`pages/reports.vue` 由 query 初始化、mount 後 watch 寫回（router.replace＋guard）、Reset filters 清空；兩 locale 補 1 個 key。

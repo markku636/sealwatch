@@ -119,18 +119,21 @@ export function reportTrendSummary(rows: ReportRow[]) {
   }
 }
 
-export function uptimeColorClass(value: number | null) {
-  if (value === null) return 'text-secondary'
-  if (value >= 99) return 'text-green-600 dark:text-green-400'
-  if (value >= 95) return 'text-yellow-600 dark:text-yellow-400'
-  if (value >= 90) return 'text-orange-600 dark:text-orange-400'
-  return 'text-red-600 dark:text-red-400'
+export function uptimeTone(value: number | null, target = 99): 'good'|'warn'|'poor'|'bad'|'unknown' {
+  if (value === null || !Number.isFinite(value)) return 'unknown'
+  if (value >= target) return 'good'
+  if (value >= target - 4) return 'warn'
+  if (value >= target - 9) return 'poor'
+  return 'bad'
 }
 
-export function uptimeBarClass(value: number | null) {
-  if (value === null) return 'bg-gray-400'
-  if (value >= 99) return 'bg-green-500'
-  if (value >= 95) return 'bg-yellow-500'
-  if (value >= 90) return 'bg-orange-500'
-  return 'bg-red-500'
+export function uptimeColorClass(value: number | null, target = 99) {
+  const tone = uptimeTone(value, target)
+  return ({good:'text-green-600 dark:text-green-400', warn:'text-yellow-600 dark:text-yellow-400',
+    poor:'text-orange-600 dark:text-orange-400', bad:'text-red-600 dark:text-red-400', unknown:'text-secondary'})[tone]
+}
+
+export function uptimeBarClass(value: number | null, target = 99) {
+  const tone = uptimeTone(value, target)
+  return ({good:'bg-green-500', warn:'bg-yellow-500', poor:'bg-orange-500', bad:'bg-red-500', unknown:'bg-gray-400'})[tone]
 }
