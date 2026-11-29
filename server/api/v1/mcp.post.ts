@@ -17,5 +17,6 @@ export default defineEventHandler(async (event) => {
     return null
   }
   setResponseHeader(event, 'Content-Type', 'application/json; charset=utf-8')
+  setResponseHeader(event, 'Cache-Control', 'no-store')
   return response
 })

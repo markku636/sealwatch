@@ -69,6 +69,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('initialize and tools/list work with an API key', async () => {
   const init = await mcp(owner.key, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } })
   const initBody: any = await init.json()
+  assert.equal(init.headers.get('cache-control'), 'no-store')
   assert.equal(initBody.result.protocolVersion, '2025-06-18')
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')

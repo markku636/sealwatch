@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sealwatch": {
+      "type": "http",
+      "url": "https://uptime.markkulab.net/api/v1/mcp",
+      "headers": {
+        "x-api-key": "${SEALWATCH_API_KEY}"
+      }
+    }
+  }
+}

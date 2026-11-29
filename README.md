@@ -12,6 +12,12 @@
 
 ## ✨ 功能特色
 
+### 🤖 AI 尋檢（MCP）
+
+`POST /api/v1/mcp` 提供唯讀 Streamable HTTP MCP；AI 可用既有 API key 或已登入 session
+跨監控項、心跳／可用率、事件／維護、通知／投遞與狀態頁搜尋。 repo 根 `.mcp.json` 已附
+OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具清單與安全邊界見 [docs/MCP.md](docs/MCP.md)。
+
 ### 🖥️ 監控與 API 能力
 
 - HTTP(s)、關鍵字與安全 JSON 查詢；支援 status/header/body/JSON/response-time 宣告式回應斷言與試跑。
