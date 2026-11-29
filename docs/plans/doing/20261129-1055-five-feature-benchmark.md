@@ -28,6 +28,11 @@
 | As Code | plan/apply/export、安全確認 | diff 分群與計數、範本與驗證提示、結果摘要 |
 | Security Scan | 被動/主動、規則 CRUD/來源、個人/公司模式 | findings 分群與來源、規則搜尋/篩选/批量、批量結果 worst-first |
 
+## 子代理產出驗收（陸續更新）
+
+- **Browser Flows** ✅ 25/25 unit：新增四種宣告式範本、步驟逐項驗證（與 save-time 規則共用）、結果 time-line＋失敗截圖面板、列表搜尋／狀態；`{{variable}}` URL 在 worker 解析後仍走 SSRF 檢查，安全邊界未變。
+- **As Code** ✅ 6/6 unit：plan diff 分群／Before-After JSON／Copy plan、Gilbert 式確認＋reviewedSnapshot 防止舊 diff apply、JSON/YAML 範本與行號錯誤提示、duplicate 在 preview 即攔下；`unmanaged` 僅顯示不刪除。
+
 ## 紀律
 
 - 五個子代理各只改自己的檔案；共用檔（openapi、main.css、layouts、locales、prisma）由主代理統一動。
