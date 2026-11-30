@@ -183,6 +183,8 @@ const pagedGroups = computed(() => {
 })
 watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir], () => { reportPage.value = 1 })
 watch(pageCount, count => { if (reportPage.value > count) reportPage.value = count })
+const tableViewport = ref<HTMLElement | null>(null)
+watch(reportPage, () => { nextTick(() => { if (tableViewport.value) tableViewport.value.scrollTop = 0 }) })
 
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
@@ -463,7 +465,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <button type="button" class="btn btn-secondary" @click="collapseAllGroups">{{ $t('Collapse all groups') }}</button>
         <button type="button" class="btn btn-secondary" @click="expandAllGroups">{{ $t('Expand all groups') }}</button>
       </div>
-      <div class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
+      <div ref="tableViewport" class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
       <table class="table">
         <thead>
           <tr>

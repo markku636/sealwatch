@@ -222,3 +222,9 @@ R237 ✅ 熱圖鑽取 Esc 關閉與焦點復原 — Kimi K3.1 Pro 規劃／Hy4 �
 - browser 驗從搜尋欄／日期格按 Esc 與點 Close 皆關閉、query 清除、原日聚焦；分享／方向鍵／Retry 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
 - 部署：隔離 worktree 未合併。
+
+R238 ✅ 報表換頁自動回到表格頂端 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- Report table viewport 加 ref，watch(reportPage) 於 nextTick 後設 scrollTop=0；保留橫向位置與 URL／CSV 行為。
+- browser 201 筆案例：首頁捲到底→Next，驗證列數／目標列與 viewport 回頂。
+- 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
+- 部署：隔離 worktree 未合併。
