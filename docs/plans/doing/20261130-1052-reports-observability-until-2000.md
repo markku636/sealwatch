@@ -283,3 +283,5 @@ R247 ✅ 回應桶部分停機標示 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗混合桶標示、Checks=2／Down=1；fixture 改 inactive 避免 worker 干擾。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+**收尾（2026-11-30 20:0x CST）：** 使用者授權合併回主線。R203–R247 由 merge `3806742` 併入 `iterate/uptime-20261122`；合併前 `git merge-tree --write-tree` 乾跑無衝突，他人 WIP（`pages/monitors/index.vue`、`tests/monitor-list-density-browser.integration.test.ts`、`utils/monitor-type-meta.ts`）未動。
