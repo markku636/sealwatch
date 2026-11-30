@@ -545,6 +545,9 @@
       </div>
 
       <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
+      <p v-if="historyError" role="alert" class="text-sm text-red-400 mb-4">
+        {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
+      </p>
       <!-- Important Events Table -->
       <div class="card mb-6">
         <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
@@ -993,7 +996,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref('')
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
 const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
@@ -1016,7 +1019,17 @@ async function onDaySelected(day:{date:string}){
 }
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
 onUnmounted(cancelDayLoad)
-async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
+async function loadMoreHistory(){
+  if(!historyCursor.value||loadingHistory.value)return
+  loadingHistory.value=true;historyError.value=''
+  try{
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}})
+    const seen=new Set(heartbeats.value.map((beat:any)=>beat.id))
+    heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)))
+    historyCursor.value=result.page.nextCursor
+  }catch(e:any){historyError.value=e?.data?.message||'Unable to load older heartbeats'}
+  finally{loadingHistory.value=false}
+}
 // Fetch data
 onMounted(async () => {
   try {

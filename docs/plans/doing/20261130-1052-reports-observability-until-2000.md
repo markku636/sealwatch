@@ -66,3 +66,9 @@ R211 ✅ Refresh 保留報表快照 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 延遲 uptime-batch，驗證 Refresh 中舊列／摘要／原時間與進度並存，完成後才更新時間。
 - 驗證：unit 383/383、typecheck 0、build 成功、37 個 browser 測試 37/37。
 - 部署：隔離 worktree 未合併。
+
+R212 ✅ 舊心跳分頁失敗可見、可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- loadMoreHistory 加 historyError，失敗顯示 alert＋Retry，成功才附加去重資料並更新 cursor；保留既有列與篩選。
+- browser 攔截 cursor 首次 500，重試後驗證舊事件僅加入一次、alert 消失。
+- 驗證：unit 383/383、typecheck 0、build 成功、38 個 browser 測試 38/38。
+- 部署：隔離 worktree 未合併。

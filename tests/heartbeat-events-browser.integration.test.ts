@@ -3,6 +3,53 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
+test('browser surfaces and retries a failed older-heartbeat page', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heartbeat-page-retry')
+    scope = await workspace(identity, 'Heartbeat page retry')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Page retry target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:Array.from({length:51}, (_, i) => ({
+      monitorId:monitor.data.id, status:i === 50 ? 0 : 1, time:new Date(now-(i+1)*60_000),
+      coverageSeconds:60, ping:5, important:i === 50, checkCode:i === 50 ? 'OLDER_CODE' : null,
+    }))})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let fail = true
+    await page.route('**/heartbeats*', async route => {
+      if (fail && new URL(route.request().url()).searchParams.has('cursor')) {
+        await route.fulfill({status:500, contentType:'application/json', body:'{}'})
+      } else await route.continue()
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Page retry target').first().waitFor()
+    await page.getByRole('button', {name:/Load older heartbeats/}).waitFor()
+    const alert = page.getByRole('alert').last()
+    await page.getByRole('button', {name:/Load older heartbeats/}).click()
+    await alert.waitFor()
+    const rows = page.locator('table[aria-label="Important events table"] tbody tr')
+    assert.ok(await rows.count() >= 1, 'the loaded events are kept after a failed page')
+    fail = false
+    await alert.getByRole('button', {name:/Retry|重試/}).click()
+    await page.getByText('OLDER_CODE').first().waitFor()
+    assert.equal(await alert.count(), 0, 'a successful retry clears the error')
+    assert.equal(await page.getByText('OLDER_CODE').count(), 1, 'older events are appended only once')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser searches important events and shows outage summary', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
