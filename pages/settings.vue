@@ -84,6 +84,7 @@ const settingsNav = [
   { label: 'Remote Browsers', to: '/settings/remote-browsers', icon: 'i-heroicons-globe-alt' },
   { label: 'Variables & Keys', to: '/settings/secrets', icon: 'i-heroicons-key' },
   { label: 'API Keys', to: '/settings/api-keys', icon: 'i-heroicons-key' },
+  { label: 'MCP', to: '/settings/mcp', icon: 'i-heroicons-cpu-chip' },
   { label: 'Backup / Restore', to: '/settings/backup', icon: 'i-heroicons-arrow-down-tray' },
   { label: 'About', to: '/settings/about', icon: 'i-heroicons-information-circle' },
 ]
@@ -98,7 +99,7 @@ onMounted(() => {
 const navGroups = [
   { label: 'Monitoring', keys: ['/settings/bruno', '/settings/tags', '/settings/monitor-history', '/settings/nodes', '/settings/proxies', '/settings/docker-hosts', '/settings/remote-browsers'] },
   { label: 'Workspace', keys: ['/settings/workspaces', '/settings/notifications', '/settings/reverse-proxy'] },
-  { label: 'Account & access', keys: ['/settings/profile', '/settings/security', '/settings/api-keys'] },
+  { label: 'Account & access', keys: ['/settings/profile', '/settings/security', '/settings/api-keys', '/settings/mcp'] },
   { label: 'Preferences', keys: ['/settings/general', '/settings/appearance'] },
   { label: 'System', keys: ['/settings/backup', '/settings/about'] },
 ]
