@@ -115,8 +115,11 @@
       </div>
       <div v-if="batchResult" class="mt-4">
         <div class="flex flex-wrap items-center gap-3 mb-2">
-          <label class="flex items-center gap-1 text-sm text-toned">
-            <input v-model="batchWorstFirst" type="checkbox" aria-label="Sort batch results worst first" /> Worst first
+          <label class="flex items-center gap-1 text-sm text-toned">Sort
+            <CommonAppNativeSelect v-model="batchSort" aria-label="Sort batch results" class="input-field w-auto text-sm">
+              <option value="input">Input order</option>
+              <option value="worst">Worst first</option>
+            </CommonAppNativeSelect>
           </label>
           <label class="flex items-center gap-1 text-sm text-toned">
             <CommonAppNativeSelect v-model="batchStatusFilter" aria-label="Filter batch results" class="input-field w-auto text-sm">
@@ -139,7 +142,7 @@
           <table class="table">
             <thead><tr><th>URL</th><th>Score</th><th>Grade</th><th>Risk</th><th>Findings</th><th>Time</th><th>Schedule</th></tr></thead>
             <tbody>
-              <tr v-for="row in visibleBatchRows" :key="row.url">
+              <tr v-for="row in sortedBatchRows" :key="row.url">
                 <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
                 <td>{{ row.score ?? '—' }}</td>
                 <td>{{ row.grade || row.status }}</td>
@@ -995,7 +998,7 @@ const batchScheduling = ref(false)
 const batchScheduleNotice = ref('')
 const schedulableBatchRows = computed(() => (batchResult.value?.results || []).filter(row => row.status !== 'error' && !batchScheduled.value[row.url]))
 const batchBusy = ref(false)
-const batchWorstFirst = ref(true)
+const batchSort = ref<'input' | 'worst'>('worst')
 const batchStatusFilter = ref('all')
 const batchQuery = ref('')
 const batchUrls = computed(() => batchRaw.value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20))
@@ -1006,10 +1009,14 @@ const visibleBatchRows = computed(() => {
     if (batchStatusFilter.value === 'low' && !(row.status === 'ok' && (row.score ?? 0) < 60)) return false
     if (batchStatusFilter.value === 'healthy' && !(row.status === 'ok' && (row.score ?? 0) >= 60)) return false
     return !query || row.url.toLowerCase().includes(query)
-  }).sort((a, b) => {
+  })
+})
+const sortedBatchRows = computed(() => {
+  if (batchSort.value === 'input') return visibleBatchRows.value
+  return [...visibleBatchRows.value].sort((a, b) => {
+    // 與原本 worst-first 行為一致：錯誤列在前，再依分數由低到高；同分保留原順序。
     if (a.status !== b.status) return a.status === 'error' ? -1 : b.status === 'error' ? 1 : 0
-    const diff = (a.score ?? 101) - (b.score ?? 101)
-    return batchWorstFirst.value ? diff : -diff
+    return (a.score ?? 101) - (b.score ?? 101)
   })
 })
 const busy = ref(false)
