@@ -9,7 +9,7 @@ test('browser shows response-time percentiles and highlights outliers', {timeout
   try {
     identity = await user('latency-chart-ui')
     scope = await workspace(identity, 'Latency chart UI')
-    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Latency target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Latency target',type:'http',url:'http://127.0.0.1:1/',active:false}))
     const now = Date.now()
     const samples = Array.from({length:20}, (_, i) => ({
       minutesAgo:i * 30 + 1,
@@ -54,8 +54,9 @@ test('browser shows response-time percentiles and highlights outliers', {timeout
     const detailText = await page.getByLabel('Response data table').innerText()
     assert.match(detailText, /500ms/)
     assert.match(detailText, /Down|離線/)
-    const mixedRow = dataRows.filter({has:page.getByText(/Down|離線/, {exact:true})}).first()
+    const mixedRow = dataRows.filter({hasText:/Some downtime|部分停機/}).first()
     const mixedCells = await mixedRow.locator('td').allInnerTexts()
+    assert.match(mixedCells[1]!, /Some downtime|部分停機/)
     assert.equal(mixedCells.length, 5)
     assert.match(mixedCells[3]!, /^2$/, 'the bucket has two checks')
     assert.match(mixedCells[4]!, /^1$/, 'only one of them was down')

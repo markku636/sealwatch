@@ -488,7 +488,11 @@
               <tbody>
                 <tr v-for="(point, i) in pingSeries" :key="i">
                   <td class="text-secondary">{{ point.time }}</td>
-                  <td><span :class="point.down > 0 ? 'text-red-400' : 'text-green-500'">{{ point.down > 0 ? $t('Down') : $t('Up') }}</span></td>
+                  <td>
+                    <span :class="point.down === 0 ? 'text-green-500' : point.down >= point.count ? 'text-red-400' : 'text-amber-500'">
+                      {{ point.down === 0 ? $t('Up') : point.down >= point.count ? $t('Down') : $t('Some downtime') }}
+                    </span>
+                  </td>
                   <td>{{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</td>
                   <td class="text-secondary">{{ point.count }}</td>
                   <td class="text-secondary">{{ point.down }}</td>

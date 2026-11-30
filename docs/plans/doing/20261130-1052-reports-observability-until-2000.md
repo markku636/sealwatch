@@ -277,3 +277,9 @@ R246 ✅ 回應明細補 Down 次數 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗同桶 Checks=2／Down=1、鍵盤展開與 7d 切換。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54（共用 DB 短暫超時，重跑全綠）。
 - 部署：隔離 worktree 未合併。
+
+R247 ✅ 回應桶部分停機標示 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 明細 Status 依 down/count 顯示 Up／Down／Some downtime（琥珀），避免 1 DOWN＋多 UP 被標全停機。
+- browser 驗混合桶標示、Checks=2／Down=1；fixture 改 inactive 避免 worker 干擾。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。
