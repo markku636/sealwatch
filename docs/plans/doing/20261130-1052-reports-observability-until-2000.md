@@ -234,3 +234,10 @@ R239 ✅ 換頁頁碼播報 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 201 筆案例驗按鈕／輸入／reload、列數、scrollTop=0 與頁碼播報。
 - 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
 - 部署：隔離 worktree 未合併。
+
+R240 ✅ 心跳檢視器 Close／Esc — Kimi K3.1 Pro 規劃／Hy4 實作：
+- inspector 加 Close 鈕；關閉清 selectedBeatId 並聚焦原格；Esc listener 以日詳情優先、SELECT 除外。
+- 修正在 keydown 手動 toggle 與原生 click 雙觸發導致 Enter 失效，改由原生按鈕Activation處理。
+- browser 驗 Close／Esc 關閉與焦點回復，日詳情 Esc 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。

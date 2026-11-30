@@ -266,6 +266,7 @@
               <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: {{ inspected.checkCode }}</div>
               <div class="flex items-center gap-2">
                 <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
+                <button type="button" class="btn btn-secondary text-xs" @click="closeInspectorAndFocus">{{ $t('Close') }}</button>
                 <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
               </div>
             </div>
@@ -1060,11 +1061,10 @@ function closeDayAndFocus() {
   }, 0)
 }
 function onDayEscape(event: KeyboardEvent) {
-  if (!selectedDay.value) return
   const target = event.target as HTMLElement | null
   if (target?.tagName === 'SELECT') return
-  event.preventDefault()
-  closeDayAndFocus()
+  if (selectedDay.value) { event.preventDefault(); closeDayAndFocus(); return }
+  if (selectedBeatId.value) { event.preventDefault(); closeInspectorAndFocus() }
 }
 onMounted(() => document.addEventListener('keydown', onDayEscape))
 onUnmounted(() => document.removeEventListener('keydown', onDayEscape))
@@ -1298,15 +1298,17 @@ function onBeatKeydown(event: KeyboardEvent, index: number) {
   else if (event.key === 'ArrowRight') target = valid.find(i => i > index) ?? -1
   else if (event.key === 'Home') target = valid[0] ?? -1
   else if (event.key === 'End') target = valid.at(-1) ?? -1
-  else if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    inspectBeat(beats[index])
-    return
-  } else return
+  else if (event.key === 'Enter' || event.key === ' ') return // native button activation toggles the inspector
+  else return
   if (target === -1 || target === index) return
   event.preventDefault()
   focusBeatId.value = String(beats[target].id)
   nextTick(() => (document.querySelector(`[data-beat-id="${focusBeatId.value}"]`) as HTMLElement | null)?.focus())
+}
+function closeInspectorAndFocus() {
+  const id = selectedBeatId.value
+  selectedBeatId.value = null
+  if (id) setTimeout(() => (document.querySelector(`[data-beat-id="${id}"]`) as HTMLElement | null)?.focus(), 0)
 }
 function inspectBeat(beat:any) {
   if (!beat) return

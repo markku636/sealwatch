@@ -3,6 +3,48 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
+test('browser closes the heartbeat inspector with Close or Escape', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('inspector-close')
+    scope = await workspace(identity, 'Inspector close')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Close inspector target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(Date.now()-60_000), coverageSeconds:60, ping:5, important:true, checkCode:'CLOSE_CODE'}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Close inspector target').first().waitFor()
+    const bar = page.locator('button.heartbeat-bar:not(:disabled)').first()
+    await bar.waitFor()
+    const inspector = page.getByLabel('Heartbeat inspector')
+
+    await bar.click()
+    await inspector.waitFor()
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(200)
+    assert.equal(await inspector.count(), 0, 'Escape closes the inspector')
+    assert.equal(await page.evaluate(id => document.activeElement?.getAttribute('data-beat-id') === id, await bar.getAttribute('data-beat-id')), true, 'focus returns to the heartbeat')
+
+    await bar.click()
+    await inspector.waitFor()
+    await inspector.getByRole('button', {name:/Close|關閉/}).click()
+    await page.waitForTimeout(200)
+    assert.equal(await inspector.count(), 0, 'Close button closes the inspector')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser navigates heartbeat bars with arrow keys', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
