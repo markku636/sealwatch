@@ -321,6 +321,7 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       name: 'recent_events',
       description: '列出目前 scope 所有監控項的重要事件（狀態轉換），依時間倒序，上限 50 筆。',
       schema: z.object({
+        query: boundedText.default(''),
         limit: boundedLimit(50, 25),
         before: z.iso.datetime().optional(),
         beforeId: z.string().regex(/^[1-9]\d{0,19}$/).optional(),
@@ -328,6 +329,7 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => {
         const conditions: Prisma.Sql[] = [Prisma.sql`m.workspace_id=${scope.workspaceId}`, Prisma.sql`m.environment_id=${scope.environmentId}`]
+        if (args.query) conditions.push(Prisma.sql`strpos(lower(m.name),lower(${args.query}))>0`)
         if (args.before) conditions.push(Prisma.sql`h.time < ${new Date(args.before)}`)
         if (args.beforeId) conditions.push(Prisma.sql`h.id < ${BigInt(args.beforeId)}`)
         const rows = await prisma.$queryRaw<any[]>(Prisma.sql`SELECT h.*,m.name AS "monitorName" FROM monitors m CROSS JOIN LATERAL (SELECT id,monitor_id AS "monitorId",status,time,ping,important,duration,check_code AS "checkCode",assertion_results AS "assertionResults" FROM heartbeats WHERE monitor_id=m.id AND important=true ORDER BY time DESC,id DESC LIMIT 25) h WHERE ${Prisma.join(conditions, ' AND ')} ORDER BY h.time DESC,h.id DESC LIMIT ${args.limit}`)
@@ -368,23 +370,23 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
     },
     {
       name: 'search',
-      description: '整合搜尋：同一關鍵字跨監控項、事件、維護、狀態頁、通知通道（管理員另可查投遞紀錄）；每類結果有上限。',
+      description: '整合搜尋：同一關鍵字跨監控項、心跳事件、事件、維護、狀態頁、通知通道（管理員另可查投遞紀錄）；每類結果有上限。',
       schema: z.object({
         query: z.string().trim().min(1).max(200),
-        kinds: z.array(z.enum(['monitors', 'incidents', 'maintenance', 'status_pages', 'notifications', 'delivery'])).min(1).max(6)
+        kinds: z.array(z.enum(['monitors', 'events', 'incidents', 'maintenance', 'status_pages', 'notifications', 'delivery'])).min(1).max(7)
           .default(['monitors', 'incidents', 'maintenance', 'status_pages', 'notifications']),
         limitPerKind: boundedLimit(20, 5),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => {
         const source: Record<string, string> = {
-          monitors: 'search_monitors', incidents: 'list_incidents', maintenance: 'list_maintenance',
+          monitors: 'search_monitors', events: 'recent_events', incidents: 'list_incidents', maintenance: 'list_maintenance',
           status_pages: 'list_status_pages', notifications: 'list_notification_channels', delivery: 'delivery_log',
         }
         const result: Record<string, unknown> = {}
         for (const kind of args.kinds) {
           const tool = tools.find(entry => entry.name === source[kind])!
-          const raw: any = await tool.run(kind === 'monitors' || kind === 'incidents' || kind === 'maintenance' || kind === 'status_pages'
+          const raw: any = await tool.run(kind === 'monitors' || kind === 'events' || kind === 'incidents' || kind === 'maintenance' || kind === 'status_pages'
             ? { query: args.query, limit: args.limitPerKind }
             : kind === 'delivery' ? { search: args.query, limit: args.limitPerKind } : { limit: args.limitPerKind })
           const rows = Array.isArray(raw.data) ? raw.data : []

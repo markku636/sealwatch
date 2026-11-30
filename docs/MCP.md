@@ -43,7 +43,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | --- | --- | --- |
 | `search_monitors` | 依名稱／狀態／類型找監控項，回安全摘要與目前狀態 | `query`、`status`、`type`、`limit`（≤100） |
 | `monitor_overview` | 目前 scope 的 up/down/pending/maintenance/paused/stale 總數 | 無 |
-| `recent_events` | 跨監控項的重要狀態轉換事件，可向前分頁 | `limit`（≤50）、`before`、`beforeId` |
+| `recent_events` | 跨監控項的重要狀態轉換事件，可依監控名篩選與向前分頁 | `query`、`limit`（≤50）、`before`、`beforeId` |
 | `get_monitor` | 單一監控項安全摘要與目前狀態 | `id` |
 | `monitor_heartbeats` | 最近心跳（ping／checkCode／重要事件），可限定時間與向前分頁 | `id`、`limit`（≤100）、`from`、`to`、`before`、`beforeId`、`importantOnly` |
 | `monitor_uptime` | 可用率（24h／7d／30d／1y／all），可附每日歷史 | `id`、`period`、`history`、`historyDays`（≤365） |
@@ -55,7 +55,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `delivery_health` | 近 24h 通道健康；**僅平台管理員 session** | 無 |
 | `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
 | `get_status_page` | 單一狀態頁設定＋收錄監控＋最近事件 | `slug` |
-| `search` | 整合搜尋：跨上述資源（管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
+| `search` | 整合搜尋：跨上述資源（含 `events`，管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
 
 ## 給 AI 的下指令範例
 

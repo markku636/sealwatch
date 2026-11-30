@@ -162,11 +162,12 @@ test('delivery tools keep the platform-admin boundary and channel DTO stays reda
 })
 
 test('unified search returns bounded results per kind and keeps scope', async () => {
-  const body = await content(await mcp(owner.key, 'tools/call', { name: 'search', arguments: { query: 'mcp-secret-probe', kinds: ['monitors', 'status_pages'], limitPerKind: 2 } }))
+  const body = await content(await mcp(owner.key, 'tools/call', { name: 'search', arguments: { query: 'mcp-secret-probe', kinds: ['monitors', 'events', 'status_pages'], limitPerKind: 2 } }))
   assert.equal(body.ok, true)
   assert.equal(body.query, 'mcp-secret-probe')
   assert.equal(body.results.monitors.some((m: any) => m.id === monitorId), true)
   assert.equal(body.results.status_pages.length <= 2, true)
+  assert.equal(Array.isArray(body.results.events), true)
   const denied = await mcp(owner.key, 'tools/call', { name: 'search', arguments: { query: 'x', kinds: ['delivery'] } })
   assert.equal((await denied.json()).result.isError, true)
 })
