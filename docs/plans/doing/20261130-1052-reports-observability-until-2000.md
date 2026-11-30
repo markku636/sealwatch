@@ -174,3 +174,9 @@ R229 ✅ 空白心跳格不再占用 Tab／讀屏 — Kimi K3.1 Pro 規劃／Hy4
 - browser 驗 48 空格停用且隱藏、Shift+Tab 一步離開心跳列，inspector 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
 - 部署：隔離 worktree 未合併。
+
+R230 ✅ 報表分頁可及性 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- Pagination 元件補雙語 aria-label：頁碼框與首／前／次／末頁鈕。
+- browser 以 role/name 定位、Enter 換頁，驗頁碼、列數與邊界停用。
+- 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
+- 部署：隔離 worktree 未合併。

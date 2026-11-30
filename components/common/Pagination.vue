@@ -3,6 +3,7 @@
     <UInput 
       :model-value="currentPage.toString()"
       type="number"
+      :aria-label="$t('Page number')"
       :min="1"
       :max="totalPages"
       class="w-16"
@@ -11,28 +12,32 @@
     <span class="text-sm text-gray-500">/ {{ totalPages }}</span>
     <div class="flex gap-1">
       <UButton 
-        icon="i-heroicons-chevron-double-left" 
+        icon="i-heroicons-chevron-double-left"
+        :aria-label="$t('First page')"
         variant="ghost" 
         size="sm"
         :disabled="currentPage <= 1"
         @click="goToPage(1)"
       />
       <UButton 
-        icon="i-heroicons-chevron-left" 
+        icon="i-heroicons-chevron-left"
+        :aria-label="$t('Previous page')"
         variant="ghost" 
         size="sm"
         :disabled="currentPage <= 1"
         @click="goToPage(currentPage - 1)"
       />
       <UButton 
-        icon="i-heroicons-chevron-right" 
+        icon="i-heroicons-chevron-right"
+        :aria-label="$t('Next page')"
         variant="ghost" 
         size="sm"
         :disabled="currentPage >= totalPages"
         @click="goToPage(currentPage + 1)"
       />
       <UButton 
-        icon="i-heroicons-chevron-double-right" 
+        icon="i-heroicons-chevron-double-right"
+        :aria-label="$t('Last page')"
         variant="ghost" 
         size="sm"
         :disabled="currentPage >= totalPages"
