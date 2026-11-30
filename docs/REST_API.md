@@ -26,6 +26,8 @@ curl -sS -X POST "$BASE_URL/api/v1/monitors" \
 
 Take the returned `data.id` as `MONITOR_ID`. Creation returns HTTP200 with `{ok,data}`. Request URL, headers/body and credentials are write-only. Safe responses expose configured flags; omitted secret fields on PUT preserve existing configuration, supplied values replace it, `clearSecrets:["headers"]` explicitly clears it. Replacement wins if the same field is supplied and cleared. Editors are trusted to use workspace secrets; this does not prevent them sending preserved secrets to a changed destination.
 
+`resendInterval` is 0–1440 minutes; 0 disables repeated DOWN reminders. Each channel receives at most one `STILL_DOWN` reminder per interval bucket **within one continuous DOWN incident** (`statusChangedAt` defines the incident). Recovery and a later DOWN start a new incident with a fresh reminder sequence, so an old dedupe record cannot suppress the new incident's reminders.
+
 ```sh
 curl -sS -X POST "$BASE_URL/api/v1/monitors/$MONITOR_ID/test" \
  -H "x-api-key: $API_KEY" -H "x-workspace-id: $WORKSPACE_ID" -H "x-environment-id: $ENVIRONMENT_ID" \

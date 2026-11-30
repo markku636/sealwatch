@@ -26,4 +26,12 @@
 
 ## 迭代紀錄
 
-（待 R198 開始）
+R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy4 實作。
+- **Kimi plan** 選定 A：resend dedupe key 沒帶 incident identity，前一次 DOWN 的提醒會抑制後一次的同一 bucket；
+  候選 B（maintenance 取消延遲 DOWN）／C（文件澄清 0 值）留待後續。
+- 先補 `tests/resend-alert.test.ts`  regression（共享 dedupe Set、同 incident 去重、新 incident 不受抑制），
+  舊 code 確認紅燈；再於 `commit-result.ts` 把 `previous.statusChangedAt` 加入 resend hash。
+- 相關 unit 12/12、unit 334/334、typecheck 0、build 成功、outbox integration 3/3。
+- `docs/REST_API.md` 補 incident 語意（statusChangedAt 定義 incident，UP 後再 DOWN 是新序列）。
+- 風險：部署時正在 DOWN 的 monitor 可能多一次 STILL_DOWN（新 hash namespace 不看舊 key）；無 migration，
+  revert 三檔即可，不清 dedupe／outbox。

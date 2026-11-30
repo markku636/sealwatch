@@ -65,7 +65,10 @@ export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult)
       if(resend&&channels.length){
         // Repeat reminder every resendInterval minutes while the monitor stays down.
         const bucket=Math.floor(downMs/(resendEvery*60_000))
-        const rows=channels.map((channel:any)=>({runId:monitor.runId,eventType:'resend',notificationId:channel.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,monitorId:monitor.id,dedupeKey:createHash('sha256').update(`resend:${monitor.id}:${channel.id}:${bucket}`).digest('hex'),payload:{monitorId:monitor.id,name:monitor.name,status:0,ping,code:'STILL_DOWN',eventType:'resend',downMinutes:Math.floor(downMs/60_000),time:now.toISOString()},nextAttemptAt:now}))
+        // Each continuous DOWN incident gets its own dedupe namespace; a reminder from a
+        // previous incident must never suppress the same bucket of a later incident.
+        const downStartedAtMs=previous?.statusChangedAt instanceof Date?previous.statusChangedAt.getTime():0
+        const rows=channels.map((channel:any)=>({runId:monitor.runId,eventType:'resend',notificationId:channel.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,monitorId:monitor.id,dedupeKey:createHash('sha256').update(`resend:${monitor.id}:${channel.id}:${downStartedAtMs}:${bucket}`).digest('hex'),payload:{monitorId:monitor.id,name:monitor.name,status:0,ping,code:'STILL_DOWN',eventType:'resend',downMinutes:Math.floor(downMs/60_000),time:now.toISOString()},nextAttemptAt:now}))
         const fresh=await tx.notificationDedupe.createManyAndReturn({data:rows.map((row:any)=>({key:row.dedupeKey,monitorId:monitor.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,notificationId:row.notificationId})),skipDuplicates:true,select:{key:true}})
         const keys=new Set(fresh.map((row:any)=>row.key));if(keys.size)await tx.notificationOutbox.createMany({data:rows.filter((row:any)=>keys.has(row.dedupeKey)),skipDuplicates:true})
       }

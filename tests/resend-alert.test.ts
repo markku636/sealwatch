@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { commitMonitorResult } from '../server/services/monitor/commit-result'
 
-function makeTx(nowIso: string, downSinceIso: string) {
+function makeTx(nowIso: string, downSinceIso: string, keys = new Set<string>()) {
   const outbox: any[] = []
   const now = new Date(nowIso)
   const downSince = new Date(downSinceIso)
@@ -15,11 +15,15 @@ function makeTx(nowIso: string, downSinceIso: string) {
     },
     notification: { findMany: async () => [{ id: 7 }] },
     notificationDedupe: {
-      createManyAndReturn: async ({ data }: any) => data.map((row: any) => ({ key: row.key })),
+      createManyAndReturn: async ({ data }: any) => {
+        const fresh = data.filter((row: any) => !keys.has(row.key))
+        for (const row of fresh) keys.add(row.key)
+        return fresh.map((row: any) => ({ key: row.key }))
+      },
     },
     notificationOutbox: { createMany: async ({ data }: any) => { outbox.push(...data) } },
   }
-  return { tx, outbox }
+  return { tx, outbox, keys }
 }
 
 const monitor: any = {
@@ -43,6 +47,22 @@ describe('resend-while-down alerts', () => {
     const { tx, outbox } = makeTx('2026-11-22T00:02:00.000Z', '2026-11-22T00:00:00.000Z')
     await commitMonitorResult(tx, monitor, check)
     assert.equal(outbox.length, 0)
+  })
+
+  it('does not let a previous DOWN incident suppress the next one in the same bucket', async () => {
+    const keys = new Set<string>()
+    const first = makeTx('2026-11-22T00:10:00.000Z', '2026-11-22T00:00:00.000Z', keys)
+    await commitMonitorResult(first.tx, monitor, check)
+    assert.equal(first.outbox.length, 1)
+
+    const repeat = makeTx('2026-11-22T00:10:00.000Z', '2026-11-22T00:00:00.000Z', keys)
+    await commitMonitorResult(repeat.tx, monitor, check)
+    assert.equal(repeat.outbox.length, 0)
+
+    const second = makeTx('2026-11-22T01:10:00.000Z', '2026-11-22T01:00:00.000Z', keys)
+    await commitMonitorResult(second.tx, monitor, check)
+    assert.equal(second.outbox.length, 1)
+    assert.notEqual(second.outbox[0].dedupeKey, first.outbox[0].dedupeKey)
   })
 
   it('does not resend when no interval is configured', async () => {
