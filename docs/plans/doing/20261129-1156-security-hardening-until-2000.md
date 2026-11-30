@@ -118,3 +118,9 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - unit 333/333、tsc 0、build 0；乾净 worktree artifact `f8f76af1…` → loader `96fcad6` → app `eb55c29`
   （**rev818** Healthy/Synced，兩域 200）。
 - 線上以登入 session 實測該端點：HTTP 200、`cache-control: no-store`。
+
+## 2026-11-30 10:00 完整回歸
+
+- 乾净 worktree（HEAD `811b703`）build + 完整整合：**144 pass / 0 fail / 1 skip**，全綠。
+- MCP 端點權限複審：`delivery_log`／`delivery_health` 都有 `requireAdmin()`，
+  且 adminSession 只在 platformAdmin + session auth 時成立；API key 不可，無越權疑慮。
