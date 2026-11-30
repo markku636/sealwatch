@@ -373,7 +373,7 @@
             <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
             <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
           </div>
-          <button class="btn btn-secondary" @click="closeDay">×</button>
+          <button type="button" class="btn btn-secondary" aria-label="Close day details" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
         </div>
         <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" aria-label="Day heartbeat summary">
           <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
@@ -1049,6 +1049,25 @@ async function onDaySelected(day:{date:string}){
   finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
 }
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters();setDayQuery(null)}
+const uptimeHistoryRef = ref<{focusDay:(date:string)=>void} | null>(null)
+function closeDayAndFocus() {
+  const date = selectedDay.value
+  closeDay()
+  if (date) setTimeout(() => {
+    uptimeHistoryRef.value?.focusDay(date)
+    const cell = document.querySelector(`.uptime-history button[title^="${date}"]`) as HTMLElement | null
+    cell?.focus()
+  }, 0)
+}
+function onDayEscape(event: KeyboardEvent) {
+  if (!selectedDay.value) return
+  const target = event.target as HTMLElement | null
+  if (target?.tagName === 'SELECT') return
+  event.preventDefault()
+  closeDayAndFocus()
+}
+onMounted(() => document.addEventListener('keydown', onDayEscape))
+onUnmounted(() => document.removeEventListener('keydown', onDayEscape))
 onUnmounted(cancelDayLoad)
 async function loadInitialHeartbeats(){
   initialHistoryError.value='';initialHistoryLoading.value=true;initialHistoryStarted.value=true

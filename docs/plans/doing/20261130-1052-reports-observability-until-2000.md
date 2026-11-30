@@ -216,3 +216,9 @@ R236 ✅ 心跳方向鍵導覽 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗停點、四鍵與邊界、空格、開關與即時更新；首次模板改動未成功寫入，重建後補上。
 - 驗證：unit 384/384、typecheck 0、build 成功、52 個 browser 測試 52/52。
 - 部署：隔離 worktree 未合併。
+
+R237 ✅ 熱圖鑽取 Esc 關閉與焦點復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- Close 鈕補 type／aria-label；selectedDay 時 document 攔截 Esc（SELECT 除外），closeDay 後聚焦原 UTC 日並維持單一 roving tab stop。
+- browser 驗從搜尋欄／日期格按 Esc 與點 Close 皆關閉、query 清除、原日聚焦；分享／方向鍵／Retry 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
+- 部署：隔離 worktree 未合併。

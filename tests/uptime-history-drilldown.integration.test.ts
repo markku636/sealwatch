@@ -64,7 +64,7 @@ test('browser drills from a heatmap day into its heartbeats', {timeout:60000}, a
     assert.match(await cells.nth(3).innerText(), /Check failed/)
     assert.match(await cells.nth(4).innerText(), /CONNECTION_REFUSED/)
     assert.equal(await page.locator(`.uptime-history button[title^="${today}"].ring-2`).count(), 1, 'selected day is highlighted')
-    await panel.getByRole('button', {name:'×'}).click()
+    await panel.getByRole('button', {name:/Close day details|關閉日詳情/}).click()
     assert.equal(await page.locator(`.card:has-text("${today} (UTC)")`).count(), 0, 'panel closes')
     assert.deepEqual(errors, [])
   } finally {
@@ -112,9 +112,51 @@ test('browser ignores a late day response after switching days', {timeout:60000}
     await page.waitForTimeout(1500)
     assert.doesNotMatch(await panel.innerText(), /CODE_A/, 'the delayed first day never overwrites the second')
 
-    await panel.getByRole('button', {name:'×'}).click()
+    await panel.getByRole('button', {name:/Close day details|關閉日詳情/}).click()
     await page.waitForTimeout(1500)
     assert.equal(await page.locator('.card').filter({hasText:`${today} (UTC)`}).count(), 0, 'a cancelled response does not refill a closed panel')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
+test('browser closes a drilled day with Escape and restores focus', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-escape')
+    scope = await workspace(identity, 'Heatmap escape')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Escape day target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const day = new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(`${day}T09:00:00.000Z`), coverageSeconds:60, ping:5, checkCode:'ESC_CODE'}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    const cell = page.locator(`.uptime-history button[title^="${day}"]`)
+    await cell.waitFor()
+    await cell.click()
+    await page.getByText(`${day} (UTC)`).first().waitFor()
+    await page.getByLabel('Search day heartbeats').press('Escape')
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('day'))
+    assert.equal(await page.getByText(`${day} (UTC)`).count(), 0)
+    assert.equal(await page.evaluate(expected => document.activeElement?.getAttribute('title')?.startsWith(expected), day), true, 'focus returns to the original day')
+    assert.equal(await cell.getAttribute('aria-pressed'), 'false')
+    assert.equal(await page.locator('.uptime-history button[tabindex="0"]').count(), 1, 'still a single tab stop')
+
+    await cell.click()
+    await page.getByText(`${day} (UTC)`).first().waitFor()
+    await cell.press('Escape')
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('day'))
+    assert.equal(await page.getByText(`${day} (UTC)`).count(), 0, 'Escape works from the heatmap cell too')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
@@ -185,14 +227,14 @@ test('browser restores a shared heatmap day from the URL', {timeout:60000}, asyn
     await page.reload()
     await page.getByText(`${day} (UTC)`).first().waitFor()
     await page.waitForFunction(expected => !!document.querySelector(`.uptime-history button[title^="${expected}"][aria-pressed="true"]`), day)
-    assert.equal(await page.getByRole('button', {name:'×'}).count(), 1)
-    await page.getByRole('button', {name:'×'}).click()
+    assert.equal(await page.getByRole('button', {name:/Close day details|關閉日詳情/}).count(), 1)
+    await page.getByRole('button', {name:/Close day details|關閉日詳情/}).click()
     await page.waitForFunction(() => !new URLSearchParams(location.search).has('day'))
 
     await page.goto(`${base}/monitors/${monitor.data.id}?day=2026-13-99`)
     await page.getByText('Share day target').first().waitFor()
     await page.waitForTimeout(500)
-    assert.equal(await page.getByRole('button', {name:'×'}).count(), 0, 'an invalid day does not open a panel')
+    assert.equal(await page.getByRole('button', {name:/Close day details|關閉日詳情/}).count(), 0, 'an invalid day does not open a panel')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
@@ -230,7 +272,7 @@ test('browser exposes heatmap day details to assistive tech', {timeout:60000}, a
     await page.getByText(`${today} (UTC)`).first().waitFor()
     assert.equal(await day.getAttribute('aria-pressed'), 'true')
     assert.match(await day.getAttribute('aria-label') || '', /Selected|已選取/)
-    await page.getByRole('button', {name:'×'}).click()
+    await page.getByRole('button', {name:/Close day details|關閉日詳情/}).click()
     await page.waitForTimeout(300)
     assert.equal(await day.getAttribute('aria-pressed'), 'false', 'closing the panel clears the pressed state')
     assert.deepEqual(errors, [])

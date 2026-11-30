@@ -171,6 +171,13 @@ watch(validDayIndices, indices => {
     focusedDayIndex.value = indices.length ? indices[indices.length - 1]! : null
   }
 }, {immediate:true})
+function focusDay(date: string) {
+  const index = calendarDays.value.findIndex(day => dayKey(day) === date)
+  if (index === -1) return
+  focusedDayIndex.value = index
+  nextTick(() => dayButtons.value[index]?.focus())
+}
+defineExpose({focusDay})
 function onDayKeydown(event: KeyboardEvent, index: number) {
   const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1
     : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7 : 0
