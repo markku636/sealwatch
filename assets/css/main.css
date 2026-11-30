@@ -172,8 +172,9 @@ html:not(.dark) .text-red-600 { color: #b91c1c !important; }
 html:not(.dark) .text-emerald-600 { color: #047857 !important; }
 html:not(.dark) .text-blue-600 { color: #1d4ed8 !important; }
 html:not(.dark) .text-amber-600 { color: #b45309 !important; }
-/* 亮綠 badge 上的中綠字只有約 3.1:1，改成深綠。 */
-html:not(.dark) .badge-primary { color: #065f46 !important; }
+/* 亮綠 badge 上的中綠字只有約 3.1:1，改成深綠；此 badge 在深色模式仍是淺底，
+   故兩個模式都適用（不掛 html:not(.dark)）。 */
+.badge-primary { color: #065f46 !important; }
 
 /* gray-500 on the near-black dark surfaces misses 4.5:1 */
 html.dark .text-gray-500 {
