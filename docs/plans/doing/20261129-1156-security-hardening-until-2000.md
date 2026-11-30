@@ -124,3 +124,11 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - 乾净 worktree（HEAD `811b703`）build + 完整整合：**144 pass / 0 fail / 1 skip**，全綠。
 - MCP 端點權限複審：`delivery_log`／`delivery_health` 都有 `requireAdmin()`，
   且 adminSession 只在 platformAdmin + session auth 時成立；API key 不可，無越權疑慮。
+
+## 2026-11-30 批次排序選項（10:15）
+
+- Haiku 子代理把 worst-first checkbox 換成 site-wide native select，新增「Input order」；
+  我修正回預設 `worst` 並保留原本「error 列在前、再依分數升序」的行為（commit `dab30d4`）。
+- unit 334/334、tsc 0、build 0；乾净 worktree artifact `7b04a22f…` → loader `2c4c5a8` → app `092ddaa`
+  （**rev823** Healthy/Synced，兩域 200）。
+- 線上跑 2 筆 batch 後實測 select：`["Input order","Worst first"]`、預設值 `worst`。
