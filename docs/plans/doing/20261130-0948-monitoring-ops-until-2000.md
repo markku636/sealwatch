@@ -35,3 +35,13 @@ R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy
 - `docs/REST_API.md` 補 incident 語意（statusChangedAt 定義 incident，UP 後再 DOWN 是新序列）。
 - 風險：部署時正在 DOWN 的 monitor 可能多一次 STILL_DOWN（新 hash namespace 不看舊 key）；無 migration，
   revert 三檔即可，不清 dedupe／outbox。
+
+## 檢查點 12:02 CST
+
+- `deploy_get_status`: revision **841**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=a8860849…`。
+- `git status --short` 只有另一條 session 的 site-audit WIP（`pages/site-audit/index.vue`、
+  `tests/site-audit-combined-export.integration.test.ts`），未碰。
+- unit **334 pass / 0 fail**、typecheck **0 error**；outbox integration 3/3（R198 相關）。
+- 完整整合測試目前被 `127.0.0.1:55464` 的 kubectl port-forward 反覆 `lost connection to pod` 擋住，
+  多次以 setsid 重建仍於約 2 分鐘內斷線；不干擾別人的連線。最近乾淨全量：**134 pass / 0 fail / 1 skip**。
+- Kimi K3 已委派 R201 規劃，回來後由 Hy4 落地。
