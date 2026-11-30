@@ -54,3 +54,9 @@ R209 ✅ 詳情事件篩選空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4 實
 - browser 點 Reset 後驗證兩欄清空、3 列恢復。
 - 驗證：unit 383/383、typecheck 0、build 成功、35 個 browser 測試 35/35。
 - 部署：隔離 worktree 未合併。
+
+R210 ✅ 回應圖重試與競態修正 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- loadPingSeries 加 loading／error／seq＋AbortController，切時段與離頁作廢舊請求；alert＋Retry；chartPoints 只用 pingSeries，不再 fallback 心跳。
+- browser 驗 7d 500→Retry 出圖、30d 慢回應→1y 不被覆蓋。
+- 驗證：unit 383/383、typecheck 0、build 成功、36 個 browser 測試 36/36。
+- 部署：隔離 worktree 未合併。

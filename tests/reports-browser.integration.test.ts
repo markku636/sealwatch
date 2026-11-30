@@ -218,6 +218,60 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
   }
 })
 
+test('browser retries the response chart and ignores a stale period response', {timeout:90000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-chart-race')
+    scope = await workspace(identity, 'Report chart race')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Chart race target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:1, time:new Date(now-2*3600_000), coverageSeconds:60, ping:7},
+      {monitorId:monitor.data.id, status:1, time:new Date(now-10*86400_000), coverageSeconds:60, ping:22},
+      {monitorId:monitor.data.id, status:1, time:new Date(now-200*86400_000), coverageSeconds:60, ping:111},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let fail7d = true, slow30d = true
+    await page.route('**/ping-series*', async route => {
+      const period = new URL(route.request().url()).searchParams.get('period')
+      try {
+        if (fail7d && period === '7d') { await route.fulfill({status:500, contentType:'application/json', body:'{}'}); return }
+        if (slow30d && period === '30d') await new Promise(resolve => setTimeout(resolve, 1200))
+        await route.continue()
+      } catch { /* cancelled by a newer chart period */ }
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Chart race target').first().waitFor()
+    await page.getByRole('button', {name:'7d'}).click()
+    const chartAlert = page.getByRole('alert').last()
+    await chartAlert.waitFor()
+    fail7d = false
+    await chartAlert.getByRole('button', {name:/Retry|重試/}).click()
+    await page.getByRole('img', {name:'Response time chart'}).waitFor()
+    assert.match(await page.locator('svg[aria-label="Response time chart"] circle title').first().textContent() || '', /ms/, 'a successful retry draws the chart')
+
+    await page.getByRole('button', {name:'30d'}).click()
+    await page.getByRole('button', {name:'1y'}).click()
+    await page.locator('h3').filter({hasText:/Last Year/}).waitFor()
+    await page.waitForTimeout(1500)
+    const titles = await page.locator('svg[aria-label="Response time chart"] circle title').allTextContents()
+    assert.ok(titles.some(text => text.includes('111')), 'the delayed 30d response does not overwrite the 1y series')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser ignores stale responses and supports cancelling and retrying a load', {timeout:90000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

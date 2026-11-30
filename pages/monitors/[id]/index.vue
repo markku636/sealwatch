@@ -423,7 +423,11 @@
             <button v-for="p in chartPeriods" :key="p.value" class="btn btn-secondary text-xs" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="chartPeriod=p.value">{{ p.label }}</button>
           </div>
         </div>
-        <div v-if="chartPoints" class="relative pl-14">
+        <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="chartError" role="alert" class="text-sm text-red-400">
+          {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
+        </p>
+        <div v-else-if="chartPoints" class="relative pl-14">
           <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="w-full h-48 overflow-visible" role="img" aria-label="Response time chart">
             <defs>
               <linearGradient id="responseTimeFill" x1="0" y1="0" x2="0" y2="1">
@@ -439,8 +443,8 @@
             </circle>
           </svg>
           <div class="absolute left-0 top-0 bottom-0 w-12 flex flex-col justify-between text-xs text-gray-500 pointer-events-none">
-            <span>{{ maxPing }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-            <span>{{ Math.round(maxPing / 2) }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span>{{ chartPoints.max }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span>{{ Math.round(chartPoints.max / 2) }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
             <span>{{ isScoreMonitor ? '0/100' : '0ms' }}</span>
           </div>
         </div>
@@ -1246,29 +1250,40 @@ const initialChartPeriod = typeof route.query.period === 'string' && ['24h','7d'
 const chartPeriod = ref<ChartPeriod>(initialChartPeriod)
 const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
-
+const chartLoading = ref(false), chartError = ref('')
+let chartSeq = 0, chartAbort: AbortController | undefined
+function cancelChartLoad() { chartSeq++; chartAbort?.abort(); chartAbort = undefined }
 async function loadPingSeries() {
+  cancelChartLoad()
+  const seq = chartSeq, controller = new AbortController(), signal = controller.signal
+  chartAbort = controller
+  const periodArg = chartPeriod.value
+  const latest = () => seq === chartSeq && !signal.aborted && chartPeriod.value === periodArg
+  chartLoading.value = true; chartError.value = ''; pingSeries.value = []
   try {
-    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: chartPeriod.value } })
-    pingSeries.value = result?.data || []
-  } catch {
-    pingSeries.value = []
+    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
+    if (latest()) pingSeries.value = result?.data || []
+  } catch (e: any) {
+    if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || 'Unable to load response data')
+  } finally {
+    if (latest()) { chartLoading.value = false; chartAbort = undefined }
   }
 }
 watch(chartPeriod, loadPingSeries)
+onUnmounted(cancelChartLoad)
 
 const chartPoints = computed(() => {
-  const beats = chartHeartbeats.value.filter((beat: any) => beat && Number.isFinite(Number(beat.ping)))
+  const beats = pingSeries.value
   if (!beats.length) return null
-  const max = Math.max(maxPing.value, 1)
+  const max = Math.max(1, ...beats.map(beat => Number(beat.ping) || 0))
   const top = 14, bottom = 158
   const xOf = (index: number) => beats.length === 1 ? 400 : (index / (beats.length - 1)) * 800
   const yOf = (value: number) => top + (1 - Math.min(value, max) / max) * (bottom - top)
-  const points = beats.map((beat: any, index: number) => ({
+  const points = beats.map((beat, index) => ({
     x: xOf(index),
     y: yOf(Number(beat.ping)),
     ping: Math.round(Number(beat.ping)),
-    down: beat.status === 0,
+    down: beat.down > 0,
     label: formatDateTime(beat.time),
   }))
   const line = points.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ')
@@ -1279,6 +1294,7 @@ const chartPoints = computed(() => {
     area,
     startLabel: points[0]?.label || '',
     endLabel: points[points.length - 1]?.label || '',
+    max,
   }
 })
 
