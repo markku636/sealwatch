@@ -113,6 +113,7 @@
 import { isValidVariableName, useEnvironmentVariables, validateVariableMap } from '~/composables/useEnvironmentVariables'
 import { previewEnvironmentVariables } from '~/utils/variable-preview'
 
+const toast = useToast()
 const route = useRoute()
 const { current, canManage, load, change } = useWorkspace()
 const { environments, load: loadEnvironments, selected: selectedEnvironmentOf, saveEnvironment, reset: resetEnvironments } = useEnvironmentVariables()
@@ -184,8 +185,8 @@ watch(() => current.value?.id, (id, previous) => {
 
 async function act(action: () => Promise<unknown>) {
   const id = current.value?.id; busy.value = true; error.value = ''; notice.value = ''
-  try { await action(); await load(); if (current.value?.id === id) { await refresh(); notice.value = 'Saved' } }
-  catch (e: any) { if (current.value?.id === id) error.value = e?.data?.message || e?.message || 'Unable to save' }
+  try { await action(); await load(); if (current.value?.id === id) { await refresh(); notice.value = 'Saved'; toast.add({ title: 'Success', description: 'Saved', color: 'success' }) } }
+  catch (e: any) { if (current.value?.id === id) { error.value = e?.data?.message || e?.message || 'Unable to save'; toast.add({ title: 'Error', description: error.value, color: 'error' }) } }
   finally { busy.value = false }
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
+const toast = useToast()
 const { data: profile, pending, error, refresh } = await useFetch<any>('/api/auth/profile', { headers: useRequestHeaders(['cookie']) })
 const timezone = ref('UTC'), saving = ref(false), saveError = ref(''), saved = ref(false)
 watch(profile, value => { if (value) timezone.value = value.timezone || 'UTC' }, { immediate: true })
@@ -26,8 +27,10 @@ async function save() {
     await $fetch('/api/auth/profile', { method: 'PUT', body: { timezone: timezone.value } })
     await refresh()
     saved.value = true
+    toast.add({ title: 'Success', description: 'Profile saved', color: 'success' })
   } catch (e: any) {
     saveError.value = e.data?.message || 'Unable to save profile'
+    toast.add({ title: 'Error', description: saveError.value, color: 'error' })
   } finally {
     saving.value = false
   }

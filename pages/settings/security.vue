@@ -287,7 +287,7 @@ function copyToClipboard(text: string) {
 
     <!-- Advanced Security -->
     <div class="section-card border border-red-500/30">
-      <h5 class="text-lg font-semibold text-red-400 mb-4">⚠️ Advanced Security</h5>
+      <h5 class="text-lg font-semibold text-red-600 dark:text-red-400 mb-4">⚠️ Advanced Security</h5>
       
       <!-- Disable Auth Toggle -->
       <div class="mb-6">
@@ -302,7 +302,7 @@ function copyToClipboard(text: string) {
           </label>
         </div>
         <div v-if="disableAuth" class="mt-3 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
-          <p class="text-red-400 text-sm">⚠️ Authentication is currently disabled. Anyone can access your dashboard!</p>
+          <p class="text-red-700 dark:text-red-300 text-sm">⚠️ Authentication is currently disabled. Anyone can access your dashboard!</p>
         </div>
       </div>
     </div>
@@ -326,7 +326,7 @@ function copyToClipboard(text: string) {
               <p class="text-gray-900 dark:text-white">{{ session.userAgent || 'Unknown Device' }}</p>
               <p class="text-sm text-gray-600 dark:text-gray-400">
                 {{ session.ip || 'Unknown IP' }} · Last active: {{ new Date(session.lastActive).toLocaleString() }}
-                <span v-if="session.current" class="text-green-400 ml-2">(Current)</span>
+                <span v-if="session.current" class="text-green-800 dark:text-green-400 ml-2">(Current)</span>
               </p>
             </div>
           </div>
@@ -347,7 +347,7 @@ function copyToClipboard(text: string) {
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-2 text-center">
               Or enter manually: 
-              <code class="bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer" @click="copyToClipboard(twoFactorSetupData.secret)">
+              <code class="bg-gray-200 dark:bg-gray-700 dark:text-gray-200 px-2 py-1 rounded cursor-pointer" @click="copyToClipboard(twoFactorSetupData.secret)">
                 {{ twoFactorSetupData.secret }}
               </code>
             </p>
@@ -357,7 +357,7 @@ function copyToClipboard(text: string) {
             <div class="grid grid-cols-2 gap-2 p-3 bg-gray-200 dark:bg-gray-700 rounded-lg font-mono text-sm">
               <span v-for="code in twoFactorSetupData.backupCodes" :key="code" class="text-gray-700 dark:text-gray-300">{{ code }}</span>
             </div>
-            <button class="text-green-400 text-sm mt-2" @click="copyToClipboard(twoFactorSetupData.backupCodes.join('\n'))">
+            <button class="text-green-700 dark:text-green-400 text-sm mt-2" @click="copyToClipboard(twoFactorSetupData.backupCodes.join('\n'))">
               Copy all codes
             </button>
           </div>
@@ -378,7 +378,7 @@ function copyToClipboard(text: string) {
     <!-- 2FA Disable Modal -->
     <div v-if="showTwoFactorDisable" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold text-red-500 dark:text-red-400 mb-4">Disable Two-Factor Authentication</h3>
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">Disable Two-Factor Authentication</h3>
         <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your password to confirm disabling 2FA.</p>
         <input v-model="disablePassword" type="password" class="input-field mb-4" placeholder="Password" />
         <div class="flex gap-3">
@@ -393,9 +393,9 @@ function copyToClipboard(text: string) {
     <!-- Disable Auth Warning Modal -->
     <div v-if="showDisableAuthWarning" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold text-red-500 dark:text-red-400 mb-4">⚠️ Warning: Disable Authentication</h3>
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Warning: Disable Authentication</h3>
         <div class="bg-red-500/20 border border-red-500/30 rounded-lg p-4 mb-4">
-          <p class="text-red-400 text-sm">
+          <p class="text-red-700 dark:text-red-300 text-sm">
             This will allow <strong>anyone</strong> to access your SealWatch dashboard without logging in. 
             Only do this if you're sure your instance is not publicly accessible.
           </p>
