@@ -15,7 +15,7 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
-R202 ✅ 鑽取沿用報表時段 — commit 待填：
+R202 ✅ 鑽取沿用報表時段 — commit `b349941`：
 - 規劃：Kimi K3.1 Pro；詳情回應圖原本固定 24h，鑽取後應沿用報表時段（含 1y）。
 - `pages/reports.vue` 連結加 period；`pages/monitors/[id]/index.vue` 白名單初始化圖表時段並補 1y；`server/api/v1/monitors/[id]/ping-series.get.ts` 補 1y、維持 60 桶。
 - browser 驗證 1y 鑽取／返回 query、非法值回 24h、ping-series 請求帶 period=1y。
