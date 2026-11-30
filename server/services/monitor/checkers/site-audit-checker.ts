@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import type { CheckResult } from '../checker'
-import { runSiteAudit, auditChecksSchema, type AuditReport } from '../../site-audit/audit'
+import { runSiteAudit, auditChecksSchema, type AuditInput, type AuditReport } from '../../site-audit/audit'
 import { workerPrisma } from '../../../utils/worker-prisma'
 
 export const siteAuditConfigSchema = z.object({
@@ -14,12 +14,66 @@ export const siteAuditConfigSchema = z.object({
   expectedStatus: z.number().int().min(100).max(599).optional(),
 }).strict()
 
+/** 正規化後比對目的地，避免 `https://a` 與 `https://a/` 被當成兩站。 */
+function normalizeCompareUrl(value: string): string {
+  try {
+    const url = new URL(value)
+    url.hash = ''
+    return url.href
+  } catch { return value }
+}
+
+// 內部用寬鬆版解析（urlA 可缺，checker 再 fallback monitor.url）；
+// 對外匯出的 schema 仍是 urlA 必填、其餘欄位 strict 拒絕。
+const compareConfigBaseSchema = z.object({
+  urlA: z.string().url().max(8192).optional(),
+  urlB: z.string().url().max(8192),
+  minScore: z.number().int().min(0).max(100).default(60),
+  checks: auditChecksSchema.optional(),
+  keyword: z.string().min(1).max(200).optional(),
+  expectedStatus: z.number().int().min(100).max(599).optional(),
+}).strict()
+
+export const siteCompareConfigSchema = compareConfigBaseSchema
+  .refine(config => !!config.urlA, { path: ['urlA'], message: 'urlA is required' })
+  .refine(
+    config => !config.urlA || normalizeCompareUrl(config.urlA) !== normalizeCompareUrl(config.urlB),
+    { path: ['urlB'], message: 'urlB must not be the same destination as urlA' },
+  )
+
 export interface SiteAuditCheckDeps {
   audit: (input: { url: string; keyword?: string }) => Promise<AuditReport>
   saveReport?: (monitorId: number, report: AuditReport) => Promise<void>
 }
 
+/** 寫入既有 visualCheckArtifact.metrics 的去敏感 compare 摘要。 */
+export interface CompareReportSummary {
+  viewportLabel: 'compare-report'
+  a: AuditReport
+  b: AuditReport
+  reportA: AuditReport
+  reportB: AuditReport
+  scoreA: number
+  scoreB: number
+  scoreDelta: number
+  minScore: number
+  differentCheckIds: string[]
+  diffCheckIds: string[]
+}
+
+export interface SiteCompareCheckDeps extends SiteAuditCheckDeps {
+  audit: (input: AuditInput) => Promise<AuditReport>
+  saveCompareReport?: (monitorId: number, summary: CompareReportSummary) => Promise<void>
+}
+
 const URL_PATTERN = /https?:\/\/[^\s)）"'，,]+/gi
+
+/** Compare 的錯誤訊息可能帶原始 URL；比照 redactAuditReport 只留 origin + pathname。 */
+function redactCompareText(value: string): string {
+  return value.replace(URL_PATTERN, raw => {
+    try { const url = new URL(raw); return `${url.origin}${url.pathname}` } catch { return '[redacted-url]' }
+  })
+}
 
 /** 報告可含使用者輸入的 URL（可能帶 token）；只保留 origin + pathname。 */
 export function redactAuditReport(report: AuditReport): AuditReport {
@@ -49,6 +103,16 @@ const defaultSaveReport: NonNullable<SiteAuditCheckDeps['saveReport']> = async (
   await workerPrisma.visualCheckArtifact.create({ data: {
     monitorId, viewportLabel: 'audit-report', status: 1, currentImage: null, diffImage: null,
     metrics: redactAuditReport(report) as unknown as Prisma.InputJsonValue,
+  } })
+}
+
+// Compare 只保留最新一筆：先清掉同 monitor 的舊 compare-report，再寫入新摘要。
+const defaultSaveCompareReport: NonNullable<SiteCompareCheckDeps['saveCompareReport']> = async (monitorId, summary) => {
+  const where = { monitorId, viewportLabel: 'compare-report' }
+  await workerPrisma.visualCheckArtifact.deleteMany({ where })
+  await workerPrisma.visualCheckArtifact.create({ data: {
+    monitorId, viewportLabel: 'compare-report', status: 1, currentImage: null, diffImage: null,
+    metrics: summary as unknown as Prisma.InputJsonValue,
   } })
 }
 
@@ -82,5 +146,77 @@ export async function checkSiteAudit(
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'AUDIT_ERROR', msg: String(error?.message || error).slice(0, 200) }
+  }
+}
+
+/**
+ * 排程版兩站比較：依序跑兩次 site-audit（A→B，共用 SSRF/public-destination 防護），
+ * 兩站都達 minScore 才算 UP；ping 存兩站較低分（0–100，與 site-audit 一致）。
+ * 內容差異只記錄在去敏感摘要，不影響判定；trial 不寫 DB，保存失敗也不影響判定。
+ */
+export async function checkSiteCompare(
+  monitor: any,
+  startTime: number,
+  signal?: AbortSignal,
+  deps: SiteCompareCheckDeps = { audit: runSiteAudit, saveCompareReport: defaultSaveCompareReport },
+): Promise<CheckResult> {
+  const aborted = (): CheckResult => ({ status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' })
+  const failed = (code: string, msg: string): CheckResult => ({ status: 0, ping: Date.now() - startTime, code, msg })
+
+  let config: z.infer<typeof compareConfigBaseSchema>
+  try { config = compareConfigBaseSchema.parse(typeof monitor.body === 'string' ? JSON.parse(monitor.body) : monitor.body || {}) }
+  catch { return failed('COMPARE_CONFIG', 'Invalid site-compare configuration') }
+
+  // urlA 優先用 body 設定，沒有才退回 monitor.url；兩站都必須是有效 URL 且不能指向同一目的地。
+  const urlA = config.urlA || monitor.url
+  const urlB = config.urlB
+  const validUrl = z.string().url().max(8192)
+  if (!urlA || !urlB || !validUrl.safeParse(urlA).success || !validUrl.safeParse(urlB).success) {
+    return failed('COMPARE_CONFIG', 'Two valid URLs are required for site-compare monitors')
+  }
+  if (normalizeCompareUrl(urlA) === normalizeCompareUrl(urlB)) {
+    return failed('COMPARE_CONFIG', 'urlA and urlB must not be the same destination')
+  }
+  if (signal?.aborted) return aborted()
+
+  const shared = {
+    ...(config.keyword ? { keyword: config.keyword } : {}),
+    ...(config.checks ? { checks: config.checks } : {}),
+    ...(config.expectedStatus ? { expectedStatus: config.expectedStatus } : {}),
+  }
+
+  try {
+    if (signal?.aborted) return aborted() // 第一次 audit 前
+    const a = await deps.audit({ url: urlA, ...shared })
+    if (signal?.aborted) return aborted() // 第一次 audit 後 / 第二次 audit 前
+    const b = await deps.audit({ url: urlB, ...shared })
+    if (signal?.aborted) return aborted() // 第二次 audit 後
+
+    const minScore = config.minScore
+    const scoreA = Math.max(0, Math.min(100, a.score))
+    const scoreB = Math.max(0, Math.min(100, b.score))
+    const scoreDelta = Math.abs(scoreA - scoreB)
+    const up = scoreA >= minScore && scoreB >= minScore
+
+    // msg 只放分數與差值，不放任何可能帶 query/token 的 URL。
+    const msg = `Compare A ${scoreA}/B ${scoreB} · Δ${scoreDelta} (min ${minScore})`
+
+    if (!monitor.includeTrialResponse && monitor.id && deps.saveCompareReport) {
+      const aChecks = new Map(a.checks.map(check => [check.id, check.status]))
+      const bChecks = new Map(b.checks.map(check => [check.id, check.status]))
+      const differentCheckIds = [...new Set([...aChecks.keys(), ...bChecks.keys()])]
+        .filter(id => aChecks.get(id) !== bChecks.get(id))
+      const redA = redactAuditReport(a)
+      const redB = redactAuditReport(b)
+      const summary: CompareReportSummary = {
+        viewportLabel: 'compare-report', a: redA, b: redB, reportA: redA, reportB: redB,
+        scoreA, scoreB, scoreDelta, minScore, differentCheckIds, diffCheckIds: differentCheckIds,
+      }
+      try { await deps.saveCompareReport(monitor.id, summary) } catch { /* 報告保存失敗不影響判定 */ }
+    }
+
+    return { status: up ? 1 : 0, ping: Math.min(scoreA, scoreB), code: up ? 'COMPARE_OK' : 'COMPARE_LOW', msg }
+  } catch (error: any) {
+    return failed('COMPARE_ERROR', `Compare failed: ${redactCompareText(String(error?.message || error)).slice(0, 200)}`)
   }
 }

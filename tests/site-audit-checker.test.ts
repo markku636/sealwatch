@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkSiteAudit, redactAuditReport } from '../server/services/monitor/checkers/site-audit-checker'
+import { checkSiteAudit, checkSiteCompare, redactAuditReport, siteCompareConfigSchema } from '../server/services/monitor/checkers/site-audit-checker'
 import { runSiteAudit, type AuditReport } from '../server/services/site-audit/audit'
 
 function report(score: number): AuditReport {
@@ -69,4 +69,165 @@ test('site-audit config in body can override the monitor URL and reject bad conf
   const bad = await checkSiteAudit({ url: 'https://example.com', body: '{oops' }, Date.now())
   assert.equal(bad.code, 'CONFIG_ERROR')
   assert.equal(typeof runSiteAudit, 'function')
+})
+
+function compareReport(score: number, url: string, failedIds: string[] = []): AuditReport {
+  const base = report(score)
+  // 報告內文刻意帶 query token，用來驗證只有心跳 msg 與保存的摘要被去敏感。
+  const summary = `details https://audit.example/path?token=SECRET_TOKEN`
+  return {
+    ...base,
+    url, finalUrl: url,
+    checks: [
+      { ...base.checks[0]!, summary, detail: [summary] },
+      { ...base.checks[1]!, summary },
+      { id: 'headers', label: '', status: failedIds.includes('headers') ? 'fail' : 'pass', summary },
+    ],
+  }
+}
+
+test('site-compare runs A then B in order and stores the lower score in ping', async () => {
+  const seen: string[] = []
+  const result = await checkSiteCompare(
+    { id: 10, body: { urlA: 'https://a.example/', urlB: 'https://b.example/page', minScore: 50 } },
+    Date.now(), undefined,
+    {
+      audit: async ({ url }) => { seen.push(url); return compareReport(url.startsWith('https://a') ? 92 : 65, url) },
+      saveCompareReport: async () => {},
+    },
+  )
+  assert.deepEqual(seen, ['https://a.example/', 'https://b.example/page'])
+  assert.equal(result.status, 1)
+  assert.equal(result.code, 'COMPARE_OK')
+  assert.equal(result.ping, 65)
+  assert.match(result.msg, /A 92\/B 65 · Δ27/)
+})
+
+test('site-compare reports a low score without leaking URLs or tokens', async () => {
+  const result = await checkSiteCompare(
+    { body: { urlA: 'https://a.example/?token=SECRET_A', urlB: 'https://b.example/path?key=SECRET_B', minScore: 80 } },
+    Date.now(), undefined,
+    { audit: async ({ url }) => compareReport(url.startsWith('https://a') ? 91 : 42, url) },
+  )
+  assert.equal(result.status, 0)
+  assert.equal(result.code, 'COMPARE_LOW')
+  assert.equal(result.ping, 42)
+  assert.match(result.msg, /A 91\/B 42 · Δ49/)
+  assert.doesNotMatch(result.msg, /SECRET|token=|key=/)
+})
+
+test('site-compare rejects missing URLs, same destination and out-of-range minScore', async () => {
+  const badBodies: any[] = [
+    undefined,
+    { urlB: 'https://b.example' }, // 沒有 urlA 也沒有 monitor.url
+    { urlA: 'https://a.example', urlB: 'https://a.example/' }, // 正規化後同一站
+    { urlA: 'https://a.example', urlB: 'https://b.example', minScore: 101 },
+    { urlA: 'https://a.example', urlB: 'https://b.example', minScore: -1 },
+    { urlA: 'https://a.example', urlB: 'https://b.example', extra: true }, // strict
+  ]
+  for (const body of badBodies) {
+    let audited = false
+    const result = await checkSiteCompare(
+      { body }, Date.now(), undefined,
+      { audit: async () => { audited = true; return report(90) } },
+    )
+    assert.equal(result.status, 0, JSON.stringify(body))
+    assert.equal(result.code, 'COMPARE_CONFIG', JSON.stringify(body))
+    assert.equal(audited, false)
+  }
+  const fallback = await checkSiteCompare(
+    { url: 'https://a.example', body: { urlB: 'https://a.example/' } }, Date.now(), undefined,
+    { audit: async () => report(90) },
+  )
+  assert.equal(fallback.code, 'COMPARE_CONFIG')
+})
+
+test('siteCompareConfigSchema is strict, defaults minScore and rejects the same destination', () => {
+  const valid = siteCompareConfigSchema.safeParse({ urlA: 'https://a.example', urlB: 'https://b.example' })
+  assert.equal(valid.success, true)
+  if (valid.success) assert.equal(valid.data.minScore, 60)
+  assert.equal(siteCompareConfigSchema.safeParse({ urlA: 'https://a.example' }).success, false)
+  assert.equal(siteCompareConfigSchema.safeParse({ urlA: 'https://a.example', urlB: 'https://a.example/' }).success, false)
+  assert.equal(siteCompareConfigSchema.safeParse({ urlA: 'https://a.example', urlB: 'https://b.example', extra: 1 }).success, false)
+})
+
+test('site-compare forwards shared audit options to both sites', async () => {
+  const inputs: any[] = []
+  await checkSiteCompare(
+    { body: { urlA: 'https://a.example', urlB: 'https://b.example', keyword: 'hello', checks: { tls: false }, expectedStatus: 404 } },
+    Date.now(), undefined,
+    { audit: async input => { inputs.push(input); return compareReport(90, input.url) } },
+  )
+  assert.equal(inputs.length, 2)
+  for (const input of inputs) {
+    assert.equal(input.keyword, 'hello')
+    assert.deepEqual(input.checks, { tls: false })
+    assert.equal(input.expectedStatus, 404)
+  }
+})
+
+test('site-compare saves one redacted compare-report on schedule but nothing on trials', async () => {
+  const saved: any[] = []
+  const deps = {
+    audit: async ({ url }: { url: string }) => compareReport(88, `${url}?token=SECRET_TOKEN`, url.startsWith('https://b') ? ['headers'] : []),
+    saveCompareReport: async (id: number, summary: any) => { saved.push({ id, summary }) },
+  }
+  const body = { urlA: 'https://a.example/', urlB: 'https://b.example/' }
+  await checkSiteCompare({ id: 12, includeTrialResponse: true, body }, Date.now(), undefined, deps)
+  assert.equal(saved.length, 0)
+  await checkSiteCompare({ id: 12, body }, Date.now(), undefined, deps)
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].id, 12)
+  assert.equal(saved[0].summary.viewportLabel, 'compare-report')
+  assert.deepEqual(saved[0].summary.differentCheckIds, ['headers'])
+  assert.equal(saved[0].summary.scoreDelta, 0)
+  assert.equal(saved[0].summary.minScore, 60)
+  const artifact = JSON.stringify(saved[0].summary)
+  assert.doesNotMatch(artifact, /SECRET_TOKEN|token=/)
+  assert.match(artifact, /https:\/\/a\.example\//)
+})
+
+test('site-compare returns ABORTED before any audit when the signal is already aborted', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  let audited = 0
+  const result = await checkSiteCompare(
+    { body: { urlA: 'https://a.example', urlB: 'https://b.example' } },
+    Date.now(), controller.signal,
+    { audit: async () => { audited++; return report(90) } },
+  )
+  assert.equal(result.status, 0)
+  assert.equal(result.code, 'ABORTED')
+  assert.equal(audited, 0)
+})
+
+test('site-compare checks the abort signal between the two audits', async () => {
+  const controller = new AbortController()
+  const seen: string[] = []
+  const result = await checkSiteCompare(
+    { body: { urlA: 'https://a.example', urlB: 'https://b.example' } },
+    Date.now(), controller.signal,
+    { audit: async ({ url }) => { seen.push(url); controller.abort(); return compareReport(90, url) } },
+  )
+  assert.equal(result.status, 0)
+  assert.equal(result.code, 'ABORTED')
+  assert.deepEqual(seen, ['https://a.example'])
+})
+
+test('site-compare degrades gracefully on audit errors and failed report saves', async () => {
+  const failed = await checkSiteCompare(
+    { body: { urlA: 'https://a.example', urlB: 'https://b.example' } }, Date.now(), undefined,
+    { audit: async () => { throw new Error('fetch https://a.example/path?token=SECRET failed') } },
+  )
+  assert.equal(failed.status, 0)
+  assert.equal(failed.code, 'COMPARE_ERROR')
+  assert.doesNotMatch(failed.msg, /SECRET|token=/)
+
+  const ok = await checkSiteCompare(
+    { id: 13, body: { urlA: 'https://a.example', urlB: 'https://b.example' } }, Date.now(), undefined,
+    { audit: async ({ url }) => compareReport(90, url), saveCompareReport: async () => { throw new Error('db down') } },
+  )
+  assert.equal(ok.status, 1)
+  assert.equal(ok.code, 'COMPARE_OK')
+  assert.equal(ok.ping, 90)
 })

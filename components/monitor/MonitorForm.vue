@@ -18,7 +18,7 @@
             </option>
           </CommonAppNativeSelect>
           <p v-if="!['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
-          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno requests are scheduled by the bounded worker. Use a single declarative .bru request below; scripts and tests are ignored.</p>
+          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
         </div>
@@ -1282,16 +1282,23 @@ import type { AssertionSet } from '../../shared/types/assertions'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
+// Local whitelists: the shared R1 type list also holds legacy/group/manual entries
+// and site-compare, none of which can be created from this form yet.
+const creatableTypes = ['http','keyword','json-query','bruno','browser-flow','site-audit','security-scan','visual-diff','push'] as const
+const bodyUrlTypes = ['browser-flow','site-audit','security-scan','visual-diff'] as const
 interface Props {
   initialData?: any
   loading?: boolean
   submitLabel?: string
+  initialType?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   submitLabel: 'Create Monitor'
 })
+// Only preselect a type that this form can actually create; unknown values keep the default.
+const presetType = props.initialType && (creatableTypes as readonly string[]).includes(props.initialType) ? props.initialType : ''
 
 const emit = defineEmits(['submit'])
 const brunoEditor = ref<any>(null)
@@ -1381,7 +1388,7 @@ const initHeaders = (): Array<{ key: string; value: string }> => {
 }
 
 const form = reactive({
-  type: props.initialData?.type || 'http',
+  type: presetType || props.initialData?.type || 'http',
   name: props.initialData?.name || '',
   url: props.initialData?.url || '',
   hostname: props.initialData?.hostname || '',
@@ -1508,6 +1515,23 @@ const form = reactive({
   nodeId: props.initialData?.node_id || props.initialData?.nodeId || null,
   assignedNode: props.initialData?.assigned_node || props.initialData?.assignedNode || null,
 })
+
+// On edit, these checkers keep their target URL inside the JSON body (the editor
+// DTO hides `url`). Restore it into the visible field, but never overwrite a
+// value the user has already entered. Body content may be sensitive: parse it
+// locally, never log it or send it anywhere except the existing editor path.
+if (props.initialData && bodyUrlTypes.includes(form.type as typeof bodyUrlTypes[number])) {
+  try {
+    let body: any = props.initialData.body
+    if (typeof body === 'string') body = JSON.parse(body)
+    if (body && typeof body === 'object' && !Array.isArray(body) && !form.url) {
+      const restored = form.type === 'browser-flow' ? body.startUrl : body.url
+      if (typeof restored === 'string' && restored) form.url = restored
+    }
+  } catch {
+    // malformed / non-JSON body: leave the URL field empty
+  }
+}
 
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
@@ -1709,7 +1733,11 @@ const handleSubmit = async (trial=false) => {
     try {
       const config = JSON.parse(form.body || '{}')
       if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('root must be an object')
-      data.body = JSON.stringify({ ...config, url: form.url })
+      // browser-flow's schema is .strict() and only accepts startUrl; a stray
+      // `url` key is rejected as CONFIG_ERROR. Other advanced checkers keep `url`.
+      const urlKey = form.type === 'browser-flow' ? 'startUrl' : 'url'
+      // Keep a startUrl/url already stored in the config when no URL is entered.
+      data.body = JSON.stringify(form.url ? { ...config, [urlKey]: form.url } : config)
       advancedConfigError.value = ''
     } catch (error: any) {
       advancedConfigError.value = `Invalid JSON config: ${error?.message || String(error)}`

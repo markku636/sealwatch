@@ -72,38 +72,57 @@ test('audit and security share one navigation entry across desktop, mobile and d
       if (path === '/api/v1/site-audit/batch' || path === '/api/v1/security-scan/batch') batchPosts.push(request.url())
     })
 
-    // Desktop: exactly one sidebar entry, no separate Security Scan nav link.
+    // Desktop: the legacy pages are no longer standalone sidebar entries.
     await page.goto(`${base}/site-audit`)
-    const sidebarAudit = page.locator('aside nav a').filter({hasText:AUDIT_LINK})
-    assert.equal(await sidebarAudit.count(), 1, 'sidebar has one Audit & Security entry')
-    assert.equal(await sidebarAudit.getAttribute('href'), '/site-audit', 'the entry still targets /site-audit')
-    await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
+    for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
+      assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `sidebar has no ${label} entry`)
+    }
+    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'no separate Security Scan nav link')
     await assertModeNav(page, 'Website audit')
     assert.ok((await page.locator('button[title="Ctrl/Cmd + Enter"]').innerText()).includes('Audit'), 'audit mode main CTA audits')
 
-    // The same entry stays active when /security-scan is loaded directly.
+    // /security-scan is loaded directly with Monitors lit up as the single entry.
     await page.goto(`${base}/security-scan`)
-    assert.equal(await page.locator('aside nav a').filter({hasText:AUDIT_LINK}).count(), 1, 'single entry on /security-scan')
-    await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
+    assert.equal(await page.locator('aside nav a').filter({hasText:AUDIT_LINK}).count(), 0, 'no Audit & Security entry on /security-scan')
+    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'still no separate Security Scan nav link')
     await assertModeNav(page, 'Security scan')
 
-    // Mobile: one entry in the collapsed menu; clicking it collapses the menu again.
+    // All old deep links still render and light up Monitors without starting a batch.
+    batchPosts.length = 0
+    for (const path of ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']) {
+      const response = await page.goto(`${base}${path}`)
+      assert.equal(response?.status(), 200, `${path} still renders`)
+      await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
+      for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
+        assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `no ${label} sidebar entry on ${path}`)
+      }
+    }
+    assert.deepEqual(batchPosts, [], 'legacy deep links do not run a batch automatically')
+
+    // /monitors/groups keeps its own nav entry active.
+    await page.goto(`${base}/monitors/groups`)
+    await waitForClass(page, 'aside nav a:has-text("Groups")', 'sidebar-link-active')
+    assert.ok(!((await page.locator('aside nav a:has-text("Monitors")').getAttribute('class') || '').split(/\s+/).includes('sidebar-link-active')), 'Monitors is not active on /monitors/groups')
+
+    // Mobile: no standalone legacy entries; the collapsed menu still closes after navigation.
     await page.setViewportSize({width:390,height:844})
     await page.goto(`${base}/dashboard`)
-    const mobileAudit = page.locator('header a.mobile-nav-link').filter({hasText:AUDIT_LINK})
+    const mobileMonitors = page.locator('header a.mobile-nav-link').filter({hasText:'Monitors'})
     // Hydration may not have attached the menu toggle yet; retry the click.
-    for (let i = 0; i < 10 && !(await mobileAudit.count()); i++) {
+    for (let i = 0; i < 10 && !(await mobileMonitors.count()); i++) {
       await page.getByRole('button', {name:'Open navigation'}).click().catch(() => {})
       await page.waitForTimeout(300)
     }
-    await mobileAudit.waitFor()
-    assert.equal(await page.locator('header a.mobile-nav-link').filter({hasText:'Security Scan'}).count(), 0, 'mobile nav has no separate Security Scan entry')
-    assert.equal(await mobileAudit.count(), 1, 'mobile nav has one Audit & Security entry')
-    assert.equal(await mobileAudit.getAttribute('href'), '/site-audit', 'mobile entry targets /site-audit')
-    await mobileAudit.click()
-    await page.waitForURL('**/site-audit')
+    await mobileMonitors.waitFor()
+    for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK, 'Security Scan']) {
+      assert.equal(await page.locator('header a.mobile-nav-link').filter({hasText:label}).count(), 0, `mobile nav has no ${label} entry`)
+    }
+    assert.equal(await mobileMonitors.count(), 1, 'mobile nav has one Monitors entry')
+    assert.equal(await mobileMonitors.getAttribute('href'), '/monitors', 'mobile entry targets /monitors')
+    await mobileMonitors.click()
+    await page.waitForURL('**/monitors')
     assert.equal(await page.locator('header a.mobile-nav-link').count(), 0, 'mobile nav closes after navigation')
 
     // Deep link with a prefill must not auto-submit a scan.
@@ -111,7 +130,7 @@ test('audit and security share one navigation entry across desktop, mobile and d
     scanPosts.length = 0
     await page.goto(`${base}/security-scan?urls=${encodeURIComponent('https://example.com')}`)
     await waitForValue(page, 'textarea[aria-label="URLs to scan"]', 'https://example.com')
-    await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
+    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
     await assertModeNav(page, 'Security scan')
     await page.waitForTimeout(500)
     assert.deepEqual(scanPosts, [], 'direct load does not POST a security scan')

@@ -16,15 +16,6 @@
         <NuxtLink to="/monitors/groups" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
           <span>Groups</span>
         </NuxtLink>
-        <NuxtLink to="/bruno-tests" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-play-circle" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Bruno Tests</span>
-        </NuxtLink>
-        <NuxtLink to="/browser-flows" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-cursor-arrow-rays" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Browser Flows</span>
-        </NuxtLink>
-        <NuxtLink to="/site-audit" class="sidebar-link" :class="{ 'sidebar-link-active': auditSecurityActive }"><UIcon name="i-heroicons-magnifying-glass-circle" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Audit &amp; Security</span>
-        </NuxtLink>
         <NuxtLink to="/monitoring-as-code" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-code-bracket" class="w-4 h-4 shrink-0 opacity-70" />
           <span>As Code</span>
         </NuxtLink>
@@ -86,27 +77,6 @@
               active-class="nav-link-active"
             >
               Maintenance
-            </NuxtLink>
-            <NuxtLink
-              to="/bruno-tests"
-              class="nav-link"
-              active-class="nav-link-active"
-            >
-              Bruno Tests
-            </NuxtLink>
-            <NuxtLink
-              to="/browser-flows"
-              class="nav-link"
-              active-class="nav-link-active"
-            >
-              Browser Flows
-            </NuxtLink>
-            <NuxtLink
-              to="/site-audit"
-              class="nav-link"
-              :class="{ 'nav-link-active': auditSecurityActive }"
-            >
-              Audit &amp; Security
             </NuxtLink>
             <NuxtLink
               to="/monitoring-as-code"
@@ -236,30 +206,6 @@
               Maintenance
             </NuxtLink>
             <NuxtLink
-              to="/bruno-tests"
-              class="mobile-nav-link"
-              active-class="mobile-nav-link-active"
-              @click="mobileMenuOpen = false"
-            >
-              Bruno Tests
-            </NuxtLink>
-            <NuxtLink
-              to="/browser-flows"
-              class="mobile-nav-link"
-              active-class="mobile-nav-link-active"
-              @click="mobileMenuOpen = false"
-            >
-              Browser Flows
-            </NuxtLink>
-            <NuxtLink
-              to="/site-audit"
-              class="mobile-nav-link"
-              :class="{ 'mobile-nav-link-active': auditSecurityActive }"
-              @click="mobileMenuOpen = false"
-            >
-              Audit &amp; Security
-            </NuxtLink>
-            <NuxtLink
               to="/monitoring-as-code"
               class="mobile-nav-link"
               active-class="mobile-nav-link-active"
@@ -318,10 +264,13 @@
 <script setup lang="ts">
 const colorMode = useColorMode()
 const route = useRoute()
-// /monitors/groups has its own nav entry
-const monitorsActive = computed(() => route.path.startsWith('/monitors') && !route.path.startsWith('/monitors/groups'))
-// One nav entry covers both audit pages (including their sub-routes).
-const auditSecurityActive = computed(() => route.path.startsWith('/site-audit') || route.path.startsWith('/security-scan'))
+// Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
+const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']
+const monitorsActive = computed(() => {
+  const path = route.path
+  if (path.startsWith('/monitors/groups')) return false
+  return path.startsWith('/monitors') || legacyMonitorPaths.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
+})
 const mobileMenuOpen = ref(false)
 const { clear } = useUserSession()
 

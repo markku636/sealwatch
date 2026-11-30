@@ -28,6 +28,7 @@ import {
   checkSiteAudit,
   checkSecurityScan
 } from './checkers'
+import { checkSiteCompare } from './checkers/site-audit-checker'
 
 export interface CheckResult {
   status: number // 0: DOWN, 1: UP, 2: PENDING, 3: MAINTENANCE
@@ -136,6 +137,9 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
 
       case 'site-audit':
         return await checkSiteAudit(monitor, startTime, signal)
+
+      case 'site-compare':
+        return await checkSiteCompare(monitor, startTime, signal)
 
       case 'security-scan':
         return await checkSecurityScan(monitor, startTime, signal)
