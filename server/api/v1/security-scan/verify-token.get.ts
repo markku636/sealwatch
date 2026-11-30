@@ -12,6 +12,8 @@ const PER_USER = 10
 const windows = new Map<number, { time: number; count: number }>()
 
 export default defineEventHandler(async event => {
+  // 驗證碼是敏感性質，禁止任何中間層快取。
+  setResponseHeader(event, 'Cache-Control', 'no-store')
   const scope = await requireWorkspace(event, 'editor')
   const parsed = querySchema.safeParse(getQuery(event))
   if (!parsed.success) {
