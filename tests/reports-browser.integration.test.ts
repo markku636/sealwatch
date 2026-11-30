@@ -250,6 +250,7 @@ test('browser keeps the current report snapshot visible while refreshing', {time
     await page.getByRole('button', {name:/Refresh|重新整理/}).click()
     await page.getByLabel('Report loading progress').waitFor()
     assert.equal(await rows.count(), 1, 'the old row stays visible during a refresh')
+    assert.match(await page.getByLabel('Report rows count').innerText(), /1\s*\/\s*1/, 'the old count stays visible during a refresh')
     assert.match(await summary.innerText(), /1/, 'the summary stays visible during a refresh')
     assert.equal(await timestamp.innerText(), before, 'the snapshot timestamp is unchanged until success')
     await page.getByLabel('Report loading progress').waitFor({state:'hidden'})
@@ -387,6 +388,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     await page.getByRole('alert').waitFor()
     assert.equal(await page.locator('table tbody tr.hover-row').count(), 0, 'stale rows are dropped on a failed condition change')
     assert.equal(await page.getByLabel('Report last updated').count(), 0, 'stale snapshot time is dropped')
+    assert.equal(await page.getByLabel('Report rows count').count(), 0, 'a failed load is not reported as zero rows')
     assert.equal(await page.getByRole('button', {name:/CSV/}).isDisabled(), true)
     assert.equal(await page.getByText(/No monitors to report yet|尚無可產生報表/).count(), 0)
     assert.equal(await page.getByText(/No events match these filters|沒有符合條件的事件/).count(), 0, 'a failed load is not reported as an empty filter result')
@@ -394,6 +396,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     await page.getByRole('button', {name:/Retry|重試/}).click()
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
     assert.equal(await page.getByRole('alert').count(), 0)
+    assert.match(await page.getByLabel('Report rows count').innerText(), /1\s*\/\s*1/, 'the real row count returns after retry')
 
     fail30d = true
     await page.getByRole('button', {name:/Refresh|重新整理/}).click()

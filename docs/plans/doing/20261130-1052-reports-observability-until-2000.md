@@ -132,3 +132,9 @@ R222 ✅ 檢視器以 ID 鎖定 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 選 DOWN 格後插入新心跳，驗證 ring 仍在原格、inspector／搜尋不變，同格可關閉。
 - 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
 - 部署：隔離 worktree 未合併。
+
+R223 ✅ 無快照時隱藏報表假「0 / 0」 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 筆數 span 加 aria-label 且僅在有列時顯示；背景 Refresh 保留舊值。
+- browser race 案例驗證首載／失敗時筆數不可見、Retry 後 1 / 1、Refresh 中保留、搜尋無結果仍 0 / 1。
+- 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
+- 部署：隔離 worktree 未合併。
