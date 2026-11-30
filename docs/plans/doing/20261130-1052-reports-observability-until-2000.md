@@ -186,3 +186,9 @@ R231 ✅ 報表／詳情時段鈕補上選取態語義 — Kimi K3.1 Pro 規劃�
 - browser 驗預設僅一顆 pressed、Enter 切換後 states 互換、reload 還原，原 URL／API 斷言沿用。
 - 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
 - 部署：隔離 worktree 未合併。
+
+R232 ✅ 比較欄選項隨模式顯示 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- Columns 選單僅在 comparePeriod≠none 顯示 Change／Response change；URL／CSV／正規化不變。
+- browser 驗預設隱藏、選 24h 後可見並更新表頭／URL、切回 None 再隱藏，lone-compare 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、50 個 browser 測試 50/50。
+- 部署：隔離 worktree 未合併。

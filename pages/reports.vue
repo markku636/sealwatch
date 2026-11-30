@@ -373,7 +373,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
-            <label v-for="key in REPORT_COLUMNS" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
+            <label v-for="key in REPORT_COLUMNS" v-show="comparePeriod !== 'none' || (key !== 'compare' && key !== 'pingDelta')" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
               <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="`Column ${columnMeta(key).label}`" @change="toggleColumn(key)">
               {{ $t(columnMeta(key).label) }}
             </label>
