@@ -3,6 +3,8 @@
 **截止時間：2026-11-30 08:00 CST** — 使用者 2026-11-29 20:23 CST 指示「持續優化到明天早上 8am」。
 **起始時間：2026-11-29 20:23 CST。**
 
+**收尾（2026-11-30 10:38 CST）：** 使用者授權合併回主線並部署 lab。R144–R202 已由 merge commit `129e039` 併入 `iterate/uptime-20261122`；合併前以 `git merge-tree --write-tree` 乾跑無衝突，他人 WIP（`pages/settings/security.vue`、`tests/security-settings-contrast.integration.test.ts`）未動。
+
 ## 範圍與邊界
 
 - 工作目錄：`/home/mark/.local/share/opencode/worktree/c3c48f/uptime-reports-ux`（branch `iterate/uptime-reports-ux`，由 main HEAD `1df4737` 切出）。
