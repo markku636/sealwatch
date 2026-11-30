@@ -37,9 +37,13 @@
           type="button"
           class="aspect-square rounded-sm flex items-center justify-center text-xs w-full transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
           :class="[getDayClass(day), selectedDate === dayKey(day) ? 'ring-2 ring-blue-400' : '']"
+          :ref="el => { if (el) dayButtons[index] = el as HTMLButtonElement }"
+          :tabindex="focusedDayIndex === index ? 0 : -1"
           :title="getDayTitle(day)"
           :aria-label="`${getDayTitle(day)} · ${$t('View heartbeats')}${selectedDate === dayKey(day) ? ` · ${$t('Selected')}` : ''}`"
           :aria-pressed="selectedDate === dayKey(day)"
+          @keydown="onDayKeydown($event, index)"
+          @focus="focusedDayIndex = index"
           @click="emit('day-selected', {date: dayKey(day), ...(day.uptime !== undefined ? {uptime: day.uptime} : {}), ...(day.incidents ? {incidents: day.incidents} : {})})"
         >
           <span v-if="showDayNumbers" class="opacity-50">
@@ -118,7 +122,6 @@ function dayKey(day: DayData) {
 }
 
 const selectedRange = ref(props.defaultRange)
-
 const rangeOptions = [
   { value: 7, label: t('7 days') },
   { value: 30, label: t('30 days') },
@@ -159,6 +162,27 @@ const calendarDays = computed<DayData[]>(() => {
   
   return days
 })
+
+const dayButtons = ref<HTMLButtonElement[]>([])
+const focusedDayIndex = ref<number | null>(null)
+const validDayIndices = computed(() => calendarDays.value.map((day, index) => day.date ? index : -1).filter(index => index >= 0))
+watch(validDayIndices, indices => {
+  if (focusedDayIndex.value === null || !indices.includes(focusedDayIndex.value)) {
+    focusedDayIndex.value = indices.length ? indices[indices.length - 1]! : null
+  }
+}, {immediate:true})
+function onDayKeydown(event: KeyboardEvent, index: number) {
+  const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1
+    : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7 : 0
+  if (!step) return
+  const indices = validDayIndices.value
+  const position = indices.indexOf(index)
+  const target = indices[Math.max(0, Math.min(indices.length - 1, position + step))]
+  if (target === undefined || target === index) return
+  event.preventDefault()
+  focusedDayIndex.value = target
+  dayButtons.value[target]?.focus()
+}
 
 // Calculate summary
 const summary = computed(() => {

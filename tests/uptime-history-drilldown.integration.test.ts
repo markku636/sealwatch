@@ -122,6 +122,45 @@ test('browser ignores a late day response after switching days', {timeout:60000}
   }
 })
 
+test('browser navigates heatmap days with arrow keys', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-arrows')
+    scope = await workspace(identity, 'Heatmap arrows')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Arrow heatmap target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.locator('.uptime-history [title^="20"]').first().waitFor()
+    assert.equal(await page.locator('.uptime-history button[tabindex="0"]').count(), 1, 'only one day is in the tab order')
+
+    const start = page.locator('.uptime-history button[tabindex="0"]')
+    const startTitle = await start.getAttribute('title')
+    await start.focus()
+    await page.keyboard.press('ArrowLeft')
+    const left = await page.evaluate(() => document.activeElement?.getAttribute('title'))
+    assert.ok(left && left !== startTitle, 'ArrowLeft moves to the previous day')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('title')), startTitle, 'ArrowRight returns to the same day')
+    await page.keyboard.press('ArrowUp')
+    assert.ok((await page.evaluate(() => document.activeElement?.getAttribute('title'))) !== startTitle, 'ArrowUp moves by a week')
+    await page.keyboard.press('Enter')
+    await page.locator('.card').filter({hasText:/\(UTC\)/}).first().waitFor()
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser restores a shared heatmap day from the URL', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

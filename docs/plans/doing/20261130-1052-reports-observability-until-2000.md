@@ -198,3 +198,9 @@ R233 ✅ 群組報表一鍵全收合／全展開 — Kimi K3.1 Pro 規劃／Hy4 
 - browser 驗收合僅留摘要、展開還原、ARIA 狀態與排序／CSV 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、50 個 browser 測試 50/50。
 - 部署：隔離 worktree 未合併。
+
+R234 ✅ 熱圖方向鍵導覽 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- roving tabindex 留單一停點；←→ 移日、↑↓ 移週只移焦點，Enter 才鑽取；邊界 clamp。
+- browser 驗四向、單停點、UTC 鑽取與回歸。初始 watch 曾在 calendarDays 定義前觸發 TDZ，已移至其後。
+- 驗證：unit 384/384、typecheck 0、build 成功、51 個 browser 測試 51/51。
+- 部署：隔離 worktree 未合併。
