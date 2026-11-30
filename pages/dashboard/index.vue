@@ -36,33 +36,33 @@
     <!-- Quick Stats -->
     <h2 v-if="!failedEmpty" class="section-title">{{ $t('dashQuickStats') }}</h2>
     <div v-if="!failedEmpty" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-emerald-500/50" @click="filterByStatus('up')">
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-emerald-500/50" :aria-pressed="statusFilter === 'up'" @click="filterByStatus('up')">
         <div class="stat-label">Up</div>
         <div class="stat-value" :class="stats.up > 0 ? 'text-emerald-500' : 'text-tertiary'">
           {{ stats.up }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-red-500/50" @click="filterByStatus('down')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-red-500/50" :aria-pressed="statusFilter === 'down'" @click="filterByStatus('down')">
         <div class="stat-label">Down</div>
         <div class="stat-value" :class="stats.down > 0 ? 'text-red-500' : 'text-tertiary'">
           {{ stats.down }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-blue-500/50" @click="filterByStatus('maintenance')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-blue-500/50" :aria-pressed="statusFilter === 'maintenance'" @click="filterByStatus('maintenance')">
         <div class="stat-label">Maintenance</div>
         <div class="stat-value" :class="stats.maintenance > 0 ? 'text-blue-500' : 'text-tertiary'">
           {{ stats.maintenance }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-gray-500/50" @click="filterByStatus('unknown')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'unknown'" @click="filterByStatus('unknown')">
         <div class="stat-label">Pending</div>
         <div class="stat-value text-tertiary">{{ stats.unknown }}</div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-gray-500/50" @click="filterByStatus('paused')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'paused'" @click="filterByStatus('paused')">
         <div class="stat-label">Paused</div>
         <div class="stat-value text-tertiary">{{ stats.paused }}</div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-amber-500/50" @click="filterByStatus('stale')"><div class="stat-label">Stale</div><div class="stat-value text-amber-500">{{stats.stale}}</div></div>
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-amber-500/50" :aria-pressed="statusFilter === 'stale'" @click="filterByStatus('stale')"><div class="stat-label">Stale</div><div class="stat-value text-amber-500">{{stats.stale}}</div></button>
     </div>
 
     <!-- TLS certificate expiry overview -->

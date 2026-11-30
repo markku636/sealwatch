@@ -144,3 +144,9 @@ R224 ✅ 停機事件 Checks 修正 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - unit 驗分段／ongoing 次數，browser 驗兩段事故各 3／2 次與錯誤碼獨立欄。
 - 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
 - 部署：隔離 worktree 未合併。
+
+R225 ✅ 統計卡鍵盤篩選 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 六張統計卡改為 button，補 aria-pressed 與 w-full text-left；沿用 filterByStatus 切換。
+- 新增 dashboard-a11y browser 測試：Enter／Space 篩選、aria-pressed 與清單、再按還原。
+- 驗證：unit 384/384、typecheck 0、build 成功、46 個 browser 測試 46/46。
+- 部署：隔離 worktree 未合併。
