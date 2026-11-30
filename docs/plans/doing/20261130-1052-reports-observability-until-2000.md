@@ -48,3 +48,9 @@ R208 ✅ Dashboard 重要事件空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4
 - browser 以 no-such-code 後點 Reset，驗證下拉／搜尋清空、3 列恢復。
 - 驗證：unit 383/383、typecheck 0、build 成功、35 個 browser 測試 35/35。
 - 部署：隔離 worktree 未合併。
+
+R209 ✅ 詳情事件篩選空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 監測詳情重要事件的篩選空態加入 Reset filters，resetEventFilters() 設 all／清空搜尋；真正無事件空態與摘要不變。
+- browser 點 Reset 後驗證兩欄清空、3 列恢復。
+- 驗證：unit 383/383、typecheck 0、build 成功、35 個 browser 測試 35/35。
+- 部署：隔離 worktree 未合併。

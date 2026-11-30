@@ -586,6 +586,7 @@
                 <td colspan="4" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
+                  <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -1285,6 +1286,7 @@ const importantHeartbeats = computed(() => {
   return heartbeats.value.filter(h => h.important || h.status === 0 || h.status === 3)
 })
 const eventFilter = ref<HeartbeatEventFilter>('all'), eventQuery = ref('')
+function resetEventFilters() { eventFilter.value = 'all'; eventQuery.value = '' }
 const filteredHeartbeats = computed(() => filterHeartbeatEvents(importantHeartbeats.value, eventFilter.value, eventQuery.value))
 const eventSummary = computed(() => summarizeHeartbeatEvents(importantHeartbeats.value))
 watch([eventFilter, eventQuery], () => { currentPage.value = 1 })
