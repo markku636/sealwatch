@@ -22,14 +22,11 @@
         <NuxtLink to="/browser-flows" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-cursor-arrow-rays" class="w-4 h-4 shrink-0 opacity-70" />
           <span>Browser Flows</span>
         </NuxtLink>
-        <NuxtLink to="/site-audit" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-magnifying-glass-circle" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Site Audit</span>
+        <NuxtLink to="/site-audit" class="sidebar-link" :class="{ 'sidebar-link-active': auditSecurityActive }"><UIcon name="i-heroicons-magnifying-glass-circle" class="w-4 h-4 shrink-0 opacity-70" />
+          <span>Audit &amp; Security</span>
         </NuxtLink>
         <NuxtLink to="/monitoring-as-code" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-code-bracket" class="w-4 h-4 shrink-0 opacity-70" />
           <span>As Code</span>
-        </NuxtLink>
-        <NuxtLink to="/security-scan" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-shield-check" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Security Scan</span>
         </NuxtLink>
         <NuxtLink to="/maintenance" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-wrench-screwdriver" class="w-4 h-4 shrink-0 opacity-70" />
           <span>Maintenance</span>
@@ -107,9 +104,9 @@
             <NuxtLink
               to="/site-audit"
               class="nav-link"
-              active-class="nav-link-active"
+              :class="{ 'nav-link-active': auditSecurityActive }"
             >
-              Site Audit
+              Audit &amp; Security
             </NuxtLink>
             <NuxtLink
               to="/monitoring-as-code"
@@ -117,13 +114,6 @@
               active-class="nav-link-active"
             >
               As Code
-            </NuxtLink>
-            <NuxtLink
-              to="/security-scan"
-              class="nav-link"
-              active-class="nav-link-active"
-            >
-              Security Scan
             </NuxtLink>
             <NuxtLink
               to="/settings"
@@ -264,10 +254,10 @@
             <NuxtLink
               to="/site-audit"
               class="mobile-nav-link"
-              active-class="mobile-nav-link-active"
+              :class="{ 'mobile-nav-link-active': auditSecurityActive }"
               @click="mobileMenuOpen = false"
             >
-              Site Audit
+              Audit &amp; Security
             </NuxtLink>
             <NuxtLink
               to="/monitoring-as-code"
@@ -276,14 +266,6 @@
               @click="mobileMenuOpen = false"
             >
               As Code
-            </NuxtLink>
-            <NuxtLink
-              to="/security-scan"
-              class="mobile-nav-link"
-              active-class="mobile-nav-link-active"
-              @click="mobileMenuOpen = false"
-            >
-              Security Scan
             </NuxtLink>
             <NuxtLink
               to="/reports"
@@ -338,6 +320,8 @@ const colorMode = useColorMode()
 const route = useRoute()
 // /monitors/groups has its own nav entry
 const monitorsActive = computed(() => route.path.startsWith('/monitors') && !route.path.startsWith('/monitors/groups'))
+// One nav entry covers both audit pages (including their sub-routes).
+const auditSecurityActive = computed(() => route.path.startsWith('/site-audit') || route.path.startsWith('/security-scan'))
 const mobileMenuOpen = ref(false)
 const { clear } = useUserSession()
 
