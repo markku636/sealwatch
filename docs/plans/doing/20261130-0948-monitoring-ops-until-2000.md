@@ -102,3 +102,40 @@ R208 ✅ 暫停 monitor 時取消延遲 DOWN — Kimi K3 規劃／Hy4 實作（R
   ① 其他 session 的 MCP backward pagination 新案例（非本流程範圍，未碰）；
   ② workspace 公開狀態頁 `fetch failed`，單檔重跑 **10/10 全綠**（抖動）。
 - 本流程相關單檔全綠：outbox 6/6、scheduler 13/13、maintenance 2/2。
+
+
+## 最終收尾（2026-11-30 19:45 CST，截止 20:00）
+
+- `deploy_get_status`: revision **866**, health **Healthy**, sync **Synced**, lastDeployedAt 18:20:58；
+  `artifactSha=9326e4a7…`（與本流程 R208 打包 SHA 一致）。
+- 兩域 `/login`：markkulab **200**／226network **200**。
+- `git status --short` 無輸出（乾淨）；typecheck **0 error**；unit **392 pass / 0 fail**。
+- 最近乾淨全量整合（18:25，執行期間未 rebuild）：**185 pass / 2 fail / 1 skip**；
+  兩筆失敗皆非本流程：其他 session 的 MCP backward pagination 案例、workspace 公開狀態頁 fetch failed（單檔 10/10 全綠）。
+- 本流程相關單檔全綠：outbox **6/6**、scheduler **13/13**、maintenance **2/2**。
+
+### 本流程交付（R198 → R208，因並行 session 偶有編號重複，以內容／revision 為準）
+
+| 輪次 | 交付 | 代表 commit | revision |
+|---|---|---|---|
+| R198 | `STILL_DOWN` dedupe key 帶入 incident 開始時間，避免前一次 DOWN 抑制後一次 | `32ef96a` | rev821 |
+| R201 | TLS 到期 webhook 改讀 durable outbox `eventType`（含舊 pending rows） | `009795a` | rev846 |
+| R204 | 進入維護時取消尚未到期的延遲 DOWN 告警 | `c4fe2bd` | rev855 |
+| R208 | 暫停 active monitor 時取消尚未到期的延遲 DOWN 告警 | `5edf4ef` | rev866 |
+
+四輪皆為**告警正確性**修復，無 migration、無 UI／API shape 變更、無 secret 或高基數 label 輸出。
+
+### 模型協作
+
+- **Kimi K3（`opencode-go/kimi-k3`）** 每輪唯讀規劃：候選取捨、精確檔案與 predicate、紅綠測試設計、風險／權限／回滾邊界；
+  明確提醒「改 server service 後先 build 再跑 integration」「JSON 為 `{ok,data}`」「metrics 是 text」。
+- **Hy4** 負責全部實作：先補 regression 確認紅燈（R198／R201／R204／R208 皆有 behavioral red 證據），再修 source、
+  typecheck／unit／build／integration、只 add 自己的檔案、GitOps loader→migration→app 部署、兩域線上驗證並寫紀錄。
+
+### 已知限制
+
+- 取消延遲告警只作用於**尚未到期（nextAttemptAt > now）且未完成**的 status DOWN row；已到期／processing／已投遞無法召回。
+- 維護與暫停的取消生效點是下一次 maintenance heartbeat／fenceMonitorData commit，不是操作瞬間。
+- 線上不製造真 DOWN／TLS／暫停事件；行為正確性由 disposable PostgreSQL 與 loopback webhook 驗證。
+- 全量整合中兩筆非本流程失敗仍待其他 session 處理；DB port-forward（55464）常斷，改用既有穩定 55465。
+- 停在乾淨、已上線狀態，不再部署。
