@@ -160,13 +160,20 @@ html:not(.dark) .text-gray-200 {
 
 /* 亮色底上的狀態色 400/500 階對比不足（約 1.8–2.6:1），比照上面的 gray 修法加深；
    深色模式交給 class-based dark: 變體（dark:text-*-400）維持亮色。 */
-html:not(.dark) .text-red-400 { color: #dc2626 !important; }
+html:not(.dark) .text-red-400 { color: #b91c1c !important; }
 html:not(.dark) .text-green-400 { color: #15803d !important; }
 html:not(.dark) .text-amber-500 { color: #b45309 !important; }
 html:not(.dark) .text-emerald-500 { color: #047857 !important; }
 /* 報表／列表的 24h 百分比、時間戳等小字用 600 階仍只有約 2.8–3.0:1。 */
 html:not(.dark) .text-green-600 { color: #15803d !important; }
 html:not(.dark) .text-yellow-600 { color: #a16207 !important; }
+html:not(.dark) .text-orange-600 { color: #9a3412 !important; }
+html:not(.dark) .text-red-600 { color: #b91c1c !important; }
+html:not(.dark) .text-emerald-600 { color: #047857 !important; }
+html:not(.dark) .text-blue-600 { color: #1d4ed8 !important; }
+html:not(.dark) .text-amber-600 { color: #b45309 !important; }
+/* 亮綠 badge 上的中綠字只有約 3.1:1，改成深綠。 */
+html:not(.dark) .badge-primary { color: #065f46 !important; }
 
 /* gray-500 on the near-black dark surfaces misses 4.5:1 */
 html.dark .text-gray-500 {
