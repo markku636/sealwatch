@@ -131,6 +131,7 @@
           </label>
           <input v-model="batchQuery" aria-label="Search batch results" class="input-field w-auto text-sm" placeholder="Search URL" />
           <span class="text-sm text-tertiary">{{ visibleBatchRows.length }} / {{ batchResult.results.length }} shown</span>
+          <button type="button" class="btn btn-secondary small-btn" :disabled="!sortedBatchRows.length" @click="copyBatchSummary">{{ batchCopyState || 'Copy summary' }}</button>
           <button type="button" class="btn btn-secondary small-btn" :disabled="batchScheduling || !schedulableBatchRows.length || profile !== 'passive'"
             :aria-label="`Schedule ${schedulableBatchRows.length} security scans`" @click="scheduleBatchAll">
             {{ batchScheduling ? 'Scheduling…' : `Schedule all (${schedulableBatchRows.length})` }}
@@ -1001,6 +1002,7 @@ const batchBusy = ref(false)
 const batchSort = ref<'input' | 'worst'>('worst')
 const batchStatusFilter = ref('all')
 const batchQuery = ref('')
+const batchCopyState = ref('')
 const batchUrls = computed(() => batchRaw.value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20))
 const visibleBatchRows = computed(() => {
   const query = batchQuery.value.trim().toLowerCase()
@@ -1321,6 +1323,23 @@ function downloadBatchCsv(): void {
   anchor.download = `security-scan-batch-${Date.now()}.csv`
   anchor.click()
   URL.revokeObjectURL(link)
+}
+async function copyBatchSummary(): Promise<void> {
+  const rows = sortedBatchRows.value
+  if (!rows.length) return
+  const healthy = rows.filter(row => row.status === 'ok' && (row.score ?? 0) >= 60).length
+  const low = rows.filter(row => row.status === 'ok' && (row.score ?? 0) < 60).length
+  const errors = rows.filter(row => row.status === 'error').length
+  const lines = [
+    ...rows.map(row => `${row.url} — ${row.score ?? '—'}/${row.grade || row.status} — ${row.riskLevel || row.error || '—'} — ${row.findings} findings`),
+    '',
+    `Totals: ${healthy} healthy · ${low} low score · ${errors} errors`,
+  ]
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'))
+    batchCopyState.value = 'Copied!'
+  } catch { batchCopyState.value = 'Copy failed' }
+  window.setTimeout(() => { batchCopyState.value = '' }, 2000)
 }
 
 function intervalLabel(seconds: number): string {
