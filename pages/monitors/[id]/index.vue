@@ -544,6 +544,9 @@
         </div>
       </div>
 
+      <p v-if="initialHistoryError" role="alert" class="text-sm text-red-400 mb-4">
+        {{ initialHistoryError }} <button type="button" class="link ml-2" @click="loadInitialHeartbeats()">{{ $t('Retry') }}</button>
+      </p>
       <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
       <p v-if="historyError" role="alert" class="text-sm text-red-400 mb-4">
         {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
@@ -589,7 +592,7 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
               </tr>
-              <tr v-if="!filteredHeartbeats.length">
+              <tr v-if="!filteredHeartbeats.length && !initialHistoryError">
                 <td colspan="4" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
@@ -996,7 +999,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref('')
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref('')
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
 const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
@@ -1019,6 +1022,14 @@ async function onDaySelected(day:{date:string}){
 }
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
 onUnmounted(cancelDayLoad)
+async function loadInitialHeartbeats(){
+  initialHistoryError.value=''
+  try{
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`)
+    heartbeats.value=result.data||result||[]
+    historyCursor.value=result.page?.nextCursor||null
+  }catch(e:any){initialHistoryError.value=e?.data?.message||'Unable to load heartbeats'}
+}
 async function loadMoreHistory(){
   if(!historyCursor.value||loadingHistory.value)return
   loadingHistory.value=true;historyError.value=''
@@ -1033,9 +1044,8 @@ async function loadMoreHistory(){
 // Fetch data
 onMounted(async () => {
   try {
-    const [monitorRes,heartbeatsRes,uptimeRes]=await Promise.all([
+    const [monitorRes,uptimeRes]=await Promise.all([
       $fetch<any>(`/api/v1/monitors/${monitorId.value}`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`),
       $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
     ])
     uptimeData.value=uptimeRes.data.uptime
@@ -1044,9 +1054,8 @@ onMounted(async () => {
       ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
       ...(day.downCount?{incidents:day.downCount}:{}),
     }))
-    historyCursor.value=heartbeatsRes.page.nextCursor
     monitor.value = monitorRes.data || monitorRes
-    heartbeats.value = heartbeatsRes.data || heartbeatsRes || []
+    void loadInitialHeartbeats()
     void loadPushUrl()
     void loadPingSeries()
     void loadVisualArtifacts()

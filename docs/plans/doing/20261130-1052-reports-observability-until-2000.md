@@ -72,3 +72,9 @@ R212 ✅ 舊心跳分頁失敗可見、可重試 — Kimi K3.1 Pro 規劃／Hy4 
 - browser 攔截 cursor 首次 500，重試後驗證舊事件僅加入一次、alert 消失。
 - 驗證：unit 383/383、typecheck 0、build 成功、38 個 browser 測試 38/38。
 - 部署：隔離 worktree 未合併。
+
+R213 ✅ 初始心跳失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 拆分 Promise.all 的心跳 loader，獨立 initialHistoryError；失敗保留詳情／熱圖，alert＋Retry，不造假空態；成功才寫 heartbeats/cursor。monitor 本體失敗仍導頁。
+- browser 驗初始 500 不導頁、Retry 恢復心跳；舊分頁回歸。
+- 驗證：unit 383/383、typecheck 0、build 成功、39 個 browser 測試 39/39。
+- 部署：隔離 worktree 未合併。
