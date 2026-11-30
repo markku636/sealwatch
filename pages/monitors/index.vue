@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option value="http">HTTP</option><option value="keyword">Keyword</option><option value="json-query">JSON query</option><option value="push">Push</option><option value="tcp">TCP (unsupported)</option></CommonAppNativeSelect></div>
+    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option></CommonAppNativeSelect></div>
     <div v-if="canEdit && monitors.length" class="flex flex-wrap items-center gap-2 mb-4 card card-body">
       <span class="text-sm text-secondary">{{ selected.size }} selected</span>
       <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('pause')">Pause</button>
@@ -60,14 +60,21 @@
             <div class="flex min-w-0 flex-1 items-center gap-3">
               <span :class="getStatusDotClass(monitor)" class="w-3 h-3 rounded-full"></span>
               <span class="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-100">{{ monitor.name }}</span>
-              <span class="text-gray-500 text-sm uppercase shrink-0 hidden sm:inline">{{ monitor.type }}</span>
+              <span
+                class="flex shrink-0 items-center gap-1 text-gray-600 dark:text-gray-300"
+                :title="'Monitor type: ' + getMonitorTypeMeta(monitor.type).label"
+              >
+                <UIcon :name="getMonitorTypeMeta(monitor.type).icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span class="sr-only">Monitor type: {{ getMonitorTypeMeta(monitor.type).label }}</span>
+                <span class="text-sm uppercase hidden sm:inline">{{ getMonitorTypeMeta(monitor.type).label }}</span>
+              </span>
             </div>
             <span :class="getStatusBadgeClass(monitor)" class="badge">
               {{ getStatusText(monitor) }}
             </span>
           </div>
           <template v-if="density !== 'compact'">
-            <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ monitor.type }}</div>
+            <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ getMonitorTypeMeta(monitor.type).label }}</div>
             <div v-if="monitor.url" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate">
               {{ monitor.url }}
             </div>
@@ -86,6 +93,7 @@
 
 <script setup lang="ts">
 import { relativeAge, uptimeTone } from '~/utils/monitor-list-density'
+import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 definePageMeta({
   middleware: ['auth']
 })
