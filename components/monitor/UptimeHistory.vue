@@ -54,18 +54,26 @@
     </div>
 
     <!-- Legend -->
-    <div class="flex items-center justify-center gap-4 mt-4 text-xs">
+    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-4 text-xs">
       <div class="flex items-center gap-1">
         <div class="w-3 h-3 rounded-sm bg-green-500" />
-        <span>{{ $t('No downtime') }}</span>
+        <span>≥99% · {{ $t('No downtime') }}</span>
       </div>
       <div class="flex items-center gap-1">
         <div class="w-3 h-3 rounded-sm bg-yellow-500" />
-        <span>{{ $t('Some downtime') }}</span>
+        <span>95–99% · {{ $t('Some downtime') }}</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <div class="w-3 h-3 rounded-sm bg-orange-500" />
+        <span>90–95% · {{ $t('Some downtime') }}</span>
       </div>
       <div class="flex items-center gap-1">
         <div class="w-3 h-3 rounded-sm bg-red-500" />
-        <span>{{ $t('Major downtime') }}</span>
+        <span>&lt;90% · {{ $t('Major downtime') }}</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <div class="w-3 h-3 rounded-sm bg-gray-200 dark:bg-gray-700" />
+        <span>{{ $t('Unknown') }}</span>
       </div>
     </div>
 

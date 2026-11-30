@@ -253,3 +253,9 @@ R242 ✅ 熱圖摘要補上未知天數 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗 1 停機＋89 未知、四類總和 90 與點日回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R243 ✅ 熱圖圖例補齊真實門檻 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 圖例改五色並標示 ≥99／95–99／90–95／<90／Unknown，重用既有翻譯，可換行。
+- browser 驗五類圖例、90 格與摘要總和、390px 不溢出。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。

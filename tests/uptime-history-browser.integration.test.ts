@@ -41,6 +41,11 @@ test('browser shows a 90-day availability heatmap on monitor detail', {timeout:6
     assert.ok(counts.every(Number.isFinite), 'all four counts are numeric')
     assert.equal(counts.reduce((sum, value) => sum + value, 0), 90, 'the categories cover the whole window')
     assert.ok(counts[3] >= 88, 'days without data are counted as unknown')
+    const legend = page.locator('.uptime-history .flex.flex-wrap').filter({hasText:'99%'})
+    assert.equal(await legend.locator('.w-3.h-3').count(), 5, 'the legend covers all five day classes')
+    await page.setViewportSize({width:390,height:700})
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'the legend wraps on a narrow screen')
+    await page.setViewportSize({width:1280,height:900})
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
