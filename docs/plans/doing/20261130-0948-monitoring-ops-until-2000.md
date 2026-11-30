@@ -46,7 +46,7 @@ R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy
   多次以 setsid 重建仍於約 2 分鐘內斷線；不干擾別人的連線。最近乾淨全量：**134 pass / 0 fail / 1 skip**。
 - Kimi K3 已委派 R201 規劃，回來後由 Hy4 落地。
 
-R201 🔵 TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作。
+R201 ✅ TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作；部署 rev846，Healthy/Synced，兩域 200。
 - Kimi plan 選定 A：TLS 到期通知的 durable `eventType='tls-expiry'` 正確，但 payload 沒有 eventType，
   dispatcher 只讀 `payload.eventType` → fallback `status`，webhook consumer 收到錯誤的事件種類。
 - `outbox.ts` claim RETURNING 補 `o.event_type AS "eventType"`；`dispatcher.ts` 改用 `row.eventType`（單一事实來源，
@@ -55,3 +55,4 @@ R201 🔵 TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作�
 - unit 390/390、typecheck 0、build 成功；單檔 integration 4/4；workspace 單檔 10/10
   （全量一次 fetch failed／CONTROL_CONNECT_TIMEOUT 抖動，重跑該檔全綠）。
 - 無 migration、無 UI、無 secret／新 label；回滾只需還原三檔。
+- 線上驗證：不製造正式 TLS 告警；release rev846 Healthy/Synced、兩域 200，行為由 webhook loopback integration 證明。
