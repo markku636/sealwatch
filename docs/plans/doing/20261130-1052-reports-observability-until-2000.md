@@ -108,3 +108,9 @@ R218 ✅ Dashboard 事件失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作�
 - browser 攔截首載 500，驗證無假零／空態，Retry 後摘要恢復；既有 Reset 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
 - 部署：隔離 worktree 未合併。
+
+R219 ✅ 詳情事件首載隱藏假 0 筆 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 事件工具列（狀態／搜尋／筆數）僅在心跳資料已知時顯示；Loading／alert＋Retry 不變，成功後恢復篩選與分頁。
+- browser 擴充 slow／500→Retry 案例，驗證無工具列／假 0，成功後控制項與真實筆數恢復。
+- 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
+- 部署：隔離 worktree 未合併。

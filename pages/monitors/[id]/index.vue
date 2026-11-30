@@ -567,7 +567,7 @@
             <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
             <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2">
             <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter events by status" class="select-field w-40">
               <option value="all">{{ $t('All statuses') }}</option>
               <option value="down">{{ $t('Down') }}</option>
