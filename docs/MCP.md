@@ -82,6 +82,8 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 ## 驗證
 
 - 單元：`node --import tsx --test tests/mcp-protocol.test.ts`（也可 `npm test` 跑全量）
+- 官方 SDK 煙測（會實際連到 endpoint；`read` scope key 即可）：
+  `SEALWATCH_API_KEY=uk_... npm run verify:mcp`（可用 `SEALWATCH_MCP_URL` 改目標）。會檢查 tools/list、四個工具呼叫與「沒有破壞性工具」。
 - 整合（需先 `npm run build`，並有本機 loopback PostgreSQL）：
   `TEST_PG_ADMIN_URL=postgresql://uptime@127.0.0.1:55464/postgres node scripts/test-integration.mjs tests/mcp.integration.test.ts`
   2026-11-30 08:xx CST 實跑 **10/10 pass**，涵蓋讀取 scope／API key／admin 閘門／去秘密／read key／工具順序。

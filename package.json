@@ -15,6 +15,7 @@
     "typecheck": "nuxt typecheck",
     "start:worker": "node scripts/start-worker.mjs",
     "bruno:smoke": "node scripts/bruno-smoke.mjs",
+    "verify:mcp": "node scripts/mcp-sdk-smoke.mjs",
     "test:bruno": "node --import tsx --test tests/bruno-editor-robustness.test.ts tests/bruno-editor-variants.test.ts tests/bruno-export.test.ts tests/bruno-groups.test.ts tests/bruno-request-editor.test.ts tests/bruno.test.ts tests/bruno-trial-response.test.ts tests/assertion-operators.test.ts tests/assertions.test.ts",
     "test:bruno:integration": "node scripts/test-integration.mjs tests/bruno*.integration.test.ts tests/bruno-editor.integration.test.ts",
     "verify:bruno": "npm run test:bruno && npm run typecheck && npm run build && npm run test:bruno:integration"
@@ -72,6 +73,7 @@
     "zod": "^4.3.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/amqplib": "^0.10.0",
     "@types/bcryptjs": "^3.0.0",
     "@types/dockerode": "^4.0.1",
