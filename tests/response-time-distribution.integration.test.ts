@@ -40,6 +40,22 @@ test('browser shows response-time percentiles and highlights outliers', {timeout
     assert.match(text, /:\s*1/, 'slow bucket count is shown')
     assert.equal(await page.locator('circle[fill="#fbbf24"]').count() > 0, true, 'outlier points are amber')
     assert.equal(await page.locator('circle[fill="#f87171"]').count() > 0, true, 'down points are red')
+
+    const details = page.getByLabel('Response details')
+    assert.equal(await page.getByLabel('Response data table').isVisible(), false, 'the data table starts collapsed')
+    await details.locator('summary').press('Enter')
+    const dataRows = page.getByLabel('Response data table').locator('tbody tr')
+    await page.waitForFunction(() => document.querySelectorAll('[aria-label="Response data table"] tbody tr').length >= 1)
+    assert.equal(await dataRows.count(), await page.locator('svg[aria-label="Response time chart"] circle').count(), 'the table mirrors chart points')
+    const detailText = await page.getByLabel('Response data table').innerText()
+    assert.match(detailText, /500ms/)
+    assert.match(detailText, /Down|離線/)
+    assert.match(detailText, /\b1\b/, 'bucket check counts are shown')
+
+    await page.getByRole('button', {name:'7d'}).click()
+    await page.waitForFunction(() => location.search.includes('period=7d'))
+    await page.waitForTimeout(300)
+    assert.equal(await dataRows.count(), await page.locator('svg[aria-label="Response time chart"] circle').count(), 'the table follows period changes')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

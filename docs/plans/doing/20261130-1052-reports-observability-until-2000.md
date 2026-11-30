@@ -265,3 +265,9 @@ R244 ✅ CSV 鈕顯示匯出筆數 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 201 筆案例驗 (201)、搜尋 (1)、清空/CSV 202 行與失敗無 (0)。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R245 ✅ 回應圖可展開明細表 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 圖下加預設收合 details，列 pingSeries 時間／狀態／回應／Checks；重用時區與 /100／ms。
+- browser 以鍵盤展開，驗列數同圖點、500ms／DOWN／count，切時段同步。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。
