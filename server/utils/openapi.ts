@@ -100,6 +100,7 @@ export const openapi={
   '/auth/sessions':{get:operation('List active server-tracked sessions for the current user','Security')},
   '/auth/sessions/{id}':{delete:operation('Revoke one other session','Security',{parameters:[parameter('id','string','path')]})},
   '/auth/sessions/revoke-all':{post:operation('Revoke every other session and reissue the current cookie','Security')},
+  '/v1/mcp':{post:operation('Stateless Streamable HTTP MCP endpoint (tools-only JSON-RPC). Read-scoped API keys work; delivery tools require a platform-admin session. See /settings/mcp and docs/MCP.md.','MCP',{parameters:scope,requestBody:body({type:'object',required:['jsonrpc','method'],additionalProperties:false,properties:{jsonrpc:{type:'string',enum:['2.0']},id:{oneOf:[{type:'integer'},{type:'string'}]},method:{type:'string',enum:['initialize','ping','tools/list','tools/call','resources/list','prompts/list']},params:{type:'object'}}}),responses:{200:response('JSON-RPC 2.0 result or error object'),202:response('Notification accepted (no body)'),405:response('GET not supported; use POST'),...errors}})},
  }
 }
 
