@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs'
 const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:32510'
 const prisma = new PrismaClient()
 const users: number[] = []
-let owner: { cookie: string; key: string }, stranger: { cookie: string; key: string }, monitorId: number
+let owner: { cookie: string; key: string }, stranger: { cookie: string; key: string }, monitorId: number, statusPageSlug: string
 
 async function request(path: string, options: RequestInit = {}) {
   return fetch(base + path, { ...options, headers: { 'content-type': 'application/json', ...options.headers } })
@@ -45,6 +45,9 @@ before(async () => {
   }) })
   assert.equal(response.status, 200, await response.clone().text())
   monitorId = (await response.json()).data.id
+  statusPageSlug = 'mcp-status-' + Date.now()
+  const workspace = await prisma.workspace.findUniqueOrThrow({ where: { personalUserId: a.id }, select: { id: true } })
+  await prisma.statusPage.create({ data: { workspaceId: workspace.id, userId: a.id, slug: statusPageSlug, title: 'MCP status probe', published: true } })
   owner = { cookie: a.cookie, key: await apiKey(a.cookie, 'mcp-owner-key') }
   stranger = { cookie: b.cookie, key: await apiKey(b.cookie, 'mcp-stranger-key') }
 })
@@ -52,6 +55,7 @@ after(async () => {
   const workspaces = await prisma.workspace.findMany({ where: { personalUserId: { in: users } }, select: { id: true } })
   const ids = workspaces.map(w => w.id)
   await prisma.monitor.deleteMany({ where: { workspaceId: { in: ids } } })
+  await prisma.statusPage.deleteMany({ where: { workspaceId: { in: ids } } })
   await prisma.apiKey.deleteMany({ where: { userId: { in: users } } })
   await prisma.workspace.deleteMany({ where: { id: { in: ids } } })
   await prisma.user.deleteMany({ where: { id: { in: users } } })
@@ -187,6 +191,16 @@ test('recent events stay inside the caller scope', async () => {
   assert.equal(body.ok, true)
   assert.equal(body.data.length <= 5, true)
   assert.equal(body.data.every((row: any) => typeof row.monitorId === 'number'), true)
+})
+
+test('get_status_page returns own page metadata without secrets', async () => {
+  const body = await content(await mcp(owner.key, 'tools/call', { name: 'get_status_page', arguments: { slug: statusPageSlug } }))
+  assert.equal(body.data.slug, statusPageSlug)
+  assert.equal(Array.isArray(body.data.monitors), true)
+  assert.equal(Array.isArray(body.data.incidents), true)
+  assert.equal(JSON.stringify(body).includes('passwordHash'), false)
+  const foreign = await mcp(stranger.key, 'tools/call', { name: 'get_status_page', arguments: { slug: statusPageSlug } })
+  assert.equal((await foreign.json()).result.isError, true)
 })
 
 test('monitor_overview and list_status_pages stay within the caller scope', async () => {
