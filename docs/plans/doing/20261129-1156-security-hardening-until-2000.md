@@ -144,3 +144,10 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 ## 2026-11-30 10:20 整合回歸
 
 - 乾净 worktree（HEAD `e3112bb`）build + 完整整合：**144 pass / 0 fail / 1 skip**，全綠。
+
+## 2026-12-01 00:00 補跑 MCP 整合案例（截止 08:00）
+
+- 其他 session 的 PG port-forward 改到 55465；用 `TEST_PG_ADMIN_URL=...55465` 跑 `tests/mcp.integration.test.ts`。
+- 初次 13/14，`heartbeat history can page backwards` 因 fixture 是 inactive monitor、沒有心跳而失敗。
+  在該 test 內自建 3 筆心跳（commit `...`）後 **14/14 通過**。
+- typecheck 0、build 0；此前置缺口（R203–R206 未重跑）已補上。
