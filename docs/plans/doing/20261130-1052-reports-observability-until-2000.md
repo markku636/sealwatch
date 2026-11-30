@@ -168,3 +168,9 @@ R228 ✅ 熱圖選日可分享、重載復原 — Kimi K3.1 Pro 規劃／Hy4 實
 - browser 驗 reload 還原心跳與選取態、關閉清 query、非法日無面板；競態／Retry／篩選回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、48 個 browser 測試 48/48。
 - 部署：隔離 worktree 未合併。
+
+R229 ✅ 空白心跳格不再占用 Tab／讀屏 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 空格加 disabled／aria-hidden／tabindex=-1 與中性游標；有效格維持 ID 選取與 inspector。
+- browser 驗 48 空格停用且隱藏、Shift+Tab 一步離開心跳列，inspector 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
+- 部署：隔離 worktree 未合併。
