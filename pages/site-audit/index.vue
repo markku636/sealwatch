@@ -302,7 +302,10 @@
           </table>
         </div>
         <div class="flex flex-wrap gap-2 mt-3">
-          <button type="button" class="btn btn-secondary" @click="copyCombined">Copy combined summary</button>
+          <button type="button" class="btn btn-secondary" @click="copyCombined">
+            {{ copiedKey === 'combined' ? 'Copied' : 'Copy combined summary' }}
+          </button>
+          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="downloadCombinedCsv">Download CSV</button>
           <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="openSecurityFromCombined">Open security scan →</button>
         </div>
       </template>
@@ -692,13 +695,29 @@ async function runCombined(): Promise<void> {
   } finally { combinedBusy.value = false }
 }
 
-async function copyCombined(): Promise<void> {
+function copyCombined(): void {
   if (!combined.value.length) return
   const lines = combined.value.map(row => `${row.url} · audit ${row.auditScore ?? '—'} (${row.auditGrade || '—'}) · security ${row.scanScore ?? '—'} · ${row.risk || '—'} · ${row.findings} findings · worst ${row.worst}`)
-  try {
-    await navigator.clipboard.writeText(lines.join('\n'))
-    copiedKey.value = 'combined'
-  } catch { copiedKey.value = '' }
+  copiedKey.value = ''
+  void copyText(lines.join('\n'), 'combined')
+}
+
+function downloadCombinedCsv(): void {
+  if (!combined.value.length) return
+  const lines = [
+    ['url', 'auditScore', 'auditGrade', 'scanScore', 'risk', 'findings', 'worst'].join(','),
+    ...combined.value.map(row => [
+      csvCell(row.url), csvCell(row.auditScore), csvCell(row.auditGrade),
+      csvCell(row.scanScore), csvCell(row.risk), csvCell(row.findings), csvCell(row.worst),
+    ].join(',')),
+  ]
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `site-audit-combined-${Date.now()}.csv`
+  anchor.click()
+  URL.revokeObjectURL(url)
 }
 
 function openSecurityFromCombined(): void {
