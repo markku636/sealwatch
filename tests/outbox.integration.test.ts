@@ -18,7 +18,7 @@ async function until(condition:()=>Promise<boolean>|boolean,timeout=10000){const
 async function channel(path='/success',type='webhook',active=true,scope=workspaceId){
   return db.$transaction(async tx=>{const id=await reserveResourceId(tx,'notification'),row={id,name:'Private channel',workspaceId:scope,userId:owner,type,config:{url:origin+path+'?token=CHANNEL_SECRET',headers:{authorization:'CHANNEL_SECRET'}},active};return tx.notification.create({data:{...row,...sealResource('notification',row)}})})
 }
-async function event(notificationId:number){return db.notificationOutbox.create({data:{runId:crypto.randomUUID(),eventType:'status',notificationId,workspaceId,environmentId,monitorId,payload:{monitorId,name:'Safe monitor',status:0,ping:1,code:'HTTP_STATUS',time:new Date().toISOString()}}})}
+async function event(notificationId:number,eventType='status',extra:Record<string,unknown>={}){return db.notificationOutbox.create({data:{runId:crypto.randomUUID(),eventType,notificationId,workspaceId,environmentId,monitorId,payload:{monitorId,name:'Safe monitor',status:0,ping:1,code:'HTTP_STATUS',time:new Date().toISOString(),...extra}}})}
 before(async()=>{
   admin=new pg.Client({connectionString:adminURL});await admin.connect();name='uptime_outbox_'+Date.now();await admin.query(`CREATE DATABASE "${name}"`);const parsed=new URL(adminURL);parsed.pathname='/'+name;parsed.searchParams.set('connection_limit','4');url=parsed.toString()
   const migration=spawn(process.execPath,['scripts/migrate.mjs'],{env:{...process.env,DATABASE_URL:url},stdio:'ignore'});assert.equal(await new Promise(r=>migration.once('exit',r)),0)
@@ -57,6 +57,20 @@ test('delivery hydrates channel, bounds timeout/retries, cancels disabled channe
     assert.ok(!JSON.stringify(rows,(_k,v)=>typeof v==='bigint'?String(v):v).includes('CHANNEL_SECRET'))
     assert.ok(!JSON.stringify(rows,(_k,v)=>typeof v==='bigint'?String(v):v).includes('PROVIDER_RESPONSE_SECRET'));assert.ok(bodies.every(body=>!body.includes('CHANNEL_SECRET')))
   }finally{await a.stop();await b.stop()}
+})
+test('TLS delivery uses the durable outbox event type even with a legacy payload',{timeout:30000},async()=>{
+  // Legacy TLS rows were queued with eventType only in the durable DB column.
+  const tls=await event((await channel()).id,'tls-expiry',{code:'TLS_EXPIRY',certificateDays:6,detail:'Certificate expires in 6 days'})
+  const a=new WorkerProcess(url,{NOTIFICATION_CONCURRENCY:'2'})
+  try{
+    await a.call('dispatch')
+    await until(async()=>(await db.notificationOutbox.findUniqueOrThrow({where:{id:tls.id}})).status==='delivered')
+    assert.equal(hits,1)
+    const body=JSON.parse(bodies[0])
+    assert.equal(body.eventType,'tls-expiry')
+    assert.equal(body.status,'down')
+    assert.match(JSON.stringify(body),/Certificate expires in 6 days/)
+  }finally{await a.stop()}
 })
 test('accepted state transition queues only workspace channels and TLS threshold dedupes across runs',{timeout:15000},async()=>{
   const own=await channel(),otherWorkspace=await db.workspace.create({data:{name:'Other',environments:{create:{name:'default'}}}}),foreign=await channel('/foreign','webhook',true,otherWorkspace.id)

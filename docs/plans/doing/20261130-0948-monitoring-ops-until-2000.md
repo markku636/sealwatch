@@ -45,3 +45,13 @@ R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy
 - 完整整合測試目前被 `127.0.0.1:55464` 的 kubectl port-forward 反覆 `lost connection to pod` 擋住，
   多次以 setsid 重建仍於約 2 分鐘內斷線；不干擾別人的連線。最近乾淨全量：**134 pass / 0 fail / 1 skip**。
 - Kimi K3 已委派 R201 規劃，回來後由 Hy4 落地。
+
+R201 🔵 TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作。
+- Kimi plan 選定 A：TLS 到期通知的 durable `eventType='tls-expiry'` 正確，但 payload 沒有 eventType，
+  dispatcher 只讀 `payload.eventType` → fallback `status`，webhook consumer 收到錯誤的事件種類。
+- `outbox.ts` claim RETURNING 補 `o.event_type AS "eventType"`；`dispatcher.ts` 改用 `row.eventType`（單一事实來源，
+  連舊 pending rows 也一併修正）。`tests/outbox.integration.test.ts` 加 legacy TLS payload 的 webhook 回歸。
+- 紅燈確認：暫時還原舊 dispatcher 後 integration 1 fail（webhook eventType 錯）；恢復後 4/4 綠。
+- unit 390/390、typecheck 0、build 成功；單檔 integration 4/4；workspace 單檔 10/10
+  （全量一次 fetch failed／CONTROL_CONNECT_TIMEOUT 抖動，重跑該檔全綠）。
+- 無 migration、無 UI、無 secret／新 label；回滾只需還原三檔。

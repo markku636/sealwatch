@@ -11,7 +11,7 @@ export async function claimNotifications(owner:string,limit:number,leaseMs:numbe
       ORDER BY next_attempt_at,id FOR UPDATE SKIP LOCKED LIMIT ${limit}
     ) UPDATE notification_outbox o SET status='processing',attempts=o.attempts+1,lease_owner=${owner},lease_token=o.lease_token+1,lease_until=clock_timestamp()+${leaseMs}*interval '1 millisecond'
     FROM candidates c WHERE o.id=c.id
-    RETURNING o.id,o.notification_id AS "notificationId",o.workspace_id AS "workspaceId",o.payload,o.attempts,o.lease_owner AS "leaseOwner",o.lease_token AS "leaseToken",o.lease_until AS "leaseUntil"`)
+    RETURNING o.id,o.notification_id AS "notificationId",o.workspace_id AS "workspaceId",o.event_type AS "eventType",o.payload,o.attempts,o.lease_owner AS "leaseOwner",o.lease_token AS "leaseToken",o.lease_until AS "leaseUntil"`)
   })
 }
 export async function renewNotificationLease(row:any,leaseMs:number,db:any=workerPrisma){
