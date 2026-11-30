@@ -70,7 +70,7 @@
     </div>
 
     <!-- Summary -->
-    <div v-if="showSummary" class="mt-4 grid grid-cols-3 gap-4 text-center">
+    <div v-if="showSummary" class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
         <p class="text-lg font-bold text-green-500">{{ summary.uptimeDays }}</p>
         <p class="text-xs text-gray-500">{{ $t('Days 100%') }}</p>
@@ -82,6 +82,10 @@
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
         <p class="text-lg font-bold text-red-500">{{ summary.downtimeDays }}</p>
         <p class="text-xs text-gray-500">{{ $t('Outage Days') }}</p>
+      </div>
+      <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+        <p class="text-lg font-bold text-gray-500">{{ summary.unknownDays }}</p>
+        <p class="text-xs text-gray-500">{{ $t('Unknown') }}</p>
       </div>
     </div>
   </div>
@@ -199,6 +203,7 @@ const summary = computed(() => {
     uptimeDays: validDays.filter(d => d.uptime === 100).length,
     partialDays: validDays.filter(d => d.uptime !== undefined && d.uptime > 0 && d.uptime < 100).length,
     downtimeDays: validDays.filter(d => d.uptime === 0).length,
+    unknownDays: calendarDays.value.filter(d => d.date).length - validDays.length,
   }
 })
 

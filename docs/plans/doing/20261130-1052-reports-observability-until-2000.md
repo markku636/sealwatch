@@ -247,3 +247,9 @@ R241 ✅ 重要事件補 Check code — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗五欄、錯誤碼、無碼 —、Reset 恢復；舊分頁測試改查 Check code 欄避免重複計數。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R242 ✅ 熱圖摘要補上未知天數 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- summary 加 unknownDays，新增灰色 Unknown 第四卡；grid 改手機兩欄／桌面四欄。
+- browser 驗 1 停機＋89 未知、四類總和 90 與點日回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。
