@@ -114,3 +114,9 @@ R219 ✅ 詳情事件首載隱藏假 0 筆 — Kimi K3.1 Pro 規劃／Hy4 實作
 - browser 擴充 slow／500→Retry 案例，驗證無工具列／假 0，成功後控制項與真實筆數恢復。
 - 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
 - 部署：隔離 worktree 未合併。
+
+R220 ✅ Dashboard 清單失敗可重試、不報假零 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- alert 加 Retry（呼叫既有 refresh()）；首載 error 且無監測時隱藏 Quick Stats／總數／分頁／空態，有舊快照則保留。
+- 新增 dashboard-retry browser 測試；空工作區案例因環境路由阻斷未納入，保留 True empty 行為未改。
+- 驗證：unit 384/384、typecheck 0、build 成功、43 個 browser 測試 43/43。
+- 部署：隔離 worktree 未合併。

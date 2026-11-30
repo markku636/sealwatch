@@ -34,8 +34,8 @@
     </div>
 
     <!-- Quick Stats -->
-    <h2 class="section-title">{{ $t('dashQuickStats') }}</h2>
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
+    <h2 v-if="!failedEmpty" class="section-title">{{ $t('dashQuickStats') }}</h2>
+    <div v-if="!failedEmpty" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
       <div class="stat-card cursor-pointer hover:ring-2 hover:ring-emerald-500/50" @click="filterByStatus('up')">
         <div class="stat-label">Up</div>
         <div class="stat-value" :class="stats.up > 0 ? 'text-emerald-500' : 'text-tertiary'">
@@ -126,7 +126,7 @@
 
     <!-- Monitor List -->
     <div class="flex items-center justify-between mb-4">
-      <h2 class="section-title !mb-0">Monitors ({{ stats.total }})</h2>
+      <h2 class="section-title !mb-0">Monitors <span v-if="!failedEmpty">({{ stats.total }})</span></h2>
       <div class="flex items-center gap-2">
         <button
           @click="viewMode = 'grid'" aria-label="Grid view"
@@ -145,13 +145,13 @@
       </div>
     </div>
 
-    <p v-if="error" role="alert">Unable to load monitors. Please retry.</p>
-    <MonitorPagination :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
+    <p v-if="error" role="alert">Unable to load monitors. <button type="button" class="link ml-1" :disabled="pending" @click="refresh()">{{ $t('Retry') }}</button></p>
+    <MonitorPagination v-if="!failedEmpty" :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
     <div v-if="pending" class="text-center py-8">
       <div class="spinner w-8 h-8 mx-auto"></div>
       <p class="text-secondary mt-2">Loading monitors...</p>
     </div>
-    <div v-else-if="filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
+    <div v-else-if="!failedEmpty && filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
       <template v-if="monitors.length === 0">
         No monitors yet. Click "Add New Monitor" to create one.
       </template>
@@ -468,6 +468,7 @@ const statusFilter = ref('all')
 const typeFilter = ref('all')
 
 const {monitors,pending,error,page,summary:stats,next,back,canBack,refresh}=useMonitorPageForDashboard()
+const failedEmpty = computed(() => !!error && monitors.value.length === 0)
 function useMonitorPageForDashboard(){const result=useMonitorPage();watch(searchQuery,value=>result.search.value=value);watch(statusFilter,value=>result.status.value=value);watch(typeFilter,value=>result.type.value=value);return result}
 const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats=heartbeatsMap.value[m.id]||m.heartbeats||[],latest=beats[0],now=renderNow.value??0,fresh=latest&&now-new Date(latest.time).getTime()<=Math.max(m.interval*2,m.interval+m.timeout)*1000;return {...m,viewStatus:!m.active?'paused':!latest?'pending':!fresh?'stale':latest.status===1?'up':latest.status===0?'down':latest.status===3?'maintenance':'pending',heartbeats:beats}}))
 const groups=ref<any[]>([]),groupFilter=ref('')
