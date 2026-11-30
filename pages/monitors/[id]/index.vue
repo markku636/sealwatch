@@ -1231,9 +1231,13 @@ const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },
   { value: '30d', label: '30d' },
+  { value: '1y', label: '1y' },
 ] as const
-const chartPeriod = ref<'24h' | '7d' | '30d'>('24h')
-const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : 'Last 30 Days')
+type ChartPeriod = '24h' | '7d' | '30d' | '1y'
+const initialChartPeriod = typeof route.query.period === 'string' && ['24h','7d','30d','1y'].includes(route.query.period)
+  ? route.query.period as ChartPeriod : '24h'
+const chartPeriod = ref<ChartPeriod>(initialChartPeriod)
+const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
 
 async function loadPingSeries() {

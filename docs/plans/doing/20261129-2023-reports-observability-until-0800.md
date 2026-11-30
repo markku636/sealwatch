@@ -15,6 +15,13 @@
 
 `R<n> ✅/❌ 標題 — plan／commit／驗證證據`
 
+R202 ✅ 鑽取沿用報表時段 — commit 待填：
+- 規劃：Kimi K3.1 Pro；詳情回應圖原本固定 24h，鑽取後應沿用報表時段（含 1y）。
+- `pages/reports.vue` 連結加 period；`pages/monitors/[id]/index.vue` 白名單初始化圖表時段並補 1y；`server/api/v1/monitors/[id]/ping-series.get.ts` 補 1y、維持 60 桶。
+- browser 驗證 1y 鑽取／返回 query、非法值回 24h、ping-series 請求帶 period=1y。
+- 驗證：unit 369/369、typecheck 0、build 成功、31 個 browser 測試 31/31。
+- 部署：無（隔離 worktree）。
+
 R201 ✅ 依 stale 修正最後檢查色階 — commit `62ee79a`：
 - 規劃：Kimi K3.1 Pro；原本以時間門檻猜新鮮度，會誤紅長間隔、漏紅 stale。
 - `utils/report-freshness.ts` 接收 viewStatus：stale 紅、有效檢查綠、paused/pending 灰，保留時間文字；順手修正 31–59 分顯示 0h ago 的文字；`pages/reports.vue` 傳入 row.viewStatus。

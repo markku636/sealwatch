@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { requireWorkspace } from '../../../../utils/workspace'
 
-const windows = { '24h': 24, '7d': 168, '30d': 720 } as const
+const windows = { '24h': 24, '7d': 168, '30d': 720, '1y': 8760 } as const
 
 /** Server-side bucketed ping averages — bounded to ~60 points, never ships raw history. */
 export default defineEventHandler(async (event) => {
