@@ -242,11 +242,11 @@
                 :key="i"
                 type="button"
                 class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
-                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', selectedBar === i ? 'ring-2 ring-blue-400' : '']"
+                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', beat && selectedBeatId === String(beat.id) ? 'ring-2 ring-blue-400' : '']"
                 :style="{ animationDelay: `${i * 20}ms` }"
                 :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
                 :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
-                @click="inspectBeat(i)"
+                @click="inspectBeat(beat)"
               ></button>
             </div>
             <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
@@ -1247,12 +1247,15 @@ const heartbeatCoverage = computed(() => {
   }
 })
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
-const selectedBar = ref<number|null>(null)
-function inspectBeat(index:number) {
-  selectedBar.value = selectedBar.value === index ? null : index
+const selectedBeatId = ref<string|null>(null)
+function inspectBeat(beat:any) {
+  if (!beat) return
+  const id = String(beat.id)
+  selectedBeatId.value = selectedBeatId.value === id ? null : id
 }
-const inspectedBeat = computed(() => selectedBar.value === null ? null : (displayHeartbeats.value[selectedBar.value] || null))
-const inspected = computed(() => selectedBar.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
+const inspectedBeat = computed(() => selectedBeatId.value === null ? null
+  : (heartbeats.value.find((beat:any) => String(beat.id) === selectedBeatId.value) || null))
+const inspected = computed(() => selectedBeatId.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
 function showBeatInEvents() {
   eventFilter.value = 'all'
   eventQuery.value = heartbeatEventQuery(inspectedBeat.value)

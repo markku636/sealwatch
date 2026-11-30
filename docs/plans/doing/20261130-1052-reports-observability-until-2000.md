@@ -126,3 +126,9 @@ R221 ✅ 心跳首載異常不再誤標 Pending — Kimi K3.1 Pro 規劃／Hy4 �
 - browser 擴充 active 監測 slow／500→Retry，驗證無假 PENDING、失敗 UNKNOWN、重試後 DOWN。
 - 驗證：unit 384/384、typecheck 0、build 成功、44 個 browser 測試 44/44。
 - 部署：隔離 worktree 未合併。
+
+R222 ✅ 檢視器以 ID 鎖定 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- selectedBeatId 取代索引，ring 與 inspector 依 beat.id 查找原筆；新增心跳後選框與事件搜尋不跳位。
+- browser 選 DOWN 格後插入新心跳，驗證 ring 仍在原格、inspector／搜尋不變，同格可關閉。
+- 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
+- 部署：隔離 worktree 未合併。
