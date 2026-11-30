@@ -595,6 +595,7 @@
                 <th>DateTime</th>
                 <th>Response</th>
                 <th>Message</th>
+                <th>{{ $t('Check code') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -607,10 +608,11 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
+                <td class="text-gray-600 dark:text-gray-400">{{ beat.checkCode || '—' }}</td>
               </tr>
-              <tr v-if="initialHistoryLoading"><td colspan="4" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
+              <tr v-if="initialHistoryLoading"><td colspan="5" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
               <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
-                <td colspan="4" class="text-center text-gray-500 py-8">
+                <td colspan="5" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
                   <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>

@@ -241,3 +241,9 @@ R240 ✅ 心跳檢視器 Close／Esc — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗 Close／Esc 關閉與焦點回復，日詳情 Esc 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R241 ✅ 重要事件補 Check code — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 重要事件表加 Check code 欄（無碼顯示 —），loading／empty colspan 改 5。
+- browser 驗五欄、錯誤碼、無碼 —、Reset 恢復；舊分頁測試改查 Check code 欄避免重複計數。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。
