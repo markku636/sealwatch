@@ -20,6 +20,7 @@
 
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center gap-2 mb-3">
+        <button class="btn btn-primary" :disabled="busy" title="Load current config and preview the diff in one step" @click="loadCurrentAndPreview">Load current &amp; preview</button>
         <button class="btn btn-secondary" :disabled="busy" title="Fetch the current configuration into the editor" @click="loadCurrent">Load current</button>
         <button class="btn btn-secondary" :disabled="busy" title="Fetch the current configuration and download it as a JSON file" @click="downloadCurrent">Download current</button>
         <button class="btn btn-secondary" :disabled="busy" title="Read a .json / .yaml / .yml file into the editor" @click="fileInput?.click()">Upload file</button>
@@ -70,7 +71,7 @@
       <span class="spinner w-4 h-4 inline-block"></span> Computing plan&hellip;
     </div>
 
-    <section v-if="hasPlan" class="card card-body mb-6">
+    <section v-if="hasPlan" id="plan-section" class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 class="text-lg font-bold">Plan</h2>
         <div class="flex flex-wrap items-center gap-2">
@@ -347,15 +348,24 @@ function download(value: string, filename: string): void {
   URL.revokeObjectURL(url)
 }
 
-async function loadCurrent(): Promise<void> {
+async function loadCurrent(): Promise<boolean> {
   busyAction.value = 'load'
   clearMessages()
   uploadedName.value = ''
   try {
     const res = await $fetch<any>('/api/v1/monitoring/export')
     text.value = JSON.stringify(res.data, null, 2)
-  } catch (caught) { fromCaught(caught, 'Export failed.') }
+    return true
+  } catch (caught) { fromCaught(caught, 'Export failed.'); return false }
   finally { busyAction.value = null }
+}
+
+async function loadCurrentAndPreview(): Promise<void> {
+  if (busy.value) return
+  if (await loadCurrent()) {
+    await preview()
+    nextTick(() => document.getElementById('plan-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 }
 
 async function downloadCurrent(): Promise<void> {

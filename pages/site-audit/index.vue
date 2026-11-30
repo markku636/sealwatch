@@ -48,6 +48,9 @@
           {{ busy ? `Auditing ${urls.length} URLs…` : `Audit ${urls.length || ''} URLs` }}
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
+        <button type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" title="Run website audit and security scan together" @click="runCombinedAndFocus">
+          {{ combinedBusy ? 'Running both…' : 'Run audit & security' }}
+        </button>
         <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">Download CSV</button>
         <span class="text-sm text-toned">Passive checks only · no pages are modified</span>
       </div>
@@ -260,7 +263,7 @@
       <button type="button" class="btn btn-secondary mt-4" @click="loadSamples">Load sample URLs</button>
     </div>
 
-    <div class="card card-body mb-6">
+    <div id="combined-audit" class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h2 class="section-title !mb-0">Combined audit &amp; security scan</h2>
@@ -671,6 +674,16 @@ function openSecurityFromCombined(): void {
   void router.push({ path: '/security-scan', query: { urls: combined.value.map(row => row.url).join('\n') } })
 }
 
+function focusCombined(): void {
+  const target = document.getElementById('combined-audit')
+  target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function runCombinedAndFocus(): Promise<void> {
+  await runCombined()
+  focusCombined()
+}
+
 async function copyAuditLink(): Promise<void> {
   if (!urls.value.length) return
   const link = `${location.origin}/site-audit?urls=${encodeURIComponent(urls.value.join('\n'))}`
@@ -690,6 +703,9 @@ onMounted(() => {
   window.addEventListener('keydown', onRunShortcut)
   const shared = route.query.urls
   if (typeof shared === 'string' && shared.trim()) rawUrls.value = shared.slice(0, 20000)
+  if (route.query.combined === '1') {
+    nextTick(() => focusCombined())
+  }
 })
 onUnmounted(() => window.removeEventListener('keydown', onRunShortcut))
 
