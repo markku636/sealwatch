@@ -262,7 +262,8 @@
                 <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
               </div>
             </div>
-            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
+            <p v-if="initialHistoryLoading" class="mt-3 text-xs text-secondary">{{ $t('Loading…') }}</p>
+            <div v-else-if="!initialHistoryError" class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
               <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
               <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
               <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
@@ -294,7 +295,7 @@
       <!-- Outage episodes -->
       <div class="card card-body mb-6" aria-label="Outage episodes">
         <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs">
           <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
           <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
           <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
@@ -561,7 +562,7 @@
       <div class="card mb-6">
         <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
-          <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
+          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
             <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
             <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
             <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>

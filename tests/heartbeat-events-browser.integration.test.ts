@@ -28,7 +28,12 @@ test('browser does not show a fake empty state while initial heartbeats load', {
     await page.getByText('Initial loading target').first().waitFor()
     assert.equal(await page.getByText(/No important events|無重要事件/).count(), 0, 'no fake event empty state during a slow load')
     assert.equal(await page.getByText(/No outage episodes|目前沒有停機事件/).count(), 0, 'no fake outage empty state during a slow load')
+    assert.equal(await page.getByLabel('Heartbeat window summary').count(), 0, 'heartbeat summary is hidden until data arrives')
+    assert.equal(await page.getByLabel('Event summary').count(), 0, 'event summary is hidden until data arrives')
+    assert.doesNotMatch(await page.getByLabel('Outage episodes').innerText(), /事件數:\s*0/, 'outage summary is hidden until data arrives')
     await page.getByText('SLOW_CODE').first().waitFor()
+    assert.equal(await page.getByLabel('Heartbeat window summary').count(), 1)
+    assert.equal(await page.getByLabel('Event summary').count(), 1)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
@@ -64,6 +69,8 @@ test('browser retries an initial heartbeat failure without leaving the detail pa
     await alert.waitFor()
     assert.equal(await page.getByText(/No important events|無重要事件/).count(), 0, 'a failed initial load is not reported as no events')
     assert.equal(await page.getByText(/No outage episodes|目前沒有停機事件/).count(), 0, 'a failed initial load is not reported as no outages')
+    assert.equal(await page.getByLabel('Heartbeat window summary').count(), 0, 'no fake zero summary on failure')
+    assert.equal(await page.getByLabel('Event summary').count(), 0, 'no fake zero event summary on failure')
     assert.match(page.url(), /\/monitors\/\d+$/, 'a heartbeat failure does not redirect to the dashboard')
     fail = false
     await alert.getByRole('button', {name:/Retry|重試/}).click()

@@ -96,3 +96,9 @@ R216 ✅ 熱圖失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗 500→Retry 後 90 格恢復、URL 不變。
 - 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
 - 部署：隔離 worktree 未合併。
+
+R217 ✅ 首載心跳未知不顯示零摘要 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- heartbeat window／event／outage 三組摘要加 loading/error 守衛，慢載與失敗時不顯示假 0；成功後恢復。
+- browser 驗 slow／500 時三摘要不可見、無假 0，Retry 後恢復。
+- 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
+- 部署：隔離 worktree 未合併。
