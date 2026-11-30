@@ -184,6 +184,8 @@ const isActive = (path: string) => route.path === path
 .settings-nav-item-active {
   background-color: var(--uk-primary-soft);
   color: var(--uk-primary-text) !important;
+  /* 選中的設定項目字重提高，讓淺色強調底上的文字更清晰（不改全域 accent 色）。 */
+  font-weight: 600;
   border-color: var(--uk-primary-soft);
 }
 
