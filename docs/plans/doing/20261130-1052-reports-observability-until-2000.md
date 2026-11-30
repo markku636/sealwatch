@@ -1,0 +1,20 @@
+# 報表與可觀測性第二階段迭代（直到 2026-11-30 20:00 CST）
+
+**截止時間：2026-11-30 20:00 CST** — 使用者 2026-11-30 10:4x 指示「持續優化迭代到晚上 8pm」。
+**起始時間：2026-11-30 10:52 CST。**
+
+## 邊界
+
+- 工作目錄：`/home/mark/.local/share/opencode/worktree/c3c48f/uptime-reports-ux-2`（branch `iterate/uptime-reports-ux-2`，由 mainline `f4e97ec` 切出）。
+- 第一階段 R144–R202 已由 merge `129e039`＋`f4e97ec` 合併並推送；lab rev831 Healthy/Synced，兩域 200，JS chunk 含全部變更。
+- 主線有另一條 session 從 09:48 起持續迭代並部署（plan `20261130-0948-monitoring-ops-until-2000.md`）；不碰它正在改的檔案，共用工作樹不 stash／reset／clean／切分支。
+- 每輪：Kimi K3.1 Pro 唯讀規劃 → Hy4 實作 → typecheck／unit／build／browser 整合 → commit → 紀錄 → 看時間。
+- 部署：不自行與另一條 session 搶 chart；合併主線後由既有部署流程帶出。artifact 私用 `ARTIFACT_OUTPUT_DIR`。
+
+## 迭代紀錄
+
+R203 ✅ 熱圖單日心跳載入失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 鑽取失敗時在 alert 旁提供 Retry，以 selectedDay 重呼 onDaySelected，沿用 request id／AbortController。
+- browser 攔截首次 500、重試成功，驗證錯誤消失、UTC 日期不變；換日／關閉的晚到回應回歸。
+- 驗證：unit 383/383、typecheck 0、build 成功、32 個 browser 測試 32/32。
+- 部署：隔離 worktree 未合併；由主線既有部署流程帶出。

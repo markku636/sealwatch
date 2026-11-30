@@ -118,3 +118,46 @@ test('browser ignores a late day response after switching days', {timeout:60000}
     if (identity && scope) await cleanup([identity], [scope])
   }
 })
+
+test('browser retries a failed day heartbeat load without losing the UTC date', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-retry')
+    scope = await workspace(identity, 'Heatmap retry')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Retry day target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const today = new Date().toISOString().slice(0, 10)
+    await prisma.heartbeat.create({data:{
+      monitorId:monitor.data.id, status:0, time:new Date(`${today}T09:00:00.000Z`), coverageSeconds:60, ping:5, checkCode:'RETRY_CODE',
+    }})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let fail = true
+    await page.route('**/api/v1/monitors/*/heartbeats*', async route => {
+      const from = new URL(route.request().url()).searchParams.get('from') || ''
+      if (fail && from.startsWith(today)) await route.fulfill({status:500, contentType:'application/json', body:'{}'})
+      else await route.continue()
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.locator('.uptime-history [title^="20"]').first().waitFor()
+    await page.locator(`.uptime-history button[title^="${today}"]`).click()
+    const panel = page.locator('.card').filter({hasText:`${today} (UTC)`})
+    await panel.getByRole('alert').waitFor()
+    fail = false
+    await panel.getByRole('button', {name:/Retry|重試/}).click()
+    await panel.getByText('RETRY_CODE').first().waitFor()
+    assert.equal(await panel.getByRole('alert').count(), 0, 'a successful retry clears the error')
+    assert.match(await panel.innerText(), new RegExp(today), 'the UTC date is unchanged')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

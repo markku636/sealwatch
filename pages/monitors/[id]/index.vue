@@ -376,7 +376,10 @@
           <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
         </div>
         <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
-        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">{{ dayError }}</p>
+        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">
+          {{ dayError }}
+          <button v-if="selectedDay" type="button" class="link ml-2" @click="onDaySelected({date:selectedDay})">{{ $t('Retry') }}</button>
+        </p>
         <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
         <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
         <div v-else class="overflow-x-auto">
