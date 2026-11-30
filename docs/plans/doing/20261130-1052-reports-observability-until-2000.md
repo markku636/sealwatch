@@ -78,3 +78,9 @@ R213 ✅ 初始心跳失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗初始 500 不導頁、Retry 恢復心跳；舊分頁回歸。
 - 驗證：unit 383/383、typecheck 0、build 成功、39 個 browser 測試 39/39。
 - 部署：隔離 worktree 未合併。
+
+R214 ✅ MTTR 排除進行中停機 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- episode 加 ongoing 標記（最新心跳仍 DOWN）；MTTR 只計已完成 episodes，UI 顯示 Ongoing 徽章；longest 維持原口徑。
+- browser 比較加入進行中段前後的 MTTR；heartbeat window 測試配合非同步初始載入改為輪詢。
+- 驗證：unit 384/384、typecheck 0、build 成功、40 個 browser 測試 40/40。
+- 部署：隔離 worktree 未合併。

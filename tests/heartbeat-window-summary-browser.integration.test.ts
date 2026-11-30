@@ -39,6 +39,7 @@ test('browser summarizes the heartbeat window on monitor detail', {timeout:60000
     await page.getByText('Window target').first().waitFor()
 
     const summary = page.getByLabel('Heartbeat window summary')
+    for (let i = 0; i < 50 && /離線:\s*0/.test(await summary.innerText()); i++) await page.waitForTimeout(100)
     const text = await summary.innerText()
     assert.match(text, /:\s*2/, 'down count is shown')
     assert.match(text, /:\s*1/, 'maintenance count is shown')

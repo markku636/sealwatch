@@ -3,6 +3,53 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
+test('browser marks an ongoing outage without changing completed MTTR', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('outage-ongoing-ui')
+    scope = await workspace(identity, 'Outage ongoing UI')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Ongoing outage target',type:'http',url:'http://127.0.0.1:1/',active:false,interval:60}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:0, time:new Date(now-6*60000), coverageSeconds:60, ping:5, checkCode:'EARLY'},
+      {monitorId:monitor.data.id, status:0, time:new Date(now-5*60000), coverageSeconds:60, ping:5},
+      {monitorId:monitor.data.id, status:1, time:new Date(now-4*60000), coverageSeconds:60, ping:5},
+    ]})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Ongoing outage target').first().waitFor()
+    const panel = page.getByLabel('Outage episodes')
+    await panel.getByText('MTTR').waitFor()
+    const before = (await panel.innerText()).match(/MTTR:\s*(\S+)/)?.[1]
+    assert.ok(before, 'a completed MTTR is shown')
+    assert.equal(await panel.getByText(/Ongoing|進行中/).count(), 0)
+
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:0, time:new Date(now-2*60000), coverageSeconds:60, ping:5, checkCode:'LATE'},
+      {monitorId:monitor.data.id, status:0, time:new Date(now-1*60000), coverageSeconds:60, ping:5},
+    ]})
+    await page.reload()
+    await page.getByText('Ongoing outage target').first().waitFor()
+    await panel.getByText(/No outage episodes|目前沒有停機事件/).waitFor({state:'hidden'})
+    const after = (await panel.innerText()).match(/MTTR:\s*(\S+)/)?.[1]
+    assert.equal(after, before, 'an ongoing outage does not change completed MTTR')
+    assert.equal(await panel.getByText(/Ongoing|進行中/).count() >= 1, true, 'the open episode is marked as ongoing')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser summarizes outage episodes and MTTR on monitor detail', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

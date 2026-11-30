@@ -298,6 +298,7 @@
           <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
           <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
           <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
+          <span v-if="outageSummary.recent.some(episode => episode.ongoing)" class="badge badge-warning">{{ $t('Ongoing') }}</span>
         </div>
         <div v-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
           <table class="table">
@@ -305,7 +306,7 @@
             <tbody>
               <tr v-for="(episode, i) in outageSummary.recent" :key="i">
                 <td class="text-secondary">{{ episode.start || '—' }}</td>
-                <td>{{ formatDuration(episode.durationMs) }}</td>
+                <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
                 <td class="text-red-400">{{ episode.checkCode || '—' }}</td>
               </tr>
             </tbody>
