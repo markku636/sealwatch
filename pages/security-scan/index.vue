@@ -8,6 +8,15 @@
       <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>
     </div>
 
+    <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" aria-label="Audit and security modes">
+      <NuxtLink v-for="link in auditNavLinks" :key="link.key" :to="link.to"
+        class="btn"
+        :class="activeMode === link.key ? 'btn-primary' : 'btn-secondary'"
+        :aria-current="activeMode === link.key ? 'page' : undefined">
+        {{ link.label }}
+      </NuxtLink>
+    </nav>
+
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-start gap-3">
         <label class="block flex-1">
@@ -547,6 +556,25 @@
 const route = useRoute()
 const router = useRouter()
 definePageMeta({ middleware: ['auth'] })
+
+// Same three-mode navigation as /site-audit; Security scan is active on this page.
+const sharedUrls = computed(() => {
+  const value = route.query.urls
+  return typeof value === 'string' && value.trim() ? value : ''
+})
+const auditNavLinks = computed(() => {
+  const base = sharedUrls.value ? { urls: sharedUrls.value } : {}
+  return [
+    { key: 'audit', label: 'Website audit', to: { path: '/site-audit', query: { ...base } } },
+    { key: 'security', label: 'Security scan', to: { path: '/security-scan', query: { ...base } } },
+    { key: 'combined', label: 'Audit & security', to: { path: '/site-audit', query: { ...base, combined: '1' } } },
+  ]
+})
+const activeMode = computed(() => {
+  if (route.path === '/security-scan') return 'security'
+  if (route.path === '/site-audit') return route.query.combined === '1' ? 'combined' : 'audit'
+  return ''
+})
 
 interface Finding {
   key: string

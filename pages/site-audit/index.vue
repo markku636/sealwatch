@@ -8,6 +8,15 @@
       <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>
     </div>
 
+    <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" aria-label="Audit and security modes">
+      <NuxtLink v-for="link in auditNavLinks" :key="link.key" :to="link.to"
+        class="btn"
+        :class="activeMode === link.key ? 'btn-primary' : 'btn-secondary'"
+        :aria-current="activeMode === link.key ? 'page' : undefined">
+        {{ link.label }}
+      </NuxtLink>
+    </nav>
+
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <label class="block flex-1 min-w-64">
@@ -44,11 +53,13 @@
         <button type="button" class="underline ml-2" @click="lastRecheckRow ? recheckRow(lastRecheckRow) : run()">Try again</button>
       </p>
       <div class="selection-bar">
-        <button type="button" class="btn btn-primary" :disabled="busy || !urls.length" title="Ctrl/Cmd + Enter" @click="run">
-          {{ busy ? `Auditing ${urls.length} URLs…` : `Audit ${urls.length || ''} URLs` }}
+        <button type="button" class="btn btn-primary" :disabled="combinedMode ? (combinedBusy || !urls.length) : (busy || !urls.length)"
+          title="Ctrl/Cmd + Enter" @click="combinedMode ? runCombined() : run()">
+          <template v-if="combinedMode">{{ combinedBusy ? 'Running both…' : 'Run audit & security' }}</template>
+          <template v-else>{{ busy ? `Auditing ${urls.length} URLs…` : `Audit ${urls.length || ''} URLs` }}</template>
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
-        <button type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" title="Run website audit and security scan together" @click="runCombinedAndFocus">
+        <button v-if="!combinedMode" type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" title="Run website audit and security scan together" @click="runCombinedAndFocus">
           {{ combinedBusy ? 'Running both…' : 'Run audit & security' }}
         </button>
         <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">Download CSV</button>
@@ -304,6 +315,26 @@
 definePageMeta({ middleware: ['auth'] })
 const route = useRoute()
 const router = useRouter()
+
+// Shared three-mode navigation: the current mode drives both the active tab and the main CTA.
+const combinedMode = computed(() => route.query.combined === '1')
+const sharedUrls = computed(() => {
+  const value = route.query.urls
+  return typeof value === 'string' && value.trim() ? value : ''
+})
+const auditNavLinks = computed(() => {
+  const base = sharedUrls.value ? { urls: sharedUrls.value } : {}
+  return [
+    { key: 'audit', label: 'Website audit', to: { path: '/site-audit', query: { ...base } } },
+    { key: 'security', label: 'Security scan', to: { path: '/security-scan', query: { ...base } } },
+    { key: 'combined', label: 'Audit & security', to: { path: '/site-audit', query: { ...base, combined: '1' } } },
+  ]
+})
+const activeMode = computed(() => {
+  if (route.path === '/security-scan') return 'security'
+  if (route.path === '/site-audit') return combinedMode.value ? 'combined' : 'audit'
+  return ''
+})
 
 interface BatchFinding {
   id: string
@@ -618,7 +649,8 @@ async function scheduleAll(): Promise<void> {
 function onRunShortcut(event: KeyboardEvent): void {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
-    void run()
+    if (combinedMode.value) void runCombined()
+    else void run()
   }
 }
 async function runCombined(): Promise<void> {
@@ -686,7 +718,8 @@ async function runCombinedAndFocus(): Promise<void> {
 
 async function copyAuditLink(): Promise<void> {
   if (!urls.value.length) return
-  const link = `${location.origin}/site-audit?urls=${encodeURIComponent(urls.value.join('\n'))}`
+  const query = `urls=${encodeURIComponent(urls.value.join('\n'))}${combinedMode.value ? '&combined=1' : ''}`
+  const link = `${location.origin}/site-audit?${query}`
   try {
     await navigator.clipboard.writeText(link)
     copiedKey.value = 'link'
@@ -703,9 +736,14 @@ onMounted(() => {
   window.addEventListener('keydown', onRunShortcut)
   const shared = route.query.urls
   if (typeof shared === 'string' && shared.trim()) rawUrls.value = shared.slice(0, 20000)
-  if (route.query.combined === '1') {
+  if (combinedMode.value) {
     nextTick(() => focusCombined())
   }
+})
+// Same-page query changes (e.g. switching to/from combined mode) also need to focus.
+// Not immediate, so a direct ?combined=1 load only scrolls once (from onMounted).
+watch(() => route.query.combined, value => {
+  if (value === '1') nextTick(() => focusCombined())
 })
 onUnmounted(() => window.removeEventListener('keydown', onRunShortcut))
 

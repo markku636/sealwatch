@@ -4,6 +4,7 @@ import {chromium, type Page} from 'playwright'
 import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
 
 const AUDIT_LINK = 'Audit & Security'
+const MODE_LABELS = ['Website audit', 'Security scan', 'Audit & security'] as const
 
 async function waitForValue(page: Page, selector: string, expected: string) {
   for (let i = 0; i < 50; i++) {
@@ -28,6 +29,22 @@ async function waitForInViewport(page: Page, selector: string) {
     await page.waitForTimeout(100)
   }
   assert.fail(`${selector} is scrolled into view`)
+}
+
+async function modeNav(page: Page) {
+  const nav = page.getByRole('navigation', {name:'Audit and security modes'})
+  await nav.waitFor()
+  return nav
+}
+
+async function assertModeNav(page: Page, activeLabel: string) {
+  const nav = await modeNav(page)
+  for (const label of MODE_LABELS) {
+    assert.equal(await nav.getByRole('link', {name:label, exact:true}).count(), 1, `mode nav has ${label}`)
+  }
+  const active = nav.locator('a[aria-current="page"]')
+  assert.equal(await active.count(), 1, 'exactly one mode is active')
+  assert.equal((await active.innerText()).trim(), activeLabel, `${activeLabel} is the active mode`)
 }
 
 test('audit and security share one navigation entry across desktop, mobile and deep links', {timeout:90000}, async () => {
@@ -62,18 +79,25 @@ test('audit and security share one navigation entry across desktop, mobile and d
     assert.equal(await sidebarAudit.getAttribute('href'), '/site-audit', 'the entry still targets /site-audit')
     await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'no separate Security Scan nav link')
+    await assertModeNav(page, 'Website audit')
+    assert.ok((await page.locator('button[title="Ctrl/Cmd + Enter"]').innerText()).includes('Audit'), 'audit mode main CTA audits')
 
     // The same entry stays active when /security-scan is loaded directly.
     await page.goto(`${base}/security-scan`)
     assert.equal(await page.locator('aside nav a').filter({hasText:AUDIT_LINK}).count(), 1, 'single entry on /security-scan')
     await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'still no separate Security Scan nav link')
+    await assertModeNav(page, 'Security scan')
 
     // Mobile: one entry in the collapsed menu; clicking it collapses the menu again.
     await page.setViewportSize({width:390,height:844})
     await page.goto(`${base}/dashboard`)
-    await page.getByRole('button', {name:'Open navigation'}).click()
     const mobileAudit = page.locator('header a.mobile-nav-link').filter({hasText:AUDIT_LINK})
+    // Hydration may not have attached the menu toggle yet; retry the click.
+    for (let i = 0; i < 10 && !(await mobileAudit.count()); i++) {
+      await page.getByRole('button', {name:'Open navigation'}).click().catch(() => {})
+      await page.waitForTimeout(300)
+    }
     await mobileAudit.waitFor()
     assert.equal(await page.locator('header a.mobile-nav-link').filter({hasText:'Security Scan'}).count(), 0, 'mobile nav has no separate Security Scan entry')
     assert.equal(await mobileAudit.count(), 1, 'mobile nav has one Audit & Security entry')
@@ -88,6 +112,7 @@ test('audit and security share one navigation entry across desktop, mobile and d
     await page.goto(`${base}/security-scan?urls=${encodeURIComponent('https://example.com')}`)
     await waitForValue(page, 'textarea[aria-label="URLs to scan"]', 'https://example.com')
     await waitForClass(page, 'aside nav a:has-text("Audit & Security")', 'sidebar-link-active')
+    await assertModeNav(page, 'Security scan')
     await page.waitForTimeout(500)
     assert.deepEqual(scanPosts, [], 'direct load does not POST a security scan')
 
@@ -95,10 +120,24 @@ test('audit and security share one navigation entry across desktop, mobile and d
     batchPosts.length = 0
     await page.goto(`${base}/site-audit?urls=${encodeURIComponent('https://example.com')}&combined=1`)
     await waitForValue(page, 'textarea[aria-label="URLs to audit"]', 'https://example.com')
+    await assertModeNav(page, 'Audit & security')
+    assert.ok((await page.locator('button[title="Ctrl/Cmd + Enter"]').innerText()).includes('Run audit & security'), 'combined mode main CTA runs both')
     await page.locator('#combined-audit').waitFor({state:'visible'})
     await waitForInViewport(page, '#combined-audit')
     await page.waitForTimeout(500)
     assert.deepEqual(batchPosts, [], 'combined deep link does not run a batch automatically')
+
+    // Mode links keep the shared urls query (including encoded newlines) across pages.
+    const shared = 'https://example.com\nhttps://example.org'
+    await page.goto(`${base}/site-audit?urls=${encodeURIComponent(shared)}`)
+    const nav = await modeNav(page)
+    for (const label of MODE_LABELS) {
+      const href = await nav.getByRole('link', {name:label, exact:true}).getAttribute('href') || ''
+      const carried = new URL(href, base).searchParams.get('urls') || ''
+      assert.equal(carried, shared, `${label} href preserves the urls query`)
+    }
+    assert.ok(!((await nav.getByRole('link', {name:'Website audit', exact:true}).getAttribute('href') || '').includes('combined')), 'Website audit href drops combined')
+    assert.ok((await nav.getByRole('link', {name:'Audit & security', exact:true}).getAttribute('href') || '').includes('combined=1'), 'Audit & security href carries combined=1')
 
     // Unrelated navigation remains intact.
     await page.goto(`${base}/status-pages`)
