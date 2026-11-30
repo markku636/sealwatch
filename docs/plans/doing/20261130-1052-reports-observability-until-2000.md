@@ -150,3 +150,9 @@ R225 ✅ 統計卡鍵盤篩選 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - 新增 dashboard-a11y browser 測試：Enter／Space 篩選、aria-pressed 與清單、再按還原。
 - 驗證：unit 384/384、typecheck 0、build 成功、46 個 browser 測試 46/46。
 - 部署：隔離 worktree 未合併。
+
+R226 ✅ 熱圖選日可及性 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 日期鈕 aria-label 重用 getDayTitle() 並接續 View heartbeats／Selected，綁 aria-pressed；補 Selected 雙語 key。
+- browser 以 Enter 開啟鑽取、驗證可及名稱含數值與 pressed=true，關閉面板後復原。
+- 驗證：unit 384/384、typecheck 0、build 成功、47 個 browser 測試 47/47。
+- 部署：隔離 worktree 未合併。

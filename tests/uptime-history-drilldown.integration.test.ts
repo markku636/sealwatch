@@ -122,6 +122,46 @@ test('browser ignores a late day response after switching days', {timeout:60000}
   }
 })
 
+test('browser exposes heatmap day details to assistive tech', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-a11y')
+    scope = await workspace(identity, 'Heatmap a11y')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'A11y heatmap target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const today = new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(`${today}T09:00:00.000Z`), coverageSeconds:60, ping:5}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('A11y heatmap target').first().waitFor()
+    const day = page.locator(`.uptime-history button[title^="${today}"]`)
+    await day.waitFor()
+    const label = await day.getAttribute('aria-label') || ''
+    assert.match(label, /uptime/, 'the accessible name exposes the uptime value')
+    assert.equal(await day.getAttribute('aria-pressed'), 'false')
+    await day.focus()
+    await day.press('Enter')
+    await page.getByText(`${today} (UTC)`).first().waitFor()
+    assert.equal(await day.getAttribute('aria-pressed'), 'true')
+    assert.match(await day.getAttribute('aria-label') || '', /Selected|已選取/)
+    await page.getByRole('button', {name:'×'}).click()
+    await page.waitForTimeout(300)
+    assert.equal(await day.getAttribute('aria-pressed'), 'false', 'closing the panel clears the pressed state')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser retries a failed day heartbeat load without losing the UTC date', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

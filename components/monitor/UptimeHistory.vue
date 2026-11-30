@@ -38,7 +38,8 @@
           class="aspect-square rounded-sm flex items-center justify-center text-xs w-full transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
           :class="[getDayClass(day), selectedDate === dayKey(day) ? 'ring-2 ring-blue-400' : '']"
           :title="getDayTitle(day)"
-          :aria-label="`${dayKey(day)} ${$t('View heartbeats')}`"
+          :aria-label="`${getDayTitle(day)} · ${$t('View heartbeats')}${selectedDate === dayKey(day) ? ` · ${$t('Selected')}` : ''}`"
+          :aria-pressed="selectedDate === dayKey(day)"
           @click="emit('day-selected', {date: dayKey(day), ...(day.uptime !== undefined ? {uptime: day.uptime} : {}), ...(day.incidents ? {incidents: day.incidents} : {})})"
         >
           <span v-if="showDayNumbers" class="opacity-50">
