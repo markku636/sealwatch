@@ -133,6 +133,15 @@ test('monitor detail, heartbeats and uptime follow the same scope and bounds', a
 })
 
 test('heartbeat history can page backwards without repeating rows', async () => {
+  // 此測試需要真的心跳資料；fixture 建立的是 inactive monitor，不會自動產生心跳。
+  const now = Date.now()
+  await prisma.heartbeat.deleteMany({ where: { monitorId } })
+  for (let index = 0; index < 3; index++) {
+    await prisma.heartbeat.create({ data: {
+      monitorId, time: new Date(now - (3 - index) * 60_000), status: 1, ping: index,
+      msg: 'Up', coverageSeconds: 120,
+    } })
+  }
   const first = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, limit: 1 } }))
   assert.equal(first.data.length, 1)
   assert.ok(first.oldestId)
