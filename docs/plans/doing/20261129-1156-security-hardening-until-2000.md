@@ -132,3 +132,11 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - unit 334/334、tsc 0、build 0；乾净 worktree artifact `7b04a22f…` → loader `2c4c5a8` → app `092ddaa`
   （**rev823** Healthy/Synced，兩域 200）。
 - 線上跑 2 筆 batch 後實測 select：`["Input order","Worst first"]`、預設值 `worst`。
+
+## 2026-11-30 批次 Copy summary（10:20）
+
+- Haiku 子代理在 `pages/security-scan/index.vue` 加入批次結果 Copy summary（commit `74cc876`），
+  複製目前篩選＋排序後列的摘要與 totals；使用獨立 `batchCopyState`。
+- unit 334/334、tsc 0、build 0；乾净 worktree artifact `a634ec7b…` → loader `78b72f3` → app `16d0ec2`
+  （**rev827** Healthy/Synced，兩域 200）。
+- 線上跑 2 筆 batch 後實測：Copy summary 按鈕出現、可點擊、點擊後顯示 `Copied!`。
