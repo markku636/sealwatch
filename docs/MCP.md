@@ -70,6 +70,15 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 `delivery_log`／`delivery_health` 與 REST 一樣要求**平台管理員的已登入 session**；API key 即使有角色也不放寬。
 突發大量寫入、管理動作與憑證讀取都不經由 MCP，仍走既有 REST／背景作業。
 
+## 常見問題
+
+- **401 Unauthorized**：API key 無效／過期，或沒有帶 `x-api-key`／`Authorization: Bearer`。新建 key 預設 `scope=read`，配合本端點的唯讀工具已足夠（不必 `write`）。
+- **403 Insufficient workspace permission**：通常是 API key 跨 workspace/environment 讀取；MCP 只回 key 綁定的 scope，不要靠改 header 跨越。`delivery_log`／`delivery_health` 則是平台管理員 **session** 限定，API key 會被拒，與 REST 一致。
+- **405 Method Not Allowed**：MCP 只接受 POST JSON-RPC；GET 會回 405 且 `Allow: POST`（這是 stateless server 的正常行為）。
+- **工具呼叫回 `isError: true`**：先看 text（例如 `Monitor not found`）；代表資源不存在／越界／管理員權限不足，不是協定錯誤。
+- **`-32602 Invalid tool arguments`**：檢查工具名稱與 `inputSchema`（例如 `search_monitors` 用 `query` 不是 `search`、上限 100）。
+- **看到的資料不完整**：列表工具有上限（`limit`）；用 `cursor`（REST）或縮小時間／關鍵字再查，不要把單頁當全集。
+
 ## 驗證
 
 - 單元：`node --import tsx --test tests/mcp-protocol.test.ts`（也可 `npm test` 跑全量）

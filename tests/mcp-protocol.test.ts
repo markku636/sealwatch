@@ -80,6 +80,13 @@ test('oversized and malformed tool arguments are rejected before handlers run', 
   assert.equal(nullArgs?.result.isError, false)
 })
 
+test('batch size is bounded and empty batches are rejected', async () => {
+  const empty = await handleMcpBody([], ctx)
+  assert.equal((empty as any).error?.code, -32600)
+  const tooMany = await handleMcpBody(Array.from({ length: 21 }, (_, index) => ({ jsonrpc: '2.0', id: index, method: 'ping' })), ctx)
+  assert.equal((tooMany as any).error?.code, -32600)
+})
+
 test('batch handling keeps response order and drops notification responses', async () => {
   const response = await handleMcpBody([
     { jsonrpc: '2.0', id: 'a', method: 'ping' },
