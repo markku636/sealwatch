@@ -25,6 +25,8 @@ const heartbeatSchema = z.object({
   limit: boundedLimit(100, 50),
   from: z.iso.datetime().optional(),
   to: z.iso.datetime().optional(),
+  before: z.iso.datetime().optional(),
+  beforeId: z.string().regex(/^[1-9]\d{0,19}$/).optional(),
   importantOnly: z.boolean().default(false),
 })
 const uptimeSchema = z.object({
@@ -113,10 +115,16 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
         const conditions: any[] = [{ monitorId: args.id }]
         if (args.from || args.to) conditions.push({ time: { ...(args.from ? { gte: new Date(args.from) } : {}), ...(args.to ? { lt: new Date(args.to) } : {}) } })
         if (args.importantOnly) conditions.push({ important: true })
+        if (args.before) conditions.push({ time: { lt: new Date(args.before) } })
+        if (args.beforeId) conditions.push({ id: { lt: BigInt(args.beforeId) } })
         const rows = await prisma.heartbeat.findMany({ where: { AND: conditions }, orderBy: [{ time: 'desc' }, { id: 'desc' }], take: args.limit + 1 })
         const hasMore = rows.length > args.limit
         const selected = rows.slice(0, args.limit)
-        return { ok: true, data: selected.map(heartbeatSummary), count: selected.length, hasMore, oldest: selected.at(-1)?.time.toISOString() ?? null }
+        return {
+          ok: true, data: selected.map(heartbeatSummary), count: selected.length, hasMore,
+          oldest: selected.at(-1)?.time.toISOString() ?? null,
+          oldestId: selected.at(-1) ? String(selected.at(-1)!.id) : null,
+        }
       },
     },
     {
@@ -312,11 +320,22 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
     {
       name: 'recent_events',
       description: '列出目前 scope 所有監控項的重要事件（狀態轉換），依時間倒序，上限 50 筆。',
-      schema: z.object({ limit: boundedLimit(50, 25) }),
+      schema: z.object({
+        limit: boundedLimit(50, 25),
+        before: z.iso.datetime().optional(),
+        beforeId: z.string().regex(/^[1-9]\d{0,19}$/).optional(),
+      }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => {
-        const rows = await prisma.$queryRaw<any[]>(Prisma.sql`SELECT h.*,m.name AS "monitorName" FROM monitors m CROSS JOIN LATERAL (SELECT id,monitor_id AS "monitorId",status,time,ping,important,duration,check_code AS "checkCode",assertion_results AS "assertionResults" FROM heartbeats WHERE monitor_id=m.id AND important=true ORDER BY time DESC,id DESC LIMIT 25) h WHERE m.workspace_id=${scope.workspaceId} AND m.environment_id=${scope.environmentId} ORDER BY h.time DESC,h.id DESC LIMIT ${args.limit}`)
-        return { ok: true, data: rows.map(row => ({ ...heartbeatSummary(row), monitorName: row.monitorName })), count: rows.length }
+        const conditions: Prisma.Sql[] = [Prisma.sql`m.workspace_id=${scope.workspaceId}`, Prisma.sql`m.environment_id=${scope.environmentId}`]
+        if (args.before) conditions.push(Prisma.sql`h.time < ${new Date(args.before)}`)
+        if (args.beforeId) conditions.push(Prisma.sql`h.id < ${BigInt(args.beforeId)}`)
+        const rows = await prisma.$queryRaw<any[]>(Prisma.sql`SELECT h.*,m.name AS "monitorName" FROM monitors m CROSS JOIN LATERAL (SELECT id,monitor_id AS "monitorId",status,time,ping,important,duration,check_code AS "checkCode",assertion_results AS "assertionResults" FROM heartbeats WHERE monitor_id=m.id AND important=true ORDER BY time DESC,id DESC LIMIT 25) h WHERE ${Prisma.join(conditions, ' AND ')} ORDER BY h.time DESC,h.id DESC LIMIT ${args.limit}`)
+        const oldest = rows.at(-1)
+        return {
+          ok: true, data: rows.map(row => ({ ...heartbeatSummary(row), monitorName: row.monitorName })), count: rows.length,
+          oldest: oldest?.time.toISOString() ?? null, oldestId: oldest ? String(oldest.id) : null,
+        }
       },
     },
     {

@@ -128,6 +128,18 @@ test('monitor detail, heartbeats and uptime follow the same scope and bounds', a
   assert.ok(uptime.data.uptime)
 })
 
+test('heartbeat history can page backwards without repeating rows', async () => {
+  const first = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, limit: 1 } }))
+  assert.equal(first.data.length, 1)
+  assert.ok(first.oldestId)
+  const second = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: {
+    id: monitorId, limit: 10, before: first.oldest, beforeId: first.oldestId,
+  } }))
+  assert.equal(second.data.some((row: any) => row.id === first.data[0].id), false)
+  const invalid = await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, beforeId: 'bad' } })
+  assert.equal((await invalid.json()).error.code, -32602)
+})
+
 test('incident and maintenance tools are scoped and bounded', async () => {
   const incidents = await content(await mcp(owner.key, 'tools/call', { name: 'list_incidents', arguments: { impact: 'major', limit: 5 } }))
   assert.equal(incidents.ok, true)
