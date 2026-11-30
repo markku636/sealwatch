@@ -26,7 +26,7 @@
 
 ## 迭代紀錄
 
-R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy4 實作。
+R198 ✅ 修正 still-down dedupe 跨 incident 誤抑制 — Kimi K3 規劃／Hy4 實作；部署 rev821，Healthy/Synced，兩域 200。
 - **Kimi plan** 選定 A：resend dedupe key 沒帶 incident identity，前一次 DOWN 的提醒會抑制後一次的同一 bucket；
   候選 B（maintenance 取消延遲 DOWN）／C（文件澄清 0 值）留待後續。
 - 先補 `tests/resend-alert.test.ts`  regression（共享 dedupe Set、同 incident 去重、新 incident 不受抑制），
