@@ -66,6 +66,21 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
   assert.equal(response.headers.get('allow'), 'POST')
 })
 
+test('every exposed tool is declared read-only with strict input schemas', async () => {
+  const listed = await mcp(owner.key, 'tools/list')
+  const tools: any[] = (await listed.json()).result.tools
+  assert.equal(tools.length, 15)
+  for (const tool of tools) {
+    assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
+    assert.equal(tool.annotations?.destructiveHint, false, tool.name)
+    assert.equal(tool.inputSchema?.type, 'object', tool.name)
+    assert.equal(tool.inputSchema?.additionalProperties, false, tool.name)
+    assert.ok(!/^(create|update|delete|pause|resume|retry|clear|import|apply)$/i.test(tool.name), tool.name)
+  }
+  const unknown = await mcp(owner.key, 'tools/call', { name: 'delete_monitor', arguments: { id: 1 } })
+  assert.equal((await unknown.json()).error.code, -32602)
+})
+
 test('a read-scoped API key can use the read-only MCP endpoint', async () => {
   // apiKey() creates the default scope=read key; POST normally requires editor in /api/v1 middleware.
   const response = await mcp(owner.key, 'tools/call', { name: 'monitor_overview', arguments: {} })

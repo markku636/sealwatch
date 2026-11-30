@@ -57,6 +57,14 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `get_status_page` | 單一狀態頁設定＋收錄監控＋最近事件 | `slug` |
 | `search` | 整合搜尋：跨上述資源（管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
 
+## 給 AI 的下指令範例
+
+- 「列出目前 workspace 所有 DOWN 的監控項」→ `monitor_overview`，再 `search_monitors {status:"down", limit:50}`。
+- 「查 Demo · HTTP 200 最近 24 小時的可用率與 DOWN 次數」→ `search_monitors {query:"Demo · HTTP 200", limit:5}` 找 id → `monitor_uptime {id, period:"24h"}` → `monitor_heartbeats {id, importantOnly:true, limit:50}`。
+- 「最近有沒有事件或維護窗口影響狀態頁？」→ `list_incidents {limit:20}` 與 `list_maintenance {activeOnly:true, limit:20}`，或 `search {query:"api", kinds:["incidents","maintenance","status_pages"]}`。
+- 「 Discord 通知最近有沒有投遞失敗？」→ `delivery_log {status:"dead", search:"Discord", limit:25}`（需平台管理員 session）或 `delivery_health`。
+- 「找名字含 esim 的所有東西」→ `search {query:"esim", kinds:["monitors","incidents","status_pages","notifications"], limitPerKind:10}`。
+
 工具結果為 text content（JSON 字串）。所有查詢都綁在呼叫者的 scope，
 輸出沿用 REST list DTO，**不含**監控 URL、headers/basic auth、通知 payload 或狀態頁密碼雜湊。
 `delivery_log`／`delivery_health` 與 REST 一樣要求**平台管理員的已登入 session**；API key 即使有角色也不放寬。
