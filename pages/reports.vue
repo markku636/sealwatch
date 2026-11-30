@@ -136,6 +136,8 @@ function toggleGroup(key: string) {
   else next.add(key)
   collapsedGroups.value = next
 }
+function collapseAllGroups() { collapsedGroups.value = new Set(groupedRows.value.map(group => group.key)) }
+function expandAllGroups() { collapsedGroups.value = new Set() }
 const comparePeriod = ref<string>(initialView.compare)
 // A compare equal to the primary period yields a fake Δ=0; and comparison-only
 // focuses must not survive disabling the comparison (an invisible empty filter).
@@ -457,6 +459,10 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
         </template>
       </div>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-secondary" @click="collapseAllGroups">{{ $t('Collapse all groups') }}</button>
+        <button type="button" class="btn btn-secondary" @click="expandAllGroups">{{ $t('Expand all groups') }}</button>
+      </div>
       <div class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
       <table class="table">
         <thead>
@@ -472,7 +478,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <tbody v-for="group in pagedGroups" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
             <td :colspan="visibleColumns.length" class="font-medium">
-              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
+              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
               </button>

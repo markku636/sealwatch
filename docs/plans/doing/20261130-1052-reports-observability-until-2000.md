@@ -192,3 +192,9 @@ R232 ✅ 比較欄選項隨模式顯示 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗預設隱藏、選 24h 後可見並更新表頭／URL、切回 None 再隱藏，lone-compare 回歸。
 - 驗證：unit 384/384、typecheck 0、build 成功、50 個 browser 測試 50/50。
 - 部署：隔離 worktree 未合併。
+
+R233 ✅ 群組報表一鍵全收合／全展開 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 表上方加雙語 Collapse/Expand all groups，依現有 groupedRows keys 重建／清空 collapsedGroups；群組鈕補 aria-expanded。
+- browser 驗收合僅留摘要、展開還原、ARIA 狀態與排序／CSV 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、50 個 browser 測試 50/50。
+- 部署：隔離 worktree 未合併。

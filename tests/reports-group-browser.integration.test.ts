@@ -116,6 +116,14 @@ test('browser keeps group table order, pagination and CSV in sync', {timeout:600
     const rows = page.locator('table tbody tr.hover-row')
     assert.match((await rows.allInnerTexts()).join('\n'), /Alpha bad[\s\S]*Alpha good[\s\S]*Beta mid/, 'worst-first order is kept inside group blocks')
 
+    await page.getByRole('button', {name:/Collapse all groups|全部收合/}).click()
+    assert.equal(await rows.count(), 0, 'collapsing all groups hides every row')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Alpha group/}).getAttribute('aria-expanded'), 'false')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Beta group/}).getAttribute('aria-expanded'), 'false')
+    await page.getByRole('button', {name:/Expand all groups|全部展開/}).click()
+    assert.equal(await rows.count(), 3, 'expanding all groups restores every row')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Alpha group/}).getAttribute('aria-expanded'), 'true')
+
     const csvOrder = async () => {
       const downloadPromise = page.waitForEvent('download')
       await page.getByRole('button', {name:/CSV/}).click()
