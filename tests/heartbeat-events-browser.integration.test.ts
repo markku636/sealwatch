@@ -3,6 +3,54 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
+test('browser does not label a failed heartbeat load as pending', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heartbeat-status-retry')
+    scope = await workspace(identity, 'Heartbeat status retry')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status retry target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(Date.now()-60_000), coverageSeconds:60, ping:5, important:true, checkCode:'STATUS_CODE'}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let delay = true, fail = false
+    await page.route('**/heartbeats?limit=50*', async route => {
+      if (fail) { await route.fulfill({status:500, contentType:'application/json', body:'{}'}); return }
+      if (delay) await new Promise(resolve => setTimeout(resolve, 1200))
+      await route.continue()
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Status retry target').first().waitFor()
+    const bigStatus = page.locator('.text-5xl').first()
+    assert.match(await bigStatus.innerText(), /LOADING/, 'an in-flight load is not reported as PENDING')
+    await page.waitForFunction(() => document.querySelector('.text-5xl')?.textContent?.includes('DOWN'))
+    assert.match(await bigStatus.innerText(), /DOWN/)
+
+    await prisma.heartbeat.deleteMany({where:{monitorId:monitor.data.id}})
+    fail = true
+    await page.reload()
+    await page.getByText('Status retry target').first().waitFor()
+    const alert = page.getByRole('alert').last()
+    await alert.waitFor()
+    assert.match(await bigStatus.innerText(), /UNKNOWN/, 'a failed load is not reported as PENDING')
+    fail = false
+    await alert.getByRole('button', {name:/Retry|重試/}).click()
+    await page.waitForTimeout(500)
+    assert.doesNotMatch(await bigStatus.innerText(), /UNKNOWN/, 'a retry clears the unknown status')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser does not show a fake empty state while initial heartbeats load', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

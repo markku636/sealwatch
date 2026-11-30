@@ -1007,7 +1007,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref(''),initialHistoryLoading=ref(false)
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref(''),initialHistoryLoading=ref(false),initialHistoryStarted=ref(false)
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
 const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
@@ -1031,7 +1031,7 @@ async function onDaySelected(day:{date:string}){
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
 onUnmounted(cancelDayLoad)
 async function loadInitialHeartbeats(){
-  initialHistoryError.value='';initialHistoryLoading.value=true
+  initialHistoryError.value='';initialHistoryLoading.value=true;initialHistoryStarted.value=true
   try{
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`)
     heartbeats.value=result.data||result||[]
@@ -1165,6 +1165,10 @@ watch(() => lastHeartbeat.value?.ping, (newPing) => {
 
 const statusText = computed(() => {
   if (!monitor.value?.active) return 'PAUSED'
+  if (initialHistoryStarted.value && !lastHeartbeat.value) {
+    if (initialHistoryLoading.value) return 'LOADING…'
+    if (initialHistoryError.value) return 'UNKNOWN'
+  }
   if (!lastHeartbeat.value) return 'PENDING'
   switch (lastHeartbeat.value.status) {
     case 1: return 'UP'
@@ -1176,6 +1180,7 @@ const statusText = computed(() => {
 
 const statusBadgeClass = computed(() => {
   if (!monitor.value?.active) return 'bg-gray-600 text-white'
+  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'bg-gray-600 text-white'
   if (!lastHeartbeat.value) return 'bg-yellow-600 text-white'
   switch (lastHeartbeat.value.status) {
     case 1: return 'badge-success'
@@ -1187,6 +1192,7 @@ const statusBadgeClass = computed(() => {
 
 const statusColorClass = computed(() => {
   if (!monitor.value?.active) return 'text-gray-400'
+  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'text-gray-400'
   if (!lastHeartbeat.value) return 'text-yellow-400'
   switch (lastHeartbeat.value.status) {
     case 1: return 'text-emerald-400'

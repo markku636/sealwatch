@@ -120,3 +120,9 @@ R220 ✅ Dashboard 清單失敗可重試、不報假零 — Kimi K3.1 Pro 規劃
 - 新增 dashboard-retry browser 測試；空工作區案例因環境路由阻斷未納入，保留 True empty 行為未改。
 - 驗證：unit 384/384、typecheck 0、build 成功、43 個 browser 測試 43/43。
 - 部署：隔離 worktree 未合併。
+
+R221 ✅ 心跳首載異常不再誤標 Pending — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 無快照時 loading 顯示 LOADING…、error 顯示 UNKNOWN，徽章與大字改中性色；PAUSED 優先，有快照／成功空資料仍是原狀態。
+- browser 擴充 active 監測 slow／500→Retry，驗證無假 PENDING、失敗 UNKNOWN、重試後 DOWN。
+- 驗證：unit 384/384、typecheck 0、build 成功、44 個 browser 測試 44/44。
+- 部署：隔離 worktree 未合併。
