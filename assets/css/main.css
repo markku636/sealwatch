@@ -1,4 +1,8 @@
 ﻿@import "tailwindcss";
+/* App 以 useColorMode() 在 <html> 加 .dark 切換深色；Tailwind v4 預設 dark: 只跟
+   @media (prefers-color-scheme: dark)，兩者不同步會造成「App 深色 / OS 淺色」時深字配深底。
+   依 Nuxt Color Mode + Tailwind v4 官方建議改用 class-based variant。 */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Prevent any wide child (long workspace names, dialogs, charts) from creating
    a horizontal scrollbar on narrow viewports. */
