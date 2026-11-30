@@ -219,6 +219,8 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
 
     const rows = page.locator('table tbody tr.hover-row')
     const pageInput = page.getByRole('spinbutton', {name:/Page number|頁碼/})
+    const pageAnnouncement = page.getByLabel('Report pagination').getByRole('status')
+    assert.match((await pageAnnouncement.innerText()).trim(), /\d+\s*\/\s*\d+/, 'the current page is announced')
     const nextPage = page.getByRole('button', {name:/Next page|下一頁/})
     const prevPage = page.getByRole('button', {name:/Previous page|上一頁/})
     const firstPage = page.getByRole('button', {name:/First page|第一頁/})
@@ -233,6 +235,7 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     assert.equal(await rows.count(), 100, 'page 2 renders the next 100 rows')
     await page.waitForFunction(() => document.querySelector('[aria-label="Report table viewport"]')?.scrollTop === 0)
     assert.equal(await viewport.evaluate(el => el.scrollTop), 0, 'changing page returns to the table top')
+    assert.match((await pageAnnouncement.innerText()).trim(), /\b2\s*\/\s*3\b/, 'the new page is announced')
     await lastPage.click()
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
     assert.match(await rows.first().innerText(), /Page monitor 201/, 'the last row is on page 3')

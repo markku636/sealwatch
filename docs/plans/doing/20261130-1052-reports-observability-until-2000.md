@@ -228,3 +228,9 @@ R238 ✅ 報表換頁自動回到表格頂端 — Kimi K3.1 Pro 規劃／Hy4 實
 - browser 201 筆案例：首頁捲到底→Next，驗證列數／目標列與 viewport 回頂。
 - 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
 - 部署：隔離 worktree 未合併。
+
+R239 ✅ 換頁頁碼播報 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- pagination 旁加 sr-only role=status，播報目前／總頁數；共用元件／URL／CSV 不變。
+- browser 201 筆案例驗按鈕／輸入／reload、列數、scrollTop=0 與頁碼播報。
+- 驗證：unit 384/384、typecheck 0、build 成功、53 個 browser 測試 53/53。
+- 部署：隔離 worktree 未合併。

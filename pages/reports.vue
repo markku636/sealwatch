@@ -519,6 +519,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       </table>
       </div>
       <div class="flex items-center justify-end mt-3" aria-label="Report pagination">
+        <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ $t('Page number') }} {{ reportPage }} / {{ pageCount }}</span>
         <CommonPagination v-model:current-page="reportPage" :total-pages="pageCount" />
       </div>
     </div>
