@@ -13,7 +13,18 @@
           <li><strong>Confirm &amp; apply</strong> — the change is applied to this workspace/environment in one step.</li>
         </ol>
       </div>
-        <p class="text-tertiary text-xs mt-1">Workflow: load &rarr; edit &rarr; preview diff &rarr; confirm &amp; apply</p>
+        <nav aria-label="Monitoring as code workflow" class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+          <ol class="flex flex-wrap items-center gap-2">
+            <li v-for="(step, index) in workflowSteps" :key="step.label" class="flex items-center gap-2">
+              <span v-if="index > 0" class="text-tertiary" aria-hidden="true">&rarr;</span>
+              <span :aria-current="step.state === 'current' ? 'step' : undefined"
+                :class="step.state === 'done' ? 'text-emerald-400' : step.state === 'current' ? 'text-primary' : 'text-tertiary'">
+                <span aria-hidden="true">{{ step.state === 'done' ? '✓' : index + 1 }}</span>
+                {{ step.label }}
+              </span>
+            </li>
+          </ol>
+        </nav>
       </div>
       <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>
     </div>
@@ -140,7 +151,7 @@
       </div>
     </section>
 
-    <section v-else-if="previewRan" class="card card-body mb-6">
+    <section v-else-if="previewRan" id="plan-section" class="card card-body mb-6">
       <h2 class="text-lg font-bold mb-2">Plan</h2>
       <p class="text-sm text-secondary">No changes detected. The document matches the current monitors in this environment.</p>
     </section>
@@ -251,6 +262,25 @@ const filteredPlan = computed(() => planFilter.value === 'all'
   ? plan.value : plan.value.filter(row => row.action === planFilter.value))
 const hasPlan = computed(() => plan.value.length > 0 || unmanaged.value.length > 0)
 const undoAvailable = computed(() => previousText.value.length > 0)
+
+interface WorkflowStep { label: string; state: 'done' | 'current' | 'upcoming' }
+const workflowSteps = computed<WorkflowStep[]>(() => {
+  const labels = ['Load', 'Edit', 'Preview diff', 'Confirm & apply']
+  let current = -1
+  let doneCount = 0
+  if (!text.value.trim()) current = 0
+  else if (busyAction.value === 'preview') current = 2
+  else if (applied.value) doneCount = labels.length
+  else if (previewRan.value) {
+    if (hasPlan.value && changeCount.value > 0) current = 3
+    else doneCount = 3
+  } else current = 1
+  const doneBefore = current >= 0 ? current : doneCount
+  return labels.map((label, index): WorkflowStep => ({
+    label,
+    state: index < doneBefore ? 'done' : index === current ? 'current' : 'upcoming',
+  }))
+})
 
 const monitorCount = computed(() => {
   const doc = parseDocument(false)
