@@ -8,7 +8,7 @@
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Display Timezone</label>
           <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field">
-            <option value="auto">Auto: {{ guessTimezone }}</option>
+            <option value="auto">Auto: {{ guessTimezone || 'browser default' }}</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
             </option>
@@ -32,7 +32,7 @@
           <div class="space-y-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.usageMode" type="radio" name="usageMode" value="personal" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Personal — security scans stay passive and risk notes are written for个人 sites</span>
+              <span class="text-gray-700 dark:text-gray-200">Personal — security scans stay passive and risk notes are written for personal sites</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.usageMode" type="radio" name="usageMode" value="company" class="text-green-500" />
@@ -161,7 +161,9 @@ const form = reactive({
 
 const loading = ref(false)
 const statusPages = ref<any[]>([])
-const guessTimezone = computed(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+// 瀏覽器時區只能在 client 取得；SSR 會是 UTC，直接渲染會造成 hydration mismatch。
+// 先給空的 ref，onMounted 再填入實際值。
+const guessTimezone = ref('')
 
 const timezones = [
   { value: 'UTC', label: 'UTC' },
@@ -234,6 +236,7 @@ const saveSettings = async () => {
 }
 
 onMounted(async () => {
+  guessTimezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone
   try {
     const settings = await $fetch('/api/settings/general') as any
     if (settings) {
