@@ -239,14 +239,18 @@
             <div class="flex items-center gap-0.5">
               <button
                 v-for="(beat, i) in displayHeartbeats"
-                :key="i"
+                :key="beat ? `beat-${beat.id}` : `empty-${i}`"
                 type="button"
                 class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
                 :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', beat && selectedBeatId === String(beat.id) ? 'ring-2 ring-blue-400' : '', !beat ? 'cursor-default' : '']"
                 :style="{ animationDelay: `${i * 20}ms` }"
+                :data-beat-id="beat ? String(beat.id) : undefined"
                 :disabled="!beat"
                 :aria-hidden="!beat ? 'true' : undefined"
-                :tabindex="!beat ? -1 : undefined"
+                :aria-pressed="beat ? selectedBeatId === String(beat.id) : undefined"
+                :tabindex="beat && focusBeatId === String(beat.id) ? 0 : -1"
+                @keydown="onBeatKeydown($event, i)"
+                @focus="beat && (focusBeatId = String(beat.id))"
                 :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
                 :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
                 @click="inspectBeat(beat)"
@@ -1266,6 +1270,25 @@ const heartbeatCoverage = computed(() => {
 })
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
 const selectedBeatId = ref<string|null>(null)
+const focusBeatId = ref<string|null>(null)
+function onBeatKeydown(event: KeyboardEvent, index: number) {
+  const beats = displayHeartbeats.value
+  const valid = beats.map((beat:any, i:number) => beat ? i : -1).filter(i => i >= 0)
+  let target = -1
+  if (event.key === 'ArrowLeft') target = valid.filter(i => i < index).at(-1) ?? -1
+  else if (event.key === 'ArrowRight') target = valid.find(i => i > index) ?? -1
+  else if (event.key === 'Home') target = valid[0] ?? -1
+  else if (event.key === 'End') target = valid.at(-1) ?? -1
+  else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    inspectBeat(beats[index])
+    return
+  } else return
+  if (target === -1 || target === index) return
+  event.preventDefault()
+  focusBeatId.value = String(beats[target].id)
+  nextTick(() => (document.querySelector(`[data-beat-id="${focusBeatId.value}"]`) as HTMLElement | null)?.focus())
+}
 function inspectBeat(beat:any) {
   if (!beat) return
   const id = String(beat.id)
@@ -1287,6 +1310,11 @@ const displayHeartbeats = computed(() => {
   }
   return result.reverse()
 })
+
+watch(displayHeartbeats, beats => {
+  const ids = beats.filter((beat:any) => beat).map((beat:any) => String(beat.id))
+  if (!ids.includes(focusBeatId.value || '')) focusBeatId.value = ids[0] || null
+}, {immediate:true})
 
 const chartHeartbeats = computed(() => {
   if (pingSeries.value.length) {

@@ -210,3 +210,9 @@ R235 ✅ 報表篩選結果即時播報 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗 2/3、1/3、0/3、3/3 與無額外請求；Copy link 測試改為依文字定位 status，避免與筆數播報衝突。
 - 驗證：unit 384/384、typecheck 0、build 成功、51 個 browser 測試 51/51。
 - 部署：隔離 worktree 未合併。
+
+R236 ✅ 心跳方向鍵導覽 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 以 ID 作 key、roving tabindex 留單停點；←→／Home／End 跳有效格，Enter／Space 開關 inspector，補 aria-pressed。
+- browser 驗停點、四鍵與邊界、空格、開關與即時更新；首次模板改動未成功寫入，重建後補上。
+- 驗證：unit 384/384、typecheck 0、build 成功、52 個 browser 測試 52/52。
+- 部署：隔離 worktree 未合併。
