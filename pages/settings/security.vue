@@ -256,15 +256,15 @@ function copyToClipboard(text: string) {
       <form @submit.prevent="changePassword" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Password</label>
-          <input v-model="passwordForm.currentPassword" type="password" class="input-field" autocomplete="current-password" />
+          <input v-model="passwordForm.currentPassword" type="password" class="input-field" autocomplete="current-password" aria-label="Current password" />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">New Password</label>
-          <input v-model="passwordForm.newPassword" type="password" class="input-field" autocomplete="new-password" />
+          <input v-model="passwordForm.newPassword" type="password" class="input-field" autocomplete="new-password" aria-label="New password" />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Confirm New Password</label>
-          <input v-model="passwordForm.confirmPassword" type="password" class="input-field" autocomplete="new-password" />
+          <input v-model="passwordForm.confirmPassword" type="password" class="input-field" autocomplete="new-password" aria-label="Confirm new password" />
         </div>
         <button type="submit" class="btn btn-primary" :disabled="changingPassword">
           {{ changingPassword ? 'Changing...' : 'Change Password' }}
@@ -380,7 +380,7 @@ function copyToClipboard(text: string) {
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
         <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">Disable Two-Factor Authentication</h3>
         <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your password to confirm disabling 2FA.</p>
-        <input v-model="disablePassword" type="password" class="input-field mb-4" placeholder="Password" />
+        <input v-model="disablePassword" type="password" class="input-field mb-4" placeholder="Password" aria-label="Password" />
         <div class="flex gap-3">
           <button class="btn btn-secondary flex-1" @click="showTwoFactorDisable = false">Cancel</button>
           <button class="btn btn-danger flex-1" :disabled="disablingTwoFactor" @click="disableTwoFactor">
@@ -401,7 +401,7 @@ function copyToClipboard(text: string) {
           </p>
         </div>
         <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your password to confirm.</p>
-        <input v-model="disableAuthPassword" type="password" class="input-field mb-4" placeholder="Password" />
+        <input v-model="disableAuthPassword" type="password" class="input-field mb-4" placeholder="Password" aria-label="Password" />
         <div class="flex gap-3">
           <button class="btn btn-secondary flex-1" @click="showDisableAuthWarning = false">Cancel</button>
           <button class="btn btn-danger flex-1" @click="confirmDisableAuth">

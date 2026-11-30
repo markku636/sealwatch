@@ -7,7 +7,7 @@
         <!-- Display Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Display Timezone</label>
-          <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field">
+          <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field" aria-label="Display timezone">
             <option value="auto">Auto: {{ guessTimezone || 'browser default' }}</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
@@ -18,7 +18,7 @@
         <!-- Server Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Server Timezone</label>
-          <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field">
+          <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field" aria-label="Server timezone">
             <option value="UTC">UTC</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
@@ -123,7 +123,7 @@
         <!-- DNS Servers -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">DNS Servers</label>
-          <textarea v-model="form.dnsServers" class="input-field" rows="3" placeholder="8.8.8.8&#10;1.1.1.1"></textarea>
+          <textarea v-model="form.dnsServers" class="input-field" rows="3" placeholder="8.8.8.8&#10;1.1.1.1" aria-label="DNS servers"></textarea>
           <p class="text-sm text-gray-500 mt-1">One DNS server per line. Used for DNS monitoring.</p>
         </div>
 

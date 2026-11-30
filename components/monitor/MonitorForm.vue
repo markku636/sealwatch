@@ -12,7 +12,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
-          <CommonAppNativeSelect v-model="form.type" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.type" aria-label="Monitor type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
               {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
             </option>
@@ -136,11 +136,11 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">Site B URL <span class="text-red-400">*</span></label>
-          <input v-model="compareUrlB" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
+          <input v-model="compareUrlB" aria-label="Site B URL" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
         </div>
         <div class="form-group">
           <label class="input-label">Minimum score (0–100)</label>
-          <input v-model.number="compareMinScore" type="number" min="0" max="100" class="input-field" :disabled="loading" />
+          <input v-model.number="compareMinScore" aria-label="Minimum score (0-100)" type="number" min="0" max="100" class="input-field" :disabled="loading" />
         </div>
       </div>
       <p role="status" class="text-sm">Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.</p>
@@ -259,7 +259,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">Method</label>
-          <CommonAppNativeSelect v-model="form.method" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.method" aria-label="Method" class="select-field" :disabled="loading">
             <option v-for="method in httpMethods" :key="method.value" :value="method.value">
               {{ method.label }}
             </option>
@@ -341,7 +341,7 @@
       <!-- Proxy Selection -->
       <div class="mt-4">
         <label class="input-label">Proxy</label>
-        <CommonAppNativeSelect v-model="form.proxyId" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.proxyId" aria-label="Proxy" class="select-field" :disabled="loading">
           <option :value="null">Direct connection</option>
           <option v-if="form.proxyId" :value="form.proxyId" disabled>Previously configured proxy (unsupported)</option>
         </CommonAppNativeSelect>
@@ -365,7 +365,7 @@
       <div class="mt-4">
         <label class="input-label">Max Redirects</label>
         <input 
-          v-model.number="form.maxRedirects" 
+          v-model.number="form.maxRedirects" aria-label="Max redirects" 
           type="number" 
           class="input-field w-32" 
           min="0"
@@ -435,7 +435,7 @@
       <!-- Authentication Method -->
       <div class="mt-4">
         <label class="input-label">Authentication Method</label>
-        <CommonAppNativeSelect v-model="form.authMethod" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.authMethod" aria-label="Authentication method" class="select-field" :disabled="loading">
           <option value="">None</option>
           <option value="basic">HTTP Basic Auth</option>
           <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>Previously configured authentication (unsupported)</option>
@@ -1023,7 +1023,7 @@
         <div class="form-group">
           <label class="input-label">Check Interval (seconds)</label>
           <input 
-            v-model.number="form.interval" 
+            v-model.number="form.interval" aria-label="Check interval (seconds)" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1032,7 +1032,7 @@
         <div class="form-group">
           <label class="input-label">Timeout (seconds)</label>
           <input 
-            v-model.number="form.timeout" 
+            v-model.number="form.timeout" aria-label="Timeout (seconds)" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1054,7 +1054,7 @@
         <div class="form-group">
           <label class="input-label">Retry Interval (seconds)</label>
           <input 
-            v-model.number="form.retryInterval" 
+            v-model.number="form.retryInterval" aria-label="Retry interval (seconds)" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1063,7 +1063,7 @@
         <div class="form-group">
           <label class="input-label">Max Retries</label>
           <input 
-            v-model.number="form.maxretries" 
+            v-model.number="form.maxretries" aria-label="Max retries" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1101,7 +1101,7 @@
       <div class="mt-4">
         <label class="input-label">Resend Notification After N Minutes Still Down</label>
         <input 
-          v-model.number="form.resendInterval" 
+          v-model.number="form.resendInterval" aria-label="Resend notification after N minutes still down" 
           type="number" 
           class="input-field w-32"
           min="0"
@@ -1209,7 +1209,7 @@
     <div class="section-card">
       <h2 class="section-title">Parent Group</h2>
       
-      <CommonAppNativeSelect v-model="form.parent" class="select-field" :disabled="loading">
+      <CommonAppNativeSelect v-model="form.parent" aria-label="Parent group" class="select-field" :disabled="loading">
         <option :value="null">No Parent (Root)</option>
         <option 
           v-for="group in availableGroups" 
@@ -1232,7 +1232,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">Primary Node</label>
-          <CommonAppNativeSelect v-model="form.nodeId" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.nodeId" aria-label="Primary node" class="select-field" :disabled="loading">
             <option :value="null">Auto (Current Node)</option>
             <option 
               v-for="node in clusterNodes" 
@@ -1247,7 +1247,7 @@
 
         <div class="form-group">
           <label class="input-label">Assigned Node (Override)</label>
-          <CommonAppNativeSelect v-model="form.assignedNode" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.assignedNode" aria-label="Assigned node (override)" class="select-field" :disabled="loading">
             <option :value="null">Use Primary Node</option>
             <option 
               v-for="node in clusterNodes" 
