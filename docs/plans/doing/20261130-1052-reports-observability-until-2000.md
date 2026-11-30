@@ -156,3 +156,9 @@ R226 ✅ 熱圖選日可及性 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 以 Enter 開啟鑽取、驗證可及名稱含數值與 pressed=true，關閉面板後復原。
 - 驗證：unit 384/384、typecheck 0、build 成功、47 個 browser 測試 47/47。
 - 部署：隔離 worktree 未合併。
+
+R227 ✅ 詳情回應圖時段同步 URL — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 新增 selectChartPeriod() 供四個時段鈕共用，router.replace 保留 from 等 query，24h 移除 period；沿用 chart watch 與競態保護。
+- browser 驗 1y→7d 後 URL／reload／ping-series、from 保留，24h 清除 period，非法值回退。
+- 驗證：unit 384/384、typecheck 0、build 成功、47 個 browser 測試 47/47。
+- 部署：隔離 worktree 未合併。

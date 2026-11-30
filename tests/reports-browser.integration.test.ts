@@ -88,8 +88,27 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.match(await page.locator('h3').filter({hasText:/Response Time/}).innerText(), /Last Year/, 'the detail chart inherits the report period')
     await page.waitForFunction(() => document.body.innerText.includes('Last Year'))
     assert.ok(series1y.length > 0, 'the chart requests the inherited 1y series')
-    await page.getByRole('link', {name:/Back to report|返回報表/}).click()
+
+    await page.getByRole('button', {name:'7d'}).click()
+    await page.waitForFunction(() => location.search.includes('period=7d'))
+    assert.match(page.url(), /from=/, 'the report back-link query is preserved')
+    assert.match(await page.locator('h3').filter({hasText:/Response Time/}).innerText(), /Last 7 Days/)
+    const series7d: string[] = []
+    page.on('request', request => { if (request.url().includes('/ping-series') && request.url().includes('period=7d')) series7d.push(request.url()) })
+    await page.reload()
+    await page.getByText('AAA good').first().waitFor()
+    assert.match(await page.locator('h3').filter({hasText:/Response Time/}).innerText(), /Last 7 Days/, 'the chosen period survives reload')
+    assert.ok(series7d.length > 0, 'the restored period requests the 7d series')
+    await page.getByRole('button', {name:'24h'}).click()
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('period'))
+    assert.match(await page.locator('h3').filter({hasText:/Response Time/}).innerText(), /Last 24 Hours/, '24h is the default and is omitted from the URL')
+
+    await page.goto(`${base}/reports?period=1y`)
     await page.waitForFunction(() => location.search.includes('period=1y'))
+    await page.getByText('AAA good').first().waitFor()
+    await page.getByRole('link', {name:/AAA good/}).click()
+    await page.getByRole('link', {name:/Back to report|返回報表/}).click()
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('period') === '1y')
 
     await page.goto(`${base}/monitors/${good.data.id}?period=bogus`)
     await page.getByText('AAA good').first().waitFor()

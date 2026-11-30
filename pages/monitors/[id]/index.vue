@@ -428,7 +428,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? 'Audit score' : 'Response Time' }} ({{ chartPeriodLabel }})</h3>
           <div class="flex gap-1">
-            <button v-for="p in chartPeriods" :key="p.value" class="btn btn-secondary text-xs" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="chartPeriod=p.value">{{ p.label }}</button>
+            <button v-for="p in chartPeriods" :key="p.value" class="btn btn-secondary text-xs" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
           </div>
         </div>
         <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
@@ -1299,6 +1299,16 @@ type ChartPeriod = '24h' | '7d' | '30d' | '1y'
 const initialChartPeriod = typeof route.query.period === 'string' && ['24h','7d','30d','1y'].includes(route.query.period)
   ? route.query.period as ChartPeriod : '24h'
 const chartPeriod = ref<ChartPeriod>(initialChartPeriod)
+function selectChartPeriod(value: ChartPeriod) {
+  chartPeriod.value = value
+  const query: Record<string, string> = {}
+  for (const [key, val] of Object.entries(route.query)) {
+    if (typeof val === 'string') query[key] = val
+  }
+  if (value === '24h') delete query.period
+  else query.period = value
+  void router.replace({query})
+}
 const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
 const chartLoading = ref(false), chartError = ref('')
