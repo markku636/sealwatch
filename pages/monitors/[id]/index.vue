@@ -381,7 +381,10 @@
           <button v-if="selectedDay" type="button" class="link ml-2" @click="onDaySelected({date:selectedDay})">{{ $t('Retry') }}</button>
         </p>
         <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
-        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
+        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">
+          {{ $t('No events match these filters') }}
+          <button type="button" class="link ml-2" @click="resetDayFilters()">{{ $t('Reset filters') }}</button>
+        </p>
         <div v-else class="overflow-x-auto">
           <table class="table" aria-label="Day heartbeats">
             <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>

@@ -36,3 +36,9 @@ R206 ✅ 關閉比較後重設隱形 Δ 排序 — Kimi K3.1 Pro 規劃／Hy4 �
 - browser 覆蓋互動關閉、無效分享 URL；驗證 sort/dir 清除、Uptime ascending、列與 CSV 回預設序。
 - 驗證：unit 383/383、typecheck 0、build 成功、34 個 browser 測試 34/34。
 - 部署：隔離 worktree 未合併。
+
+R207 ✅ 單日心跳篩選空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 在 dayBeats 的無符合結果空態加入 Reset filters，呼叫 resetDayFilters()；UTC 日期與已載資料不變、不重新請求。
+- browser 改由空態點 Reset，驗證 all／搜尋清空、原心跳列與筆數恢復。
+- 驗證：unit 383/383、typecheck 0、build 成功、34 個 browser 測試 34/34。
+- 部署：隔離 worktree 未合併。
