@@ -77,4 +77,13 @@ describe('alert delay', () => {
     assert.equal(deleted[0].eventType, 'status')
     assert.deepEqual(deleted[0].payload, { path: ['status'], equals: 0 })
   })
+
+  it('cancels a pending DOWN alert when the monitor enters maintenance', async () => {
+    const { tx, deleted, outbox } = makeTx('2026-11-27T00:12:00.000Z', 0, '5')
+    await commitMonitorResult(tx, monitor, { ...down, status: 3, code: 'MAINTENANCE' })
+    assert.equal(deleted.length, 1)
+    assert.equal(deleted[0].eventType, 'status')
+    assert.deepEqual(deleted[0].payload, { path: ['status'], equals: 0 })
+    assert.equal(outbox.length, 0)
+  })
 })

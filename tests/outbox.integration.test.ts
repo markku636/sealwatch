@@ -87,3 +87,25 @@ test('accepted state transition queues only workspace channels and TLS threshold
   assert.equal((await complete(0)).accepted,true);assert.equal(await db.notificationOutbox.count({where:{eventType:'tls-expiry'}}),0)
   await db.monitor.update({where:{id:monitorId},data:{active:false}});await db.workspace.delete({where:{id:otherWorkspace.id}})
 })
+
+
+test('maintenance heartbeat cancels a not-yet-due delayed DOWN alert',{timeout:15000},async()=>{
+  const own=await channel()
+  await db.notification.updateMany({where:{id:own.id},data:{isDefault:true}})
+  await db.setting.upsert({where:{key:'alertDelayMinutes'},create:{key:'alertDelayMinutes',value:'5'},update:{value:'5'}})
+  await db.monitor.update({where:{id:monitorId},data:{active:true,expiryNotification:false,url:null,...monitorDbInput({id:monitorId,workspaceId,environmentId,url:origin+'/success'}),nextCheckAt:new Date(0)}})
+  const complete=async(status:number,code='CHECK_OK')=>{await db.monitor.update({where:{id:monitorId},data:{nextCheckAt:new Date(0)}});const lease=(await claimMonitors('outbox-maintenance',1,2000,db))[0]!;return completeMonitorRun(lease,{status,ping:1,msg:'check',code} as any,db)}
+  try{
+    await complete(1)
+    await db.notificationOutbox.deleteMany()
+    assert.equal((await complete(0)).accepted,true)
+    const delayed=await db.notificationOutbox.findMany({where:{monitorId,eventType:'status'}})
+    assert.equal(delayed.length,1)
+    assert.ok(delayed[0]!.nextAttemptAt.getTime()>Date.now())
+    assert.equal((await complete(3,'MAINTENANCE')).accepted,true)
+    assert.equal(await db.notificationOutbox.count({where:{monitorId,eventType:'status'}}),0)
+  }finally{
+    await db.setting.deleteMany({where:{key:'alertDelayMinutes'}})
+    await db.monitor.update({where:{id:monitorId},data:{active:false}})
+  }
+})

@@ -15,9 +15,9 @@ export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult)
     let previous=await tx.monitorState.findUnique({where:{monitorId:monitor.id}})
     if(!previous){const legacy=await tx.heartbeat.findFirst({where:{monitorId:monitor.id},orderBy:[{time:'desc'},{id:'desc'}]});if(legacy)previous={status:legacy.status,statusChangedAt:legacy.time,checkedAt:legacy.time,revision:0n}}
     const changed=!previous||previous.status!==result.status,code=safeCode(result.code),ping=Math.min(300000,Math.max(0,Math.round(result.ping)))
-    // False-positive protection: hold DOWN alerts briefly, cancel on recovery.
+    // False-positive protection: hold DOWN alerts briefly, cancel on recovery or maintenance.
     const alertDelayMinutes=changed&&[0,1].includes(result.status)?await readAlertDelayMinutes(tx):0
-    if(changed&&result.status===1){
+    if(changed&&[1,3].includes(result.status)){
       await tx.notificationOutbox.deleteMany({where:{monitorId:monitor.id,eventType:'status',completedAt:null,nextAttemptAt:{gt:now},payload:{path:['status'],equals:0}}})
     }
     const heartbeat=await tx.heartbeat.create({data:{monitorId:monitor.id,runId:monitor.runId,scheduledFor:monitor.scheduledFor,configVersion:monitor.configVersion,coverageSeconds:Math.min(7200,Math.max(2,monitor.interval*2)),time:now,status:result.status,ping,msg:result.status===1?'Up':result.status===3?'Under maintenance':result.status===2?'Pending':'Check failed',checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,important:changed,duration:previous?Math.max(0,Math.floor((now.getTime()-previous.checkedAt.getTime())/1000)):0}})

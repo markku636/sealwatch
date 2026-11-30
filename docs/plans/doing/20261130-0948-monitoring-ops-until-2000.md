@@ -65,3 +65,13 @@ R201 ✅ TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作；
   單檔重跑仍 1 fail，屬其工作範圍，本輪不碰；② workspace 公開狀態頁 fetch failed，單檔重跑 10/10 全綠（抖動）。
 - 近期其他 session 已部署 MCP／SDK smoke／backward pagination 至 rev852，服務本身健康。
 - Kimi K3 已委派 R204 規劃，回來後由 Hy4 落地。
+
+R204 🔵 維護時取消延遲 DOWN 告警 — Kimi K3 規劃／Hy4 實作。
+- Kimi plan 選定 A：`commit-result.ts` 舊版只在 recovery（status 1）取消尚未到期的延遲 DOWN，
+  進入 maintenance（status 3）時舊延遲通知仍可能在維護中送出（R198 保留的候選）。
+- 先補 `tests/alert-delay.test.ts` maintenance regression 並確認舊 code 紅燈；
+  再將取消條件改為 `changed&&[1,3].includes(result.status)`，保留原本的 payload／nextAttemptAt 精準 predicate。
+- `tests/outbox.integration.test.ts` 補真 PostgreSQL 案例：UP baseline → 延遲 DOWN → maintenance heartbeat →
+  該 row 被刪除且無新狀態通知。`docs/REST_API.md` 補「下一次 maintenance heartbeat 才生效、已投遞不可召回」。
+- unit 392/392、typecheck 0、build 成功；outbox integration 5/5、maintenance integration 全綠。
+- 無 migration／UI／新 API；已到期、processing 或已投遞通知不受影響；离开维护后仍 DOWN 会有新状态转换。
