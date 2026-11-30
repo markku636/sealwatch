@@ -1,0 +1,50 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
+
+test('browser inspects a heartbeat cell and filters events from it', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heartbeat-inspect-ui')
+    scope = await workspace(identity, 'Heartbeat inspect UI')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Inspect target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const now = Date.now()
+    await prisma.heartbeat.createMany({data:[
+      {monitorId:monitor.data.id, status:0, time:new Date(now-3600_000), checkCode:'CONNECTION_REFUSED', important:true, ping:5},
+      {monitorId:monitor.data.id, status:1, time:new Date(now-1800_000), ping:12, important:true},
+    ]})
+    await prisma.monitorState.create({data:{
+      monitorId:monitor.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId,
+      status:0, ping:5, checkCode:'CONNECTION_REFUSED', checkedAt:new Date(now-3600_000), statusChangedAt:new Date(now-3600_000),
+    }})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Inspect target').first().waitFor()
+    await page.waitForFunction(() => document.querySelectorAll('button.heartbeat-bar[title^="20"]').length >= 2)
+
+    const bars = page.locator('button.heartbeat-bar[title^="20"]')
+    await bars.first().click()
+    const inspector = page.getByLabel('Heartbeat inspector')
+    assert.match(await inspector.innerText(), /CONNECTION_REFUSED|Down/)
+    await bars.first().click()
+    assert.equal(await inspector.count(), 0, 'clicking the same cell closes the inspector')
+
+    await bars.first().click()
+    await inspector.getByRole('button', {name:/important events|重要事件/}).click()
+    assert.equal(await page.getByLabel('Search events').inputValue(), 'CONNECTION_REFUSED')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

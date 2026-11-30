@@ -27,17 +27,25 @@
       </div>
 
       <!-- Calendar Days -->
-      <div
-        v-for="(day, index) in calendarDays"
-        :key="index"
-        class="aspect-square rounded-sm flex items-center justify-center text-xs"
-        :class="getDayClass(day)"
-        :title="getDayTitle(day)"
-      >
-        <span v-if="showDayNumbers" class="opacity-50">
-          {{ day.date?.getDate() }}
-        </span>
-      </div>
+      <template v-for="(day, index) in calendarDays" :key="index">
+        <div
+          v-if="day.isEmpty || !day.date"
+          class="aspect-square rounded-sm bg-transparent"
+        />
+        <button
+          v-else
+          type="button"
+          class="aspect-square rounded-sm flex items-center justify-center text-xs w-full transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
+          :class="[getDayClass(day), selectedDate === dayKey(day) ? 'ring-2 ring-blue-400' : '']"
+          :title="getDayTitle(day)"
+          :aria-label="`${dayKey(day)} ${$t('View heartbeats')}`"
+          @click="emit('day-selected', {date: dayKey(day), ...(day.uptime !== undefined ? {uptime: day.uptime} : {}), ...(day.incidents ? {incidents: day.incidents} : {})})"
+        >
+          <span v-if="showDayNumbers" class="opacity-50">
+            {{ day.date.toISOString().slice(8, 10) }}
+          </span>
+        </button>
+      </template>
     </div>
 
     <!-- Legend -->
@@ -84,7 +92,7 @@ interface DayData {
 
 interface DailyUptime {
   date: string
-  uptime: number
+  uptime?: number
   incidents?: number
 }
 
@@ -93,13 +101,20 @@ const props = withDefaults(defineProps<{
   defaultRange?: number
   showDayNumbers?: boolean
   showSummary?: boolean
+  selectedDate?: string | null
 }>(), {
   defaultRange: 30,
   showDayNumbers: false,
   showSummary: true,
+  selectedDate: null,
 })
+const emit = defineEmits<{ 'day-selected': [day: DailyUptime] }>()
 
 const { t } = (useI18n as any)()
+
+function dayKey(day: DayData) {
+  return day.date ? day.date.toISOString().slice(0, 10) : ''
+}
 
 const selectedRange = ref(props.defaultRange)
 
@@ -115,20 +130,20 @@ const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 // Generate calendar days based on selected range
 const calendarDays = computed<DayData[]>(() => {
   const days: DayData[] = []
-  const today = new Date()
-  const startDate = new Date(today)
-  startDate.setDate(startDate.getDate() - selectedRange.value + 1)
-  
+  // Work in UTC so DST transitions neither drop nor repeat a calendar day.
+  const now = new Date()
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const startDateMs = todayUtc - (selectedRange.value - 1) * 86_400_000
+
   // Pad with empty days to start on Sunday
-  const startDay = startDate.getDay()
+  const startDay = new Date(startDateMs).getUTCDay()
   for (let i = 0; i < startDay; i++) {
     days.push({ date: null, isEmpty: true })
   }
   
   // Add actual days
   for (let i = 0; i < selectedRange.value; i++) {
-    const date = new Date(startDate)
-    date.setDate(date.getDate() + i)
+    const date = new Date(startDateMs + i * 86_400_000)
     
     // Find data for this day
     const dayStr = date.toISOString().split('T')[0]
@@ -164,25 +179,20 @@ function getDayClass(day: DayData): string {
     return 'bg-gray-200 dark:bg-gray-700'
   }
   
-  if (day.uptime === 100) {
+  if (day.uptime >= 99) {
     return 'bg-green-500 text-white'
+  } else if (day.uptime >= 95) {
+    return 'bg-yellow-500 text-white'
   } else if (day.uptime >= 90) {
-    return 'bg-green-400 text-white'
-  } else if (day.uptime >= 75) {
-    return 'bg-yellow-400 text-white'
-  } else if (day.uptime >= 50) {
     return 'bg-orange-500 text-white'
-  } else if (day.uptime > 0) {
-    return 'bg-red-400 text-white'
-  } else {
-    return 'bg-red-600 text-white'
   }
+  return 'bg-red-500 text-white'
 }
 
 function getDayTitle(day: DayData): string {
   if (!day.date) return ''
   
-  const dateStr = day.date.toLocaleDateString()
+  const dateStr = day.date.toISOString().slice(0, 10)
   
   if (day.uptime === undefined) {
     return `${dateStr}: No data`

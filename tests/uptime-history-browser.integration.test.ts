@@ -1,0 +1,78 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
+
+test('browser shows a 90-day availability heatmap on monitor detail', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('uptime-history-ui')
+    scope = await workspace(identity, 'Uptime history UI')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Heatmap target',type:'http',url:'http://127.0.0.1:1/',active:true}))
+    const today = new Date()
+    await prisma.heartbeat.create({data:{
+      monitorId: monitor.data.id, status:0, time:new Date(today.getTime() - 3600_000),
+      coverageSeconds:3600, ping:5,
+    }})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+
+    await page.getByText('Heatmap target').first().waitFor({timeout:10000})
+    const cells = page.locator('.uptime-history [title^="20"]')
+    await page.waitForFunction(() => document.querySelectorAll('.uptime-history [title^="20"]').length === 90)
+    assert.equal(await cells.count(), 90, '90 daily cells are rendered')
+    const outage = page.locator('.uptime-history [title*="0.00% uptime"]')
+    assert.ok(await outage.count() >= 1, 'the down day is present')
+    const outageClass = await outage.first().getAttribute('class') || ''
+    assert.match(outageClass, /bg-red-500/, 'outage day uses the red SLA colour')
+    assert.match(await page.locator('.uptime-history').innerText(), /Outage Days|停機天數/)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
+test('browser builds a UTC heatmap across a DST boundary', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('uptime-history-dst')
+    scope = await workspace(identity, 'Uptime history DST')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'DST target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}, timezoneId:'America/Los_Angeles'})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.clock.setFixedTime(new Date('2026-01-01T00:00:00.000Z'))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('DST target').first().waitFor()
+    const cells = page.locator('.uptime-history [title^="20"]')
+    await page.waitForFunction(() => document.querySelectorAll('.uptime-history [title^="20"]').length === 90)
+    const titles = await cells.evaluateAll(nodes => nodes.map(node => node.getAttribute('title') || ''))
+    const dates = titles.map(title => title.slice(0, 10))
+    assert.equal(new Set(dates).size, 90, 'each UTC day is unique across DST')
+    assert.ok(dates.includes('2025-11-02'), 'the DST transition day is present')
+    assert.ok(!dates.includes('2025-10-03'), 'the window starts after 2025-10-03')
+    await page.locator('.uptime-history button[title^="2025-11-02"]').click()
+    await page.getByText('2025-11-02 (UTC)').first().waitFor()
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

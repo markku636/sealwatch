@@ -6,6 +6,8 @@
         <p class="text-gray-600 dark:text-gray-400">Manage your monitors</p>
       </div>
       <div class="flex gap-2 shrink-0">
+        <button class="btn btn-secondary" aria-label="Compact monitor list" :class="density === 'compact' ? 'ring-2 ring-primary' : ''" @click="setDensity('compact')">{{ $t('Compact') }}</button>
+        <button class="btn btn-secondary" aria-label="Comfortable monitor list" :class="density === 'comfortable' ? 'ring-2 ring-primary' : ''" @click="setDensity('comfortable')">{{ $t('Comfortable') }}</button>
         <NuxtLink to="/monitors/groups" class="btn btn-secondary">
           <UIcon name="i-heroicons-folder" class="w-4 h-4 mr-2" />
           Groups
@@ -43,12 +45,13 @@
         </NuxtLink>
       </div>
 
-      <div v-else class="space-y-3">
+      <div v-else class="space-y-3" :data-density="density">
         <NuxtLink
           v-for="monitor in sortedMonitors"
           :key="monitor.id"
           :to="`/monitors/${monitor.id}`"
-          class="block p-4 bg-gray-100 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+          class="block rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+          :class="density === 'compact' ? 'py-1.5 px-3' : 'p-4 bg-gray-100 dark:bg-gray-700/50'"
         >
           <div v-if="canEdit" class="flex items-center gap-2 mb-2" @click.prevent @click.stop>
             <input type="checkbox" :checked="selected.has(monitor.id)" :aria-label="`Select ${monitor.name}`" @change="toggleSelect(monitor.id)">
@@ -63,13 +66,17 @@
               {{ getStatusText(monitor) }}
             </span>
           </div>
-          <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ monitor.type }}</div>
-          <div v-if="monitor.url" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate">
-            {{ monitor.url }}
-          </div>
+          <template v-if="density !== 'compact'">
+            <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ monitor.type }}</div>
+            <div v-if="monitor.url" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate">
+              {{ monitor.url }}
+            </div>
+          </template>
           <div class="mt-1 ml-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
-            <span>24h: {{ uptimeLabel(monitor.id) }}</span>
+            <span :class="uptimeTone(uptimeValue(monitor))">24h: {{ uptimeLabel(monitor.id) }}</span>
             <span v-if="latestPing(monitor)">Response: {{ latestPing(monitor) }}ms</span>
+            <span :title="monitor.heartbeats?.[0]?.time ? String(monitor.heartbeats[0].time) : ''">Last check: {{ lastCheck(monitor) }}</span>
+            <span v-if="checkCode(monitor)" class="text-red-400">{{ checkCode(monitor) }}</span>
           </div>
         </NuxtLink>
       </div>
@@ -78,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { relativeAge, uptimeTone } from '~/utils/monitor-list-density'
 definePageMeta({
   middleware: ['auth']
 })
@@ -88,6 +96,21 @@ const toast=useToast()
 const selected=ref<Set<number>>(new Set())
 const bulkBusy=ref(false)
 const pageSort=ref<'id'|'name'|'type'|'uptime'|'response'>('id')
+const density=ref<'comfortable'|'compact'>('comfortable')
+const nowTick=ref(Date.now())
+let densityTimer:ReturnType<typeof setInterval>|undefined
+function setDensity(next:'comfortable'|'compact'){
+  density.value=next
+  try{localStorage.setItem('uptime-monitor-density',next)}catch{}
+}
+onMounted(()=>{
+  try{const saved=localStorage.getItem('uptime-monitor-density');if(saved==='compact'||saved==='comfortable')density.value=saved}catch{}
+  densityTimer=setInterval(()=>{nowTick.value=Date.now()},30000)
+})
+onUnmounted(()=>{if(densityTimer)clearInterval(densityTimer)})
+function lastCheck(monitor:any){return relativeAge(monitor.heartbeats?.[0]?.time,nowTick.value)}
+function uptimeValue(monitor:any){const value=uptimeMap[String(monitor.id)]??uptime30Map[String(monitor.id)];return typeof value==='number'?value:null}
+function checkCode(monitor:any){return monitor.heartbeats?.[0]?.checkCode||''}
 const sortedMonitors=computed(()=>{
   const rows=[...monitors.value]
   if(pageSort.value==='name')rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')))

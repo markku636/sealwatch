@@ -9,9 +9,9 @@
     <div v-if="monitor && !loading">
       <!-- Header -->
       <div class="mb-6">
-        <NuxtLink to="/dashboard" class="link inline-flex items-center mb-3 group">
+        <NuxtLink :to="backTarget" class="link inline-flex items-center mb-3 group">
           <UIcon name="i-heroicons-arrow-left" class="w-4 h-4 mr-1 transition-transform group-hover:-translate-x-1" />
-          Back to Dashboard
+          {{ backTarget.startsWith('/reports') ? $t('Back to report') : $t('Back to Dashboard') }}
         </NuxtLink>
         
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -237,16 +237,45 @@
           <div class="flex-1">
             <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Heartbeat History</h3>
             <div class="flex items-center gap-0.5">
-              <div
+              <button
                 v-for="(beat, i) in displayHeartbeats"
                 :key="i"
+                type="button"
                 class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
-                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '']"
+                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', selectedBar === i ? 'ring-2 ring-blue-400' : '']"
                 :style="{ animationDelay: `${i * 20}ms` }"
                 :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
-              ></div>
+                :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
+                @click="inspectBeat(i)"
+              ></button>
             </div>
             <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
+            <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" aria-label="Heartbeat inspector">
+              <div class="flex flex-wrap items-center gap-2">
+                <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
+                <span class="text-secondary">{{ inspected.timeUtc }} (UTC)</span>
+                <span class="text-secondary">{{ inspected.ping }}</span>
+              </div>
+              <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: {{ inspected.checkCode }}</div>
+              <div class="flex items-center gap-2">
+                <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
+                <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
+              <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
+              <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
+              <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
+              <span class="text-secondary">{{ $t('Uptime') }}: {{ heartbeatWindow.uptimePct === null ? '—' : `${heartbeatWindow.uptimePct}%` }}</span>
+              <span class="text-secondary">{{ $t('Coverage') }}: {{ heartbeatCoverage.pct === null ? '—' : `${heartbeatCoverage.pct}% (${heartbeatCoverage.observed}/${heartbeatCoverage.total})` }}</span>
+              <span v-if="heartbeatWindow.empty" class="badge badge-secondary">{{ $t('Unknown') }}: {{ heartbeatWindow.empty }}</span>
+              <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
+              <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
+              <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ heartbeatWindow.windowStart }} → {{ heartbeatWindow.windowEnd }} (UTC)</span>
+              <span class="text-secondary" :title="monitor?.interval ? `${$t('Configured interval')}: ${monitor.interval}s` : ''">{{ $t('Observed interval') }}: {{ cadence.intervalSec }}s</span>
+              <span class="text-secondary">{{ $t('Last check age') }}: {{ cadence.ageText }}</span>
+              <span v-if="cadence.delayed" class="badge badge-danger">{{ $t('Delayed checks') }}</span>
+            </div>
           </div>
           <div class="text-center lg:text-right">
             <div 
@@ -260,6 +289,29 @@
             </p>
           </div>
         </div>
+      </div>
+
+      <!-- Outage episodes -->
+      <div class="card card-body mb-6" aria-label="Outage episodes">
+        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
+          <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
+          <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
+        </div>
+        <div v-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
+          <table class="table">
+            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="(episode, i) in outageSummary.recent" :key="i">
+                <td class="text-secondary">{{ episode.start || '—' }}</td>
+                <td>{{ formatDuration(episode.durationMs) }}</td>
+                <td class="text-red-400">{{ episode.checkCode || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
       </div>
 
       <!-- Statistics Grid -->
@@ -291,6 +343,55 @@
             <span class="tabular-nums">{{ uptime30d }}</span><span v-if="uptime30d !== 'N/A'" class="text-lg">%</span>
           </div>
           <div class="text-xs text-gray-500 mt-1">30-day</div>
+        </div>
+      </div>
+
+      <!-- 90-day availability heatmap -->
+      <div class="card card-body mb-6 overflow-x-auto">
+        <MonitorUptimeHistory :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
+      </div>
+
+      <!-- Selected day heartbeats (UTC) -->
+      <div v-if="selectedDay" class="card card-body mb-6">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
+            <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
+          </div>
+          <button class="btn btn-secondary" @click="closeDay">×</button>
+        </div>
+        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" aria-label="Day heartbeat summary">
+          <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
+          <span class="badge badge-danger">{{ $t('Down') }}: {{ daySummary.down }}</span>
+          <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ daySummary.maintenance }}</span>
+          <span class="text-secondary">{{ $t('Uptime') }}: {{ daySummary.uptimePct ?? '—' }}%</span>
+          <span class="text-secondary">{{ $t('Longest outage') }}: {{ daySummary.longestDownStreak }}</span>
+        </div>
+        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3">
+          <CommonAppNativeSelect v-model="dayFilter" aria-label="Filter day heartbeats" class="select-field w-36">
+            <option value="all">{{ $t('All statuses') }}</option><option value="down">{{ $t('Down') }}</option>
+            <option value="up">{{ $t('Up') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option>
+          </CommonAppNativeSelect>
+          <input v-model="dayQuery" type="search" class="input-field max-w-xs" aria-label="Search day heartbeats" :placeholder="$t('Search message or code')">
+          <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
+        </div>
+        <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
+        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">{{ dayError }}</p>
+        <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
+        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
+        <div v-else class="overflow-x-auto">
+          <table class="table" aria-label="Day heartbeats">
+            <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
+                <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
+                <td><span class="badge" :class="getStatusBadgeClass(beat.status)">{{ getStatusText(beat.status) }}</span></td>
+                <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
+                <td class="text-secondary">{{ beat.msg || '—' }}</td>
+                <td class="text-secondary">{{ beat.checkCode || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -327,7 +428,7 @@
             <line v-for="y in [20, 65, 110, 155]" :key="y" x1="0" :y1="y" x2="800" :y2="y" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />
             <path :d="chartPoints.area" fill="url(#responseTimeFill)" />
             <path :d="chartPoints.line" fill="none" stroke="#5cdd8b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-            <circle v-for="(point, i) in chartPoints.points" :key="i" :cx="point.x" :cy="point.y" r="3.5" :fill="point.down ? '#f87171' : '#5cdd8b'" stroke="#0b1622" stroke-width="1.5">
+            <circle v-for="(point, i) in chartPoints.points" :key="i" :cx="point.x" :cy="point.y" r="3.5" :fill="latencyPointColor(point)" stroke="#0b1622" stroke-width="1.5">
               <title>{{ point.label }}: {{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</title>
             </circle>
           </svg>
@@ -343,6 +444,15 @@
         <div v-if="chartPoints" class="flex justify-between text-xs text-gray-500 pl-14 mt-1">
           <span>{{ chartPoints.startLabel }}</span>
           <span>{{ chartPoints.endLabel }}</span>
+        </div>
+        <div v-if="chartPoints" class="flex flex-wrap gap-2 mt-3 text-xs" aria-label="Response time distribution">
+          <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-secondary">{{ $t('Max') }}: {{ latencyStats.max ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+          <span class="text-secondary">{{ $t('Slow') }}: {{ latencyStats.slow }}</span>
+          <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
+          <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
         </div>
       </div>
 
@@ -427,12 +537,26 @@
       <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
       <!-- Important Events Table -->
       <div class="card mb-6">
-        <div class="p-4 border-b border-gray-700 flex items-center justify-between">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Important Events</h3>
-          <span class="text-sm text-gray-400">{{ importantHeartbeats.length }} events</span>
+        <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
+          <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
+            <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
+            <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
+            <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter events by status" class="select-field w-40">
+              <option value="all">{{ $t('All statuses') }}</option>
+              <option value="down">{{ $t('Down') }}</option>
+              <option value="maintenance">{{ $t('Maintenance') }}</option>
+              <option value="up">{{ $t('Up') }}</option>
+            </CommonAppNativeSelect>
+            <input v-model="eventQuery" type="search" class="input-field max-w-xs" aria-label="Search events" :placeholder="$t('Search message or code')">
+            <span class="text-sm text-gray-400">{{ filteredHeartbeats.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="table">
+          <table class="table" aria-label="Important events table">
             <thead>
               <tr>
                 <th>Status</th>
@@ -452,10 +576,10 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
               </tr>
-              <tr v-if="importantHeartbeats.length === 0">
+              <tr v-if="!filteredHeartbeats.length">
                 <td colspan="4" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
-                  <p>No important events</p>
+                  <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
                 </td>
               </tr>
             </tbody>
@@ -549,6 +673,12 @@
 </template>
 
 <script setup lang="ts">
+import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
+import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
+import { summarizeLatency } from '~/utils/latency-percentiles'
+import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
+import { summarizeCadence } from '~/utils/heartbeat-cadence'
+import { describeHeartbeat, heartbeatEventQuery } from '~/utils/heartbeat-inspector'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
 
@@ -557,6 +687,10 @@ definePageMeta({
 })
 
 const route = useRoute()
+const backTarget = computed(() => {
+  const from = typeof route.query.from === 'string' ? route.query.from : ''
+  return from.startsWith('/reports') && !from.startsWith('//') ? from : '/dashboard'
+})
 const router = useRouter()
 const toast = useToast()
 const { t } = (useI18n as any)()
@@ -848,7 +982,29 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
+const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
+const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
+const visibleDayBeats=computed(()=>filterHeartbeatEvents(dayBeats.value,dayFilter.value,dayQuery.value))
+function resetDayFilters(){dayFilter.value='all';dayQuery.value=''}
+let daySeq=0,dayAbort:AbortController|undefined
+function cancelDayLoad(){daySeq++;dayAbort?.abort();dayAbort=undefined}
+async function onDaySelected(day:{date:string}){
+  cancelDayLoad()
+  const seq=daySeq,controller=new AbortController(),signal=controller.signal
+  dayAbort=controller
+  const latest=()=>seq===daySeq&&!signal.aborted&&selectedDay.value===day.date
+  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters()
+  try{
+    const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200},signal})
+    if(latest())dayBeats.value=result.data||[]
+  }catch(e:any){if(latest())dayError.value=e?.data?.message||'Unable to load heartbeats'}
+  finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
+}
+function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
+onUnmounted(cancelDayLoad)
 async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
 // Fetch data
 onMounted(async () => {
@@ -856,9 +1012,14 @@ onMounted(async () => {
     const [monitorRes,heartbeatsRes,uptimeRes]=await Promise.all([
       $fetch<any>(`/api/v1/monitors/${monitorId.value}`),
       $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`)
+      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
     ])
     uptimeData.value=uptimeRes.data.uptime
+    historyData.value=(uptimeRes.data.history||[]).map((day:any)=>({
+      date:String(day.date).slice(0,10),
+      ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
+      ...(day.downCount?{incidents:day.downCount}:{}),
+    }))
     historyCursor.value=heartbeatsRes.page.nextCursor
     monitor.value = monitorRes.data || monitorRes
     heartbeats.value = heartbeatsRes.data || heartbeatsRes || []
@@ -1010,6 +1171,36 @@ const uptime30dColor = computed(() => {
   return 'text-red-400'
 })
 
+const cadenceNow = ref<number|null>(null)
+let cadenceTimer:ReturnType<typeof setInterval>|undefined
+onMounted(() => {
+  cadenceNow.value = Date.now()
+  cadenceTimer = setInterval(() => { cadenceNow.value = Date.now() }, 30000)
+})
+onUnmounted(() => { if (cadenceTimer) clearInterval(cadenceTimer) })
+const cadence = computed(() => summarizeCadence(heartbeats.value, monitor.value?.interval || 60, cadenceNow.value))
+const heartbeatWindow = computed(() => summarizeHeartbeatWindow(displayHeartbeats.value))
+const heartbeatCoverage = computed(() => {
+  const summary = heartbeatWindow.value
+  return {
+    pct: summary.total ? Math.round((summary.total - summary.empty) / summary.total * 100) : null,
+    observed: summary.total - summary.empty,
+    total: summary.total,
+  }
+})
+const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
+const selectedBar = ref<number|null>(null)
+function inspectBeat(index:number) {
+  selectedBar.value = selectedBar.value === index ? null : index
+}
+const inspectedBeat = computed(() => selectedBar.value === null ? null : (displayHeartbeats.value[selectedBar.value] || null))
+const inspected = computed(() => selectedBar.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
+function showBeatInEvents() {
+  eventFilter.value = 'all'
+  eventQuery.value = heartbeatEventQuery(inspectedBeat.value)
+  currentPage.value = 1
+  nextTick(() => document.querySelector('table[aria-label="Important events table"]')?.scrollIntoView({behavior:'smooth', block:'center'}))
+}
 const displayHeartbeats = computed(() => {
   const result = []
   for (let i = 0; i < 50; i++) {
@@ -1029,13 +1220,24 @@ const chartHeartbeats = computed(() => {
   return result.reverse()
 })
 
+const latencyStats = computed(() => summarizeLatency(pingSeries.value))
+function latencyPointColor(point:any) {
+  if (point.down) return '#f87171'
+  const p95 = latencyStats.value.p95
+  if (p95 !== null && Number(point.ping) > p95) return '#fbbf24'
+  return '#5cdd8b'
+}
 const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },
   { value: '30d', label: '30d' },
+  { value: '1y', label: '1y' },
 ] as const
-const chartPeriod = ref<'24h' | '7d' | '30d'>('24h')
-const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : 'Last 30 Days')
+type ChartPeriod = '24h' | '7d' | '30d' | '1y'
+const initialChartPeriod = typeof route.query.period === 'string' && ['24h','7d','30d','1y'].includes(route.query.period)
+  ? route.query.period as ChartPeriod : '24h'
+const chartPeriod = ref<ChartPeriod>(initialChartPeriod)
+const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
 
 async function loadPingSeries() {
@@ -1076,12 +1278,16 @@ const chartPoints = computed(() => {
 const importantHeartbeats = computed(() => {
   return heartbeats.value.filter(h => h.important || h.status === 0 || h.status === 3)
 })
+const eventFilter = ref<HeartbeatEventFilter>('all'), eventQuery = ref('')
+const filteredHeartbeats = computed(() => filterHeartbeatEvents(importantHeartbeats.value, eventFilter.value, eventQuery.value))
+const eventSummary = computed(() => summarizeHeartbeatEvents(importantHeartbeats.value))
+watch([eventFilter, eventQuery], () => { currentPage.value = 1 })
 
-const totalPages = computed(() => Math.ceil(importantHeartbeats.value.length / perPage))
+const totalPages = computed(() => Math.ceil(filteredHeartbeats.value.length / perPage))
 
 const paginatedHeartbeats = computed(() => {
   const start = (currentPage.value - 1) * perPage
-  return importantHeartbeats.value.slice(start, start + perPage)
+  return filteredHeartbeats.value.slice(start, start + perPage)
 })
 
 // Methods

@@ -297,10 +297,24 @@
     </div>
     <!-- Important Events -->
     <details class="card mt-6 mb-6">
-      <summary class="p-4 flex items-center justify-between cursor-pointer">
-        <h3 class="text-lg font-semibold text-primary">Important Events</h3>
-        <span class="text-sm text-secondary">{{ importantHeartbeats.length }} events</span>
+      <summary class="p-4 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+        <h3 class="text-lg font-semibold text-primary">{{ $t('Important Events') }}</h3>
+        <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
+          <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
+          <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
+          <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
+        </div>
       </summary>
+      <div class="px-4 pb-2 flex flex-wrap items-center gap-2">
+        <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter dashboard events by status" class="select-field w-40">
+          <option value="all">{{ $t('All statuses') }}</option>
+          <option value="down">{{ $t('Down') }}</option>
+          <option value="maintenance">{{ $t('Maintenance') }}</option>
+          <option value="up">{{ $t('Up') }}</option>
+        </CommonAppNativeSelect>
+        <input v-model="eventQuery" type="search" class="input-field max-w-xs" aria-label="Search dashboard events" :placeholder="$t('Search message or code')">
+        <span class="text-sm text-secondary">{{ filteredEvents.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
+      </div>
       <div class="overflow-x-auto max-h-64">
         <table class="table">
           <thead>
@@ -312,10 +326,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(beat, index) in importantHeartbeats" :key="index" class="hover-row">
+            <tr v-for="(beat, index) in filteredEvents" :key="index" class="hover-row">
               <td>
                 <NuxtLink :to="`/monitors/${beat.monitorId}`" class="link">
-                  {{ beat.monitorName || getMonitorName(beat.monitorId) }}
+                  {{ beat.monitorName || getMonitorName(Number(beat.monitorId)) }}
                 </NuxtLink>
               </td>
               <td>
@@ -331,10 +345,10 @@
               </td>
               <td class="text-secondary max-w-xs truncate">{{ beat.msg || '-' }}</td>
             </tr>
-            <tr v-if="importantHeartbeats.length === 0">
+            <tr v-if="!filteredEvents.length">
               <td colspan="4" class="text-center text-tertiary py-8">
                 <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
-                <p>No recent status changes recorded</p>
+                <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No recent status changes recorded') }}</p>
               </td>
             </tr>
           </tbody>
@@ -373,6 +387,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 import dayjs from 'dayjs'
 
@@ -520,6 +535,9 @@ const getMonitorName = (monitorId: number) => {
 }
 
 const importantHeartbeats=computed<any[]>(()=>eventData.value?.data||[])
+const eventFilter=ref<HeartbeatEventFilter>('all'),eventQuery=ref('')
+const filteredEvents=computed(()=>filterHeartbeatEvents(importantHeartbeats.value,eventFilter.value,eventQuery.value))
+const eventSummary=computed(()=>summarizeHeartbeatEvents(importantHeartbeats.value))
 
 const formatDateTime = (time: string) => {
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
