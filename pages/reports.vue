@@ -60,6 +60,7 @@ onMounted(() => {
     void router.replace({query:currentReportQuery()})
   }, {immediate:true})
 })
+function clearGroupFilter() { groupFilter.value = 'all' }
 function clearEmptyFilters() {
   if (searchTimer) clearTimeout(searchTimer)
   searchInput.value = ''; search.value = ''
@@ -135,12 +136,17 @@ function toggleGroup(key: string) {
   else next.add(key)
   collapsedGroups.value = next
 }
+function collapseAllGroups() { collapsedGroups.value = new Set(groupedRows.value.map(group => group.key)) }
+function expandAllGroups() { collapsedGroups.value = new Set() }
 const comparePeriod = ref<string>(initialView.compare)
 // A compare equal to the primary period yields a fake Δ=0; and comparison-only
 // focuses must not survive disabling the comparison (an invisible empty filter).
 function normalizeComparison() {
   if (comparePeriod.value !== 'none' && comparePeriod.value === period.value) comparePeriod.value = 'none'
   if (comparePeriod.value === 'none' && (focus.value === 'declining' || focus.value === 'improving')) focus.value = 'all'
+  if (comparePeriod.value === 'none' && ['uptimeDelta','compareUptimeValue','pingDelta'].includes(sortKey.value)) {
+    sortKey.value = 'uptimeValue'; sortDir.value = 'asc'
+  }
   selectedColumns.value = normalizeReportColumns(selectedColumns.value, comparePeriod.value !== 'none')
 }
 function selectPeriod(value:(typeof periods)[number]['value']) {
@@ -155,13 +161,13 @@ function selectCompare(value: string) {
   comparePeriod.value = value
   normalizeComparison()
 }
-normalizeComparison()
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
 const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','paused','lowCoverage','overBudget',
   ...(comparePeriod.value !== 'none' ? ['declining','improving'] as ReportFocus[] : [])])
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
 const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
+normalizeComparison()
 const summary = computed(() => reportSummary(focusedRows.value as ReportRow[], slaTarget.value))
 
 // Only render a page of rows; group headers keep their full-window subtotals.
@@ -177,6 +183,8 @@ const pagedGroups = computed(() => {
 })
 watch([period, groupFilter, slaTarget, comparePeriod, limit, focus, statusFilter, search, sortKey, sortDir], () => { reportPage.value = 1 })
 watch(pageCount, count => { if (reportPage.value > count) reportPage.value = count })
+const tableViewport = ref<HTMLElement | null>(null)
+watch(reportPage, () => { nextTick(() => { if (tableViewport.value) tableViewport.value.scrollTop = 0 }) })
 
 function toggleSort(key: ReportSortKey) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
@@ -326,7 +334,7 @@ function csvCell(value: unknown) {
 }
 
 function exportCsv() {
-  if (!rows.value.length) return
+  if (!allDisplayRows.value.length) return
   const columns = visibleColumns.value
   const lines = [columns.map(key => csvCell(columnMeta(key).csv)).join(',')]
   for (const row of allDisplayRows.value) {
@@ -369,14 +377,14 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
-            <label v-for="key in REPORT_COLUMNS" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
+            <label v-for="key in REPORT_COLUMNS" v-show="comparePeriod !== 'none' || (key !== 'compare' && key !== 'pingDelta')" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
               <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="`Column ${columnMeta(key).label}`" @change="toggleColumn(key)">
               {{ $t(columnMeta(key).label) }}
             </label>
           </div>
         </details>
         <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
-        <span class="text-xs text-secondary">{{ focusedRows.length }} / {{ rows.length }}</span>
+        <span v-if="rows.length" class="text-xs text-secondary" aria-label="Report rows count" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
           <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
@@ -398,12 +406,13 @@ watch([period, limit, comparePeriod, groupFilter], () => {
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
           </CommonAppNativeSelect>
         </label>
-        <button v-for="item in periods" :key="item.value" class="btn btn-secondary"
+        <button v-for="item in periods" :key="item.value" type="button" class="btn btn-secondary"
+          :aria-pressed="period === item.value"
           :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
           {{ $t(item.label) }}
         </button>
-        <button class="btn btn-primary" :disabled="!rows.length || loading" @click="exportCsv">
-          {{ $t('Export CSV') }}
+        <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
+          {{ $t('Export CSV') }}<template v-if="rows.length"> ({{ allDisplayRows.length }})</template>
         </button>
       </div>
     </div>
@@ -418,8 +427,12 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <template v-if="loadProgress"> · {{ $t(loadProgress.stage === 'monitors' ? 'Monitors' : loadProgress.stage === 'uptime' ? 'Uptime' : 'Comparison') }} {{ loadProgress.done }}/{{ loadProgress.total }}</template>
       <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
     </p>
-    <div v-else-if="!rows.length && !error" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
-    <div v-else-if="!error && (!statusFilteredRows.length || !focusedRows.length)" class="card card-body text-center text-secondary">
+    <div v-if="!loading && !rows.length && !error && groupFilter !== 'all'" class="card card-body text-center text-secondary">
+      {{ $t('No events match these filters') }}
+      <button type="button" class="link ml-2" @click="clearGroupFilter()">{{ $t('Reset filters') }}</button>
+    </div>
+    <div v-else-if="!loading && !rows.length && !error" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
+    <div v-else-if="!loading && !error && (!statusFilteredRows.length || !focusedRows.length)" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}
       <button type="button" class="link ml-2" @click="clearEmptyFilters()">{{ $t('Reset filters') }}</button>
     </div>
@@ -448,7 +461,11 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
         </template>
       </div>
-      <div class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-secondary" @click="collapseAllGroups">{{ $t('Collapse all groups') }}</button>
+        <button type="button" class="btn btn-secondary" @click="expandAllGroups">{{ $t('Expand all groups') }}</button>
+      </div>
+      <div ref="tableViewport" class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
       <table class="table">
         <thead>
           <tr>
@@ -463,7 +480,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <tbody v-for="group in pagedGroups" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
             <td :colspan="visibleColumns.length" class="font-medium">
-              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" @click="toggleGroup(group.key)">
+              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
                 <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
               </button>
@@ -502,6 +519,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       </table>
       </div>
       <div class="flex items-center justify-end mt-3" aria-label="Report pagination">
+        <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ $t('Page number') }} {{ reportPage }} / {{ pageCount }}</span>
         <CommonPagination v-model:current-page="reportPage" :total-pages="pageCount" />
       </div>
     </div>

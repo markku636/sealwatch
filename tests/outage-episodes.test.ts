@@ -24,6 +24,31 @@ test('consecutive down beats merge into one timed episode', () => {
   assert.equal(summary.mttrMs, 3 * 60000)
   assert.equal(summary.recent[0]!.checkCode, 'TIMEOUT')
   assert.equal(summary.recent[0]!.start, '2026-11-29T10:02')
+  assert.equal(summary.recent[0]!.checks, 3, 'three consecutive DOWN checks are counted')
+})
+
+test('an ongoing outage is flagged and excluded from completed MTTR', () => {
+  const completed = summarizeOutages([
+    {status:1, time:'2026-11-29T10:05:00.000Z'},
+    {status:0, time:'2026-11-29T10:04:00.000Z'},
+    {status:0, time:'2026-11-29T10:03:00.000Z'},
+    {status:1, time:'2026-11-29T10:02:00.000Z'},
+  ], 60)
+  const withOngoing = summarizeOutages([
+    {status:0, time:'2026-11-29T10:09:00.000Z'},
+    {status:0, time:'2026-11-29T10:08:00.000Z'},
+    {status:1, time:'2026-11-29T10:05:00.000Z'},
+    {status:0, time:'2026-11-29T10:04:00.000Z'},
+    {status:0, time:'2026-11-29T10:03:00.000Z'},
+    {status:1, time:'2026-11-29T10:02:00.000Z'},
+  ], 60)
+  assert.equal(completed.mttrMs, 2 * 60000)
+  assert.equal(withOngoing.mttrMs, completed.mttrMs, 'the still-open episode does not skew MTTR')
+  assert.equal(withOngoing.count, 2)
+  assert.equal(withOngoing.recent[0]!.ongoing, true)
+  assert.equal(withOngoing.recent[0]!.checks, 2)
+  assert.equal(withOngoing.recent[1]!.checks, 2)
+  assert.equal(completed.recent[0]!.ongoing, undefined)
 })
 
 test('separate episodes count independently and null gaps do not split them', () => {

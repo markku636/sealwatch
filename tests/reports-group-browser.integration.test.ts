@@ -51,6 +51,38 @@ test('browser groups the availability report by monitor group', {timeout:60000},
   }
 })
 
+test('browser offers a reset when a group filter matches no monitors', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-empty-group')
+    scope = await workspace(identity, 'Report empty group')
+    const group = await data(await request('/api/v1/groups', 'POST', identity, scope, {name:'Empty group'}))
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Ungrouped monitor',type:'http',url:'http://127.0.0.1:1/',active:false}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports`)
+    await page.getByText('Ungrouped monitor').first().waitFor()
+    await page.getByLabel('Filter report by group').selectOption(String(group.data.id))
+    await page.getByText(/No events match these filters|沒有符合條件的事件/).waitFor()
+    assert.equal(await page.getByText(/No monitors to report yet|尚無可產生報表/).count(), 0)
+    await page.getByRole('button', {name:/Reset filters|重設篩選/}).last().click()
+    await page.getByText('Ungrouped monitor').first().waitFor()
+    await page.waitForFunction(() => !location.search.includes('group='))
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser keeps group table order, pagination and CSV in sync', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
@@ -83,6 +115,14 @@ test('browser keeps group table order, pagination and CSV in sync', {timeout:600
     await page.getByText('Alpha good').first().waitFor()
     const rows = page.locator('table tbody tr.hover-row')
     assert.match((await rows.allInnerTexts()).join('\n'), /Alpha bad[\s\S]*Alpha good[\s\S]*Beta mid/, 'worst-first order is kept inside group blocks')
+
+    await page.getByRole('button', {name:/Collapse all groups|全部收合/}).click()
+    assert.equal(await rows.count(), 0, 'collapsing all groups hides every row')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Alpha group/}).getAttribute('aria-expanded'), 'false')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Beta group/}).getAttribute('aria-expanded'), 'false')
+    await page.getByRole('button', {name:/Expand all groups|全部展開/}).click()
+    assert.equal(await rows.count(), 3, 'expanding all groups restores every row')
+    assert.equal(await page.getByRole('button', {name:/Toggle group Alpha group/}).getAttribute('aria-expanded'), 'true')
 
     const csvOrder = async () => {
       const downloadPromise = page.waitForEvent('download')

@@ -38,6 +38,12 @@ test('browser surfaces error budget in the availability report', {timeout:60000}
     await page.waitForTimeout(200)
     assert.ok(await page.locator('table tbody tr.hover-row').count() <= 1)
 
+    if (await page.locator('table tbody tr.hover-row').count() === 0) {
+      assert.equal(await page.getByRole('button', {name:/CSV/}).isDisabled(), true)
+    }
+    await page.getByRole('button', {name:/Reset filters|重設篩選/}).last().click()
+    await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length >= 1)
+
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', {name:/CSV/}).click()
     const download = await downloadPromise, stream = await download.createReadStream()

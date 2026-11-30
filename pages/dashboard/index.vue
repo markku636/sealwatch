@@ -34,35 +34,35 @@
     </div>
 
     <!-- Quick Stats -->
-    <h2 class="section-title">{{ $t('dashQuickStats') }}</h2>
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-emerald-500/50" @click="filterByStatus('up')">
+    <h2 v-if="!failedEmpty" class="section-title">{{ $t('dashQuickStats') }}</h2>
+    <div v-if="!failedEmpty" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-emerald-500/50" :aria-pressed="statusFilter === 'up'" @click="filterByStatus('up')">
         <div class="stat-label">Up</div>
         <div class="stat-value" :class="stats.up > 0 ? 'text-emerald-500' : 'text-tertiary'">
           {{ stats.up }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-red-500/50" @click="filterByStatus('down')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-red-500/50" :aria-pressed="statusFilter === 'down'" @click="filterByStatus('down')">
         <div class="stat-label">Down</div>
         <div class="stat-value" :class="stats.down > 0 ? 'text-red-500' : 'text-tertiary'">
           {{ stats.down }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-blue-500/50" @click="filterByStatus('maintenance')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-blue-500/50" :aria-pressed="statusFilter === 'maintenance'" @click="filterByStatus('maintenance')">
         <div class="stat-label">Maintenance</div>
         <div class="stat-value" :class="stats.maintenance > 0 ? 'text-blue-500' : 'text-tertiary'">
           {{ stats.maintenance }}
         </div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-gray-500/50" @click="filterByStatus('unknown')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'unknown'" @click="filterByStatus('unknown')">
         <div class="stat-label">Pending</div>
         <div class="stat-value text-tertiary">{{ stats.unknown }}</div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-gray-500/50" @click="filterByStatus('paused')">
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'paused'" @click="filterByStatus('paused')">
         <div class="stat-label">Paused</div>
         <div class="stat-value text-tertiary">{{ stats.paused }}</div>
-      </div>
-      <div class="stat-card cursor-pointer hover:ring-2 hover:ring-amber-500/50" @click="filterByStatus('stale')"><div class="stat-label">Stale</div><div class="stat-value text-amber-500">{{stats.stale}}</div></div>
+      </button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-amber-500/50" :aria-pressed="statusFilter === 'stale'" @click="filterByStatus('stale')"><div class="stat-label">Stale</div><div class="stat-value text-amber-500">{{stats.stale}}</div></button>
     </div>
 
     <!-- TLS certificate expiry overview -->
@@ -126,7 +126,7 @@
 
     <!-- Monitor List -->
     <div class="flex items-center justify-between mb-4">
-      <h2 class="section-title !mb-0">Monitors ({{ stats.total }})</h2>
+      <h2 class="section-title !mb-0">Monitors <span v-if="!failedEmpty">({{ stats.total }})</span></h2>
       <div class="flex items-center gap-2">
         <button
           @click="viewMode = 'grid'" aria-label="Grid view"
@@ -145,13 +145,13 @@
       </div>
     </div>
 
-    <p v-if="error" role="alert">Unable to load monitors. Please retry.</p>
-    <MonitorPagination :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
+    <p v-if="error" role="alert">Unable to load monitors. <button type="button" class="link ml-1" :disabled="pending" @click="refresh()">{{ $t('Retry') }}</button></p>
+    <MonitorPagination v-if="!failedEmpty" :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
     <div v-if="pending" class="text-center py-8">
       <div class="spinner w-8 h-8 mx-auto"></div>
       <p class="text-secondary mt-2">Loading monitors...</p>
     </div>
-    <div v-else-if="filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
+    <div v-else-if="!failedEmpty && filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
       <template v-if="monitors.length === 0">
         No monitors yet. Click "Add New Monitor" to create one.
       </template>
@@ -296,16 +296,21 @@
       </table>
     </div>
     <!-- Important Events -->
+    <p v-if="eventsError" role="alert" class="text-sm text-red-400 mb-3">
+      {{ eventsError?.data?.message || eventsError?.message || 'Unable to load events' }}
+      <button type="button" class="link ml-2" @click="refreshEvents()">{{ $t('Retry') }}</button>
+    </p>
     <details class="card mt-6 mb-6">
       <summary class="p-4 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
         <h3 class="text-lg font-semibold text-primary">{{ $t('Important Events') }}</h3>
-        <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
+        <div v-if="eventData && !eventsError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
           <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
           <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
           <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
         </div>
+        <span v-else-if="eventsPending" class="text-sm text-secondary">{{ $t('Loading…') }}</span>
       </summary>
-      <div class="px-4 pb-2 flex flex-wrap items-center gap-2">
+      <div v-if="eventData && !eventsError" class="px-4 pb-2 flex flex-wrap items-center gap-2">
         <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter dashboard events by status" class="select-field w-40">
           <option value="all">{{ $t('All statuses') }}</option>
           <option value="down">{{ $t('Down') }}</option>
@@ -345,10 +350,11 @@
               </td>
               <td class="text-secondary max-w-xs truncate">{{ beat.msg || '-' }}</td>
             </tr>
-            <tr v-if="!filteredEvents.length">
+            <tr v-if="!filteredEvents.length && eventData && !eventsError">
               <td colspan="4" class="text-center text-tertiary py-8">
                 <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                 <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No recent status changes recorded') }}</p>
+                <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
               </td>
             </tr>
           </tbody>
@@ -462,6 +468,7 @@ const statusFilter = ref('all')
 const typeFilter = ref('all')
 
 const {monitors,pending,error,page,summary:stats,next,back,canBack,refresh}=useMonitorPageForDashboard()
+const failedEmpty = computed(() => !!error && monitors.value.length === 0)
 function useMonitorPageForDashboard(){const result=useMonitorPage();watch(searchQuery,value=>result.search.value=value);watch(statusFilter,value=>result.status.value=value);watch(typeFilter,value=>result.type.value=value);return result}
 const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats=heartbeatsMap.value[m.id]||m.heartbeats||[],latest=beats[0],now=renderNow.value??0,fresh=latest&&now-new Date(latest.time).getTime()<=Math.max(m.interval*2,m.interval+m.timeout)*1000;return {...m,viewStatus:!m.active?'paused':!latest?'pending':!fresh?'stale':latest.status===1?'up':latest.status===0?'down':latest.status===3?'maintenance':'pending',heartbeats:beats}}))
 const groups=ref<any[]>([]),groupFilter=ref('')
@@ -470,7 +477,7 @@ onMounted(async()=>{
   try{const result=await $fetch<any>('/api/v1/monitors/certificates',{query:{limit:50}});expiringCerts.value=result?.data||[]}catch{expiringCerts.value=[]}
 })
 const filteredMonitors=computed(()=>groupFilter.value?monitorsWithLiveData.value.filter((m:any)=>String(m.groupId||'')===groupFilter.value):monitorsWithLiveData.value)
-const {data:eventData,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
+const {data:eventData,pending:eventsPending,error:eventsError,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
 let historySequence=0
 watch(monitors,async rows=>{
   if(import.meta.server)return
@@ -536,6 +543,7 @@ const getMonitorName = (monitorId: number) => {
 
 const importantHeartbeats=computed<any[]>(()=>eventData.value?.data||[])
 const eventFilter=ref<HeartbeatEventFilter>('all'),eventQuery=ref('')
+function resetEventFilters(){eventFilter.value='all';eventQuery.value=''}
 const filteredEvents=computed(()=>filterHeartbeatEvents(importantHeartbeats.value,eventFilter.value,eventQuery.value))
 const eventSummary=computed(()=>summarizeHeartbeatEvents(importantHeartbeats.value))
 

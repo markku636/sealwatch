@@ -102,7 +102,7 @@ test('browser copies the current report view and restores it in a new tab', {tim
     await page.getByRole('button', {name:/Last 24 hours|最近 24 小時/}).click()
     await page.waitForFunction(() => location.search.includes('period=24h'))
     await page.getByRole('button', {name:/Copy link|複製連結/}).click()
-    await page.getByRole('status').waitFor()
+    await page.getByText(/Link copied|連結已複製/).waitFor()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     assert.ok(copied.startsWith(base), 'copied link is absolute')
     assert.match(copied, /period=24h/)
@@ -139,7 +139,7 @@ test('browser reports a failed clipboard write instead of claiming success', {ti
     await page.getByText('Copy fail target').first().waitFor()
     await page.getByRole('button', {name:/Copy link|複製連結/}).click()
     await page.getByRole('alert').last().waitFor()
-    assert.equal(await page.getByRole('status').count(), 0, 'no success message on a failed copy')
+    assert.equal(await page.getByText(/Link copied|連結已複製/).count(), 0, 'no success message on a failed copy')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

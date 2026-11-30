@@ -9,6 +9,8 @@ export interface OutageEpisode {
   end: string | null
   durationMs: number | null
   checkCode: string | null
+  checks: number
+  ongoing?: boolean
 }
 
 export function summarizeOutages(newestFirst: Array<OutageBeat | null>, intervalSeconds = 60) {
@@ -27,10 +29,11 @@ export function summarizeOutages(newestFirst: Array<OutageBeat | null>, interval
     }
     if (!current) {
       current = {start: stamp(beat.time) ? new Date(stamp(beat.time)!).toISOString().slice(0, 16) : null,
-        end: null, durationMs: null, checkCode: beat.checkCode || null}
+        end: null, durationMs: null, checkCode: beat.checkCode || null, checks: 0}
       episodes.push(current)
     }
     if (beat.checkCode) current.checkCode = beat.checkCode
+    current.checks++
     const time = stamp(beat.time)
     if (time !== null) {
       current.end = new Date(time + Math.max(1, intervalSeconds) * 1000).toISOString().slice(0, 16)
@@ -41,11 +44,15 @@ export function summarizeOutages(newestFirst: Array<OutageBeat | null>, interval
     }
   }
 
+  // A still-open outage has no completed recovery time; including it keeps
+  // MTTR artificially low while the incident is in progress.
+  if (current) current.ongoing = true
   const timed = episodes.filter(episode => typeof episode.durationMs === 'number') as Array<OutageEpisode & {durationMs:number}>
+  const completed = timed.filter(episode => !episode.ongoing)
   return {
     count: episodes.length,
     longestMs: timed.length ? Math.max(...timed.map(episode => episode.durationMs)) : null,
-    mttrMs: timed.length ? Math.round(timed.reduce((sum, episode) => sum + episode.durationMs, 0) / timed.length) : null,
+    mttrMs: completed.length ? Math.round(completed.reduce((sum, episode) => sum + episode.durationMs, 0) / completed.length) : null,
     recent: episodes.slice(-3).reverse(),
   }
 }

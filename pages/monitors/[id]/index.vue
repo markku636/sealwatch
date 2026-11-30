@@ -239,14 +239,21 @@
             <div class="flex items-center gap-0.5">
               <button
                 v-for="(beat, i) in displayHeartbeats"
-                :key="i"
+                :key="beat ? `beat-${beat.id}` : `empty-${i}`"
                 type="button"
                 class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
-                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', selectedBar === i ? 'ring-2 ring-blue-400' : '']"
+                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', beat && selectedBeatId === String(beat.id) ? 'ring-2 ring-blue-400' : '', !beat ? 'cursor-default' : '']"
                 :style="{ animationDelay: `${i * 20}ms` }"
+                :data-beat-id="beat ? String(beat.id) : undefined"
+                :disabled="!beat"
+                :aria-hidden="!beat ? 'true' : undefined"
+                :aria-pressed="beat ? selectedBeatId === String(beat.id) : undefined"
+                :tabindex="beat && focusBeatId === String(beat.id) ? 0 : -1"
+                @keydown="onBeatKeydown($event, i)"
+                @focus="beat && (focusBeatId = String(beat.id))"
                 :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
                 :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
-                @click="inspectBeat(i)"
+                @click="inspectBeat(beat)"
               ></button>
             </div>
             <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
@@ -259,10 +266,12 @@
               <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: {{ inspected.checkCode }}</div>
               <div class="flex items-center gap-2">
                 <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
+                <button type="button" class="btn btn-secondary text-xs" @click="closeInspectorAndFocus">{{ $t('Close') }}</button>
                 <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
               </div>
             </div>
-            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
+            <p v-if="initialHistoryLoading" class="mt-3 text-xs text-secondary">{{ $t('Loading…') }}</p>
+            <div v-else-if="!initialHistoryError" class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
               <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
               <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
               <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
@@ -294,24 +303,27 @@
       <!-- Outage episodes -->
       <div class="card card-body mb-6" aria-label="Outage episodes">
         <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs">
           <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
           <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
           <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
+          <span v-if="outageSummary.recent.some(episode => episode.ongoing)" class="badge badge-warning">{{ $t('Ongoing') }}</span>
         </div>
-        <div v-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
+        <p v-if="initialHistoryLoading" class="text-xs text-secondary mt-2">{{ $t('Loading…') }}</p>
+        <div v-else-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
           <table class="table">
-            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
+            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
             <tbody>
               <tr v-for="(episode, i) in outageSummary.recent" :key="i">
                 <td class="text-secondary">{{ episode.start || '—' }}</td>
-                <td>{{ formatDuration(episode.durationMs) }}</td>
-                <td class="text-red-400">{{ episode.checkCode || '—' }}</td>
+                <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
+                <td class="text-red-400">{{ episode.checks }}</td>
+                <td class="text-secondary">{{ episode.checkCode || '—' }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-else class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
+        <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
       </div>
 
       <!-- Statistics Grid -->
@@ -348,7 +360,11 @@
 
       <!-- 90-day availability heatmap -->
       <div class="card card-body mb-6 overflow-x-auto">
-        <MonitorUptimeHistory :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
+        <p v-if="uptimeLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="uptimeError" role="alert" class="text-sm text-red-400">
+          {{ uptimeError }} <button type="button" class="link ml-2" @click="loadUptime()">{{ $t('Retry') }}</button>
+        </p>
+        <MonitorUptimeHistory v-else :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
       </div>
 
       <!-- Selected day heartbeats (UTC) -->
@@ -358,7 +374,7 @@
             <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
             <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
           </div>
-          <button class="btn btn-secondary" @click="closeDay">×</button>
+          <button type="button" class="btn btn-secondary" aria-label="Close day details" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
         </div>
         <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" aria-label="Day heartbeat summary">
           <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
@@ -376,9 +392,15 @@
           <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
         </div>
         <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
-        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">{{ dayError }}</p>
+        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">
+          {{ dayError }}
+          <button v-if="selectedDay" type="button" class="link ml-2" @click="onDaySelected({date:selectedDay})">{{ $t('Retry') }}</button>
+        </p>
         <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
-        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">{{ $t('No events match these filters') }}</p>
+        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">
+          {{ $t('No events match these filters') }}
+          <button type="button" class="link ml-2" @click="resetDayFilters()">{{ $t('Reset filters') }}</button>
+        </p>
         <div v-else class="overflow-x-auto">
           <table class="table" aria-label="Day heartbeats">
             <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
@@ -414,10 +436,14 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? 'Audit score' : 'Response Time' }} ({{ chartPeriodLabel }})</h3>
           <div class="flex gap-1">
-            <button v-for="p in chartPeriods" :key="p.value" class="btn btn-secondary text-xs" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="chartPeriod=p.value">{{ p.label }}</button>
+            <button v-for="p in chartPeriods" :key="p.value" type="button" class="btn btn-secondary text-xs" :aria-pressed="chartPeriod===p.value" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
           </div>
         </div>
-        <div v-if="chartPoints" class="relative pl-14">
+        <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="chartError" role="alert" class="text-sm text-red-400">
+          {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
+        </p>
+        <div v-else-if="chartPoints" class="relative pl-14">
           <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="w-full h-48 overflow-visible" role="img" aria-label="Response time chart">
             <defs>
               <linearGradient id="responseTimeFill" x1="0" y1="0" x2="0" y2="1">
@@ -433,8 +459,8 @@
             </circle>
           </svg>
           <div class="absolute left-0 top-0 bottom-0 w-12 flex flex-col justify-between text-xs text-gray-500 pointer-events-none">
-            <span>{{ maxPing }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-            <span>{{ Math.round(maxPing / 2) }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span>{{ chartPoints.max }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span>{{ Math.round(chartPoints.max / 2) }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
             <span>{{ isScoreMonitor ? '0/100' : '0ms' }}</span>
           </div>
         </div>
@@ -454,6 +480,27 @@
           <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
           <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
         </div>
+        <details v-if="chartPoints" class="mt-3" aria-label="Response details">
+          <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
+          <div class="overflow-x-auto mt-2">
+            <table class="table" aria-label="Response data table">
+              <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
+              <tbody>
+                <tr v-for="(point, i) in pingSeries" :key="i">
+                  <td class="text-secondary">{{ point.time }}</td>
+                  <td>
+                    <span :class="point.down === 0 ? 'text-green-500' : point.down >= point.count ? 'text-red-400' : 'text-amber-500'">
+                      {{ point.down === 0 ? $t('Up') : point.down >= point.count ? $t('Down') : $t('Some downtime') }}
+                    </span>
+                  </td>
+                  <td>{{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</td>
+                  <td class="text-secondary">{{ point.count }}</td>
+                  <td class="text-secondary">{{ point.down }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <!-- TLS Certificate Info (for HTTPS monitors) -->
@@ -534,17 +581,23 @@
         </div>
       </div>
 
+      <p v-if="initialHistoryError" role="alert" class="text-sm text-red-400 mb-4">
+        {{ initialHistoryError }} <button type="button" class="link ml-2" @click="loadInitialHeartbeats()">{{ $t('Retry') }}</button>
+      </p>
       <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
+      <p v-if="historyError" role="alert" class="text-sm text-red-400 mb-4">
+        {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
+      </p>
       <!-- Important Events Table -->
       <div class="card mb-6">
         <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
-          <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
+          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
             <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
             <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
             <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2">
             <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter events by status" class="select-field w-40">
               <option value="all">{{ $t('All statuses') }}</option>
               <option value="down">{{ $t('Down') }}</option>
@@ -563,6 +616,7 @@
                 <th>DateTime</th>
                 <th>Response</th>
                 <th>Message</th>
+                <th>{{ $t('Check code') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -575,11 +629,14 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
+                <td class="text-gray-600 dark:text-gray-400">{{ beat.checkCode || '—' }}</td>
               </tr>
-              <tr v-if="!filteredHeartbeats.length">
-                <td colspan="4" class="text-center text-gray-500 py-8">
+              <tr v-if="initialHistoryLoading"><td colspan="5" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
+              <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
+                <td colspan="5" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
+                  <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -982,7 +1039,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false)
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref(''),initialHistoryLoading=ref(false),initialHistoryStarted=ref(false)
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
 const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
@@ -990,12 +1047,24 @@ const visibleDayBeats=computed(()=>filterHeartbeatEvents(dayBeats.value,dayFilte
 function resetDayFilters(){dayFilter.value='all';dayQuery.value=''}
 let daySeq=0,dayAbort:AbortController|undefined
 function cancelDayLoad(){daySeq++;dayAbort?.abort();dayAbort=undefined}
+function setDayQuery(date: string | null) {
+  const query: Record<string, string> = {}
+  for (const [key, val] of Object.entries(route.query)) if (typeof val === 'string') query[key] = val
+  if (date) query.day = date
+  else delete query.day
+  void router.replace({query})
+}
+function validDay(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const time = Date.parse(`${value}T00:00:00.000Z`)
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === value ? value : null
+}
 async function onDaySelected(day:{date:string}){
   cancelDayLoad()
   const seq=daySeq,controller=new AbortController(),signal=controller.signal
   dayAbort=controller
   const latest=()=>seq===daySeq&&!signal.aborted&&selectedDay.value===day.date
-  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters()
+  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters();setDayQuery(day.date)
   try{
     const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200},signal})
@@ -1003,26 +1072,73 @@ async function onDaySelected(day:{date:string}){
   }catch(e:any){if(latest())dayError.value=e?.data?.message||'Unable to load heartbeats'}
   finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
 }
-function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
+function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters();setDayQuery(null)}
+const uptimeHistoryRef = ref<{focusDay:(date:string)=>void} | null>(null)
+function closeDayAndFocus() {
+  const date = selectedDay.value
+  closeDay()
+  if (date) setTimeout(() => {
+    uptimeHistoryRef.value?.focusDay(date)
+    const cell = document.querySelector(`.uptime-history button[title^="${date}"]`) as HTMLElement | null
+    cell?.focus()
+  }, 0)
+}
+function onDayEscape(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.tagName === 'SELECT') return
+  if (selectedDay.value) { event.preventDefault(); closeDayAndFocus(); return }
+  if (selectedBeatId.value) { event.preventDefault(); closeInspectorAndFocus() }
+}
+onMounted(() => document.addEventListener('keydown', onDayEscape))
+onUnmounted(() => document.removeEventListener('keydown', onDayEscape))
 onUnmounted(cancelDayLoad)
-async function loadMoreHistory(){if(!historyCursor.value||loadingHistory.value)return;loadingHistory.value=true;try{const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}});const seen=new Set(heartbeats.value.map((beat:any)=>beat.id));heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)));historyCursor.value=result.page.nextCursor}finally{loadingHistory.value=false}}
-// Fetch data
-onMounted(async () => {
+async function loadInitialHeartbeats(){
+  initialHistoryError.value='';initialHistoryLoading.value=true;initialHistoryStarted.value=true
+  try{
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`)
+    heartbeats.value=result.data||result||[]
+    historyCursor.value=result.page?.nextCursor||null
+  }catch(e:any){initialHistoryError.value=e?.data?.message||'Unable to load heartbeats'}
+  finally{initialHistoryLoading.value=false}
+}
+async function loadMoreHistory(){
+  if(!historyCursor.value||loadingHistory.value)return
+  loadingHistory.value=true;historyError.value=''
+  try{
+    const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{cursor:historyCursor.value}})
+    const seen=new Set(heartbeats.value.map((beat:any)=>beat.id))
+    heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)))
+    historyCursor.value=result.page.nextCursor
+  }catch(e:any){historyError.value=e?.data?.message||'Unable to load older heartbeats'}
+  finally{loadingHistory.value=false}
+}
+const uptimeDataRef = uptimeData
+const uptimeLoading = ref(false), uptimeError = ref('')
+async function loadUptime() {
+  uptimeLoading.value = true; uptimeError.value = ''
   try {
-    const [monitorRes,heartbeatsRes,uptimeRes]=await Promise.all([
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
-    ])
-    uptimeData.value=uptimeRes.data.uptime
-    historyData.value=(uptimeRes.data.history||[]).map((day:any)=>({
+    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
+    uptimeDataRef.value = result.data.uptime
+    historyData.value = (result.data.history||[]).map((day:any)=>({
       date:String(day.date).slice(0,10),
       ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
       ...(day.downCount?{incidents:day.downCount}:{}),
     }))
-    historyCursor.value=heartbeatsRes.page.nextCursor
+  } catch (e:any) {
+    uptimeError.value = e?.data?.message || 'Unable to load availability history'
+  } finally {
+    uptimeLoading.value = false
+  }
+}
+// Fetch data
+onMounted(async () => {
+  try {
+    const monitorRes=await $fetch<any>(`/api/v1/monitors/${monitorId.value}`)
     monitor.value = monitorRes.data || monitorRes
-    heartbeats.value = heartbeatsRes.data || heartbeatsRes || []
+    void loadUptime()
+    const initialDay = validDay(route.query.day)
+    if (initialDay) void onDaySelected({date:initialDay})
+    void loadInitialHeartbeats()
     void loadPushUrl()
     void loadPingSeries()
     void loadVisualArtifacts()
@@ -1113,6 +1229,10 @@ watch(() => lastHeartbeat.value?.ping, (newPing) => {
 
 const statusText = computed(() => {
   if (!monitor.value?.active) return 'PAUSED'
+  if (initialHistoryStarted.value && !lastHeartbeat.value) {
+    if (initialHistoryLoading.value) return 'LOADING…'
+    if (initialHistoryError.value) return 'UNKNOWN'
+  }
   if (!lastHeartbeat.value) return 'PENDING'
   switch (lastHeartbeat.value.status) {
     case 1: return 'UP'
@@ -1124,6 +1244,7 @@ const statusText = computed(() => {
 
 const statusBadgeClass = computed(() => {
   if (!monitor.value?.active) return 'bg-gray-600 text-white'
+  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'bg-gray-600 text-white'
   if (!lastHeartbeat.value) return 'bg-yellow-600 text-white'
   switch (lastHeartbeat.value.status) {
     case 1: return 'badge-success'
@@ -1135,6 +1256,7 @@ const statusBadgeClass = computed(() => {
 
 const statusColorClass = computed(() => {
   if (!monitor.value?.active) return 'text-gray-400'
+  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'text-gray-400'
   if (!lastHeartbeat.value) return 'text-yellow-400'
   switch (lastHeartbeat.value.status) {
     case 1: return 'text-emerald-400'
@@ -1189,12 +1311,36 @@ const heartbeatCoverage = computed(() => {
   }
 })
 const outageSummary = computed(() => summarizeOutages(heartbeats.value, monitor.value?.interval || 60))
-const selectedBar = ref<number|null>(null)
-function inspectBeat(index:number) {
-  selectedBar.value = selectedBar.value === index ? null : index
+const selectedBeatId = ref<string|null>(null)
+const focusBeatId = ref<string|null>(null)
+function onBeatKeydown(event: KeyboardEvent, index: number) {
+  const beats = displayHeartbeats.value
+  const valid = beats.map((beat:any, i:number) => beat ? i : -1).filter(i => i >= 0)
+  let target = -1
+  if (event.key === 'ArrowLeft') target = valid.filter(i => i < index).at(-1) ?? -1
+  else if (event.key === 'ArrowRight') target = valid.find(i => i > index) ?? -1
+  else if (event.key === 'Home') target = valid[0] ?? -1
+  else if (event.key === 'End') target = valid.at(-1) ?? -1
+  else if (event.key === 'Enter' || event.key === ' ') return // native button activation toggles the inspector
+  else return
+  if (target === -1 || target === index) return
+  event.preventDefault()
+  focusBeatId.value = String(beats[target].id)
+  nextTick(() => (document.querySelector(`[data-beat-id="${focusBeatId.value}"]`) as HTMLElement | null)?.focus())
 }
-const inspectedBeat = computed(() => selectedBar.value === null ? null : (displayHeartbeats.value[selectedBar.value] || null))
-const inspected = computed(() => selectedBar.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
+function closeInspectorAndFocus() {
+  const id = selectedBeatId.value
+  selectedBeatId.value = null
+  if (id) setTimeout(() => (document.querySelector(`[data-beat-id="${id}"]`) as HTMLElement | null)?.focus(), 0)
+}
+function inspectBeat(beat:any) {
+  if (!beat) return
+  const id = String(beat.id)
+  selectedBeatId.value = selectedBeatId.value === id ? null : id
+}
+const inspectedBeat = computed(() => selectedBeatId.value === null ? null
+  : (heartbeats.value.find((beat:any) => String(beat.id) === selectedBeatId.value) || null))
+const inspected = computed(() => selectedBeatId.value === null ? null : describeHeartbeat(inspectedBeat.value, isScoreMonitor.value))
 function showBeatInEvents() {
   eventFilter.value = 'all'
   eventQuery.value = heartbeatEventQuery(inspectedBeat.value)
@@ -1208,6 +1354,11 @@ const displayHeartbeats = computed(() => {
   }
   return result.reverse()
 })
+
+watch(displayHeartbeats, beats => {
+  const ids = beats.filter((beat:any) => beat).map((beat:any) => String(beat.id))
+  if (!ids.includes(focusBeatId.value || '')) focusBeatId.value = ids[0] || null
+}, {immediate:true})
 
 const chartHeartbeats = computed(() => {
   if (pingSeries.value.length) {
@@ -1237,31 +1388,52 @@ type ChartPeriod = '24h' | '7d' | '30d' | '1y'
 const initialChartPeriod = typeof route.query.period === 'string' && ['24h','7d','30d','1y'].includes(route.query.period)
   ? route.query.period as ChartPeriod : '24h'
 const chartPeriod = ref<ChartPeriod>(initialChartPeriod)
+function selectChartPeriod(value: ChartPeriod) {
+  chartPeriod.value = value
+  const query: Record<string, string> = {}
+  for (const [key, val] of Object.entries(route.query)) {
+    if (typeof val === 'string') query[key] = val
+  }
+  if (value === '24h') delete query.period
+  else query.period = value
+  void router.replace({query})
+}
 const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
-
+const chartLoading = ref(false), chartError = ref('')
+let chartSeq = 0, chartAbort: AbortController | undefined
+function cancelChartLoad() { chartSeq++; chartAbort?.abort(); chartAbort = undefined }
 async function loadPingSeries() {
+  cancelChartLoad()
+  const seq = chartSeq, controller = new AbortController(), signal = controller.signal
+  chartAbort = controller
+  const periodArg = chartPeriod.value
+  const latest = () => seq === chartSeq && !signal.aborted && chartPeriod.value === periodArg
+  chartLoading.value = true; chartError.value = ''; pingSeries.value = []
   try {
-    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: chartPeriod.value } })
-    pingSeries.value = result?.data || []
-  } catch {
-    pingSeries.value = []
+    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
+    if (latest()) pingSeries.value = result?.data || []
+  } catch (e: any) {
+    if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || 'Unable to load response data')
+  } finally {
+    if (latest()) { chartLoading.value = false; chartAbort = undefined }
   }
 }
 watch(chartPeriod, loadPingSeries)
+onUnmounted(cancelChartLoad)
 
 const chartPoints = computed(() => {
-  const beats = chartHeartbeats.value.filter((beat: any) => beat && Number.isFinite(Number(beat.ping)))
+  const beats = pingSeries.value
   if (!beats.length) return null
-  const max = Math.max(maxPing.value, 1)
+  const max = Math.max(1, ...beats.map(beat => Number(beat.ping) || 0))
   const top = 14, bottom = 158
   const xOf = (index: number) => beats.length === 1 ? 400 : (index / (beats.length - 1)) * 800
   const yOf = (value: number) => top + (1 - Math.min(value, max) / max) * (bottom - top)
-  const points = beats.map((beat: any, index: number) => ({
+  const points = beats.map((beat, index) => ({
     x: xOf(index),
     y: yOf(Number(beat.ping)),
     ping: Math.round(Number(beat.ping)),
-    down: beat.status === 0,
+    down: beat.down > 0,
     label: formatDateTime(beat.time),
   }))
   const line = points.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ')
@@ -1272,6 +1444,7 @@ const chartPoints = computed(() => {
     area,
     startLabel: points[0]?.label || '',
     endLabel: points[points.length - 1]?.label || '',
+    max,
   }
 })
 
@@ -1279,6 +1452,7 @@ const importantHeartbeats = computed(() => {
   return heartbeats.value.filter(h => h.important || h.status === 0 || h.status === 3)
 })
 const eventFilter = ref<HeartbeatEventFilter>('all'), eventQuery = ref('')
+function resetEventFilters() { eventFilter.value = 'all'; eventQuery.value = '' }
 const filteredHeartbeats = computed(() => filterHeartbeatEvents(importantHeartbeats.value, eventFilter.value, eventQuery.value))
 const eventSummary = computed(() => summarizeHeartbeatEvents(importantHeartbeats.value))
 watch([eventFilter, eventQuery], () => { currentPage.value = 1 })
