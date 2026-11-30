@@ -76,6 +76,7 @@ const settingsNav = [
   { label: 'Notifications', to: '/settings/notifications', icon: 'i-heroicons-bell' },
   { label: 'Reverse Proxy', to: '/settings/reverse-proxy', icon: 'i-heroicons-cloud' },
   { label: 'Security', to: '/settings/security', icon: 'i-heroicons-shield-check' },
+  { label: 'Vulnerability DB', to: '/settings/vulnerability-db', icon: 'i-heroicons-shield-exclamation' },
   { label: 'Tags', to: '/settings/tags', icon: 'i-heroicons-tag' },
   { label: 'Monitor History', to: '/settings/monitor-history', icon: 'i-heroicons-clock' },
   { label: 'Nodes', to: '/settings/nodes', icon: 'i-heroicons-server-stack' },
@@ -97,7 +98,7 @@ onMounted(() => {
 })
 
 const navGroups = [
-  { label: 'Monitoring', keys: ['/settings/bruno', '/settings/tags', '/settings/monitor-history', '/settings/nodes', '/settings/proxies', '/settings/docker-hosts', '/settings/remote-browsers'] },
+  { label: 'Monitoring', keys: ['/settings/bruno', '/settings/tags', '/settings/monitor-history', '/settings/nodes', '/settings/proxies', '/settings/docker-hosts', '/settings/remote-browsers', '/settings/vulnerability-db'] },
   { label: 'Workspace', keys: ['/settings/workspaces', '/settings/notifications', '/settings/reverse-proxy'] },
   { label: 'Account & access', keys: ['/settings/profile', '/settings/security', '/settings/api-keys', '/settings/mcp'] },
   { label: 'Preferences', keys: ['/settings/general', '/settings/appearance'] },

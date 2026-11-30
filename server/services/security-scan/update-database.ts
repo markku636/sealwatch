@@ -2,13 +2,15 @@
 // 避免兩份重複的 upsert／金鑰解密實作。預設讀本機策展 catalog；指定 live + sources 時，
 // 另外從公開免金鑰的開源資安資料庫抓取（付費金鑰可選，加密存放）。
 // dryRun=true 只回傳將新增／更新的規則，不寫入。
+// 相對 import（不用 ~/ alias）：這個 service 之後也會被自動更新 scheduler 與
+// 整合測試以 tsx 直接載入，Nitro 的 ~ alias 在那個情境無法解析。
 import { z } from 'zod'
-import { prisma } from '~/server/utils/prisma'
-import { securityRuleSchema, toRuleRow } from '~/server/utils/security-rule-input'
-import { decryptSecret } from '~/server/utils/variables'
-import catalog from '~/server/services/security-scan/catalog.json'
-import catalogMeta from '~/server/services/security-scan/catalog-meta.json'
-import { FEED_SOURCES, fetchFeed, type FeedSource } from '~/server/services/security-scan/feeds'
+import { prisma } from '../../utils/prisma'
+import { securityRuleSchema, toRuleRow } from '../../utils/security-rule-input'
+import { decryptSecret } from '../../utils/variables'
+import catalog from './catalog.json'
+import catalogMeta from './catalog-meta.json'
+import { FEED_SOURCES, fetchFeed, type FeedSource } from './feeds'
 
 type Rule = z.infer<typeof securityRuleSchema>
 
