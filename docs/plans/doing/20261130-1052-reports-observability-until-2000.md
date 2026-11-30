@@ -30,3 +30,9 @@ R205 ✅ 空群組空態可復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 建立空群組驗證空態文案、Reset 後表格與 URL 清理。
 - 驗證：unit 383/383、typecheck 0、build 成功、33 個 browser 測試 33/33。
 - 部署：隔離 worktree 未合併。
+
+R206 ✅ 關閉比較後重設隱形 Δ 排序 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- normalizeComparison 在無比較時把 uptimeDelta／compareUptimeValue／pingDelta 還原為 uptimeValue/asc；初次正規化移到 sort refs 初始化後避免 TDZ。
+- browser 覆蓋互動關閉、無效分享 URL；驗證 sort/dir 清除、Uptime ascending、列與 CSV 回預設序。
+- 驗證：unit 383/383、typecheck 0、build 成功、34 個 browser 測試 34/34。
+- 部署：隔離 worktree 未合併。

@@ -142,6 +142,9 @@ const comparePeriod = ref<string>(initialView.compare)
 function normalizeComparison() {
   if (comparePeriod.value !== 'none' && comparePeriod.value === period.value) comparePeriod.value = 'none'
   if (comparePeriod.value === 'none' && (focus.value === 'declining' || focus.value === 'improving')) focus.value = 'all'
+  if (comparePeriod.value === 'none' && ['uptimeDelta','compareUptimeValue','pingDelta'].includes(sortKey.value)) {
+    sortKey.value = 'uptimeValue'; sortDir.value = 'asc'
+  }
   selectedColumns.value = normalizeReportColumns(selectedColumns.value, comparePeriod.value !== 'none')
 }
 function selectPeriod(value:(typeof periods)[number]['value']) {
@@ -156,13 +159,13 @@ function selectCompare(value: string) {
   comparePeriod.value = value
   normalizeComparison()
 }
-normalizeComparison()
 const compareOptions = computed(() => periods.filter(item => item.value !== period.value))
 const focusOptions = computed<ReportFocus[]>(() => ['all','below99','downtime','paused','lowCoverage','overBudget',
   ...(comparePeriod.value !== 'none' ? ['declining','improving'] as ReportFocus[] : [])])
 const trend = computed(() => reportTrendSummary(statusFilteredRows.value as ReportRow[]))
 const sortKey = ref<ReportSortKey>(initialView.sort as ReportSortKey)
 const sortDir = ref<ReportSortDirection>(initialView.dir as ReportSortDirection)
+normalizeComparison()
 const summary = computed(() => reportSummary(focusedRows.value as ReportRow[], slaTarget.value))
 
 // Only render a page of rows; group headers keep their full-window subtotals.

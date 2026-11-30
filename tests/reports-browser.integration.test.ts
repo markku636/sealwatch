@@ -106,6 +106,45 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
   }
 })
 
+test('browser clears an invisible delta sort when comparison is turned off', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-compare-sort')
+    scope = await workspace(identity, 'Report compare sort')
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Sort good',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Sort bad',type:'http',url:'http://127.0.0.1:2/',active:false}))
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/reports?compare=24h&sort=uptimeDelta&dir=desc`)
+    await page.getByText('Sort good').first().waitFor()
+    assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1)
+
+    await page.getByLabel('Compare with period').selectOption('none')
+    await page.waitForFunction(() => !/(?:compare|sort|dir)=/.test(location.search))
+    const uptimeHeader = page.locator('th[aria-sort]').filter({hasText:/Uptime|運作率/})
+    assert.equal(await uptimeHeader.getAttribute('aria-sort'), 'ascending', 'the default uptime sort is restored')
+    const rows = page.locator('table tbody tr.hover-row')
+    assert.match((await rows.allInnerTexts()).join('\n'), /Sort bad[\s\S]*Sort good/)
+
+    await page.goto(`${base}/reports?compare=none&sort=pingDelta`)
+    await page.getByText('Sort good').first().waitFor()
+    await page.waitForFunction(() => !/(?:sort|compare)=/.test(location.search))
+    assert.equal(await uptimeHeader.getAttribute('aria-sort'), 'ascending', 'an invalid shared URL is normalized too')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser pages through every monitor for a 500-row report', {timeout:120000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
