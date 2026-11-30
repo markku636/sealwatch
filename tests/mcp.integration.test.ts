@@ -69,7 +69,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 15)
+  assert.equal(tools.length, 16)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -96,7 +96,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -138,6 +138,16 @@ test('heartbeat history can page backwards without repeating rows', async () => 
   assert.equal(second.data.some((row: any) => row.id === first.data[0].id), false)
   const invalid = await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, beforeId: 'bad' } })
   assert.equal((await invalid.json()).error.code, -32602)
+})
+
+test('uptime_batch is bounded and rejects foreign monitor IDs', async () => {
+  const body = await content(await mcp(owner.key, 'tools/call', { name: 'uptime_batch', arguments: { ids: [monitorId], period: '24h' } }))
+  assert.equal(body.ok, true)
+  assert.ok(body.data[String(monitorId)])
+  const foreign = await mcp(stranger.key, 'tools/call', { name: 'uptime_batch', arguments: { ids: [monitorId] } })
+  assert.equal((await foreign.json()).result.isError, true)
+  const oversized = await mcp(owner.key, 'tools/call', { name: 'uptime_batch', arguments: { ids: Array.from({ length: 51 }, (_, index) => index + 1) } })
+  assert.equal((await oversized.json()).error.code, -32602)
 })
 
 test('incident and maintenance tools are scoped and bounded', async () => {

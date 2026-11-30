@@ -47,6 +47,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `get_monitor` | 單一監控項安全摘要與目前狀態 | `id` |
 | `monitor_heartbeats` | 最近心跳（ping／checkCode／重要事件），可限定時間與向前分頁 | `id`、`limit`（≤100）、`from`、`to`、`before`、`beforeId`、`importantOnly` |
 | `monitor_uptime` | 可用率（24h／7d／30d／1y／all），可附每日歷史 | `id`、`period`、`history`、`historyDays`（≤365） |
+| `uptime_batch` | 一次比較最多 50 個監控項的可用率 | `ids`、`period`（24h／7d／30d／1y） |
 | `list_incidents` | 狀態頁事件（標題／影響／建立時間，內文截斷） | `query`、`impact`、`limit`（≤50） |
 | `get_incident` | 單一事件內文與進度更新（≤50 則） | `id` |
 | `list_maintenance` | 維護窗口與關聯監控／狀態頁 | `query`、`activeOnly`、`limit`（≤50） |

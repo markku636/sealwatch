@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from './prisma'
 import type { WorkspaceScope } from './workspace'
-import { monitorFilter, monitorListDTO, monitorMetadataSelect, monitorListQuery, monitorStatusSql } from './monitor-query'
+import { monitorFilter, monitorListDTO, monitorMetadataSelect, monitorListQuery, monitorStatusSql, scopedMonitorIds } from './monitor-query'
+import { uptimeWindows } from '../services/uptime/rollup-reader'
 import { heartbeatSummary } from './serialize'
 import { calculateUptime, calculateUptimeByPeriod, getDailyUptimeHistory, periodHours } from '../services/uptime/calculator'
 import { resourceDTO } from './resource-secrets'
@@ -42,6 +43,10 @@ const incidentsSchema = z.object({
   limit: boundedLimit(50, 25),
 })
 const maintenanceSchema = z.object({ query: boundedText.default(''), activeOnly: z.boolean().default(false), limit: boundedLimit(50, 25) })
+const uptimeBatchSchema = z.object({
+  ids: z.array(monitorId).min(1).max(50),
+  period: z.enum(['24h', '7d', '30d', '1y']).default('24h'),
+})
 const deliverySchema = z.object({
   status: z.enum(['pending', 'processing', 'delivered', 'cancelled', 'dead']).optional(),
   eventType: z.string().regex(/^[a-z-]{1,32}$/).optional(),
@@ -144,6 +149,29 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
             ...(args.history ? { history: await getDailyUptimeHistory(args.id, args.historyDays) } : {}),
           },
         }
+      },
+    },
+    {
+      name: 'uptime_batch',
+      description: '一次比較最多 50 個監控項的可用率（24h／7d／30d／1y），只回目前 scope 內的 ID；任一 ID 越界即為 isError。',
+      schema: uptimeBatchSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const ids: number[] = [...new Set(args.ids as number[])]
+        await scopedMonitorIds(scope, ids)
+        const hours = { '24h': 24, '7d': 168, '30d': 720, '1y': 8760 }[args.period as '24h' | '7d' | '30d' | '1y']
+        const end = new Date(), start = new Date(end.getTime() - hours * 3_600_000)
+        const values = await uptimeWindows(ids, [{ key: args.period, start, end }])
+        const data: Record<string, { uptime: number | null; downtimeMinutes: number; upCount: number; downCount: number; coverage: number; avgPing: number | null }> = {}
+        for (const id of ids) {
+          const result = values.get(`${id}:${args.period}`)
+          data[String(id)] = {
+            uptime: result?.uptime ?? null, downtimeMinutes: Math.round((result?.downtimeMs ?? 0) / 60_000),
+            upCount: result?.upCount ?? 0, downCount: result?.downCount ?? 0,
+            coverage: result?.coverage ?? 0, avgPing: result?.avgPing ?? null,
+          }
+        }
+        return { ok: true, period: args.period, data }
       },
     },
     {
