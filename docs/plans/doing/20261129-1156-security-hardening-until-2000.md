@@ -140,3 +140,7 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
 - unit 334/334、tsc 0、build 0；乾净 worktree artifact `a634ec7b…` → loader `78b72f3` → app `16d0ec2`
   （**rev827** Healthy/Synced，兩域 200）。
 - 線上跑 2 筆 batch 後實測：Copy summary 按鈕出現、可點擊、點擊後顯示 `Copied!`。
+
+## 2026-11-30 10:20 整合回歸
+
+- 乾净 worktree（HEAD `e3112bb`）build + 完整整合：**144 pass / 0 fail / 1 skip**，全綠。
