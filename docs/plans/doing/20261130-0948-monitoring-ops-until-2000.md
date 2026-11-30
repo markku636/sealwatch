@@ -76,3 +76,19 @@ R204 ✅ 維護時取消延遲 DOWN 告警 — Kimi K3 規劃／Hy4 實作；部
 - unit 392/392、typecheck 0、build 成功；outbox integration 5/5、maintenance integration 全綠。
 - 無 migration／UI／新 API；已到期、processing 或已投遞通知不受影響；离开维护后仍 DOWN 会有新状态转换。
 - 線上驗證：不在正式站製造 DOWN／維護告警；以 release rev855 Healthy/Synced 與兩域 200 收尾。
+
+## 檢查點 18:00 CST
+
+- `deploy_get_status`: revision **861**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=3c5ed922…`。
+- `git status --short` 只有另一條 session 的 settings WIP（`pages/settings.vue`、`pages/settings/mcp.vue`），未碰。
+- unit **392 pass / 0 fail**、typecheck **0 error**；outbox integration 5/5、maintenance 2/2（R204 相關）。
+- 18:00 全量整合仍在背景執行；近期其他 session 部署 MCP settings 頁等至 rev861，服務健康。
+
+R208 🔵 暫停 monitor 時取消延遲 DOWN — Kimi K3 規劃／Hy4 實作（R207 已被其他 session 使用）。
+- Kimi plan 選定 A：`fenceMonitorData()` 的 active→false 共用邊界沒有清理 outbox，
+  delay 中的 DOWN 在暫停後仍會被 claim 送出（dispatcher 只檢查 channel active）。
+- 先在 `tests/outbox.integration.test.ts` 加真 PG 案例（future status 0 應刪、已到期 status 與 future tls 應留），
+  暫時還原 source  rebuild 後確認行為性紅燈；再於 `monitor-mutation.ts` 加同 R204 的精準 deleteMany。
+- `docs/REST_API.md` 補 pause 取消語意。unit 392/392、typecheck 0、build 成功；
+  outbox 6/6、scheduler 13/13（首次分別遇到 transaction timeout／fixture timeout，重跑全綠）。
+- 無 migration／UI／API 變更；只處理 active→false 且未到期、未完成、payload.status=0 的 status row。

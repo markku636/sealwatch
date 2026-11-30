@@ -13,6 +13,8 @@ export async function fenceEnvironment(tx:any,workspaceId:number,environmentId:n
 export async function fenceMonitorData(tx:any,monitor:any,input:any){
  const now=await databaseNow(tx)
  if(monitor.active&&input.active===false){
+  // Pausing must not leave a delayed DOWN alert queued for a monitor the operator stopped watching.
+  await tx.notificationOutbox.deleteMany({where:{monitorId:monitor.id,eventType:'status',completedAt:null,nextAttemptAt:{gt:now},payload:{path:['status'],equals:0}}})
   const state=await tx.monitorState.findUnique({where:{monitorId:monitor.id}})
   if(state){
    const beat=await tx.heartbeat.create({data:{monitorId:monitor.id,time:now,status:2,ping:0,msg:'Paused',checkCode:'PAUSED',coverageSeconds:0,important:false}})

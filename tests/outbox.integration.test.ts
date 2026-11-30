@@ -9,6 +9,7 @@ import {sealResource,reserveResourceId} from '../server/utils/resource-secrets'
 import {monitorDbInput} from '../server/utils/monitor-secrets'
 import {claimMonitors} from '../server/services/monitor/leases'
 import {completeMonitorRun} from '../server/services/monitor/completion'
+import {fenceMonitorData} from '../server/utils/monitor-mutation'
 const adminURL=process.env.TEST_PG_ADMIN_URL||'postgresql://postgres@127.0.0.1:55464/postgres'
 if(!['127.0.0.1','localhost'].includes(new URL(adminURL).hostname))throw Error('Outbox tests require local disposable PostgreSQL')
 process.env.APP_ENCRYPTION_KEY||='0123456789abcdef'.repeat(4)
@@ -108,4 +109,19 @@ test('maintenance heartbeat cancels a not-yet-due delayed DOWN alert',{timeout:1
     await db.setting.deleteMany({where:{key:'alertDelayMinutes'}})
     await db.monitor.update({where:{id:monitorId},data:{active:false}})
   }
+})
+
+
+test('pausing a monitor cancels only its not-yet-due delayed DOWN alert',{timeout:15000},async()=>{
+  const own=await channel()
+  await db.monitor.update({where:{id:monitorId},data:{active:true}})
+  const base={notificationId:own.id,workspaceId,environmentId,monitorId,payload:{monitorId,name:'Safe monitor',status:0,ping:1,code:'HTTP_STATUS',time:new Date().toISOString()}}
+  const future=await db.notificationOutbox.create({data:{...base,runId:crypto.randomUUID(),eventType:'status',nextAttemptAt:new Date(Date.now()+300000)}})
+  const due=await db.notificationOutbox.create({data:{...base,runId:crypto.randomUUID(),eventType:'status',nextAttemptAt:new Date(Date.now()-1000)}})
+  const tls=await db.notificationOutbox.create({data:{...base,runId:crypto.randomUUID(),eventType:'tls-expiry',nextAttemptAt:new Date(Date.now()+300000)}})
+  const monitor=await db.monitor.findUniqueOrThrow({where:{id:monitorId}})
+  await db.$transaction(async tx=>{await fenceMonitorData(tx,monitor,{active:false});await tx.monitor.update({where:{id:monitorId},data:{active:false}})})
+  const remaining=await db.notificationOutbox.findMany({where:{id:{in:[future.id,due.id,tls.id]}}})
+  assert.deepEqual(remaining.map(row=>row.id).sort(),[due.id,tls.id].sort())
+  assert.equal((await db.monitor.findUniqueOrThrow({where:{id:monitorId}})).active,false)
 })
