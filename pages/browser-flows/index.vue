@@ -46,6 +46,7 @@
               {{ mode.label }}
             </button>
             <input v-if="recordMode === 'fill'" v-model="recordValue" class="input-field w-48 text-sm" aria-label="Recording fill value" placeholder="Text to type" />
+            <input v-if="recordMode === 'assertText'" v-model="recordAssertText" class="input-field w-48 text-sm" aria-label="Recording expected text" placeholder="Expected text" />
             <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy" @click="recordGoto">Go to URL</button>
             <input v-if="recordGotoOpen" v-model="recordGotoUrl" class="input-field w-64 text-sm" aria-label="Recording navigation URL" placeholder="https://example.com/next" />
             <span class="text-xs text-tertiary ml-auto">{{ recordSteps.length }} / 20 steps</span>
@@ -380,11 +381,14 @@ const recordUrl = ref('')
 const recordSession = ref('')
 const recordScreenshot = ref('')
 const recordSteps = ref<Array<{ action: string; selector?: string; value?: string }>>([])
-const recordMode = ref<'click' | 'fill' | 'assert'>('click')
+// 'assertText' 只是前端模式判別；送到後端仍用 type:'assert' + value，由 recorder 決定產生 assertText 或 assertVisible。
+const recordMode = ref<'click' | 'fill' | 'assert' | 'assertText'>('click')
 const recordModes = [
-  { value: 'click', label: 'Click' }, { value: 'fill', label: 'Fill' }, { value: 'assert', label: 'Assert visible' },
+  { value: 'click', label: 'Click' }, { value: 'fill', label: 'Fill' },
+  { value: 'assert', label: 'Assert visible' }, { value: 'assertText', label: 'Assert text' },
 ] as const
 const recordValue = ref('')
+const recordAssertText = ref('')
 const recordGotoOpen = ref(false)
 const recordGotoUrl = ref('')
 const recordBusy = ref(false)
@@ -423,12 +427,20 @@ async function sendRecordAction(body: Record<string, unknown>): Promise<void> {
 }
 
 function onRecordClick(event: MouseEvent): void {
+  if (recordMode.value === 'assertText' && !recordAssertText.value.trim()) {
+    recordError.value = 'Enter expected text before recording an Assert text step.'
+    return
+  }
   const image = event.currentTarget as HTMLImageElement
   const rect = image.getBoundingClientRect()
   if (!rect.width || !rect.height) return
   const x = Math.round((event.clientX - rect.left) * 1280 / rect.width)
   const y = Math.round((event.clientY - rect.top) * 800 / rect.height)
-  void sendRecordAction({ type: recordMode.value, x, y, ...(recordMode.value === 'fill' ? { value: recordValue.value } : {}) })
+  const type = recordMode.value === 'assertText' ? 'assert' : recordMode.value
+  const value = recordMode.value === 'fill' ? recordValue.value
+    : recordMode.value === 'assertText' ? recordAssertText.value
+    : undefined
+  void sendRecordAction({ type, x, y, ...(value === undefined ? {} : { value }) })
 }
 
 async function recordGoto(): Promise<void> {
@@ -444,6 +456,7 @@ function resetRecorder(): void {
   recordSteps.value = []
   recordDetail.value = ''
   recordError.value = ''
+  recordAssertText.value = ''
   recordGotoOpen.value = false
 }
 
@@ -475,6 +488,7 @@ async function undoLastRecordedStep(): Promise<void> {
 
 function useRecordedSteps(): void {
   if (recordSteps.value.length < 2) return
+  const sessionId = recordSession.value
   steps.value = recordSteps.value.map(step => ({
     action: step.action as FlowStep['action'],
     selector: step.selector || '',
@@ -484,6 +498,10 @@ function useRecordedSteps(): void {
   url.value = recordUrl.value
   recordingOpen.value = false
   resetRecorder()
+  // 釋放 server 端錄製 session，避免留到 TTL 自動過期；不阻塞 UI。
+  if (sessionId) {
+    void $fetch(`/api/v1/browser-flows/record/${encodeURIComponent(sessionId)}/stop`, { method: 'POST' }).catch(() => {})
+  }
   formError.value = ''
   formNotice.value = 'Loaded recorded steps — review selectors before saving.'
 }

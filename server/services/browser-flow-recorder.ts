@@ -120,18 +120,27 @@ export async function recordAction(
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > VIEWPORT.width || y > VIEWPORT.height) throw new Error('Invalid click position')
     const target = await describeAt(session.page, x, y)
     if (!target?.selector) throw new Error('No element at that position')
-    await session.page.mouse.click(x, y)
-    if (action.type === 'fill') {
-      const value = String(action.value ?? '').slice(0, 4096)
-      await session.page.keyboard.type(value)
-      session.steps.push({ action: 'fill', selector: target.selector, value })
-      detail = `Filled ${target.selector}`
-    } else if (action.type === 'assert') {
-      session.steps.push({ action: 'assertVisible', selector: target.selector })
-      detail = `Asserted ${target.selector}`
+    if (action.type === 'assert') {
+      // 斷言模式不點選頁面，避免誤觸按鈕／連結；value 為非空白時改為文字斷言（向後相容 assertVisible）。
+      const value = String(action.value ?? '').trim().slice(0, 4096)
+      if (value) {
+        session.steps.push({ action: 'assertText', selector: target.selector, value })
+        detail = `Asserted text “${value}” at ${target.selector}`
+      } else {
+        session.steps.push({ action: 'assertVisible', selector: target.selector })
+        detail = `Asserted ${target.selector}`
+      }
     } else {
-      session.steps.push({ action: 'click', selector: target.selector })
-      detail = `Clicked ${target.selector}`
+      await session.page.mouse.click(x, y)
+      if (action.type === 'fill') {
+        const value = String(action.value ?? '').slice(0, 4096)
+        await session.page.keyboard.type(value)
+        session.steps.push({ action: 'fill', selector: target.selector, value })
+        detail = `Filled ${target.selector}`
+      } else {
+        session.steps.push({ action: 'click', selector: target.selector })
+        detail = `Clicked ${target.selector}`
+      }
     }
   }
   await session.page.waitForTimeout(250)
