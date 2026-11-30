@@ -90,3 +90,9 @@ R215 ✅ 首載心跳不報假平安 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗慢載入／500 時無假空態，Retry 恢復；真正無資料仍正常。
 - 驗證：unit 384/384、typecheck 0、build 成功、41 個 browser 測試 41/41。
 - 部署：隔離 worktree 未合併。
+
+R216 ✅ 熱圖失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 拆分 uptime 請求為 loadUptime()，獨立 uptimeLoading／uptimeError；失敗保留詳情不導頁、不假空態，alert＋Retry；monitor 本體失敗仍導頁。
+- browser 驗 500→Retry 後 90 格恢復、URL 不變。
+- 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
+- 部署：隔離 worktree 未合併。

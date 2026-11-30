@@ -42,6 +42,44 @@ test('browser shows a 90-day availability heatmap on monitor detail', {timeout:6
   }
 })
 
+test('browser retries a failed availability heatmap without leaving the detail page', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('uptime-history-retry')
+    scope = await workspace(identity, 'Uptime history retry')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Heatmap retry target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(Date.now()-60_000), coverageSeconds:60, ping:5}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let fail = true
+    await page.route('**/uptime?*', async route => {
+      if (fail) await route.fulfill({status:500, contentType:'application/json', body:'{}'})
+      else await route.continue()
+    })
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.getByText('Heatmap retry target').first().waitFor()
+    const alert = page.getByRole('alert').last()
+    await alert.waitFor()
+    assert.match(page.url(), /\/monitors\/\d+$/, 'an uptime failure does not redirect to the dashboard')
+    fail = false
+    await alert.getByRole('button', {name:/Retry|重試/}).click()
+    await page.waitForFunction(() => document.querySelectorAll('.uptime-history [title^="20"]').length === 90)
+    assert.equal(await alert.count(), 0, 'a successful retry clears the error')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser builds a UTC heatmap across a DST boundary', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

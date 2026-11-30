@@ -350,7 +350,11 @@
 
       <!-- 90-day availability heatmap -->
       <div class="card card-body mb-6 overflow-x-auto">
-        <MonitorUptimeHistory :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
+        <p v-if="uptimeLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="uptimeError" role="alert" class="text-sm text-red-400">
+          {{ uptimeError }} <button type="button" class="link ml-2" @click="loadUptime()">{{ $t('Retry') }}</button>
+        </p>
+        <MonitorUptimeHistory v-else :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
       </div>
 
       <!-- Selected day heartbeats (UTC) -->
@@ -1045,20 +1049,30 @@ async function loadMoreHistory(){
   }catch(e:any){historyError.value=e?.data?.message||'Unable to load older heartbeats'}
   finally{loadingHistory.value=false}
 }
-// Fetch data
-onMounted(async () => {
+const uptimeDataRef = uptimeData
+const uptimeLoading = ref(false), uptimeError = ref('')
+async function loadUptime() {
+  uptimeLoading.value = true; uptimeError.value = ''
   try {
-    const [monitorRes,uptimeRes]=await Promise.all([
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}`),
-      $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
-    ])
-    uptimeData.value=uptimeRes.data.uptime
-    historyData.value=(uptimeRes.data.history||[]).map((day:any)=>({
+    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
+    uptimeDataRef.value = result.data.uptime
+    historyData.value = (result.data.history||[]).map((day:any)=>({
       date:String(day.date).slice(0,10),
       ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
       ...(day.downCount?{incidents:day.downCount}:{}),
     }))
+  } catch (e:any) {
+    uptimeError.value = e?.data?.message || 'Unable to load availability history'
+  } finally {
+    uptimeLoading.value = false
+  }
+}
+// Fetch data
+onMounted(async () => {
+  try {
+    const monitorRes=await $fetch<any>(`/api/v1/monitors/${monitorId.value}`)
     monitor.value = monitorRes.data || monitorRes
+    void loadUptime()
     void loadInitialHeartbeats()
     void loadPushUrl()
     void loadPingSeries()
