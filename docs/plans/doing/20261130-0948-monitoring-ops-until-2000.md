@@ -93,3 +93,12 @@ R208 ✅ 暫停 monitor 時取消延遲 DOWN — Kimi K3 規劃／Hy4 實作（R
   outbox 6/6、scheduler 13/13（首次分別遇到 transaction timeout／fixture timeout，重跑全綠）。
 - 無 migration／UI／API 變更；只處理 active→false 且未到期、未完成、payload.status=0 的 status row。
 - 線上驗證：不在正式站暫停真 monitor 或製造告警；release rev866 Healthy/Synced、兩域 200。
+
+## 18:25 全量整合補充
+
+- 18:00 背景全量整合（107 fail／82 pass）無效：我在它執行期間多次 `npm run build` 置換 `.output`，
+  造成大量 browser `locator.waitFor: Timeout 30000ms`；不代表程式退化。
+- 18:25 不重建、乾淨重跑：**185 pass / 2 fail / 1 skip**。兩筆與 15:00 相同：
+  ① 其他 session 的 MCP backward pagination 新案例（非本流程範圍，未碰）；
+  ② workspace 公開狀態頁 `fetch failed`，單檔重跑 **10/10 全綠**（抖動）。
+- 本流程相關單檔全綠：outbox 6/6、scheduler 13/13、maintenance 2/2。
