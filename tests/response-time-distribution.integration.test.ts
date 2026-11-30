@@ -20,6 +20,10 @@ test('browser shows response-time percentiles and highlights outliers', {timeout
       monitorId:monitor.data.id, status:sample.status, ping:sample.ping,
       time:new Date(now - sample.minutesAgo*60000), coverageSeconds:60,
     }))})
+    await prisma.heartbeat.create({data:{
+      monitorId:monitor.data.id, status:1, ping:20, coverageSeconds:60,
+      time:new Date(now - 7*30*60000),
+    }})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
@@ -50,7 +54,11 @@ test('browser shows response-time percentiles and highlights outliers', {timeout
     const detailText = await page.getByLabel('Response data table').innerText()
     assert.match(detailText, /500ms/)
     assert.match(detailText, /Down|離線/)
-    assert.match(detailText, /\b1\b/, 'bucket check counts are shown')
+    const mixedRow = dataRows.filter({has:page.getByText(/Down|離線/, {exact:true})}).first()
+    const mixedCells = await mixedRow.locator('td').allInnerTexts()
+    assert.equal(mixedCells.length, 5)
+    assert.match(mixedCells[3]!, /^2$/, 'the bucket has two checks')
+    assert.match(mixedCells[4]!, /^1$/, 'only one of them was down')
 
     await page.getByRole('button', {name:'7d'}).click()
     await page.waitForFunction(() => location.search.includes('period=7d'))

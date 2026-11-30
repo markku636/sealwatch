@@ -271,3 +271,9 @@ R245 ✅ 回應圖可展開明細表 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 以鍵盤展開，驗列數同圖點、500ms／DOWN／count，切時段同步。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R246 ✅ 回應明細補 Down 次數 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 回應明細表加 Down 欄（點.down），可辨同桶 UP＋DOWN 的嚴重度。
+- browser 驗同桶 Checks=2／Down=1、鍵盤展開與 7d 切換。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54（共用 DB 短暫超時，重跑全綠）。
+- 部署：隔離 worktree 未合併。

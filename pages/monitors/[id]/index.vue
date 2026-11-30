@@ -484,13 +484,14 @@
           <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
           <div class="overflow-x-auto mt-2">
             <table class="table" aria-label="Response data table">
-              <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
+              <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
               <tbody>
                 <tr v-for="(point, i) in pingSeries" :key="i">
                   <td class="text-secondary">{{ point.time }}</td>
                   <td><span :class="point.down > 0 ? 'text-red-400' : 'text-green-500'">{{ point.down > 0 ? $t('Down') : $t('Up') }}</span></td>
                   <td>{{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</td>
                   <td class="text-secondary">{{ point.count }}</td>
+                  <td class="text-secondary">{{ point.down }}</td>
                 </tr>
               </tbody>
             </table>
