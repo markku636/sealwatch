@@ -204,3 +204,9 @@ R234 ✅ 熱圖方向鍵導覽 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗四向、單停點、UTC 鑽取與回歸。初始 watch 曾在 calendarDays 定義前觸發 TDZ，已移至其後。
 - 驗證：unit 384/384、typecheck 0、build 成功、51 個 browser 測試 51/51。
 - 部署：隔離 worktree 未合併。
+
+R235 ✅ 報表篩選結果即時播報 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- Report rows count 加 role=status／aria-live=polite／aria-atomic=true；沿用 debounce，不新增視覺元素。
+- browser 驗 2/3、1/3、0/3、3/3 與無額外請求；Copy link 測試改為依文字定位 status，避免與筆數播報衝突。
+- 驗證：unit 384/384、typecheck 0、build 成功、51 個 browser 測試 51/51。
+- 部署：隔離 worktree 未合併。

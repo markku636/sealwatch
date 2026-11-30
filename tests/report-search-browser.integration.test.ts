@@ -26,11 +26,18 @@ test('browser searches loaded report rows without extra API calls', {timeout:600
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 3)
 
     const before = apiCalls.length
+    const count = page.getByLabel('Report rows count')
+    await count.waitFor()
+    assert.equal(await count.getAttribute('role'), 'status')
+    assert.equal(await count.getAttribute('aria-live'), 'polite')
+    assert.equal(await count.getAttribute('aria-atomic'), 'true')
     const input = page.getByLabel('Search monitors')
     await input.fill('Alpha')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
+    assert.equal((await count.innerText()).trim(), '2 / 3')
     await input.fill('queue')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
+    assert.equal((await count.innerText()).trim(), '1 / 3')
     assert.match(await rows.first().innerText(), /Alpha queue/)
     assert.equal(apiCalls.length, before, 'typing does not issue monitor/uptime API requests')
 
@@ -41,11 +48,13 @@ test('browser searches loaded report rows without extra API calls', {timeout:600
     const csvButton = page.getByRole('button', {name:/CSV/})
     await input.fill('no-such-monitor')
     await emptyState.waitFor()
+    assert.equal((await count.innerText()).trim(), '0 / 3')
     assert.equal(await csvButton.isDisabled(), true, 'an empty result cannot be exported as a header-only CSV')
     const callsAtEmpty = apiCalls.length
     await page.getByRole('button', {name:/Reset filters|重設篩選/}).last().click()
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 3)
     await page.waitForFunction(() => !/(?:^|[?&])(?:q|status|focus)=/.test(location.search))
+    assert.equal((await count.innerText()).trim(), '3 / 3')
     assert.equal(await input.inputValue(), '', 'the empty-state reset clears the search box')
     assert.equal(await csvButton.isDisabled(), false, 'CSV export is re-enabled with rows')
     assert.equal(apiCalls.length, callsAtEmpty, 'resetting the empty state makes no monitor/uptime requests')

@@ -382,7 +382,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           </div>
         </details>
         <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
-        <span v-if="rows.length" class="text-xs text-secondary" aria-label="Report rows count">{{ focusedRows.length }} / {{ rows.length }}</span>
+        <span v-if="rows.length" class="text-xs text-secondary" aria-label="Report rows count" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
           <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
