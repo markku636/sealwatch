@@ -218,6 +218,49 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
   }
 })
 
+test('browser keeps the current report snapshot visible while refreshing', {timeout:90000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('report-refresh-snapshot')
+    scope = await workspace(identity, 'Report refresh snapshot')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Refresh snapshot target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:1, time:new Date(Date.now()-3600_000), coverageSeconds:60, ping:5}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    let delayBatch = false
+    await page.route('**/api/v1/monitors/uptime-batch*', async route => {
+      if (delayBatch) await new Promise(resolve => setTimeout(resolve, 1200))
+      await route.continue()
+    })
+    await page.goto(`${base}/reports`)
+    const rows = page.locator('table tbody tr.hover-row')
+    await rows.filter({hasText:'Refresh snapshot target'}).waitFor()
+    const timestamp = page.getByLabel('Report last updated'), before = await timestamp.innerText()
+    const summary = page.getByLabel('Report summary')
+
+    delayBatch = true
+    await page.getByRole('button', {name:/Refresh|重新整理/}).click()
+    await page.getByLabel('Report loading progress').waitFor()
+    assert.equal(await rows.count(), 1, 'the old row stays visible during a refresh')
+    assert.match(await summary.innerText(), /1/, 'the summary stays visible during a refresh')
+    assert.equal(await timestamp.innerText(), before, 'the snapshot timestamp is unchanged until success')
+    await page.getByLabel('Report loading progress').waitFor({state:'hidden'})
+    assert.notEqual(await timestamp.innerText(), before, 'a successful refresh moves the snapshot time')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser retries the response chart and ignores a stale period response', {timeout:90000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

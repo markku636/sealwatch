@@ -60,3 +60,9 @@ R210 ✅ 回應圖重試與競態修正 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗 7d 500→Retry 出圖、30d 慢回應→1y 不被覆蓋。
 - 驗證：unit 383/383、typecheck 0、build 成功、36 個 browser 測試 36/36。
 - 部署：隔離 worktree 未合併。
+
+R211 ✅ Refresh 保留報表快照 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- loading 進度維持獨立 v-if；三個空態加 !loading，讓 Refresh 時續顯表格／摘要；條件切換仍清列。
+- browser 延遲 uptime-batch，驗證 Refresh 中舊列／摘要／原時間與進度並存，完成後才更新時間。
+- 驗證：unit 383/383、typecheck 0、build 成功、37 個 browser 測試 37/37。
+- 部署：隔離 worktree 未合併。
