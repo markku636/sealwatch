@@ -216,6 +216,7 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     assert.equal(await page.getByLabel('Report truncated').count(), 0, 'no warning once every monitor is loaded')
     assert.deepEqual(badResponses, [], 'no 400 from an over-sized page limit')
     assert.match(await page.getByLabel('Report summary').innerText(), /201/, 'summary counts all loaded monitors')
+    assert.match(await page.getByRole('button', {name:/CSV/}).innerText(), /\(201\)/, 'the CSV button shows the full filtered count, not the page size')
 
     const rows = page.locator('table tbody tr.hover-row')
     const pageInput = page.getByRole('spinbutton', {name:/Page number|頁碼/})
@@ -253,6 +254,7 @@ test('browser pages through every monitor for a 500-row report', {timeout:120000
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 1)
     await page.getByLabel('Search monitors').fill('monitor 201')
     await page.waitForTimeout(500)
+    assert.match(await page.getByRole('button', {name:/CSV/}).innerText(), /\(1\)/, 'the CSV count follows the filter')
     assert.equal(await pageInput.inputValue(), '1', 'filtering resets the page number')
     await page.waitForURL(url => !url.searchParams.has('page'))
     assert.equal(await rows.count(), 1)
@@ -446,6 +448,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
     assert.equal(await page.getByLabel('Report last updated').count(), 0, 'stale snapshot time is dropped')
     assert.equal(await page.getByLabel('Report rows count').count(), 0, 'a failed load is not reported as zero rows')
     assert.equal(await page.getByRole('button', {name:/CSV/}).isDisabled(), true)
+    assert.doesNotMatch(await page.getByRole('button', {name:/CSV/}).innerText(), /\(0\)/, 'a failed load is not shown as an exportable zero')
     assert.equal(await page.getByText(/No monitors to report yet|尚無可產生報表/).count(), 0)
     assert.equal(await page.getByText(/No events match these filters|沒有符合條件的事件/).count(), 0, 'a failed load is not reported as an empty filter result')
     fail30d = false

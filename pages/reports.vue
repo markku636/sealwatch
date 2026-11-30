@@ -412,7 +412,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           {{ $t(item.label) }}
         </button>
         <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
-          {{ $t('Export CSV') }}
+          {{ $t('Export CSV') }}<template v-if="rows.length"> ({{ allDisplayRows.length }})</template>
         </button>
       </div>
     </div>

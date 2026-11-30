@@ -259,3 +259,9 @@ R243 ✅ 熱圖圖例補齊真實門檻 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 驗五類圖例、90 格與摘要總和、390px 不溢出。
 - 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
 - 部署：隔離 worktree 未合併。
+
+R244 ✅ CSV 鈕顯示匯出筆數 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 按鈕只在有快照時附加 allDisplayRows.length；失敗不顯示假 (0)。
+- browser 201 筆案例驗 (201)、搜尋 (1)、清空/CSV 202 行與失敗無 (0)。
+- 驗證：unit 384/384、typecheck 0、build 成功、54 個 browser 測試 54/54。
+- 部署：隔離 worktree 未合併。
