@@ -1,8 +1,7 @@
 <script setup lang="ts">
 definePageMeta({middleware:['auth']})
 // Only fully implemented, individually creatable types may be preselected from ?type=.
-// site-compare is intentionally absent until its backend is ready.
-const creatableTypes=['http','keyword','json-query','bruno','browser-flow','site-audit','security-scan','visual-diff','push']
+const creatableTypes=['http','keyword','json-query','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push']
 const route=useRoute()
 const requestedType=typeof route.query.type==='string'?route.query.type:''
 const initialTypeProps=computed(()=>creatableTypes.includes(requestedType)?{initialType:requestedType}:{})

@@ -319,12 +319,12 @@ function copyToClipboard(text: string) {
       <div v-if="loadingSessions" class="text-center py-8 text-gray-600 dark:text-gray-400">Loading sessions...</div>
       <div v-else-if="activeSessions.length === 0" class="text-center py-8 text-gray-600 dark:text-gray-400">No active sessions</div>
       <div v-else class="space-y-3">
-        <div v-for="session in activeSessions" :key="session.id" class="flex justify-between items-center p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
-          <div class="flex items-center gap-3">
-            <UIcon :name="session.current ? 'i-heroicons-device-phone-mobile' : 'i-heroicons-computer-desktop'" class="w-6 h-6 text-gray-500 dark:text-gray-400" />
-            <div>
-              <p class="text-gray-900 dark:text-white">{{ session.userAgent || 'Unknown Device' }}</p>
-              <p class="text-sm text-gray-600 dark:text-gray-400">
+        <div v-for="session in activeSessions" :key="session.id" class="flex justify-between items-center gap-3 p-3 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <UIcon :name="session.current ? 'i-heroicons-device-phone-mobile' : 'i-heroicons-computer-desktop'" class="w-6 h-6 shrink-0 text-gray-600 dark:text-gray-300" />
+            <div class="min-w-0">
+              <p class="font-medium text-gray-900 dark:text-white truncate" :title="session.userAgent || 'Unknown Device'">{{ session.userAgent || 'Unknown Device' }}</p>
+              <p class="text-sm text-gray-700 dark:text-gray-300">
                 {{ session.ip || 'Unknown IP' }} · Last active: {{ new Date(session.lastActive).toLocaleString() }}
                 <span v-if="session.current" class="text-green-800 dark:text-green-400 ml-2">(Current)</span>
               </p>

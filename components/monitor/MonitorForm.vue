@@ -14,10 +14,10 @@
           <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
           <CommonAppNativeSelect v-model="form.type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
-              {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
+              {{ type.label }}{{ ['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
             </option>
           </CommonAppNativeSelect>
-          <p v-if="!['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
+          <p v-if="!['http','keyword','json-query','push','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
@@ -47,6 +47,7 @@
           <p class="text-xs text-gray-400 mt-1">
             Supports <code>&#123;&#123;variable&#125;&#125;</code> placeholders resolved from the workspace environment variables in Settings → Workspaces.
           </p>
+          <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">This URL is Site A; set Site B and the minimum score in the Compare two sites section below.</p>
           <p v-if="urlVariablePreview" class="text-xs mt-1" :class="urlVariablePreview.missing.length ? 'text-amber-500' : 'text-emerald-500'">
             Resolved: <code class="break-all">{{ urlVariablePreview.preview }}</code>
             <span v-if="urlVariablePreview.missing.length"> · Unknown: {{ urlVariablePreview.missing.join(', ') }}</span>
@@ -116,7 +117,8 @@
     <!-- Declarative scored checkers: browser flow / site audit / security scan -->
     <div v-if="showAdvancedConfig" class="section-card space-y-3">
       <h2 class="section-title">Checker settings (JSON)</h2>
-      <p class="text-sm text-secondary">This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.</p>
+      <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).</p>
+      <p v-else class="text-sm text-secondary">This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.</p>
       <label class="block text-sm">Configuration
         <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" aria-label="Checker JSON configuration"></textarea>
       </label>
@@ -125,6 +127,23 @@
         <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">Load example</button>
         <span class="text-xs text-secondary">{{ advancedExamples[form.type as keyof typeof advancedExamples] || '' }}</span>
       </div>
+    </div>
+
+    <!-- Compare two sites: Site A is the URL field above; Site B + minScore here. -->
+    <div v-if="form.type === 'site-compare'" class="section-card space-y-3">
+      <h2 class="section-title">Compare two sites</h2>
+      <p class="text-sm text-secondary">The URL field above is Site A. Enter Site B below; both are scored on every check.</p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="form-group md:col-span-2">
+          <label class="input-label">Site B URL <span class="text-red-400">*</span></label>
+          <input v-model="compareUrlB" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
+        </div>
+        <div class="form-group">
+          <label class="input-label">Minimum score (0–100)</label>
+          <input v-model.number="compareMinScore" type="number" min="0" max="100" class="input-field" :disabled="loading" />
+        </div>
+      </div>
+      <p role="status" class="text-sm">Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.</p>
     </div>
 
     <!-- Visual diff（網頁跑版） -->
@@ -1282,9 +1301,9 @@ import type { AssertionSet } from '../../shared/types/assertions'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
-// Local whitelists: the shared R1 type list also holds legacy/group/manual entries
-// and site-compare, none of which can be created from this form yet.
-const creatableTypes = ['http','keyword','json-query','bruno','browser-flow','site-audit','security-scan','visual-diff','push'] as const
+// Local whitelist: the shared R1 type list also holds legacy/group/manual entries
+// that cannot be created from this form.
+const creatableTypes = ['http','keyword','json-query','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push'] as const
 const bodyUrlTypes = ['browser-flow','site-audit','security-scan','visual-diff'] as const
 interface Props {
   initialData?: any
@@ -1516,6 +1535,10 @@ const form = reactive({
   assignedNode: props.initialData?.assigned_node || props.initialData?.assignedNode || null,
 })
 
+// site-compare: Site A is the shared URL field; these hold Site B + threshold.
+const compareUrlB = ref('')
+const compareMinScore = ref(60)
+
 // On edit, these checkers keep their target URL inside the JSON body (the editor
 // DTO hides `url`). Restore it into the visible field, but never overwrite a
 // value the user has already entered. Body content may be sensitive: parse it
@@ -1533,6 +1556,22 @@ if (props.initialData && bodyUrlTypes.includes(form.type as typeof bodyUrlTypes[
   }
 }
 
+// On edit, restore site-compare's Site A/B + threshold from the stored config.
+// Body content may be sensitive: parse it locally, never log or transmit it.
+if (props.initialData && form.type === 'site-compare') {
+  try {
+    let body: any = props.initialData.body
+    if (typeof body === 'string') body = JSON.parse(body)
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      if (!form.url && typeof body.urlA === 'string' && body.urlA) form.url = body.urlA
+      if (typeof body.urlB === 'string') compareUrlB.value = body.urlB
+      if (typeof body.minScore === 'number') compareMinScore.value = body.minScore
+    }
+  } catch {
+    // malformed / non-JSON body: keep the defaults
+  }
+}
+
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
 const monitorTypes = [
@@ -1542,6 +1581,7 @@ const monitorTypes = [
   { value: 'bruno', label: 'Bruno (.bru request)' },
   { value: 'browser-flow', label: 'Browser flow (declarative steps)' },
   { value: 'site-audit', label: 'Website audit (scored)' },
+  { value: 'site-compare', label: 'Compare two sites (scored)' },
   { value: 'security-scan', label: 'Security scan (scored)' },
   { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
   { value: 'tcp', label: 'TCP Port' },
@@ -1589,7 +1629,7 @@ const gameTypes = [
 
 // Computed properties for conditional fields
 const showUrlField = computed(() => 
-  ['http', 'keyword', 'json-query', 'visual-diff', 'browser-flow', 'site-audit', 'security-scan'].includes(form.type)
+  ['http', 'keyword', 'json-query', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan'].includes(form.type)
 )
 
 const showHostnameField = computed(() => 
@@ -1613,12 +1653,13 @@ const supportsConditions = computed(() =>
   ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
 )
 
-const advancedConfigTypes = ['browser-flow', 'site-audit', 'security-scan'] as const
+const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
 const advancedConfigError = ref('')
 const advancedExamples: Record<string, string> = {
   'browser-flow': '宣告式 steps：goto → click → assertVisible',
   'site-audit': 'minScore + checks（可選）',
+  'site-compare': 'Site A / Site B / minScore；兩站都達門檻才算 UP',
   'security-scan': 'minScore + categories（可選）',
 }
 const advancedDefaults: Record<string, string> = {
@@ -1733,11 +1774,25 @@ const handleSubmit = async (trial=false) => {
     try {
       const config = JSON.parse(form.body || '{}')
       if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('root must be an object')
-      // browser-flow's schema is .strict() and only accepts startUrl; a stray
-      // `url` key is rejected as CONFIG_ERROR. Other advanced checkers keep `url`.
-      const urlKey = form.type === 'browser-flow' ? 'startUrl' : 'url'
-      // Keep a startUrl/url already stored in the config when no URL is entered.
-      data.body = JSON.stringify(form.url ? { ...config, [urlKey]: form.url } : config)
+      if (form.type === 'site-compare') {
+        // site-compare's strict schema accepts only urlA/urlB/minScore plus the
+        // optional scoring tweaks; keep those and drop any stray editor keys.
+        const { checks, keyword, expectedStatus } = config
+        data.body = JSON.stringify({
+          urlA: form.url,
+          urlB: compareUrlB.value,
+          minScore: Number(compareMinScore.value),
+          ...(checks !== undefined ? { checks } : {}),
+          ...(keyword !== undefined ? { keyword } : {}),
+          ...(expectedStatus !== undefined ? { expectedStatus } : {}),
+        })
+      } else {
+        // browser-flow's schema is .strict() and only accepts startUrl; a stray
+        // `url` key is rejected as CONFIG_ERROR. Other advanced checkers keep `url`.
+        const urlKey = form.type === 'browser-flow' ? 'startUrl' : 'url'
+        // Keep a startUrl/url already stored in the config when no URL is entered.
+        data.body = JSON.stringify(form.url ? { ...config, [urlKey]: form.url } : config)
+      }
       advancedConfigError.value = ''
     } catch (error: any) {
       advancedConfigError.value = `Invalid JSON config: ${error?.message || String(error)}`

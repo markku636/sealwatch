@@ -111,49 +111,66 @@
 
       <div v-if="lastHeartbeat?.assertionResults" class="section-card"><MonitorAssertionResults :result="lastHeartbeat.assertionResults" /></div>
 
-      <!-- Visual diff：每個 viewport 最近一次的差異證據與基準接受 -->
+      <!-- Visual diff / browser-flow / site-compare 證據（site-compare 用精簡兩站比較） -->
       <div v-if="showVisualPanel" class="section-card space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="section-title">{{ monitor.type === 'browser-flow' ? '瀏覽器流程失敗證據（最近一次）' : '視覺跑版（每個 viewport 最近一次）' }}</h3>
+          <h3 class="section-title">{{ monitor.type === 'site-compare' ? '兩站比較（最近一次）' : monitor.type === 'browser-flow' ? '瀏覽器流程失敗證據（最近一次）' : '視覺跑版（每個 viewport 最近一次）' }}</h3>
           <button class="text-sm underline" :disabled="loadingVisual" @click="loadVisualArtifacts">重新整理</button>
         </div>
         <p v-if="loadingVisual" class="text-sm text-secondary">載入中…</p>
-        <p v-else-if="!latestVisualByViewport.length" class="text-sm text-secondary">尚無檢查結果。</p>
-        <div v-for="item in latestVisualByViewport" :key="item.viewportLabel" class="border rounded-lg p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-medium">{{ item.viewportLabel === 'flow-fail' ? '最近失敗' : item.viewportLabel === 'flow-trace' ? '最近成功' : item.viewportLabel }}</span>
-              <span class="ml-2 text-sm" :class="item.status === 1 ? 'text-emerald-400' : 'text-red-400'">
-                {{ item.status === 1 ? '正常' : monitor.type === 'browser-flow' ? '失敗' : '跑版' }}
-                <template v-if="item.diffRatio != null"> · {{ (item.diffRatio * 100).toFixed(2) }}%（{{ item.diffPixels }}px）</template>
-                <template v-if="item.baseline?.stale"> · 基準已失效</template>
+        <!-- site-compare：簡潔兩站比較摘要，不顯示截圖／接受基準（那些只給 visual-diff） -->
+        <template v-else-if="monitor.type === 'site-compare'">
+          <div v-if="compareReport" class="border rounded-lg p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium">兩站比較</span>
+              <span class="ml-2 text-sm" :class="compareReport.status === 1 ? 'text-emerald-400' : 'text-red-400'">
+                {{ compareReport.status === 1 ? '正常' : '異常' }}
               </span>
             </div>
-            <button
-              v-if="item.currentImage && monitor.type === 'visual-diff'"
-              class="btn btn-secondary text-sm"
-              :disabled="acceptingViewport === item.viewportLabel"
-              @click="acceptBaseline(item.viewportLabel)"
-            >
-              {{ acceptingViewport === item.viewportLabel ? '處理中…' : '接受為新基準' }}
-            </button>
+            <p class="text-sm">A {{ compareReport.metrics?.scoreA ?? '—' }}/B {{ compareReport.metrics?.scoreB ?? '—' }} · Δ{{ compareReport.metrics?.scoreDelta ?? '—' }} (min {{ compareReport.metrics?.minScore ?? '—' }})</p>
+            <p class="text-xs text-secondary">差異檢查項目：{{ compareDiffCount }} 項</p>
           </div>
-          <p v-if="item.metrics" class="text-xs text-secondary break-all">{{ visualMetricsText(item.metrics) }}</p>
-          <div class="grid gap-3 md:grid-cols-3">
-            <figure v-if="item.baseline?.image">
-              <figcaption class="text-xs text-secondary mb-1">基準</figcaption>
-              <img :src="`data:image/png;base64,${item.baseline.image}`" class="w-full border rounded" alt="baseline" />
-            </figure>
-            <figure v-if="item.currentImage">
-              <figcaption class="text-xs text-secondary mb-1">本次</figcaption>
-              <img :src="`data:image/png;base64,${item.currentImage}`" class="w-full border rounded" alt="current" />
-            </figure>
-            <figure v-if="item.diffImage">
-              <figcaption class="text-xs text-secondary mb-1">差異</figcaption>
-              <img :src="`data:image/png;base64,${item.diffImage}`" class="w-full border rounded" alt="diff" />
-            </figure>
+          <p v-else class="text-sm text-secondary">尚無檢查結果。</p>
+        </template>
+        <!-- 既有 visual-diff / browser-flow 呈現，完全保留 -->
+        <template v-else>
+          <p v-if="!latestVisualByViewport.length" class="text-sm text-secondary">尚無檢查結果。</p>
+          <div v-for="item in latestVisualByViewport" :key="item.viewportLabel" class="border rounded-lg p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-medium">{{ item.viewportLabel === 'flow-fail' ? '最近失敗' : item.viewportLabel === 'flow-trace' ? '最近成功' : item.viewportLabel }}</span>
+                <span class="ml-2 text-sm" :class="item.status === 1 ? 'text-emerald-400' : 'text-red-400'">
+                  {{ item.status === 1 ? '正常' : monitor.type === 'browser-flow' ? '失敗' : '跑版' }}
+                  <template v-if="item.diffRatio != null"> · {{ (item.diffRatio * 100).toFixed(2) }}%（{{ item.diffPixels }}px）</template>
+                  <template v-if="item.baseline?.stale"> · 基準已失效</template>
+                </span>
+              </div>
+              <button
+                v-if="item.currentImage && monitor.type === 'visual-diff'"
+                class="btn btn-secondary text-sm"
+                :disabled="acceptingViewport === item.viewportLabel"
+                @click="acceptBaseline(item.viewportLabel)"
+              >
+                {{ acceptingViewport === item.viewportLabel ? '處理中…' : '接受為新基準' }}
+              </button>
+            </div>
+            <p v-if="item.metrics" class="text-xs text-secondary break-all">{{ visualMetricsText(item.metrics) }}</p>
+            <div class="grid gap-3 md:grid-cols-3">
+              <figure v-if="item.baseline?.image">
+                <figcaption class="text-xs text-secondary mb-1">基準</figcaption>
+                <img :src="`data:image/png;base64,${item.baseline.image}`" class="w-full border rounded" alt="baseline" />
+              </figure>
+              <figure v-if="item.currentImage">
+                <figcaption class="text-xs text-secondary mb-1">本次</figcaption>
+                <img :src="`data:image/png;base64,${item.currentImage}`" class="w-full border rounded" alt="current" />
+              </figure>
+              <figure v-if="item.diffImage">
+                <figcaption class="text-xs text-secondary mb-1">差異</figcaption>
+                <img :src="`data:image/png;base64,${item.diffImage}`" class="w-full border rounded" alt="diff" />
+              </figure>
+            </div>
           </div>
-        </div>
+        </template>
       </div>
 
       <!-- Site audit：最近 20 次去敏感健檢報告 -->
@@ -816,9 +833,9 @@ function downloadInvestigation(): void {
   URL.revokeObjectURL(url)
 }
 
-const showVisualPanel = computed(() => ['visual-diff', 'browser-flow'].includes(monitor.value?.type))
-// site-audit 的心跳 ping 是 0–100 分數，不是毫秒。
-const isScoreMonitor = computed(() => ['site-audit', 'security-scan'].includes(monitor.value?.type || ''))
+const showVisualPanel = computed(() => ['visual-diff', 'browser-flow', 'site-compare'].includes(monitor.value?.type))
+// site-audit / site-compare 的心跳 ping 是 0–100 分數，不是毫秒。
+const isScoreMonitor = computed(() => ['site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
 const showAuditReports = computed(() => monitor.value?.type === 'site-audit')
 const showSecurityReports = computed(() => monitor.value?.type === 'security-scan')
 const securityReports = ref<any[]>([])
@@ -929,6 +946,13 @@ const latestVisualByViewport = computed(() => {
     seen.add(label)
     return true
   })
+})
+// site-compare 只保留一筆 compare-report 摘要；從既有 visual-artifacts 取出給精簡面板用。
+const compareReport = computed(() => latestVisualByViewport.value.find((item) => item.viewportLabel === 'compare-report') || null)
+const compareDiffCount = computed(() => {
+  const metrics = compareReport.value?.metrics
+  const ids = metrics?.differentCheckIds || metrics?.diffCheckIds || []
+  return Array.isArray(ids) ? ids.length : 0
 })
 const visualMetricsText = (metrics: any) => {
   if (!metrics) return ''

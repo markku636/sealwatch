@@ -19,6 +19,27 @@
       </div>
     </div>
 
+    <section class="section-card mb-4">
+      <h2 class="section-title">Create monitor</h2>
+      <div class="flex flex-wrap gap-2">
+        <template v-if="canEdit">
+          <NuxtLink v-for="link in createMonitorLinks" :key="link.to" :to="link.to" class="btn btn-secondary">
+            <UIcon :name="link.icon" class="w-4 h-4 mr-2" />
+            {{ link.label }}
+          </NuxtLink>
+        </template>
+        <p v-else class="text-sm text-secondary">Only editors can create monitors.</p>
+      </div>
+    </section>
+
+    <section class="mb-4">
+      <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Advanced tools</h2>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        <NuxtLink v-for="link in advancedToolLinks" :key="link.to" :to="link.to" class="text-sm link">{{ link.label }}</NuxtLink>
+      </div>
+      <p class="text-sm text-secondary mt-1">Advanced tools keep multi-step suites, recording, batch operations and reports.</p>
+    </section>
+
     <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option></CommonAppNativeSelect></div>
     <div v-if="canEdit && monitors.length" class="flex flex-wrap items-center gap-2 mb-4 card card-body">
       <span class="text-sm text-secondary">{{ selected.size }} selected</span>
@@ -94,6 +115,18 @@
 <script setup lang="ts">
 import { relativeAge, uptimeTone } from '~/utils/monitor-list-density'
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
+
+const createMonitorLinks = [
+  { label: 'Bruno request', to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
+  { label: 'Browser flow', to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
+  { label: 'Website audit', to: '/monitors/add?type=site-audit', icon: getMonitorTypeMeta('site-audit').icon },
+  { label: 'Compare two sites', to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
+]
+const advancedToolLinks = [
+  { label: 'Bruno suites (multi-step)', to: '/bruno-tests' },
+  { label: 'Browser recorder & import', to: '/browser-flows' },
+  { label: 'Bulk audit / Security / single Compare', to: '/site-audit' },
+]
 definePageMeta({
   middleware: ['auth']
 })
