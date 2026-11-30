@@ -300,7 +300,8 @@
           <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
           <span v-if="outageSummary.recent.some(episode => episode.ongoing)" class="badge badge-warning">{{ $t('Ongoing') }}</span>
         </div>
-        <div v-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
+        <p v-if="initialHistoryLoading" class="text-xs text-secondary mt-2">{{ $t('Loading…') }}</p>
+        <div v-else-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
           <table class="table">
             <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
             <tbody>
@@ -312,7 +313,7 @@
             </tbody>
           </table>
         </div>
-        <p v-else class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
+        <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
       </div>
 
       <!-- Statistics Grid -->
@@ -593,7 +594,8 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
               </tr>
-              <tr v-if="!filteredHeartbeats.length && !initialHistoryError">
+              <tr v-if="initialHistoryLoading"><td colspan="4" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
+              <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
                 <td colspan="4" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
@@ -1000,7 +1002,7 @@ const formatDate = (date: string | Date | null) => {
   return formatInTimezone(date)
 }
 
-const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref('')
+const uptimeData=ref<any>(null),historyData=ref<Array<{date:string;uptime:number;incidents?:number}>>([]),historyCursor=ref<string|null>(null),loadingHistory=ref(false),historyError=ref(''),initialHistoryError=ref(''),initialHistoryLoading=ref(false)
 const selectedDay=ref<string|null>(null),dayBeats=ref<any[]>([]),dayLoading=ref(false),dayError=ref('')
 const dayFilter=ref<'all'|'down'|'up'|'maintenance'>('all'),dayQuery=ref('')
 const daySummary=computed(()=>summarizeHeartbeatWindow(dayBeats.value))
@@ -1024,12 +1026,13 @@ async function onDaySelected(day:{date:string}){
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
 onUnmounted(cancelDayLoad)
 async function loadInitialHeartbeats(){
-  initialHistoryError.value=''
+  initialHistoryError.value='';initialHistoryLoading.value=true
   try{
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`)
     heartbeats.value=result.data||result||[]
     historyCursor.value=result.page?.nextCursor||null
   }catch(e:any){initialHistoryError.value=e?.data?.message||'Unable to load heartbeats'}
+  finally{initialHistoryLoading.value=false}
 }
 async function loadMoreHistory(){
   if(!historyCursor.value||loadingHistory.value)return

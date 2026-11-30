@@ -84,3 +84,9 @@ R214 ✅ MTTR 排除進行中停機 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 比較加入進行中段前後的 MTTR；heartbeat window 測試配合非同步初始載入改為輪詢。
 - 驗證：unit 384/384、typecheck 0、build 成功、40 個 browser 測試 40/40。
 - 部署：隔離 worktree 未合併。
+
+R215 ✅ 首載心跳不報假平安 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- loadInitialHeartbeats 加 initialHistoryLoading；停機卡／事件表在 loading 顯示 Loading…，error 只留 alert/Retry，成功才顯示資料或真空態。
+- browser 驗慢載入／500 時無假空態，Retry 恢復；真正無資料仍正常。
+- 驗證：unit 384/384、typecheck 0、build 成功、41 個 browser 測試 41/41。
+- 部署：隔離 worktree 未合併。
