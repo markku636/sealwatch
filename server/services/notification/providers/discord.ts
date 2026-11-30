@@ -16,7 +16,7 @@ export interface DiscordConfig {
    */
   content?: string
   /**
-   * 可選：SealWatch 監控详情页的網址前綴。有 monitorId 時組出可點擊的 embed 標題連結，
+   * 可選：SealWatch 監控詳細頁的網址前綴。有 monitorId 時組出可點擊的 embed 標題連結，
    * 而不是把可能被當成 secret 的目標網址放進通知。
    */
   monitorUrlBase?: string

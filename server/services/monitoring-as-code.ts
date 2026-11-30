@@ -89,7 +89,7 @@ export async function exportDeclarative(scope: { workspaceId: number; environmen
 
 export interface ApplyResult { created: string[]; updated: string[]; unchanged: string[] }
 
-/** 只建立／更新目前 workspace/environment 內的 monitor；预设新建为 paused。 */
+/** 只建立／更新目前 workspace/environment 內的 monitor；預設新建為 paused。 */
 export async function applyDeclarative(
   scope: { workspaceId: number; environmentId: number; user: { id: number } },
   desired: DeclarativeDocument,

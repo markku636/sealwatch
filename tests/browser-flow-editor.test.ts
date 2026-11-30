@@ -72,7 +72,7 @@ test('表單基本欄位驗證', () => {
   assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), name: '' }), /name/)
   assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), url: 'javascript:alert(1)' }), /http\/https/)
   assert.throws(() => buildBrowserFlowPayload({ ...input([step('goto')]), interval: 7 }), /interval/)
-  assert.throws(() => buildBrowserFlowPayload({ ...input([]) }), /步骤/)
+  assert.throws(() => buildBrowserFlowPayload({ ...input([]) }), /步驟/)
 })
 
 test('所有範本皆為有效地宣告式流程，且取出的是可變副本', () => {

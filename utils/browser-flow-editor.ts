@@ -72,8 +72,8 @@ export function validateBrowserFlowUrl(value: string, label: string): string | n
 
 /** 回傳乾淨步驟，非法設定直接丟出可讀訊息（不靜默丟欄位）。 */
 export function cleanBrowserFlowSteps(steps: BrowserFlowEditorStep[]): CleanStep[] {
-  if (!steps.length) throw new Error('至少需要一个步骤')
-  if (steps.length > 20) throw new Error('最多 20 个步骤')
+  if (!steps.length) throw new Error('至少需要一個步驟')
+  if (steps.length > 20) throw new Error('最多 20 個步驟')
   return steps.map((step, index) => {
     const n = index + 1
     if (!(BROWSER_FLOW_ACTIONS as readonly string[]).includes(step.action)) throw new Error(`Step ${n}: unsupported action`)
