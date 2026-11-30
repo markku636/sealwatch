@@ -158,6 +158,13 @@ html:not(.dark) .text-gray-200 {
   color: #4b5563 !important; /* Make gray-200 much darker in light mode */
 }
 
+/* 亮色底上的狀態色 400/500 階對比不足（約 1.8–2.6:1），比照上面的 gray 修法加深；
+   深色模式交給 class-based dark: 變體（dark:text-*-400）維持亮色。 */
+html:not(.dark) .text-red-400 { color: #dc2626 !important; }
+html:not(.dark) .text-green-400 { color: #15803d !important; }
+html:not(.dark) .text-amber-500 { color: #b45309 !important; }
+html:not(.dark) .text-emerald-500 { color: #047857 !important; }
+
 /* gray-500 on the near-black dark surfaces misses 4.5:1 */
 html.dark .text-gray-500 {
   color: #8b949e;
