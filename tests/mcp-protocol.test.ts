@@ -61,6 +61,25 @@ test('notifications stay silent, unknown methods and invalid requests use JSON-R
   assert.deepEqual(await call({ jsonrpc: '2.0', id: 10, method: 'ping' }), { jsonrpc: '2.0', id: 10, result: {} })
 })
 
+test('initialize without params and empty auxiliary capabilities stay valid', async () => {
+  const init = await call({ jsonrpc: '2.0', id: 11, method: 'initialize' })
+  assert.equal(init?.result.protocolVersion, '2025-06-18')
+  for (const method of ['resources/list', 'prompts/list']) {
+    const response = await call({ jsonrpc: '2.0', id: 12, method })
+    assert.deepEqual(response?.result, { [method.split('/')[0]]: [] })
+  }
+  assert.equal(await call({ jsonrpc: '2.0', method: 'logging/setLevel', params: { level: 'info' } }), null)
+})
+
+test('oversized and malformed tool arguments are rejected before handlers run', async () => {
+  const tooLong = await call({ jsonrpc: '2.0', id: 13, method: 'tools/call', params: { name: 'echo', arguments: { text: 'x'.repeat(21) } } })
+  assert.equal(tooLong?.error?.code, -32602)
+  const notObject = await call({ jsonrpc: '2.0', id: 14, method: 'tools/call', params: { name: 'echo', arguments: 'text' } })
+  assert.equal(notObject?.error?.code, -32602)
+  const nullArgs = await call({ jsonrpc: '2.0', id: 15, method: 'tools/call', params: { name: 'echo', arguments: null } })
+  assert.equal(nullArgs?.result.isError, false)
+})
+
 test('batch handling keeps response order and drops notification responses', async () => {
   const response = await handleMcpBody([
     { jsonrpc: '2.0', id: 'a', method: 'ping' },
