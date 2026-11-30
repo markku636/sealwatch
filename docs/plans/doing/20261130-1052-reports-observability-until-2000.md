@@ -138,3 +138,9 @@ R223 ✅ 無快照時隱藏報表假「0 / 0」 — Kimi K3.1 Pro 規劃／Hy4 �
 - browser race 案例驗證首載／失敗時筆數不可見、Retry 後 1 / 1、Refresh 中保留、搜尋無結果仍 0 / 1。
 - 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
 - 部署：隔離 worktree 未合併。
+
+R224 ✅ 停機事件 Checks 修正 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- outage episode 累計 DOWN checks，Checks 欄顯示次數，新增 Check code 欄；MTTR 不變。
+- unit 驗分段／ongoing 次數，browser 驗兩段事故各 3／2 次與錯誤碼獨立欄。
+- 驗證：unit 384/384、typecheck 0、build 成功、45 個 browser 測試 45/45。
+- 部署：隔離 worktree 未合併。

@@ -9,6 +9,7 @@ export interface OutageEpisode {
   end: string | null
   durationMs: number | null
   checkCode: string | null
+  checks: number
   ongoing?: boolean
 }
 
@@ -28,10 +29,11 @@ export function summarizeOutages(newestFirst: Array<OutageBeat | null>, interval
     }
     if (!current) {
       current = {start: stamp(beat.time) ? new Date(stamp(beat.time)!).toISOString().slice(0, 16) : null,
-        end: null, durationMs: null, checkCode: beat.checkCode || null}
+        end: null, durationMs: null, checkCode: beat.checkCode || null, checks: 0}
       episodes.push(current)
     }
     if (beat.checkCode) current.checkCode = beat.checkCode
+    current.checks++
     const time = stamp(beat.time)
     if (time !== null) {
       current.end = new Date(time + Math.max(1, intervalSeconds) * 1000).toISOString().slice(0, 16)

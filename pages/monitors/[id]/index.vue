@@ -304,12 +304,13 @@
         <p v-if="initialHistoryLoading" class="text-xs text-secondary mt-2">{{ $t('Loading…') }}</p>
         <div v-else-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
           <table class="table">
-            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th></tr></thead>
+            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
             <tbody>
               <tr v-for="(episode, i) in outageSummary.recent" :key="i">
                 <td class="text-secondary">{{ episode.start || '—' }}</td>
                 <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
-                <td class="text-red-400">{{ episode.checkCode || '—' }}</td>
+                <td class="text-red-400">{{ episode.checks }}</td>
+                <td class="text-secondary">{{ episode.checkCode || '—' }}</td>
               </tr>
             </tbody>
           </table>
