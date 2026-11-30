@@ -349,6 +349,7 @@
               <td colspan="4" class="text-center text-tertiary py-8">
                 <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                 <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No recent status changes recorded') }}</p>
+                <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
               </td>
             </tr>
           </tbody>
@@ -536,6 +537,7 @@ const getMonitorName = (monitorId: number) => {
 
 const importantHeartbeats=computed<any[]>(()=>eventData.value?.data||[])
 const eventFilter=ref<HeartbeatEventFilter>('all'),eventQuery=ref('')
+function resetEventFilters(){eventFilter.value='all';eventQuery.value=''}
 const filteredEvents=computed(()=>filterHeartbeatEvents(importantHeartbeats.value,eventFilter.value,eventQuery.value))
 const eventSummary=computed(()=>summarizeHeartbeatEvents(importantHeartbeats.value))
 

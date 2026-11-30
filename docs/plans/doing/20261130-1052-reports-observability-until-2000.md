@@ -42,3 +42,9 @@ R207 ✅ 單日心跳篩選空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4 實
 - browser 改由空態點 Reset，驗證 all／搜尋清空、原心跳列與筆數恢復。
 - 驗證：unit 383/383、typecheck 0、build 成功、34 個 browser 測試 34/34。
 - 部署：隔離 worktree 未合併。
+
+R208 ✅ Dashboard 重要事件空態一鍵復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 僅在篩選後空態加入既有 Reset filters，resetEventFilters() 設 eventFilter=all／eventQuery=''；真正無事件空態、摘要與請求不變。
+- browser 以 no-such-code 後點 Reset，驗證下拉／搜尋清空、3 列恢復。
+- 驗證：unit 383/383、typecheck 0、build 成功、35 個 browser 測試 35/35。
+- 部署：隔離 worktree 未合併。
