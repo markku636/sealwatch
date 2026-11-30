@@ -180,3 +180,9 @@ R230 ✅ 報表分頁可及性 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - browser 以 role/name 定位、Enter 換頁，驗頁碼、列數與邊界停用。
 - 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
 - 部署：隔離 worktree 未合併。
+
+R231 ✅ 報表／詳情時段鈕補上選取態語義 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 兩處時段按鈕補 type="button" 與 aria-pressed，綁 period／chartPeriod。
+- browser 驗預設僅一顆 pressed、Enter 切換後 states 互換、reload 還原，原 URL／API 斷言沿用。
+- 驗證：unit 384/384、typecheck 0、build 成功、49 個 browser 測試 49/49。
+- 部署：隔離 worktree 未合併。

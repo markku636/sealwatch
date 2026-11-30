@@ -33,6 +33,18 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     assert.match(await summary.innerText(), /2\s+\S+/)
     assert.match(await summary.innerText(), /99%:\s*2/)
 
+    const period24 = page.getByRole('button', {name:/Last 24 hours|最近 24 小時/})
+    const period30 = page.getByRole('button', {name:/Last 30 days|最近 30 天/})
+    assert.equal(await period30.getAttribute('aria-pressed'), 'true', 'the default period is pressed')
+    assert.equal(await period24.getAttribute('aria-pressed'), 'false')
+    await period24.focus()
+    await period24.press('Enter')
+    await page.waitForFunction(() => location.search.includes('period=24h'))
+    assert.equal(await period24.getAttribute('aria-pressed'), 'true', 'the selected period becomes pressed')
+    assert.equal(await period30.getAttribute('aria-pressed'), 'false')
+    await period30.click()
+    await page.waitForFunction(() => !location.search.includes('period='))
+
     const rows = page.locator('table tbody tr.hover-row')
     await page.waitForFunction(() => document.querySelectorAll('table tbody tr.hover-row').length === 2)
     const tableViewport = page.getByLabel('Report table viewport')
@@ -89,8 +101,11 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     await page.waitForFunction(() => document.body.innerText.includes('Last Year'))
     assert.ok(series1y.length > 0, 'the chart requests the inherited 1y series')
 
-    await page.getByRole('button', {name:'7d'}).click()
+    const chart7d = page.getByRole('button', {name:'7d'})
+    assert.equal(await chart7d.getAttribute('aria-pressed'), 'false')
+    await chart7d.click()
     await page.waitForFunction(() => location.search.includes('period=7d'))
+    assert.equal(await chart7d.getAttribute('aria-pressed'), 'true', 'the selected chart period is pressed')
     assert.match(page.url(), /from=/, 'the report back-link query is preserved')
     assert.match(await page.locator('h3').filter({hasText:/Response Time/}).innerText(), /Last 7 Days/)
     const series7d: string[] = []

@@ -431,7 +431,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? 'Audit score' : 'Response Time' }} ({{ chartPeriodLabel }})</h3>
           <div class="flex gap-1">
-            <button v-for="p in chartPeriods" :key="p.value" class="btn btn-secondary text-xs" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
+            <button v-for="p in chartPeriods" :key="p.value" type="button" class="btn btn-secondary text-xs" :aria-pressed="chartPeriod===p.value" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
           </div>
         </div>
         <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>

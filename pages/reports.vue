@@ -402,7 +402,8 @@ watch([period, limit, comparePeriod, groupFilter], () => {
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
           </CommonAppNativeSelect>
         </label>
-        <button v-for="item in periods" :key="item.value" class="btn btn-secondary"
+        <button v-for="item in periods" :key="item.value" type="button" class="btn btn-secondary"
+          :aria-pressed="period === item.value"
           :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
           {{ $t(item.label) }}
         </button>
