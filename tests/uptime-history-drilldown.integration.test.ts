@@ -122,6 +122,45 @@ test('browser ignores a late day response after switching days', {timeout:60000}
   }
 })
 
+test('browser restores a shared heatmap day from the URL', {timeout:60000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('heatmap-share')
+    scope = await workspace(identity, 'Heatmap share')
+    const monitor = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Share day target',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const day = new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
+    await prisma.heartbeat.create({data:{monitorId:monitor.data.id, status:0, time:new Date(`${day}T09:00:00.000Z`), coverageSeconds:60, ping:5, checkCode:'SHARE_CODE'}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/monitors/${monitor.data.id}`)
+    await page.locator(`.uptime-history button[title^="${day}"]`).click()
+    await page.waitForFunction(expected => new URLSearchParams(location.search).get('day') === expected, day)
+    await page.reload()
+    await page.getByText(`${day} (UTC)`).first().waitFor()
+    await page.waitForFunction(expected => !!document.querySelector(`.uptime-history button[title^="${expected}"][aria-pressed="true"]`), day)
+    assert.equal(await page.getByRole('button', {name:'×'}).count(), 1)
+    await page.getByRole('button', {name:'×'}).click()
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('day'))
+
+    await page.goto(`${base}/monitors/${monitor.data.id}?day=2026-13-99`)
+    await page.getByText('Share day target').first().waitFor()
+    await page.waitForTimeout(500)
+    assert.equal(await page.getByRole('button', {name:'×'}).count(), 0, 'an invalid day does not open a panel')
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
 test('browser exposes heatmap day details to assistive tech', {timeout:60000}, async () => {
   let identity: Identity | undefined, scope: Scope | undefined
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})

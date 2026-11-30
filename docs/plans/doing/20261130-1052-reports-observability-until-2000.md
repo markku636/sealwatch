@@ -162,3 +162,9 @@ R227 ✅ 詳情回應圖時段同步 URL — Kimi K3.1 Pro 規劃／Hy4 實作�
 - browser 驗 1y→7d 後 URL／reload／ping-series、from 保留，24h 清除 period，非法值回退。
 - 驗證：unit 384/384、typecheck 0、build 成功、47 個 browser 測試 47/47。
 - 部署：隔離 worktree 未合併。
+
+R228 ✅ 熱圖選日可分享、重載復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 嚴格驗證 day=YYYY-MM-DD；選日／關閉 router.replace 寫入／移除 day，保留 from／period；首載自動鑽取有效日，非法日不請求。
+- browser 驗 reload 還原心跳與選取態、關閉清 query、非法日無面板；競態／Retry／篩選回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、48 個 browser 測試 48/48。
+- 部署：隔離 worktree 未合併。

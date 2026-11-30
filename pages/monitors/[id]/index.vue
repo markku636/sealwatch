@@ -1016,12 +1016,24 @@ const visibleDayBeats=computed(()=>filterHeartbeatEvents(dayBeats.value,dayFilte
 function resetDayFilters(){dayFilter.value='all';dayQuery.value=''}
 let daySeq=0,dayAbort:AbortController|undefined
 function cancelDayLoad(){daySeq++;dayAbort?.abort();dayAbort=undefined}
+function setDayQuery(date: string | null) {
+  const query: Record<string, string> = {}
+  for (const [key, val] of Object.entries(route.query)) if (typeof val === 'string') query[key] = val
+  if (date) query.day = date
+  else delete query.day
+  void router.replace({query})
+}
+function validDay(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const time = Date.parse(`${value}T00:00:00.000Z`)
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === value ? value : null
+}
 async function onDaySelected(day:{date:string}){
   cancelDayLoad()
   const seq=daySeq,controller=new AbortController(),signal=controller.signal
   dayAbort=controller
   const latest=()=>seq===daySeq&&!signal.aborted&&selectedDay.value===day.date
-  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters()
+  selectedDay.value=day.date;dayBeats.value=[];dayError.value='';dayLoading.value=true;resetDayFilters();setDayQuery(day.date)
   try{
     const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200},signal})
@@ -1029,7 +1041,7 @@ async function onDaySelected(day:{date:string}){
   }catch(e:any){if(latest())dayError.value=e?.data?.message||'Unable to load heartbeats'}
   finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
 }
-function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters()}
+function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters();setDayQuery(null)}
 onUnmounted(cancelDayLoad)
 async function loadInitialHeartbeats(){
   initialHistoryError.value='';initialHistoryLoading.value=true;initialHistoryStarted.value=true
@@ -1075,6 +1087,8 @@ onMounted(async () => {
     const monitorRes=await $fetch<any>(`/api/v1/monitors/${monitorId.value}`)
     monitor.value = monitorRes.data || monitorRes
     void loadUptime()
+    const initialDay = validDay(route.query.day)
+    if (initialDay) void onDaySelected({date:initialDay})
     void loadInitialHeartbeats()
     void loadPushUrl()
     void loadPingSeries()
