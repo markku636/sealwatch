@@ -3,6 +3,12 @@
 SealWatch 在 `/api/v1/mcp` 提供 stateless **Streamable HTTP** MCP endpoint（JSON-RPC 2.0，tools-only）。
 它與 REST API 共用同一套驗證與 workspace/environment 隔离：**不新增金鑰機制、不繞過角色**。
 
+## Settings 頁面
+
+在 SealWatch 後台 **Settings → Account & access → MCP**（`/settings/mcp`）可看到目前站台的正確 endpoint、
+可直接複製的 AI client 設定、由 `tools/list` 即時讀取的工具清單，以及 **Test connection** 按鈕
+（用目前登入 session 呼叫 `initialize` 與 `monitor_overview`，顯示工具數與 scope 內監控數）。
+
 ## 連線設定
 
 在 OpenCode / Claude Code 的 MCP 設定加入（把 `SEALWATCH_API_KEY` 設為既有 API key）：
