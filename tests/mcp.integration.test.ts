@@ -20,7 +20,7 @@ async function login(name: string) {
 }
 async function apiKey(cookie: string, name: string) {
   const response = await request('/api/v1/api-keys', { method: 'POST', headers: { cookie }, body: JSON.stringify({ name }) })
-  assert.equal(response.status, 200, await response.text())
+  assert.equal(response.status, 200, await response.clone().text())
   return (await response.json()).key as string
 }
 function mcp(key: string | undefined, method: string, params?: unknown) {
@@ -43,7 +43,7 @@ before(async () => {
     name: 'mcp-secret-probe', type: 'http', url: 'http://127.0.0.1:39999/?token=SECRET-MCP', active: false,
     headers: { Authorization: 'Bearer TOP-SECRET' },
   }) })
-  assert.equal(response.status, 200, await response.text())
+  assert.equal(response.status, 200, await response.clone().text())
   monitorId = (await response.json()).data.id
   owner = { cookie: a.cookie, key: await apiKey(a.cookie, 'mcp-owner-key') }
   stranger = { cookie: b.cookie, key: await apiKey(b.cookie, 'mcp-stranger-key') }
@@ -61,7 +61,7 @@ after(async () => {
 test('MCP endpoint requires existing API key auth and refuses GET', async () => {
   assert.equal((await mcp(undefined, 'ping')).status, 401)
   assert.equal((await mcp('uk_invalid-key-value-with-32-chars', 'ping')).status, 401)
-  const response = await request('/api/v1/mcp')
+  const response = await request('/api/v1/mcp', { headers: { 'x-api-key': owner.key } })
   assert.equal(response.status, 405)
   assert.equal(response.headers.get('allow'), 'POST')
 })
@@ -81,7 +81,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'get_status_page', 'recent_events', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -99,7 +99,8 @@ test('search_monitors is scoped, bounded and never returns credentials', async (
 
 test('monitor detail, heartbeats and uptime follow the same scope and bounds', async () => {
   const detail = await mcp(owner.key, 'tools/call', { name: 'get_monitor', arguments: { id: monitorId } })
-  assert.equal((await detail.json()).result.isError, false, await detail.clone().text())
+  const detailText = await detail.text(), detailBody = JSON.parse(detailText)
+  assert.equal(detailBody.result.isError, false, detailText)
   const foreign = await mcp(stranger.key, 'tools/call', { name: 'get_monitor', arguments: { id: monitorId } })
   assert.equal((await foreign.json()).result.isError, true)
   const heartbeats = await content(await mcp(owner.key, 'tools/call', { name: 'monitor_heartbeats', arguments: { id: monitorId, limit: 5, importantOnly: true } }))

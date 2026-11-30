@@ -64,5 +64,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 
 ## 驗證
 
-- 單元：`node --import tsx --test tests/mcp-protocol.test.ts`
-- 整合：`node scripts/test-integration.mjs tests/mcp.integration.test.ts`（需先 `npm run build`）
+- 單元：`node --import tsx --test tests/mcp-protocol.test.ts`（也可 `npm test` 跑全量）
+- 整合（需先 `npm run build`，並有本機 loopback PostgreSQL）：
+  `TEST_PG_ADMIN_URL=postgresql://uptime@127.0.0.1:55464/postgres node scripts/test-integration.mjs tests/mcp.integration.test.ts`
+  2026-11-30 08:xx CST 實跑 **10/10 pass**，涵蓋讀取 scope／API key／admin 閘門／去秘密／read key／工具順序。
