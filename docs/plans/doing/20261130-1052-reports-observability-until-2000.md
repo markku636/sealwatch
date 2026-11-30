@@ -102,3 +102,9 @@ R217 ✅ 首載心跳未知不顯示零摘要 — Kimi K3.1 Pro 規劃／Hy4 實
 - browser 驗 slow／500 時三摘要不可見、無假 0，Retry 後恢復。
 - 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
 - 部署：隔離 worktree 未合併。
+
+R218 ✅ Dashboard 事件失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- useFetch 取 pending/error；失敗面板外 alert＋Retry，初始無快照時不畫摘要／空態，背景刷新保留舊列。
+- browser 攔截首載 500，驗證無假零／空態，Retry 後摘要恢復；既有 Reset 回歸。
+- 驗證：unit 384/384、typecheck 0、build 成功、42 個 browser 測試 42/42。
+- 部署：隔離 worktree 未合併。

@@ -296,16 +296,21 @@
       </table>
     </div>
     <!-- Important Events -->
+    <p v-if="eventsError" role="alert" class="text-sm text-red-400 mb-3">
+      {{ eventsError?.data?.message || eventsError?.message || 'Unable to load events' }}
+      <button type="button" class="link ml-2" @click="refreshEvents()">{{ $t('Retry') }}</button>
+    </p>
     <details class="card mt-6 mb-6">
       <summary class="p-4 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
         <h3 class="text-lg font-semibold text-primary">{{ $t('Important Events') }}</h3>
-        <div class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
+        <div v-if="eventData && !eventsError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
           <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
           <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
           <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
         </div>
+        <span v-else-if="eventsPending" class="text-sm text-secondary">{{ $t('Loading…') }}</span>
       </summary>
-      <div class="px-4 pb-2 flex flex-wrap items-center gap-2">
+      <div v-if="eventData && !eventsError" class="px-4 pb-2 flex flex-wrap items-center gap-2">
         <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter dashboard events by status" class="select-field w-40">
           <option value="all">{{ $t('All statuses') }}</option>
           <option value="down">{{ $t('Down') }}</option>
@@ -345,7 +350,7 @@
               </td>
               <td class="text-secondary max-w-xs truncate">{{ beat.msg || '-' }}</td>
             </tr>
-            <tr v-if="!filteredEvents.length">
+            <tr v-if="!filteredEvents.length && eventData && !eventsError">
               <td colspan="4" class="text-center text-tertiary py-8">
                 <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                 <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No recent status changes recorded') }}</p>
@@ -471,7 +476,7 @@ onMounted(async()=>{
   try{const result=await $fetch<any>('/api/v1/monitors/certificates',{query:{limit:50}});expiringCerts.value=result?.data||[]}catch{expiringCerts.value=[]}
 })
 const filteredMonitors=computed(()=>groupFilter.value?monitorsWithLiveData.value.filter((m:any)=>String(m.groupId||'')===groupFilter.value):monitorsWithLiveData.value)
-const {data:eventData,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
+const {data:eventData,pending:eventsPending,error:eventsError,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
 let historySequence=0
 watch(monitors,async rows=>{
   if(import.meta.server)return
