@@ -18,3 +18,9 @@ R203 ✅ 熱圖單日心跳載入失敗可重試 — Kimi K3.1 Pro 規劃／Hy4 
 - browser 攔截首次 500、重試成功，驗證錯誤消失、UTC 日期不變；換日／關閉的晚到回應回歸。
 - 驗證：unit 383/383、typecheck 0、build 成功、32 個 browser 測試 32/32。
 - 部署：隔離 worktree 未合併；由主線既有部署流程帶出。
+
+R204 ✅ 空結果停用 CSV 匯出 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- exportCsv 早退與按鈕 disabled 統一改依 allDisplayRows.length，保留跨頁全量匯出。
+- 並行 build 曾因共用 node_modules/.cache/nuxt 與主線 session 撞車，改為 worktree 私有 .cache；budget 測試配合空結果停用 CSV 先 Reset 再匯出。
+- 驗證：unit 383/383、typecheck 0、build 成功、32 個 browser 測試 32/32。
+- 部署：隔離 worktree 未合併。

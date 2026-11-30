@@ -326,7 +326,7 @@ function csvCell(value: unknown) {
 }
 
 function exportCsv() {
-  if (!rows.value.length) return
+  if (!allDisplayRows.value.length) return
   const columns = visibleColumns.value
   const lines = [columns.map(key => csvCell(columnMeta(key).csv)).join(',')]
   for (const row of allDisplayRows.value) {
@@ -402,7 +402,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
           {{ $t(item.label) }}
         </button>
-        <button class="btn btn-primary" :disabled="!rows.length || loading" @click="exportCsv">
+        <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
           {{ $t('Export CSV') }}
         </button>
       </div>
