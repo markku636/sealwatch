@@ -111,3 +111,10 @@ R128 ✅ Swagger UI 本地化 — commit `1228df2`。
   `x-powered-by` **不存在**（curl 無該 header 輸出）。
 - `GET /.well-known/security.txt`：**200**。
 - 全程唯讀，未改應用程式碼、未部署、未動他人 WIP；只 commit 本紀錄檔。
+
+## 2026-11-30 09:55 驗證碼不快取
+
+- `server/api/v1/security-scan/verify-token.get.ts` 回 `Cache-Control: no-store`（commit `4262ca1`）。
+- unit 333/333、tsc 0、build 0；乾净 worktree artifact `f8f76af1…` → loader `96fcad6` → app `eb55c29`
+  （**rev818** Healthy/Synced，兩域 200）。
+- 線上以登入 session 實測該端點：HTTP 200、`cache-control: no-store`。
