@@ -164,6 +164,9 @@ html:not(.dark) .text-red-400 { color: #dc2626 !important; }
 html:not(.dark) .text-green-400 { color: #15803d !important; }
 html:not(.dark) .text-amber-500 { color: #b45309 !important; }
 html:not(.dark) .text-emerald-500 { color: #047857 !important; }
+/* 報表／列表的 24h 百分比、時間戳等小字用 600 階仍只有約 2.8–3.0:1。 */
+html:not(.dark) .text-green-600 { color: #15803d !important; }
+html:not(.dark) .text-yellow-600 { color: #a16207 !important; }
 
 /* gray-500 on the near-black dark surfaces misses 4.5:1 */
 html.dark .text-gray-500 {
