@@ -56,3 +56,12 @@ R201 ✅ TLS webhook 使用 durable eventType — Kimi K3 規劃／Hy4 實作；
   （全量一次 fetch failed／CONTROL_CONNECT_TIMEOUT 抖動，重跑該檔全綠）。
 - 無 migration、無 UI、無 secret／新 label；回滾只需還原三檔。
 - 線上驗證：不製造正式 TLS 告警；release rev846 Healthy/Synced、兩域 200，行為由 webhook loopback integration 證明。
+
+## 檢查點 15:00 CST
+
+- `deploy_get_status`: revision **852**, health **Healthy**, sync **Synced**；兩域 `/login` 皆 200；`artifactSha=85ff4be5…`。
+- `git status --short` 無輸出；unit **390 pass / 0 fail**、typecheck **0 error**；outbox integration 4/4。
+- 完整整合 181 pass / 2 fail / 1 skip：① 另一條 session 的 MCP backward pagination 新案例（R203）
+  單檔重跑仍 1 fail，屬其工作範圍，本輪不碰；② workspace 公開狀態頁 fetch failed，單檔重跑 10/10 全綠（抖動）。
+- 近期其他 session 已部署 MCP／SDK smoke／backward pagination 至 rev852，服務本身健康。
+- Kimi K3 已委派 R204 規劃，回來後由 Hy4 落地。
