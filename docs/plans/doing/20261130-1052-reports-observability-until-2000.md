@@ -24,3 +24,9 @@ R204 ✅ 空結果停用 CSV 匯出 — Kimi K3.1 Pro 規劃／Hy4 實作：
 - 並行 build 曾因共用 node_modules/.cache/nuxt 與主線 session 撞車，改為 worktree 私有 .cache；budget 測試配合空結果停用 CSV 先 Reset 再匯出。
 - 驗證：unit 383/383、typecheck 0、build 成功、32 個 browser 測試 32/32。
 - 部署：隔離 worktree 未合併。
+
+R205 ✅ 空群組空態可復原 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 無列且 group≠all 時走篩選空態（附 Reset），Reset 只把 group 設回 all；真正無監測與錯誤態不變。
+- browser 建立空群組驗證空態文案、Reset 後表格與 URL 清理。
+- 驗證：unit 383/383、typecheck 0、build 成功、33 個 browser 測試 33/33。
+- 部署：隔離 worktree 未合併。

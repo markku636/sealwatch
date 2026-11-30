@@ -60,6 +60,7 @@ onMounted(() => {
     void router.replace({query:currentReportQuery()})
   }, {immediate:true})
 })
+function clearGroupFilter() { groupFilter.value = 'all' }
 function clearEmptyFilters() {
   if (searchTimer) clearTimeout(searchTimer)
   searchInput.value = ''; search.value = ''
@@ -418,6 +419,10 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <template v-if="loadProgress"> · {{ $t(loadProgress.stage === 'monitors' ? 'Monitors' : loadProgress.stage === 'uptime' ? 'Uptime' : 'Comparison') }} {{ loadProgress.done }}/{{ loadProgress.total }}</template>
       <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
     </p>
+    <div v-else-if="!rows.length && !error && groupFilter !== 'all'" class="card card-body text-center text-secondary">
+      {{ $t('No events match these filters') }}
+      <button type="button" class="link ml-2" @click="clearGroupFilter()">{{ $t('Reset filters') }}</button>
+    </div>
     <div v-else-if="!rows.length && !error" class="card card-body text-center text-secondary">{{$t('No monitors to report yet.')}}</div>
     <div v-else-if="!error && (!statusFilteredRows.length || !focusedRows.length)" class="card card-body text-center text-secondary">
       {{ $t('No events match these filters') }}
