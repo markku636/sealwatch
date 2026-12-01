@@ -1,0 +1,22 @@
+# 報表與可觀測性第三階段迭代（直到 2026-12-01 08:00 CST）
+
+**截止時間：2026-12-01 08:00 CST** — 使用者 2026-12-01 指示「持續優化到今天晚上 8pm」。
+**起始時間：2026-11-30 23:52 CST。**
+
+## 邊界
+
+- 工作目錄：`/home/mark/.local/share/opencode/worktree/c3c48f/uptime-reports-ux-3`（branch `iterate/uptime-reports-ux-3`，由 mainline `f8bcef0` 切出）。
+- 第一階段 R144–R202（merge `129e039`）與第二階段 R203–R247（merge `3806742`）均已合併並推送至 `origin/iterate/uptime-20261122`。
+- 主線有另一條 session 正在改 MCP／通知／security-scan／status page 等；不碰它的檔案，共用工作樹不 stash／reset／clean／切分支。
+- 每輪：Kimi K3.1 Pro 唯讀規劃 → Hy4 實作 → typecheck／unit／build／browser 整合 → commit → 紀錄 → 看時間。
+- 部署：隔離 worktree 不自行部署；合併主線後由既有部署流程帶出。
+
+## 迭代紀錄
+
+（尚無）
+
+R248 ✅ 修正報表無法依群組名稱搜尋 — Kimi K3.1 Pro 規劃／Hy4 實作：
+- 在 searchedRows 前以 groupId＋groupFlat 補 groupName，讓可見群組名稱可被搜尋；無額外 API。
+- browser 驗搜尋群組名仅命中該列、1/2、URL q、清空復原；並等待 URL 更新避免間歇失敗。
+- 驗證：unit 393/393、typecheck 0、build 成功、55 個 browser 測試 55/55。
+- 部署：隔離 worktree 未合併。

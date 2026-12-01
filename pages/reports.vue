@@ -113,6 +113,7 @@ const focus = ref<ReportFocus>(initialView.focus)
 // always agree with the colours without another request.
 const budgetedRows = computed(() => (rows.value as ReportRow[]).map(row => ({
   ...row,
+  groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
   errorBudgetMinutes: errorBudgetMinutes(row.uptimeValue, row.downtimeMinutes || 0, period.value, slaTarget.value),
 })))
 const searchedRows = computed(() => matchReportRows(budgetedRows.value, search.value))
