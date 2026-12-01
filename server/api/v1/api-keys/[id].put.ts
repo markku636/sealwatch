@@ -4,7 +4,8 @@ import { z } from 'zod'
 
 const updateApiKeySchema = z.object({
   active: z.boolean().optional(),
-  name: z.string().min(1).optional()
+  name: z.string().min(1).optional(),
+  scope: z.enum(['read', 'write']).optional()
 }).partial()
 
 export default defineEventHandler(async (event) => {
@@ -39,6 +40,7 @@ export default defineEventHandler(async (event) => {
     select: {
       id: true,
       name: true,
+      scope: true,
       active: true,
       expires: true,
       createdAt: true

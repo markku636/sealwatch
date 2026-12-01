@@ -1,10 +1,13 @@
 <script setup lang="ts">
 const toast = useToast()
+const { canManage, current, load } = useWorkspace()
 const origin = ref('')
 const tools = ref<Array<{ name: string; description: string }>>([])
 const toolError = ref('')
 const testing = ref(false)
 const testResult = ref('')
+const apiKeys = ref<Array<{ id: number; name: string; scope: 'read' | 'write'; active: boolean; environmentId: number | null }>>([])
+const keysLoading = ref(true)
 
 const endpoint = computed(() => `${origin.value || 'https://uptime.markkulab.net'}/api/v1/mcp`)
 const clientConfig = computed(() => JSON.stringify({
@@ -23,6 +26,29 @@ async function rpc(method: string, params?: Record<string, unknown>) {
   return body.result
 }
 
+async function fetchKeys() {
+  keysLoading.value = true
+  try {
+    const response = await $fetch('/api/v1/api-keys') as any
+    apiKeys.value = response?.data || response || []
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error.data?.message || 'Failed to load API keys', color: 'error' })
+  } finally {
+    keysLoading.value = false
+  }
+}
+
+async function setScope(key: { id: number; name: string; scope: 'read' | 'write' }, scope: 'read' | 'write') {
+  if (key.scope === scope) return
+  try {
+    await $fetch(`/api/v1/api-keys/${key.id}`, { method: 'PUT', body: { scope } })
+    key.scope = scope
+    toast.add({ title: 'Permission updated', description: `${key.name} → ${scope}`, color: 'success' })
+  } catch (error: any) {
+    toast.add({ title: 'Error', description: error.data?.message || 'Failed to update permission', color: 'error' })
+  }
+}
+
 onMounted(async () => {
   origin.value = window.location.origin
   try {
@@ -30,6 +56,9 @@ onMounted(async () => {
   } catch (error: any) {
     toolError.value = error.message || 'Failed to load tools'
   }
+  await load()
+  if (canManage.value) await fetchKeys()
+  else keysLoading.value = false
 })
 
 async function testConnection() {
@@ -89,6 +118,45 @@ async function copy(text: string, label: string) {
         產生金鑰並設為環境變數 <code>SEALWATCH_API_KEY</code>。預設 <code>read</code> scope 已足夠。
       </p>
       <pre class="p-3 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs overflow-x-auto">{{ clientConfig }}</pre>
+    </div>
+
+    <div class="section-card">
+      <div class="flex justify-between items-center mb-3">
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">API key 權限</h4>
+        <NuxtLink v-if="canManage" to="/settings/api-keys" class="btn btn-secondary">管理金鑰</NuxtLink>
+      </div>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+        MCP 工具全部唯讀，<code>read</code> scope 已足夠；<code>write</code> 只放寬 REST 寫入，不會讓 MCP 變成可寫。
+        金鑰仍受限於其綁定的 workspace/environment。
+      </p>
+      <p v-if="!canManage" class="text-sm text-gray-600 dark:text-gray-400">只有 workspace owner 可以變更金鑰權限。</p>
+      <p v-else-if="keysLoading" class="text-sm text-gray-600 dark:text-gray-400">Loading API keys…</p>
+      <p v-else-if="!apiKeys.length" class="text-sm text-gray-600 dark:text-gray-400">尚無 API key，請先到 API Keys 頁產生。</p>
+      <div v-else class="space-y-2">
+        <div v-for="key in apiKeys" :key="key.id" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-gray-100 dark:bg-gray-800">
+          <div class="min-w-0">
+            <span class="font-medium text-gray-900 dark:text-white">{{ key.name }}</span>
+            <span class="text-xs ml-2 px-2 py-0.5 rounded" :class="key.active ? 'bg-emerald-500/20 text-emerald-500' : 'bg-gray-500/20 text-gray-400'">
+              {{ key.active ? 'Active' : 'Disabled' }}
+            </span>
+            <span class="text-xs text-gray-600 dark:text-gray-400 ml-2">
+              {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name || `env ${key.environmentId}` : 'All environments' }}
+            </span>
+          </div>
+          <label class="flex items-center gap-2 text-sm">
+            Scope
+            <CommonAppNativeSelect
+              class="input-field w-28"
+              aria-label="API key permission"
+              :model-value="key.scope"
+              @update:model-value="setScope(key, $event as 'read' | 'write')"
+            >
+              <option value="read">read</option>
+              <option value="write">write</option>
+            </CommonAppNativeSelect>
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="section-card">

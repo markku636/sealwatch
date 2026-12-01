@@ -85,6 +85,18 @@ test('every exposed tool is declared read-only with strict input schemas', async
   assert.equal((await unknown.json()).error.code, -32602)
 })
 
+test('workspace owner can change an API key read/write scope from MCP settings', async () => {
+  const listed = await request('/api/v1/api-keys', { headers: { cookie: owner.cookie } })
+  assert.equal(listed.status, 200, await listed.clone().text())
+  const key = (await listed.json()).data.find((entry: any) => entry.name === 'mcp-owner-key')
+  assert.ok(key)
+  const write = await request(`/api/v1/api-keys/${key.id}`, { method: 'PUT', headers: { cookie: owner.cookie }, body: JSON.stringify({ scope: 'write' }) })
+  assert.equal(write.status, 200, await write.clone().text())
+  assert.equal((await write.json()).scope, 'write')
+  const read = await request(`/api/v1/api-keys/${key.id}`, { method: 'PUT', headers: { cookie: owner.cookie }, body: JSON.stringify({ scope: 'read' }) })
+  assert.equal((await read.json()).scope, 'read')
+})
+
 test('a read-scoped API key can use the read-only MCP endpoint', async () => {
   // apiKey() creates the default scope=read key; POST normally requires editor in /api/v1 middleware.
   const response = await mcp(owner.key, 'tools/call', { name: 'monitor_overview', arguments: {} })
