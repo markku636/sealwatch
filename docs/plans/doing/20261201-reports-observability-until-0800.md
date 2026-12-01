@@ -20,3 +20,9 @@ R248 ✅ 修正報表無法依群組名稱搜尋 — Kimi K3.1 Pro 規劃／Hy4 
 - browser 驗搜尋群組名仅命中該列、1/2、URL q、清空復原；並等待 URL 更新避免間歇失敗。
 - 驗證：unit 393/393、typecheck 0、build 成功、55 個 browser 測試 55/55。
 - 部署：隔離 worktree 未合併。
+
+R249 ✅ 熱圖摘要對齊色階／圖例 — 免費模型規劃（Kimi 週用量上限）／Hy4 實作：
+- 新增 pure util summarizeUptimeDays，摘要改按 ≥99／90–99／<90／Unknown 分桶，與圖例一致；首卡標籤改 Days ≥99%。
+- unit 驗 100／99.5／95／90／89／50／0／undefined 與四類總和＝90；browser 驗標籤與四卡總和。
+- 驗證：unit 395/395、typecheck 0、build 成功、55 個 browser 測試 55/55。
+- 部署：隔離 worktree 未合併。

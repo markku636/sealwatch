@@ -80,15 +80,15 @@
     <!-- Summary -->
     <div v-if="showSummary" class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
-        <p class="text-lg font-bold text-green-500">{{ summary.uptimeDays }}</p>
+        <p class="text-lg font-bold text-green-500">{{ summary.healthyDays }}</p>
         <p class="text-xs text-gray-500">{{ $t('Days 100%') }}</p>
       </div>
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
-        <p class="text-lg font-bold text-yellow-500">{{ summary.partialDays }}</p>
+        <p class="text-lg font-bold text-yellow-500">{{ summary.degradedDays }}</p>
         <p class="text-xs text-gray-500">{{ $t('Partial Days') }}</p>
       </div>
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
-        <p class="text-lg font-bold text-red-500">{{ summary.downtimeDays }}</p>
+        <p class="text-lg font-bold text-red-500">{{ summary.outageDays }}</p>
         <p class="text-xs text-gray-500">{{ $t('Outage Days') }}</p>
       </div>
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
@@ -112,6 +112,8 @@ interface DailyUptime {
   uptime?: number
   incidents?: number
 }
+
+import { summarizeUptimeDays } from '~/utils/uptime-summary'
 
 const props = withDefaults(defineProps<{
   data?: DailyUptime[]
@@ -204,16 +206,10 @@ function onDayKeydown(event: KeyboardEvent, index: number) {
 }
 
 // Calculate summary
-const summary = computed(() => {
-  const validDays = calendarDays.value.filter(d => d.date && d.uptime !== undefined)
-  
-  return {
-    uptimeDays: validDays.filter(d => d.uptime === 100).length,
-    partialDays: validDays.filter(d => d.uptime !== undefined && d.uptime > 0 && d.uptime < 100).length,
-    downtimeDays: validDays.filter(d => d.uptime === 0).length,
-    unknownDays: calendarDays.value.filter(d => d.date).length - validDays.length,
-  }
-})
+const summary = computed(() => summarizeUptimeDays(
+  calendarDays.value.filter(d => d.date),
+  calendarDays.value.filter(d => d.date).length,
+))
 
 function getDayClass(day: DayData): string {
   if (day.isEmpty || !day.date) {
