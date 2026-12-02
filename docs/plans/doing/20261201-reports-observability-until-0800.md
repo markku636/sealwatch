@@ -38,3 +38,5 @@ R251 ✅ 熱圖摘要首卡改標 Days ≥99% — 免費模型規劃（Kimi 週�
 - browser 驗首卡文案與不含舊標籤；其餘四卡總和 90、圖例五類不變。
 - 驗證：unit 395/395、typecheck 0、build 成功、56 個 browser 測試 56/56。
 - 部署：隔離 worktree 未合併。
+
+**收尾（2026-12-02 08:5x CST）：** 使用者授權合併回主線並部署 lab。R248–R251 由 merge `893c7a1` 併入 `iterate/uptime-20261122`；合併前 `git merge-tree --write-tree` 乾跑無衝突，主線無他人 dirty 檔案。
