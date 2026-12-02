@@ -1406,6 +1406,12 @@ const initHeaders = (): Array<{ key: string; value: string }> => {
   return []
 }
 
+// 安全檢查／網站檢查預設一天一次（86400 秒），其餘類型維持每分鐘（60 秒）。
+// 既有 monitor 的 interval 優先，不覆蓋使用者已選的值。
+const dailyTypes = ['site-audit', 'security-scan', 'site-compare'] as const
+const defaultIntervalFor = (type: string): number =>
+  (dailyTypes as readonly string[]).includes(type) ? 86400 : 60
+
 const form = reactive({
   type: presetType || props.initialData?.type || 'http',
   name: props.initialData?.name || '',
@@ -1417,7 +1423,7 @@ const form = reactive({
   invertKeyword: props.initialData?.invertKeyword || false,
   ignoreTls: props.initialData?.ignoreTls || false,
   upsideDown: props.initialData?.upsideDown || false,
-  interval: props.initialData?.interval || 60,
+  interval: Number(props.initialData?.interval) || defaultIntervalFor(presetType || props.initialData?.type || 'http'),
   timeout: props.initialData?.timeout || 48,
   responseTimeThreshold: props.initialData?.responseTimeThreshold || null,
   retryInterval: props.initialData?.retryInterval || 60,
@@ -2048,6 +2054,12 @@ const handleSubmit = async (trial=false) => {
   }
   emit('submit', data)
 }
+
+// 切換監控類型時，若使用者還沒手動改過間隔，就跟著新類型的預設調整。
+// 一旦 interval 偏離預設（60 / 86400），視為使用者已選，不再自動覆蓋。
+watch(() => form.type, (next) => {
+  if (form.interval === 60 || form.interval === 86400) form.interval = defaultIntervalFor(next)
+})
 </script>
 
 <style scoped>

@@ -41,7 +41,7 @@
         <div class="flex flex-wrap justify-end gap-2">
           <button type="button" class="btn btn-secondary" @click="close">Close</button>
           <button type="button" class="btn btn-secondary" :disabled="busy || !url" @click="schedule">
-            Schedule (hourly)
+            Schedule (daily)
           </button>
           <button type="submit" class="btn btn-primary" :disabled="busy || !url">
             {{ busy ? 'Auditing…' : 'Run audit' }}
@@ -161,9 +161,9 @@ async function schedule(): Promise<void> {
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }
     await $fetch('/api/v1/monitors', {
       method: 'POST',
-      body: { name: `Audit · ${name.slice(0, 160)}`, type: 'site-audit', url: url.value.trim(), body: JSON.stringify(config), interval: 3600, timeout: 30, method: 'GET', active: true },
+      body: { name: `Audit · ${name.slice(0, 160)}`, type: 'site-audit', url: url.value.trim(), body: JSON.stringify(config), interval: 86400, timeout: 30, method: 'GET', active: true },
     })
-    toast.add({ title: 'Audit scheduled', description: 'Runs hourly; score becomes the monitor heartbeat.', color: 'success' })
+    toast.add({ title: 'Audit scheduled', description: 'Runs once a day; score becomes the monitor heartbeat.', color: 'success' })
     emit('close')
   } catch (caught: any) {
     error.value = caught?.data?.message || caught?.message || 'Could not schedule audit.'

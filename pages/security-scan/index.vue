@@ -96,6 +96,7 @@
               <option :value="300">Every 5 minutes</option>
               <option :value="900">Every 15 minutes</option>
               <option :value="3600">Every hour</option>
+              <option :value="86400">Once a day</option>
             </CommonAppNativeSelect>
           </label>
           <button type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
@@ -203,6 +204,7 @@
               <option :value="300">Every 5 minutes</option>
               <option :value="900">Every 15 minutes</option>
               <option :value="3600">Every hour</option>
+              <option :value="86400">Once a day</option>
               <option v-if="selectedHistoryMonitor?.active && !STANDARD_SCAN_INTERVALS.includes(Number(selectedHistoryMonitor.interval))" :value="selectedHistoryMonitor.interval">
                 Current (every {{ selectedHistoryMonitor.interval }}s)
               </option>
@@ -655,7 +657,7 @@ interface ScanHistoryRow {
   riskLevel: string | null; findingCount: number | null; report: any
 }
 interface HistoryMonitorRow { id: number; name: string; active: boolean; interval: number }
-const STANDARD_SCAN_INTERVALS: number[] = [0, 300, 900, 3600]
+const STANDARD_SCAN_INTERVALS: number[] = [0, 300, 900, 3600, 86400]
 const historyMonitors = ref<HistoryMonitorRow[]>([])
 const historyMonitorId = ref<number | null>(null)
 const historyScheduleBusy = ref(false)
@@ -748,7 +750,7 @@ async function loadHistoryMonitors(): Promise<void> {
       .map((monitor: any) => ({
         id: Number(monitor.id), name: String(monitor.name),
         active: monitor.active === true || monitor.active === 1,
-        interval: Number(monitor.interval) || 3600,
+        interval: Number(monitor.interval) || 86400,
       }))
     if (historyMonitors.value.length && !historyMonitorId.value) historyMonitorId.value = historyMonitors.value[0]!.id
     await loadHistory()
@@ -1051,7 +1053,7 @@ const sortedBatchRows = computed(() => {
 })
 const busy = ref(false)
 const scheduling = ref(false)
-const scheduleInterval = ref(3600)
+const scheduleInterval = ref(86400)
 function changeScheduleInterval(event: Event): void {
   scheduleInterval.value = Number((event.target as HTMLSelectElement).value)
 }
@@ -1267,7 +1269,7 @@ function batchMonitorPayload(row: BatchRow) {
       url: row.url, minScore: clampedMinScore.value,
       categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
     }),
-    interval: 3600, timeout: 60, method: 'GET', active: true,
+    interval: 86400, timeout: 60, method: 'GET', active: true,
   }
 }
 
@@ -1374,6 +1376,7 @@ function intervalLabel(seconds: number): string {
   if (seconds === 300) return '5 minutes'
   if (seconds === 900) return '15 minutes'
   if (seconds === 3600) return 'hour'
+  if (seconds === 86400) return 'day'
   return `${seconds} seconds`
 }
 
@@ -1395,7 +1398,7 @@ async function schedule(): Promise<void> {
         name: `Security scan · ${name.slice(0, 160)}`, type: 'security-scan',
         url: url.value.trim(), body: JSON.stringify(config),
         // Off creates a paused monitor; interval=0 is rejected by the backend.
-        interval: interval === 0 ? 3600 : interval, timeout: 60, method: 'GET',
+        interval: interval === 0 ? 86400 : interval, timeout: 60, method: 'GET',
         active: interval !== 0,
       },
     })
