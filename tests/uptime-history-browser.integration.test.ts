@@ -36,6 +36,8 @@ test('browser shows a 90-day availability heatmap on monitor detail', {timeout:6
     assert.match(outageClass, /bg-red-500/, 'outage day uses the red SLA colour')
     assert.match(await page.locator('.uptime-history').innerText(), /Outage Days|停機天數/)
     const cards = page.locator('.uptime-history .grid.md\\:grid-cols-4 > div')
+    assert.match(await cards.first().innerText(), /Days ≥99%|≥99% 天數/, 'the healthy card uses the ≥99% threshold')
+    assert.doesNotMatch(await cards.first().innerText(), /Days 100%|100% 天數/)
     assert.equal(await cards.count(), 4, 'the summary has four categories including Unknown')
     const counts = await cards.evaluateAll(nodes => nodes.map(node => Number(node.querySelector('p')?.textContent?.trim() || 'NaN')))
     assert.ok(counts.every(Number.isFinite), 'all four counts are numeric')

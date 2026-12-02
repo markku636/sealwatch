@@ -32,3 +32,9 @@ R250 ✅ 報表摘要與群組小計補無資料監測數 — 免費模型規劃
 - browser 驗 Unknown=1、群組標頭同步；unit 補 null／NaN。
 - 驗證：unit 395/395、typecheck 0、build 成功、56 個 browser 測試 56/56。
 - 部署：隔離 worktree 未合併。截止更新為 2026-12-02 08:00 CST。
+
+R251 ✅ 熱圖摘要首卡改標 Days ≥99% — 免費模型規劃（Kimi 週用量上限）／Hy4 實作：
+- 補齊 R249 未完成的一行：首卡標籤從 Days 100% 改為 Days ≥99%，與 ≥99% 健康桶一致。
+- browser 驗首卡文案與不含舊標籤；其餘四卡總和 90、圖例五類不變。
+- 驗證：unit 395/395、typecheck 0、build 成功、56 個 browser 測試 56/56。
+- 部署：隔離 worktree 未合併。

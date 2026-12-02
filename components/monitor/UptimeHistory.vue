@@ -81,7 +81,7 @@
     <div v-if="showSummary" class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
         <p class="text-lg font-bold text-green-500">{{ summary.healthyDays }}</p>
-        <p class="text-xs text-gray-500">{{ $t('Days 100%') }}</p>
+        <p class="text-xs text-gray-500">{{ $t('Days ≥99%') }}</p>
       </div>
       <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded">
         <p class="text-lg font-bold text-yellow-500">{{ summary.degradedDays }}</p>
