@@ -47,6 +47,7 @@ export function reportSummary(rows: ReportRow[], target = 99) {
     monitors: rows.length,
     averageUptime: average === null ? null : `${average.toFixed(2)}%`,
     belowTarget: numeric.filter(row => row.uptimeValue < target).length,
+    unknownUptime: rows.length - numeric.length,
     totalDowntimeMinutes: rows.reduce((sum, row) => sum + (row.downtimeMinutes || 0), 0),
   }
 }

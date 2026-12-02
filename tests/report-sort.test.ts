@@ -65,8 +65,9 @@ test('SLA target changes below-target counts and focus scope', () => {
 
 test('summary ignores missing uptime but counts all downtime', () => {
   assert.deepEqual(reportSummary(rows), {
-    monitors: 3, averageUptime: '96.95%', belowTarget: 1, totalDowntimeMinutes: 21,
+    monitors: 3, averageUptime: '96.95%', belowTarget: 1, totalDowntimeMinutes: 21, unknownUptime: 1,
   })
+  assert.equal(reportSummary([{...rows[0]!, uptimeValue:Number.NaN}, {...rows[1]!, uptimeValue:null}]).unknownUptime, 2)
 })
 
 test('grouping produces named subtotals and a fallback bucket', () => {

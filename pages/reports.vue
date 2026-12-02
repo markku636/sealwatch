@@ -113,6 +113,7 @@ const focus = ref<ReportFocus>(initialView.focus)
 // always agree with the colours without another request.
 const budgetedRows = computed(() => (rows.value as ReportRow[]).map(row => ({
   ...row,
+  groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
   errorBudgetMinutes: errorBudgetMinutes(row.uptimeValue, row.downtimeMinutes || 0, period.value, slaTarget.value),
 })))
 const searchedRows = computed(() => matchReportRows(budgetedRows.value, search.value))
@@ -456,6 +457,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
         <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below') }} {{ slaTarget }}%: {{ summary.belowTarget }}</button>
         <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
+        <span class="badge badge-secondary" aria-label="Unknown monitors">{{ $t('Unknown monitors') }}: {{ summary.unknownUptime }}</span>
         <template v-if="comparePeriod !== 'none'">
           <button type="button" class="badge badge-success cursor-pointer" :aria-pressed="focus === 'improving'" @click="focus = 'improving'">{{ $t('Improving') }}: {{ trend.improving }}</button>
           <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
@@ -482,7 +484,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
             <td :colspan="visibleColumns.length" class="font-medium">
               <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
-                <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min</span>
+                <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min · {{ $t('Unknown') }} {{ group.summary.unknownUptime }}</span>
               </button>
             </td>
           </tr>
