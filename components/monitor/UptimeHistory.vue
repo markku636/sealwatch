@@ -15,13 +15,13 @@
       />
     </div>
 
-    <!-- Days Grid -->
-    <div class="grid grid-cols-7 gap-1 sm:gap-2">
+    <!-- Days Grid — 固定較小格子，避免 90 天視圖把每一格撐得過大 -->
+    <div class="grid grid-cols-7 gap-0.5 sm:gap-1 w-fit max-w-full mx-auto">
       <!-- Day Labels -->
       <div
         v-for="day in dayLabels"
         :key="day"
-        class="text-center text-xs text-gray-500 pb-1"
+        class="text-center text-[10px] text-gray-500 pb-1 w-6 sm:w-7 md:w-8"
       >
         {{ day }}
       </div>
@@ -30,12 +30,12 @@
       <template v-for="(day, index) in calendarDays" :key="index">
         <div
           v-if="day.isEmpty || !day.date"
-          class="aspect-square rounded-sm bg-transparent"
+          class="aspect-square rounded-sm bg-transparent w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8"
         />
         <button
           v-else
           type="button"
-          class="aspect-square rounded-sm flex items-center justify-center text-xs w-full transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
+          class="aspect-square rounded-sm flex items-center justify-center text-[10px] w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-500"
           :class="[getDayClass(day), selectedDate === dayKey(day) ? 'ring-2 ring-blue-400' : '']"
           :ref="el => { if (el) dayButtons[index] = el as HTMLButtonElement }"
           :tabindex="focusedDayIndex === index ? 0 : -1"
