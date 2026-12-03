@@ -20,5 +20,7 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  return apiKeys
+  // 統一回傳 { data } 形狀，與其他 /api/v1 端點一致；前端 mcp.vue 已用
+  // `response?.data || response` 同時相容新舊形狀。
+  return { data: apiKeys }
 })
