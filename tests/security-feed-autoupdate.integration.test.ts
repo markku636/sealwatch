@@ -26,7 +26,7 @@ const ALL_KEYS = [
   'securityFeedGithubToken',
 ]
 
-const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10']
+const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL']
 const validConfig = { enabled: true, intervalHours: 12, sources: ['CISA KEV', 'OWASP Top 10'] }
 const disabledConfig = { enabled: false, intervalHours: 24, sources: FIVE_SOURCES }
 

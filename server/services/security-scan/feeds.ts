@@ -3,7 +3,7 @@
 // 產出的規則通過 securityRuleSchema 後才寫入，且只做安全字串＋版本上限比對。
 import type { SecurityRuleInput } from '../../utils/security-rule-input'
 
-export const FEED_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10'] as const
+export const FEED_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL'] as const
 export type FeedSource = typeof FEED_SOURCES[number]
 
 const MAX_BYTES = 12_000_000
@@ -13,6 +13,8 @@ const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_
 const NVD_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
 const GH_URL = 'https://api.github.com/advisories?per_page=100&sort=updated&direction=desc'
 const OSV_URL = 'https://api.osv.dev/v1/querybatch'
+const EUVD_URL = 'https://euvdservices.enisa.europa.eu/api/lastvulnerabilities'
+const CIRCL_URL = 'https://cve.circl.lu/api/last'
 
 type Json = Record<string, any>
 const cache = new Map<FeedSource, { at: number; rules: SecurityRuleInput[] }>()
@@ -172,6 +174,57 @@ export function parseOsvFeed(responses: Json[]): SecurityRuleInput[] {
   return out
 }
 
+/** 歐盟 EUVD（ENISA）公開 API：免金鑰、JSON，轉成既有 SecurityRule 格式。 */
+export function parseEuvdFeed(json: Json): SecurityRuleInput[] {
+  const rows = Array.isArray(json) ? json : []
+  const out: SecurityRuleInput[] = []
+  for (const item of rows) {
+    if (out.length >= MAX_RULES_PER_FEED) break
+    const id = clean(item.id, 40)
+    const alias = Array.isArray(item.aliases) ? item.aliases.find((a: unknown) => /^CVE-\d{4}-\d+$/.test(clean(a, 40))) : ''
+    const sig = signature(alias || clean(item.enisaIdVendor, 120) || id)
+    if (!sig) continue
+    const score = Number(item.baseScore)
+    out.push(rule({
+      key: key('euvd', alias || id), source: 'EUVD', sourceUrl: `https://euvd.enisa.europa.eu/vulnerability/${id}`,
+      product: clean(item.enisaIdVendor || alias || id, 120), signature: sig,
+      severity: Number.isFinite(score) ? (score >= 9 ? 'critical' : score >= 7 ? 'high' : score >= 4 ? 'medium' : 'low') : 'high',
+      title: clean(item.description || id, 300),
+      detail: clean(item.description || 'EUVD vulnerability record', 4000),
+      recommendation: 'Apply the remediation published in the EUVD record.',
+      refs: refs(item.references?.map((r: any) => (typeof r === 'string' ? r : r?.url)), 'https://euvd.enisa.europa.eu/'),
+      cwe: cwes([]),
+    }))
+  }
+  return out
+}
+
+/** CIRCL Vulnerability-Lookup 公開 API：免金鑰、JSON，取套件名與 CVE alias。 */
+export function parseCirclFeed(json: Json): SecurityRuleInput[] {
+  const rows = Array.isArray(json) ? json : []
+  const out: SecurityRuleInput[] = []
+  for (const item of rows) {
+    if (out.length >= MAX_RULES_PER_FEED) break
+    const aliases = Array.isArray(item.aliases) ? item.aliases : []
+    const cve = aliases.find((a: unknown) => /^CVE-\d{4}-\d+$/.test(clean(a, 40)))
+    const pkg = clean(item.affected?.[0]?.package?.name, 120)
+    const sig = signature(pkg || cve || clean(item.id, 120))
+    if (!sig) continue
+    const fixed = item.affected?.[0]?.ranges?.flatMap((r: any) => Array.isArray(r.events) ? r.events : []).map((e: any) => e.fixed).find(Boolean)
+    out.push(rule({
+      key: key('circl', cve || clean(item.id, 100)), source: 'CIRCL', sourceUrl: `https://cve.circl.lu/vuln/${clean(item.id, 60)}`,
+      product: pkg || clean(cve || item.id, 120), signature: sig,
+      ...(version(fixed) ? { maxVersion: version(fixed) } : {}),
+      severity: severity(item.severity), title: clean(item.details || cve || clean(item.id, 100), 300),
+      detail: clean(item.details || 'CIRCL vulnerability record', 4000),
+      recommendation: 'Upgrade to the fixed version listed in the vulnerability record.',
+      refs: refs([...aliases.map((a: any) => `https://nvd.nist.gov/vuln/detail/${a}`), ...(Array.isArray(item.references) ? item.references : [])], 'https://cve.circl.lu/'),
+      cwe: cwes([]),
+    }))
+  }
+  return out
+}
+
 export interface FeedCredentials { nvdApiKey?: string; githubToken?: string }
 
 export async function fetchFeed(source: FeedSource, products: string[] = [], credentials: FeedCredentials = {}): Promise<{ rules: SecurityRuleInput[]; cached: boolean }> {
@@ -212,7 +265,9 @@ export async function fetchFeed(source: FeedSource, products: string[] = [], cre
       }
     }
     rules = parseOsvFeed(results)
-  } else rules = []
+  } else if (source === 'EUVD') rules = parseEuvdFeed(await fetchJson(EUVD_URL))
+  else if (source === 'CIRCL') rules = parseCirclFeed(await fetchJson(CIRCL_URL))
+  else rules = []
   cache.set(source, { at: Date.now(), rules })
   return { rules, cached: false }
 }

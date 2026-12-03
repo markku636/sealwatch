@@ -9,7 +9,7 @@ import {
   isAutoUpdateDue,
 } from '../server/services/security-scan/auto-update-config'
 
-const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10']
+const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL']
 
 test('DEFAULT_AUTO_UPDATE_CONFIG: disabled / 24h / 五源', () => {
   assert.equal(DEFAULT_AUTO_UPDATE_CONFIG.enabled, false)
