@@ -115,14 +115,14 @@
       <div v-if="showVisualPanel" class="section-card space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="section-title">{{ monitor.type === 'site-compare' ? '兩站比較（最近一次）' : monitor.type === 'browser-flow' ? '瀏覽器流程失敗證據（最近一次）' : '視覺跑版（每個 viewport 最近一次）' }}</h3>
-          <button class="text-sm underline" :disabled="loadingVisual" @click="loadVisualArtifacts">重新整理</button>
+          <button class="text-sm underline" :disabled="loadingVisual" @click="loadVisualArtifacts">{{ $t('Refresh') }}</button>
         </div>
-        <p v-if="loadingVisual" class="text-sm text-secondary">載入中…</p>
+        <p v-if="loadingVisual" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
         <!-- site-compare：簡潔兩站比較摘要，不顯示截圖／接受基準（那些只給 visual-diff） -->
         <template v-else-if="monitor.type === 'site-compare'">
           <div v-if="compareReport" class="border rounded-lg p-4 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-medium">兩站比較</span>
+              <span class="font-medium">{{ $t('detailCompareTwoSites') }}</span>
               <span class="ml-2 text-sm" :class="compareReport.status === 1 ? 'text-emerald-400' : 'text-red-400'">
                 {{ compareReport.status === 1 ? '正常' : '異常' }}
               </span>
@@ -130,11 +130,11 @@
             <p class="text-sm">A {{ compareReport.metrics?.scoreA ?? '—' }}/B {{ compareReport.metrics?.scoreB ?? '—' }} · Δ{{ compareReport.metrics?.scoreDelta ?? '—' }} (min {{ compareReport.metrics?.minScore ?? '—' }})</p>
             <p class="text-xs text-secondary">差異檢查項目：{{ compareDiffCount }} 項</p>
           </div>
-          <p v-else class="text-sm text-secondary">尚無檢查結果。</p>
+          <p v-else class="text-sm text-secondary">{{ $t('detailNoResults') }}</p>
         </template>
         <!-- 既有 visual-diff / browser-flow 呈現，完全保留 -->
         <template v-else>
-          <p v-if="!latestVisualByViewport.length" class="text-sm text-secondary">尚無檢查結果。</p>
+          <p v-if="!latestVisualByViewport.length" class="text-sm text-secondary">{{ $t('detailNoResults') }}</p>
           <div v-for="item in latestVisualByViewport" :key="item.viewportLabel" class="border rounded-lg p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -142,7 +142,7 @@
                 <span class="ml-2 text-sm" :class="item.status === 1 ? 'text-emerald-400' : 'text-red-400'">
                   {{ item.status === 1 ? '正常' : monitor.type === 'browser-flow' ? '失敗' : '跑版' }}
                   <template v-if="item.diffRatio != null"> · {{ (item.diffRatio * 100).toFixed(2) }}%（{{ item.diffPixels }}px）</template>
-                  <template v-if="item.baseline?.stale"> · 基準已失效</template>
+                  <template v-if="item.baseline?.stale"> · {{ $t('detailStaleBaseline') }}</template>
                 </span>
               </div>
               <button
@@ -157,15 +157,15 @@
             <p v-if="item.metrics" class="text-xs text-secondary break-all">{{ visualMetricsText(item.metrics) }}</p>
             <div class="grid gap-3 md:grid-cols-3">
               <figure v-if="item.baseline?.image">
-                <figcaption class="text-xs text-secondary mb-1">基準</figcaption>
+                <figcaption class="text-xs text-secondary mb-1">{{ $t('detailBaseline') }}</figcaption>
                 <img :src="`data:image/png;base64,${item.baseline.image}`" class="w-full border rounded" alt="baseline" />
               </figure>
               <figure v-if="item.currentImage">
-                <figcaption class="text-xs text-secondary mb-1">本次</figcaption>
+                <figcaption class="text-xs text-secondary mb-1">{{ $t('detailCurrentImage') }}</figcaption>
                 <img :src="`data:image/png;base64,${item.currentImage}`" class="w-full border rounded" alt="current" />
               </figure>
               <figure v-if="item.diffImage">
-                <figcaption class="text-xs text-secondary mb-1">差異</figcaption>
+                <figcaption class="text-xs text-secondary mb-1">{{ $t('detailDiff') }}</figcaption>
                 <img :src="`data:image/png;base64,${item.diffImage}`" class="w-full border rounded" alt="diff" />
               </figure>
             </div>
@@ -179,12 +179,12 @@
           <h3 class="section-title">Website audit reports</h3>
           <div class="flex gap-3">
             <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? '執行中…' : 'Run audit now' }}</button>
-            <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">重新整理</button>
+            <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
         <p v-if="auditTrial" class="text-sm text-secondary">上次試跑：{{ auditTrial }}</p>
-        <p v-if="loadingAuditReports" class="text-sm text-secondary">載入中…</p>
-        <p v-else-if="!auditReports.length" class="text-sm text-secondary">尚無報告。</p>
+        <p v-if="loadingAuditReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="!auditReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
         <div v-for="(item, index) in auditReports" :key="item.id" class="border rounded-lg p-3 text-sm">
           <div class="flex flex-wrap items-center gap-3 justify-between">
             <div>
@@ -216,12 +216,12 @@
           <h3 class="section-title">Security scan reports</h3>
           <div class="flex gap-3">
             <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? '執行中…' : 'Run scan now' }}</button>
-            <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">重新整理</button>
+            <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
         <p v-if="securityTrial" class="text-sm text-secondary">上次試跑：{{ securityTrial }}</p>
-        <p v-if="loadingSecurityReports" class="text-sm text-secondary">載入中…</p>
-        <p v-else-if="!securityReports.length" class="text-sm text-secondary">尚無報告。</p>
+        <p v-if="loadingSecurityReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+        <p v-else-if="!securityReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
         <div v-for="(item, index) in securityReports" :key="item.id" class="border rounded-lg p-3 text-sm">
           <div class="flex flex-wrap items-center gap-3 justify-between">
             <div>

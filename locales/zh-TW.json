@@ -1470,5 +1470,12 @@
   "mcpUpdatePermFailed": "更新權限失敗",
   "mcpConnOk": "MCP 連線成功",
   "mcpConnFailed": "MCP 連線失敗",
-  "mcpLoadToolsFailed": "載入工具失敗"
+  "mcpLoadToolsFailed": "載入工具失敗",
+  "detailNoResults": "尚無檢查結果。",
+  "detailBaseline": "基準",
+  "detailDiff": "差異",
+  "detailStaleBaseline": "基準已失效",
+  "detailNoReports": "尚無報告。",
+  "detailCompareTwoSites": "兩站比較",
+  "detailCurrentImage": "本次"
 }

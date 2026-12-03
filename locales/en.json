@@ -1429,5 +1429,12 @@
   "mcpUpdatePermFailed": "Failed to update permission",
   "mcpConnOk": "MCP connection OK",
   "mcpConnFailed": "MCP connection failed",
-  "mcpLoadToolsFailed": "Failed to load tools"
+  "mcpLoadToolsFailed": "Failed to load tools",
+  "detailNoResults": "No results yet.",
+  "detailBaseline": "Baseline",
+  "detailDiff": "Diff",
+  "detailStaleBaseline": "Baseline stale",
+  "detailNoReports": "No reports yet.",
+  "detailCompareTwoSites": "Site comparison",
+  "detailCurrentImage": "Current"
 }
