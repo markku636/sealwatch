@@ -111,9 +111,11 @@
 
           <!-- Right side -->
           <div class="flex items-center gap-1 sm:gap-3 ml-auto">
-            <!-- Node Selector (Cluster Mode) -->
+            <!-- Language selector (hidden on small screens; mobile uses the nav below) -->
+            <div class="hidden lg:block w-36">
+              <CommonLanguageSelector />
+            </div>
 
-            
             <!-- Dark mode toggle -->
             <button
               @click="toggleColorMode"

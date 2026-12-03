@@ -3,6 +3,20 @@
  * Language selector. Uses a searchable menu so 70+ locales stay usable.
  */
 const { locale, locales, setLocale } = (useI18n as any)()
+const route = useRoute()
+const router = useRouter()
+
+/** 語系藏在路由前綴：切換時把目前頁面換到新語系路徑（預設 en 不帶前綴）。 */
+function switchRouteLanguage(code: string) {
+  try {
+    const current = String(route.path || '/')
+    const first = current.split('/')[1] || ''
+    const known = (locales.value as Array<{ code: string }>).map(l => l.code)
+    const stripped = known.includes(first) ? current.replace(new RegExp(`^/${first}(?=/|$)`), '') || '/' : current
+    const target = code === 'en' ? stripped : `/${code}${stripped === '/' ? '' : stripped}`
+    if (target !== current) void router.push(target)
+  } catch { /* 路由切換失敗不影響語言狀態 */ }
+}
 
 const availableLocales = computed(() => {
   const options = (locales.value as Array<{ code: string; name: string }>).map(l => ({
@@ -24,6 +38,7 @@ const currentLocale = computed({
   get: () => locale.value,
   set: (value: string) => {
     setLocale(value as Parameters<typeof setLocale>[0])
+    switchRouteLanguage(value)
     void persistLanguage(value)
   },
 })

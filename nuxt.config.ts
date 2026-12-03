@@ -92,7 +92,8 @@ export default defineNuxtConfig({
       { code: 'zh-TW', name: '繁體中文' },
     ],
     defaultLocale: 'en',
-    strategy: 'no_prefix',
+    // 語系藏在路由：英文（預設）不帶前綴，其他語系帶前綴（例如 /zh-TW/monitors）。
+    strategy: 'prefix_except_default',
   },
 
   // Color mode configuration
