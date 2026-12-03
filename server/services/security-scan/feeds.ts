@@ -14,7 +14,8 @@ const NVD_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
 const GH_URL = 'https://api.github.com/advisories?per_page=100&sort=updated&direction=desc'
 const OSV_URL = 'https://api.osv.dev/v1/querybatch'
 const EUVD_URL = 'https://euvdservices.enisa.europa.eu/api/lastvulnerabilities'
-const CIRCL_URL = 'https://cve.circl.lu/api/last'
+// CIRCL 的 /api/last 回傳全部（>14MB，超過安全上限）；/last/5 約 8MB 仍在上限內。
+const CIRCL_URL = 'https://cve.circl.lu/api/last/5'
 
 type Json = Record<string, any>
 const cache = new Map<FeedSource, { at: number; rules: SecurityRuleInput[] }>()
@@ -192,7 +193,7 @@ export function parseEuvdFeed(json: Json): SecurityRuleInput[] {
       title: clean(item.description || id, 300),
       detail: clean(item.description || 'EUVD vulnerability record', 4000),
       recommendation: 'Apply the remediation published in the EUVD record.',
-      refs: refs(item.references?.map((r: any) => (typeof r === 'string' ? r : r?.url)), 'https://euvd.enisa.europa.eu/'),
+      refs: refs(Array.isArray(item.references) ? item.references.map((r: any) => (typeof r === 'string' ? r : r?.url)) : [], 'https://euvd.enisa.europa.eu/'),
       cwe: cwes([]),
     }))
   }
