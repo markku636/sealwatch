@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// script 內的翻譯：用 $t 的包裝，避免 useI18n() 深型別造成 vue-tsc 爆炸。
+const t = (key: string): string => String((useNuxtApp() as any).$t(key))
 const toast = useToast()
 const { canManage, current, load } = useWorkspace()
 const origin = ref('')
@@ -32,7 +34,7 @@ async function fetchKeys() {
     const response = await $fetch('/api/v1/api-keys') as any
     apiKeys.value = response?.data || response || []
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to load API keys', color: 'error' })
+    toast.add({ title: t('mcpError'), description: error.data?.message || t('mcpLoadKeysFailed'), color: 'error' })
   } finally {
     keysLoading.value = false
   }
@@ -43,9 +45,9 @@ async function setScope(key: { id: number; name: string; scope: 'read' | 'write'
   try {
     await $fetch(`/api/v1/api-keys/${key.id}`, { method: 'PUT', body: { scope } })
     key.scope = scope
-    toast.add({ title: 'Permission updated', description: `${key.name} → ${scope}`, color: 'success' })
+    toast.add({ title: t('mcpPermUpdated'), description: `${key.name} → ${scope}`, color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to update permission', color: 'error' })
+    toast.add({ title: t('mcpError'), description: error.data?.message || t('mcpUpdatePermFailed'), color: 'error' })
   }
 }
 
@@ -54,7 +56,7 @@ onMounted(async () => {
   try {
     tools.value = (await rpc('tools/list')).tools
   } catch (error: any) {
-    toolError.value = error.message || 'Failed to load tools'
+    toolError.value = error.message || t('mcpLoadToolsFailed')
   }
   await load()
   if (canManage.value) await fetchKeys()
@@ -70,10 +72,10 @@ async function testConnection() {
     if (result.isError) throw new Error(result.content?.[0]?.text || 'Tool error')
     const data = JSON.parse(result.content[0].text)
     testResult.value = `Connected · ${tools.value.length || 16} tools · ${data.data.total} monitors in scope`
-    toast.add({ title: 'MCP connection OK', description: testResult.value, color: 'success' })
+    toast.add({ title: t('mcpConnOk'), description: testResult.value, color: 'success' })
   } catch (error: any) {
     testResult.value = `Failed: ${error.message || 'unknown error'}`
-    toast.add({ title: 'MCP connection failed', description: testResult.value, color: 'error' })
+    toast.add({ title: t('mcpConnFailed'), description: testResult.value, color: 'error' })
   } finally {
     testing.value = false
   }
@@ -82,9 +84,9 @@ async function testConnection() {
 async function copy(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text)
-    toast.add({ title: 'Copied', description: label, color: 'success' })
+    toast.add({ title: t('mcpCopied'), description: label, color: 'success' })
   } catch {
-    toast.add({ title: 'Copy failed', description: 'Select the text and copy manually.', color: 'error' })
+    toast.add({ title: t('mcpCopyFailed'), description: t('mcpCopyFailed'), color: 'error' })
   }
 }
 </script>
@@ -92,59 +94,55 @@ async function copy(text: string, label: string) {
 <template>
   <div class="space-y-6">
     <div class="alert alert-info">
-      SealWatch 提供唯讀的 <strong>Streamable HTTP MCP</strong> endpoint，讓 AI 以既有 API key／角色搜尋監控項、
-      心跳與可用率、事件與維護、通知投遞與狀態頁。所有工具都受限於目前 workspace/environment，沒有寫入工具。
+      {{ $t('mcpIntro') }}
     </div>
 
     <div class="section-card">
       <div class="flex justify-between items-center mb-3">
-        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">Endpoint</h4>
-        <button class="btn btn-secondary" @click="copy(endpoint, 'Endpoint copied')">Copy</button>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('mcpEndpoint') }}</h4>
+        <button class="btn btn-secondary" @click="copy(endpoint, $t('mcpCopied'))">{{ $t('mcpCopy') }}</button>
       </div>
       <code class="block p-3 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm break-all">{{ endpoint }}</code>
       <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
-        POST JSON-RPC。未帶憑證回 401；GET 回 405（stateless server，只用 POST）。
+        {{ $t('mcpEndpointHint') }}
       </p>
     </div>
 
     <div class="section-card">
       <div class="flex justify-between items-center mb-3">
-        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">AI client 設定</h4>
-        <button class="btn btn-secondary" @click="copy(clientConfig, 'MCP config copied')">Copy</button>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('mcpClientConfig') }}</h4>
+        <button class="btn btn-secondary" @click="copy(clientConfig, $t('mcpCopy'))">{{ $t('mcpCopy') }}</button>
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-        在 OpenCode / Claude Code 的 MCP 設定加入以下內容；先到
-        <NuxtLink to="/settings/api-keys" class="text-primary hover:underline">API Keys</NuxtLink>
-        產生金鑰並設為環境變數 <code>SEALWATCH_API_KEY</code>。預設 <code>read</code> scope 已足夠。
+        {{ $t('mcpClientHint') }}
       </p>
       <pre class="p-3 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs overflow-x-auto">{{ clientConfig }}</pre>
     </div>
 
     <div class="section-card">
       <div class="flex justify-between items-center mb-3">
-        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">API key 權限</h4>
-        <NuxtLink v-if="canManage" to="/settings/api-keys" class="btn btn-secondary">管理金鑰</NuxtLink>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('mcpKeyScope') }}</h4>
+        <NuxtLink v-if="canManage" to="/settings/api-keys" class="btn btn-secondary">{{ $t('mcpManageKeys') }}</NuxtLink>
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-        MCP 工具全部唯讀，<code>read</code> scope 已足夠；<code>write</code> 只放寬 REST 寫入，不會讓 MCP 變成可寫。
-        金鑰仍受限於其綁定的 workspace/environment。
+        {{ $t('mcpKeyHint') }}
       </p>
-      <p v-if="!canManage" class="text-sm text-gray-600 dark:text-gray-400">只有 workspace owner 可以變更金鑰權限。</p>
-      <p v-else-if="keysLoading" class="text-sm text-gray-600 dark:text-gray-400">Loading API keys…</p>
-      <p v-else-if="!apiKeys.length" class="text-sm text-gray-600 dark:text-gray-400">尚無 API key，請先到 API Keys 頁產生。</p>
+      <p v-if="!canManage" class="text-sm text-gray-600 dark:text-gray-400">{{ $t('mcpOwnerOnly') }}</p>
+      <p v-else-if="keysLoading" class="text-sm text-gray-600 dark:text-gray-400">{{ $t('mcpLoadKeysFailed') }}</p>
+      <p v-else-if="!apiKeys.length" class="text-sm text-gray-600 dark:text-gray-400">{{ $t('mcpNoKeys') }}</p>
       <div v-else class="space-y-2">
         <div v-for="key in apiKeys" :key="key.id" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-gray-100 dark:bg-gray-800">
           <div class="min-w-0">
             <span class="font-medium text-gray-900 dark:text-white">{{ key.name }}</span>
             <span class="text-xs ml-2 px-2 py-0.5 rounded" :class="key.active ? 'bg-emerald-500/20 text-emerald-500' : 'bg-gray-500/20 text-gray-400'">
-              {{ key.active ? 'Active' : 'Disabled' }}
+              {{ key.active ? $t('mcpActive') : $t('mcpDisabled') }}
             </span>
             <span class="text-xs text-gray-600 dark:text-gray-400 ml-2">
-              {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name || `env ${key.environmentId}` : 'All environments' }}
+              {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name || `env ${key.environmentId}` : $t('mcpAllEnvironments') }}
             </span>
           </div>
           <label class="flex items-center gap-2 text-sm">
-            Scope
+            {{ $t('mcpScope') }}
             <CommonAppNativeSelect
               class="input-field w-28"
               aria-label="API key permission"
@@ -161,8 +159,8 @@ async function copy(text: string, label: string) {
 
     <div class="section-card">
       <div class="flex flex-wrap items-center gap-3 mb-3">
-        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">Tools</h4>
-        <button class="btn btn-primary" :disabled="testing" @click="testConnection">{{ testing ? 'Testing…' : 'Test connection' }}</button>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('mcpTools') }}</h4>
+        <button class="btn btn-primary" :disabled="testing" @click="testConnection">{{ testing ? $t('mcpTesting') : $t('mcpTest') }}</button>
       </div>
       <p v-if="testResult" class="text-sm mb-3" :class="testResult.startsWith('Connected') ? 'text-emerald-500' : 'text-red-500'">{{ testResult }}</p>
       <p v-if="toolError" class="text-sm text-red-500 mb-3">{{ toolError }}</p>
@@ -172,17 +170,17 @@ async function copy(text: string, label: string) {
           <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ tool.description }}</p>
         </div>
       </div>
-      <p v-else class="text-sm text-gray-600 dark:text-gray-400">Loading tools…</p>
+      <p v-else class="text-sm text-gray-600 dark:text-gray-400">{{ $t('mcpLoadingTools') }}</p>
     </div>
 
     <div class="section-card">
-      <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">安全與限制</h4>
+      <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{{ $t('mcpSecurity') }}</h4>
       <ul class="list-disc pl-5 text-sm text-gray-600 dark:text-gray-400 space-y-1">
-        <li>工具全部標記 <code>readOnlyHint: true</code>，不接受建立／修改／刪除操作。</li>
-        <li>API key 只能看到其綁定的 workspace/environment；跨 scope 呼叫會被拒。</li>
-        <li><code>delivery_log</code>／<code>delivery_health</code> 與 REST 相同，僅平台管理員的已登入 session 可用。</li>
-        <li>列表與歷史工具有上限；請依回傳的 <code>hasMore</code>／<code>oldest</code>／<code>oldestId</code> 縮小範圍再查。</li>
-        <li>詳細範例與故障排除見 repo 的 <code>docs/MCP.md</code>。</li>
+        <li>{{ $t('mcpSec1') }}</li>
+        <li>{{ $t('mcpSec2') }}</li>
+        <li>{{ $t('mcpSec3') }}</li>
+        <li>{{ $t('mcpSec4') }}</li>
+        <li>{{ $t('mcpSec5') }}</li>
       </ul>
     </div>
   </div>
