@@ -174,6 +174,10 @@
 
         <!-- Mobile menu -->
         <div v-if="mobileMenuOpen" class="lg:hidden py-4 border-t border-default">
+          <div class="mb-4">
+            <p class="text-xs text-secondary mb-1">Language</p>
+            <CommonLanguageSelector />
+          </div>
           <nav class="flex flex-col gap-2">
             <NuxtLink
               to="/dashboard"
