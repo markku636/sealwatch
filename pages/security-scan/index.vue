@@ -276,7 +276,7 @@
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-secondary" :disabled="rulesBusy" @click="updateBuiltin">更新內建規則</button>
+          <button type="button" class="btn btn-secondary" :disabled="rulesBusy" @click="updateBuiltin">{{ $t('scanUpdateBuiltin') }}</button>
           <button type="button" class="btn btn-secondary" :disabled="rulesBusy" @click="exportRules">Export JSON</button>
           <label class="btn btn-secondary cursor-pointer">Import JSON<input type="file" accept="application/json,.json" class="hidden" :disabled="rulesBusy" @change="importRulesFile" /></label>
         </div>
@@ -414,7 +414,7 @@
         </span>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-4">
-        <button type="button" class="btn btn-primary" :disabled="rulesBusy || !ruleValid" @click="saveRule">{{ editingRuleId ? '更新規則' : '新增規則' }}</button>
+        <button type="button" class="btn btn-primary" :disabled="rulesBusy || !ruleValid" @click="saveRule">{{ editingRuleId ? $t('scanUpdateRule') : $t('scanCreateRule') }}</button>
         <button v-if="editingRuleId" type="button" class="btn btn-secondary" @click="ruleForm = blankRule(); editingRuleId = null">Cancel</button>
         <span v-if="!ruleValid" class="text-xs text-red-400">Fix the highlighted fields before saving.</span>
         <span class="text-sm text-tertiary ml-auto">{{ selectedRuleIds.length }} selected</span>
@@ -442,7 +442,7 @@
               <td>{{ rule.active ? 'yes' : 'no' }}</td>
               <td class="space-x-2"><button class="btn btn-secondary btn-sm" @click="editRule(rule)">Edit</button><button class="btn btn-danger btn-sm" @click="deleteRule(rule.id)">Delete</button></td>
             </tr>
-            <tr v-if="!filteredRules.length"><td colspan="9" class="text-secondary">No rules match the current filters. Try “更新內建規則” to import the curated set.</td></tr>
+            <tr v-if="!filteredRules.length"><td colspan="9" class="text-secondary">No rules match the current filters. Try {{ $t('scanTryBuiltin') }} to import the curated set.</td></tr>
           </tbody>
         </table>
       </div>
@@ -555,6 +555,7 @@
 </template>
 
 <script setup lang="ts">
+const t = (key: string, params?: Record<string, unknown>): string => String((useNuxtApp() as any).$t(key, params ?? {}))
 const route = useRoute()
 const router = useRouter()
 definePageMeta({ middleware: ['auth'] })
@@ -869,7 +870,7 @@ async function bulkSetActive(active: boolean): Promise<void> {
     const result = await $fetch<{ updated: number }>('/api/v1/security-rules/bulk', {
       method: 'POST', body: { ids, active },
     })
-    ruleMessage.value = `已${active ? '啟用' : '停用'} ${result.updated} 筆規則。`
+    ruleMessage.value = t('scanToggled', { action: active ? t('scanActionOn') : t('scanActionOff'), count: result.updated })
     selectedRuleIds.value = []
     await loadRules()
   } catch (caught: any) {
@@ -983,7 +984,7 @@ async function updateFeeds(): Promise<void> {
     }>('/api/v1/security-rules/update', { method: 'POST', body: { live: true, sources: selectedFeeds.value } })
     feedResult.value = result.live || null
     const failed = result.live?.sources.filter(item => item.error).length || 0
-    ruleMessage.value = `資料庫已更新：新增 ${result.created}、更新 ${result.updated}${failed ? `，${failed} 個來源失敗` : ''}。`
+    ruleMessage.value = t('scanDbUpdated', { created: result.created, updated: result.updated, failed: failed ? t('scanFailedSources', { count: failed }) : '' })
     await loadRules()
   } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Database update failed.' }
   finally { rulesBusy.value = false }
@@ -993,7 +994,7 @@ async function updateBuiltin() {
   rulesBusy.value = true; ruleMessage.value = ''
   try {
     const result = await $fetch<{ created: number; updated: number; version: string }>('/api/v1/security-rules/update', { method: 'POST' })
-    ruleMessage.value = `內建規則 v${result.version} 已更新：新增 ${result.created}、更新 ${result.updated}。`
+    ruleMessage.value = t('scanBuiltinUpdated', { version: result.version, created: result.created, updated: result.updated })
     await loadRules()
   } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Update failed.' }
   finally { rulesBusy.value = false }
@@ -1007,7 +1008,7 @@ async function importRulesFile(event: Event) {
     const parsed = JSON.parse(await file.text())
     const list = Array.isArray(parsed) ? parsed : parsed?.rules
     const result = await $fetch<{ imported: number; skipped: number }>('/api/v1/security-rules/import', { method: 'POST', body: { rules: list } })
-    ruleMessage.value = `匯入 ${result.imported} 筆，略過 ${result.skipped} 筆。`
+    ruleMessage.value = t('scanImported', { imported: result.imported, skipped: result.skipped })
     await loadRules()
   } catch (caught: any) { ruleMessage.value = caught?.data?.message || 'Import failed.' }
   finally { rulesBusy.value = false; (event.target as HTMLInputElement).value = '' }

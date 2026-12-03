@@ -114,7 +114,7 @@
         </div>
       </div>
       <p v-if="stepIssueCount" class="text-sm text-red-400 mt-3">{{ stepIssueCount }} step{{ stepIssueCount === 1 ? '' : 's' }} need attention before saving.</p>
-      <p class="text-xs text-tertiary mt-2">Selector、value 與 URL 可使用 workspace 環境變數／secret，例如 {{ baseUrlHint }}；值在執行時解析，不會寫入歷史或通知。</p>
+      <p class="text-xs text-tertiary mt-2">{{ $t('flowVariablesHint', { hint: baseUrlHint }) }}</p>
       <p v-if="formError" role="alert" class="text-sm text-red-400 mt-3">{{ formError }}</p>
       <p v-if="formNotice" class="text-sm text-emerald-400 mt-3">{{ formNotice }}</p>
       <div v-if="canEdit" class="flex flex-wrap gap-2 mt-4">
@@ -149,7 +149,7 @@
 
     <div class="card card-body mb-6">
       <h2 class="section-title">Import flow</h2>
-      <p class="text-sm text-secondary mt-1">貼上由「Export JSON」產生的內容，載入為草稿後可再調整。</p>
+      <p class="text-sm text-secondary mt-1">{{ $t('flowImportHint') }}</p>
       <textarea v-model="importJson" rows="5" maxlength="200000" aria-label="Flow JSON"
         placeholder='{"name":"Checkout","url":"https://example.com","body":{...}}'
         class="input-field mt-2 font-mono text-sm"></textarea>

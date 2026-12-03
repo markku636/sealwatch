@@ -1436,5 +1436,18 @@
   "detailStaleBaseline": "Baseline stale",
   "detailNoReports": "No reports yet.",
   "detailCompareTwoSites": "Site comparison",
-  "detailCurrentImage": "Current"
+  "detailCurrentImage": "Current",
+  "scanUpdateBuiltin": "Update built-in rules",
+  "scanUpdateRule": "Update rule",
+  "scanCreateRule": "Create rule",
+  "scanTryBuiltin": "Update built-in rules",
+  "scanToggled": "{action} {count} rules.",
+  "scanActionOn": "Enabled",
+  "scanActionOff": "Disabled",
+  "scanDbUpdated": "Database updated: {created} created, {updated} updated{failed}.",
+  "scanFailedSources": " , {count} sources failed",
+  "scanBuiltinUpdated": "Built-in rules v{version} updated: {created} created, {updated} updated.",
+  "scanImported": "Imported {imported}, skipped {skipped}.",
+  "flowVariablesHint": "Selectors, values and URLs can use workspace environment variables/secrets, e.g. {hint}; values are resolved at run time and are never written to history or notifications.",
+  "flowImportHint": "Paste content produced by Export JSON to load a draft, then adjust it."
 }
