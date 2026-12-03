@@ -10,7 +10,7 @@ import { securityRuleSchema, toRuleRow } from '../../utils/security-rule-input'
 import { decryptSecret } from '../../utils/variables'
 import catalog from './catalog.json'
 import catalogMeta from './catalog-meta.json'
-import { FEED_SOURCES, fetchFeed, type FeedSource } from './feeds'
+import { FEED_SOURCES, fetchFeed, fetchEpssScores, type FeedSource } from './feeds'
 
 type Rule = z.infer<typeof securityRuleSchema>
 
@@ -55,6 +55,27 @@ export async function updateSecurityRuleDatabase(options: UpdateSecurityRuleData
         live.sources.push({ source, count: 0, cached: false, error: String(error?.message || error).slice(0, 160) })
       }
     }
+  }
+
+  // EPSS 風險分數增強（免金鑰、只加到既有 detail 字串，不改 schema／DB）：
+  // 從 CVE-based 規則抽 ID，分批查 FIRST EPSS，附加「EPSS x% / percentile y%」。
+  // 失敗或缺資料都不影響規則本身。
+  if (wantLive && candidates.length) {
+    const cves = candidates.map(rule => {
+      const match = /^([a-z]+)-?(CVE-\d{4}-\d+)$/.exec(rule.key)
+      return match ? match[2] : /CVE-\d{4}-\d+/.exec(rule.key)?.[0] || ''
+    }).filter(Boolean)
+    try {
+      const scores = await fetchEpssScores(cves)
+      for (const rule of candidates) {
+        const cve = /CVE-\d{4}-\d+/.exec(rule.key)?.[0]
+        const score = cve ? scores[cve] : undefined
+        if (!score || rule.detail.includes('EPSS ')) continue
+        const pct = (score.epss * 100).toFixed(1)
+        const percentile = (score.percentile * 100).toFixed(0)
+        rule.detail = `${rule.detail}（EPSS ${pct}% · percentile ${percentile}%）`.slice(0, 4000)
+      }
+    } catch { /* 增強失敗不影響更新 */ }
   }
 
   // A later source must win for the same key; keep the first occurrence order.

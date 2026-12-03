@@ -226,6 +226,30 @@ export function parseCirclFeed(json: Json): SecurityRuleInput[] {
   return out
 }
 
+/**
+ * FIRST EPSS 風險分數：只做增強，不當獨立規則源（EPSS 只有 CVE＋機率，沒有 product／signature）。
+ * 以逗號分隔批量查詢，每次最多 100 個 CVE，回傳 CVE → { epss, percentile }。
+ * 公開免金鑰；所有 URL 都是寫死的，不接受使用者輸入。
+ */
+export async function fetchEpssScores(cves: string[]): Promise<Record<string, { epss: number; percentile: number }>> {
+  const out: Record<string, { epss: number; percentile: number }> = {}
+  const unique = [...new Set(cves.map(c => clean(c, 40)).filter(c => /^CVE-\d{4}-\d+$/.test(c)))].slice(0, 100)
+  for (let i = 0; i < unique.length; i += 50) {
+    const batch = unique.slice(i, i + 50)
+    try {
+      const json = await fetchJson(`https://api.first.org/data/v1/epss?cve=${encodeURIComponent(batch.join(','))}`)
+      for (const item of Array.isArray(json?.data) ? json.data : []) {
+        const cve = clean(item.cve, 40)
+        const epss = Number(item.epss), percentile = Number(item.percentile)
+        if (/^CVE-\d{4}-\d+$/.test(cve) && Number.isFinite(epss) && Number.isFinite(percentile)) {
+          out[cve] = { epss, percentile }
+        }
+      }
+    } catch { /* 單批失敗不影響其他批次 */ }
+  }
+  return out
+}
+
 export interface FeedCredentials { nvdApiKey?: string; githubToken?: string }
 
 export async function fetchFeed(source: FeedSource, products: string[] = [], credentials: FeedCredentials = {}): Promise<{ rules: SecurityRuleInput[]; cached: boolean }> {

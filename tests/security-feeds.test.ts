@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { securityRuleSchema } from '../server/utils/security-rule-input'
-import { parseKevFeed, parseNvdFeed, parseGithubFeed, parseOsvFeed, parseEuvdFeed, parseCirclFeed, FEED_SOURCES } from '../server/services/security-scan/feeds'
+import { parseKevFeed, parseNvdFeed, parseGithubFeed, parseOsvFeed, parseEuvdFeed, parseCirclFeed, fetchEpssScores, FEED_SOURCES } from '../server/services/security-scan/feeds'
 
 test('all open-source sources are declared and free to use', () => {
   assert.deepEqual([...FEED_SOURCES], ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL'])
@@ -86,4 +86,13 @@ test('EUVD and CIRCL free feeds become bounded, sourced rules', () => {
   assert.equal(circl[0]!.maxVersion, '2.0.1')
   assert.ok(circl[0]!.refs.some(ref => ref.includes('CVE-2026-0002')))
   assert.equal(securityRuleSchema.safeParse(circl[0]).success, true)
+})
+
+test('EPSS scores are bounded, valid-only and free to query', async () => {
+  const scores = await fetchEpssScores(['CVE-2024-7952', 'not-a-cve', 'CVE-2024-7952'])
+  const entry = scores['CVE-2024-7952']
+  assert.ok(entry, 'known CVE returns a score')
+  assert.ok(entry.epss >= 0 && entry.epss <= 1)
+  assert.ok(entry.percentile >= 0 && entry.percentile <= 1)
+  assert.equal(scores['not-a-cve'], undefined, 'invalid CVE is filtered')
 })
