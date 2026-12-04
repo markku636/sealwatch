@@ -15,7 +15,10 @@ function switchRouteLanguage(code: string) {
     const known = (locales.value as Array<{ code: string }>).map(l => l.code)
     const stripped = known.includes(first) ? current.replace(new RegExp(`^/${first}(?=/|$)`), '') || '/' : current
     const target = code === 'en' ? stripped : `/${code}${stripped === '/' ? '' : stripped}`
-    if (target !== current) void router.push(target)
+    if (target !== current || String(route.fullPath) !== target) {
+      // 語系經路由前綴傳遞，且保留既有 query（?ws=&env=&rpage=…）與 hash，不被切換語系吃掉。
+      void router.push({ path: target, query: { ...route.query }, hash: route.hash || undefined })
+    }
   } catch { /* 路由切換失敗不影響語言狀態 */ }
 }
 
