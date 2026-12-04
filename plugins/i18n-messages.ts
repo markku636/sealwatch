@@ -1,14 +1,13 @@
+/**
+ * 多語系訊息註冊：啟動時同步載入常用 4 語，避免首屏 key 閃爍。
+ * 其他 69 語由 LanguageSelector／composables/useLocaleMessages.ts 懶載入。
+ * 同步 Plugin 避免延遲 app hydration（非同步 plugin 曾讓 mm list 按鈕在測試中失效）。
+ */
 import en from '~/locales/en.json'
 import zhTW from '~/locales/zh-TW.json'
 import zhCN from '~/locales/zh-CN.json'
 import ja from '~/locales/ja.json'
 
-/**
- * Nuxt i18n currently ships an empty messages bundle in the production build
- * (locale files are listed as langDir but no files are registered). Register
- * the most used locales explicitly so $t() resolves instead of echoing keys.
- * Other locales keep the English fallback.
- */
 const messages: Record<string, Record<string, string>> = {
   en: en as Record<string, string>,
   'zh-TW': zhTW as Record<string, string>,

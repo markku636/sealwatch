@@ -3,6 +3,7 @@
  * Language selector. Uses a searchable menu so 70+ locales stay usable.
  */
 const { locale, locales, setLocale } = (useI18n as any)()
+import { ensureLocaleMessages } from '~/composables/useLocaleMessages'
 const route = useRoute()
 const router = useRouter()
 
@@ -36,7 +37,9 @@ async function persistLanguage(code: string) {
 
 const currentLocale = computed({
   get: () => locale.value,
-  set: (value: string) => {
+  set: async (value: string) => {
+    // 先載入該語系訊息再切換，避免 $t() 在切換瞬間回傳 key。
+    await ensureLocaleMessages(value)
     setLocale(value as Parameters<typeof setLocale>[0])
     switchRouteLanguage(value)
     void persistLanguage(value)
