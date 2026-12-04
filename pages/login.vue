@@ -1,5 +1,9 @@
 <template>
   <div class="login-page">
+    <!-- 登入頁也能選語系（public layout，無 header） -->
+    <div class="absolute top-4 right-4 z-10 w-44 max-w-[45vw]">
+      <CommonLanguageSelector />
+    </div>
     <div class="w-full max-w-sm">
       <form @submit.prevent="handleLogin" class="space-y-6">
         <!-- Brand -->
@@ -10,7 +14,7 @@
 
         <!-- Username -->
         <div class="form-group">
-          <label for="username" class="input-label">Username</label>
+          <label for="username" class="input-label">{{ $t('Username') }}</label>
           <input
             id="username"
             v-model="form.username"
@@ -19,7 +23,7 @@
             autocapitalize="none"
             spellcheck="false"
             class="input-field"
-            placeholder="Enter your username"
+            :placeholder="$t('Enter your username')"
             required
             :disabled="loading"
             autofocus
@@ -28,7 +32,7 @@
 
         <!-- Password -->
         <div class="form-group">
-          <label for="password" class="input-label">Password</label>
+          <label for="password" class="input-label">{{ $t('Password') }}</label>
           <div class="relative">
             <input
               id="password"
@@ -36,15 +40,15 @@
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
               class="input-field pr-12"
-              placeholder="Enter your password"
+              :placeholder="$t('Enter your password')"
               required
               :disabled="loading"
             />
             <button
               type="button"
               class="absolute inset-y-0 right-0 flex items-center px-3 text-secondary hover:text-primary"
-              :aria-label="showPassword ? 'Hide password' : 'Show password'"
-              :title="showPassword ? 'Hide password' : 'Show password'"
+              :aria-label="showPassword ? $t('Hide password') : $t('Show password')"
+              :title="showPassword ? $t('Hide password') : $t('Show password')"
               @click="showPassword = !showPassword"
             >
               <UIcon :name="showPassword ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'" class="w-5 h-5" />
@@ -60,7 +64,7 @@
 
         <!-- 2FA step -->
         <div v-if="requiresTwoFactor" class="form-group">
-          <label for="twofa" class="input-label">2FA code or backup code</label>
+          <label for="twofa" class="input-label">{{ $t('2FA code or backup code') }}</label>
           <input
             id="twofa"
             v-model="twoFactorCode"
@@ -68,10 +72,10 @@
             class="input-field text-center tracking-widest"
             autocomplete="one-time-code"
             maxlength="9"
-            placeholder="000000 or XXXX-XXXX"
+            :placeholder="$t('000000 or XXXX-XXXX')"
             required
           />
-          <p class="text-xs text-secondary mt-1">Enter the 6-digit code from your authenticator app, or a backup code.</p>
+          <p class="text-xs text-secondary mt-1">{{ $t('Enter the 6-digit code from your authenticator app, or a backup code.') }}</p>
         </div>
 
         <!-- Error -->
@@ -82,7 +86,7 @@
         <!-- Submit -->
         <button type="submit" class="btn btn-primary w-full mt-4" :disabled="loading">
           <span v-if="loading" class="spinner w-4 h-4 mr-2"></span>
-          Login
+          {{ $t('Login') }}
         </button>
       </form>
     </div>
@@ -95,6 +99,7 @@ definePageMeta({
 })
 
 const { fetch: refreshSession } = useUserSession()
+const { t: $t } = (useI18n as any)()
 
 const form = reactive({
   username: '',
@@ -137,7 +142,7 @@ const handleLogin = async () => {
       error.value = ''
     }
   } catch (e: any) {
-    error.value = e.data?.message || 'Login failed'
+    error.value = e.data?.message || $t('Login failed')
   } finally {
     loading.value = false
   }

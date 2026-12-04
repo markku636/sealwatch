@@ -1320,5 +1320,13 @@
   "As Code": "As Code",
   "Reports": "レポート",
   "API Docs": "API ドキュメント",
-  "Monitor · Alert · Status": "監視 · アラート · ステータス"
+  "Monitor · Alert · Status": "監視 · アラート · ステータス",
+  "Enter your username": "ユーザー名を入力",
+  "Enter your password": "パスワードを入力",
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
+  "2FA code or backup code": "2FA コードまたはバックアップコード",
+  "000000 or XXXX-XXXX": "000000 または XXXX-XXXX",
+  "Enter the 6-digit code from your authenticator app, or a backup code.": "認証アプリの 6 桁コード、またはバックアップコードを入力してください。",
+  "Login failed": "ログインに失敗しました"
 }

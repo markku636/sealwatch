@@ -1496,5 +1496,13 @@
   "As Code": "基礎設施即程式碼",
   "Reports": "報表",
   "API Docs": "API 文件",
-  "Monitor · Alert · Status": "監控 · 告警 · 狀態"
+  "Monitor · Alert · Status": "監控 · 告警 · 狀態",
+  "Enter your username": "輸入使用者名稱",
+  "Enter your password": "輸入密碼",
+  "Show password": "顯示密碼",
+  "Hide password": "隱藏密碼",
+  "2FA code or backup code": "兩步驟驗證碼或備援碼",
+  "000000 or XXXX-XXXX": "000000 或 XXXX-XXXX",
+  "Enter the 6-digit code from your authenticator app, or a backup code.": "輸入驗證器的 6 位數代碼，或備援碼。",
+  "Login failed": "登入失敗"
 }

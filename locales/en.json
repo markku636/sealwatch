@@ -136,7 +136,7 @@
   "Username": "Username",
   "Password": "Password",
   "Remember me": "Remember me",
-  "Login": "Log in",
+  "Login": "Login",
   "No Monitors, please": "No Monitors, please",
   "add one": "add one",
   "Notification Type": "Notification Type",
@@ -1455,5 +1455,13 @@
   "As Code": "As Code",
   "Reports": "Reports",
   "API Docs": "API Docs",
-  "Monitor · Alert · Status": "Monitor · Alert · Status"
+  "Monitor · Alert · Status": "Monitor · Alert · Status",
+  "Enter your username": "Enter your username",
+  "Enter your password": "Enter your password",
+  "Show password": "Show password",
+  "Hide password": "Hide password",
+  "2FA code or backup code": "2FA code or backup code",
+  "000000 or XXXX-XXXX": "000000 or XXXX-XXXX",
+  "Enter the 6-digit code from your authenticator app, or a backup code.": "Enter the 6-digit code from your authenticator app, or a backup code.",
+  "Login failed": "Login failed"
 }

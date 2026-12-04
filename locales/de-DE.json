@@ -95,7 +95,7 @@
   "Username": "Benutzername",
   "Password": "Passwort",
   "Remember me": "Angemeldet bleiben",
-  "Login": "Einloggen",
+  "Login": "Anmelden",
   "No Monitors, please": "Keine Monitore, bitte",
   "add one": "hinzufügen",
   "Notification Type": "Benachrichtigungsdienst",
@@ -1315,5 +1315,13 @@
   "As Code": "As Code",
   "Reports": "Berichte",
   "API Docs": "API-Dokumentation",
-  "Monitor · Alert · Status": "Überwachung · Alarm · Status"
+  "Monitor · Alert · Status": "Überwachung · Alarm · Status",
+  "Enter your username": "Benutzername eingeben",
+  "Enter your password": "Passwort eingeben",
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
+  "2FA code or backup code": "2FA-Code oder Backup-Code",
+  "000000 or XXXX-XXXX": "000000 oder XXXX-XXXX",
+  "Enter the 6-digit code from your authenticator app, or a backup code.": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App oder einen Backup-Code ein.",
+  "Login failed": "Anmeldung fehlgeschlagen"
 }

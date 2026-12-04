@@ -2,7 +2,7 @@
   <div v-if="current" class="flex min-w-0 items-center gap-2 text-sm">
     <CommonAppNativeSelect
       aria-label="Workspace"
-      class="h-8 min-w-0 flex-none rounded border border-current/20 bg-transparent px-2 text-sm w-40 sm:w-48"
+      class="h-8 min-w-0 flex-none rounded border border-current/20 bg-transparent px-2 text-sm w-auto max-w-[14rem]"
       :model-value="current.id"
       @update:model-value="changeWorkspace"
     >
@@ -10,7 +10,7 @@
     </CommonAppNativeSelect>
     <CommonAppNativeSelect
       aria-label="Environment"
-      class="h-8 min-w-0 flex-none rounded border border-current/20 bg-transparent px-2 text-sm w-28 sm:w-32"
+      class="h-8 min-w-0 flex-none rounded border border-current/20 bg-transparent px-2 text-sm w-auto max-w-[10rem]"
       :model-value="environment?.id"
       @update:model-value="changeEnvironment"
     >
