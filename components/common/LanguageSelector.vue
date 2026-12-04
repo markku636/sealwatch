@@ -28,14 +28,25 @@ const currentLocale = computed({
   set: async (value: string) => {
     // 先載入該語系訊息再切換，避免 $t() 在切換瞬間回傳 key。
     await ensureLocaleMessages(value)
-    // 語系經路由傳遞：@nuxtjs/i18n setLocale 會自行 navigate 到語系前綴路徑，必須 await 避免 race。
-    // 切換前捕捉既有 query/hash，切換後還原，不被吃掉（?ws=&env=&rpage=…）。
-    const savedQuery = JSON.parse(JSON.stringify(route.query || {})) as any
-    const savedHash = route.hash || undefined
-    await setLocale(value as Parameters<typeof setLocale>[0])
+    const app = useNuxtApp() as any
+    const savedQuery = JSON.parse(JSON.stringify(router.currentRoute.value.query || {})) as any
+    const savedHash = router.currentRoute.value.hash || undefined
+    // 語系經路由傳遞，且保留既有 query/hash（?ws=&env=&rpage=…）。
+    // 用 @nuxtjs/i18n __setLocale 只切語系「不自行 navigate」，路由由我們控管，避免 race 把 query 吃掉。
+    if (typeof app._vueI18n?.__setLocale === 'function') {
+      app._vueI18n.__setLocale(value)
+    } else {
+      await setLocale(value as Parameters<typeof setLocale>[0])
+    }
+    const current = router.currentRoute.value.path
+    const first = current.split('/')[1] || ''
+    const known = (locales.value as Array<{ code: string }>).map(l => l.code)
+    const stripped = known.includes(first) ? current.replace(new RegExp(`^/${first}(?=/|$)`), '') || '/' : current
+    const target = value === 'en' ? stripped : `/${value}${stripped === '/' ? '' : stripped}`
+    await router.push({ path: target, query: savedQuery, hash: savedHash })
+    // __setLocale 不會觸發 i18n route middleware 的 await；確保最終 query 仍在。
     const cur = router.currentRoute.value
-    const sameQuery = JSON.stringify(cur.query || {}) === JSON.stringify(savedQuery)
-    if (!sameQuery || (cur.hash || undefined) !== savedHash) {
+    if (JSON.stringify(cur.query || {}) !== JSON.stringify(savedQuery) || (cur.hash || undefined) !== savedHash) {
       await router.replace({ path: cur.path, query: savedQuery, hash: savedHash })
     }
     void persistLanguage(value)
