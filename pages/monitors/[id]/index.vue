@@ -518,9 +518,9 @@
             </table>
           </div>
           <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" aria-label="Response data pagination">
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" aria-label="Previous page" @click="responsePage--">{{ $t('Previous page') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" aria-label="Previous page" @click="setResponsePage(responsePage - 1)">{{ $t('Previous page') }}</button>
             <span class="text-secondary">{{ $t('responsePageIndicator', { current: responsePage, total: responsePageCount }) }} · {{ pingSeries.length }} {{ $t('Checks') }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" aria-label="Next page" @click="responsePage++">{{ $t('Next page') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" aria-label="Next page" @click="setResponsePage(responsePage + 1)">{{ $t('Next page') }}</button>
           </div>
         </details>
       </div>
@@ -1425,13 +1425,26 @@ function selectChartPeriod(value: ChartPeriod) {
   }
   if (value === '24h') delete query.period
   else query.period = value
+  delete query.rpage
+  responsePage.value = 1
   void router.replace({query})
 }
 const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
 // Response details 分頁：每頁 25 筆，避免 24h 大量資料一次渲染。
-const responsePage = ref(1)
+// 頁碼寫在 ?rpage=，可分享、重整後保留。
+const initialResponsePage = Number(route.query.rpage)
+const responsePage = ref(Number.isSafeInteger(initialResponsePage) && initialResponsePage > 0 ? initialResponsePage : 1)
 const responsePageSize = 25
+function setResponsePage(next: number) {
+  const target = Math.max(1, Math.min(next, responsePageCount.value))
+  responsePage.value = target
+  const query: Record<string, string> = {}
+  for (const [key, val] of Object.entries(route.query)) if (typeof val === 'string') query[key] = val
+  if (target <= 1) delete query.rpage
+  else query.rpage = String(target)
+  void router.replace({ query })
+}
 const responsePageCount = computed(() => Math.max(1, Math.ceil(pingSeries.value.length / responsePageSize)))
 const pagedPingSeries = computed(() => {
   const start = (Math.min(responsePage.value, responsePageCount.value) - 1) * responsePageSize
@@ -1446,7 +1459,7 @@ async function loadPingSeries() {
   chartAbort = controller
   const periodArg = chartPeriod.value
   const latest = () => seq === chartSeq && !signal.aborted && chartPeriod.value === periodArg
-  chartLoading.value = true; chartError.value = ''; pingSeries.value = []; responsePage.value = 1
+  chartLoading.value = true; chartError.value = ''; pingSeries.value = []
   try {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
     if (latest()) pingSeries.value = result?.data || []
@@ -1457,6 +1470,8 @@ async function loadPingSeries() {
   }
 }
 watch(chartPeriod, loadPingSeries)
+// 分享連結的 rpage 可能超過實際頁數，載入後收回上限。
+watch(responsePageCount, n => { if (responsePage.value > n) responsePage.value = n })
 onUnmounted(cancelChartLoad)
 
 const chartPoints = computed(() => {
