@@ -1450,5 +1450,10 @@
   "scanImported": "Imported {imported}, skipped {skipped}.",
   "flowVariablesHint": "Selectors, values and URLs can use workspace environment variables/secrets, e.g. {hint}; values are resolved at run time and are never written to history or notifications.",
   "flowImportHint": "Paste content produced by Export JSON to load a draft, then adjust it.",
-  "responsePageIndicator": "Page {current} of {total}"
+  "responsePageIndicator": "Page {current} of {total}",
+  "Groups": "Groups",
+  "As Code": "As Code",
+  "Reports": "Reports",
+  "API Docs": "API Docs",
+  "Monitor · Alert · Status": "Monitor · Alert · Status"
 }

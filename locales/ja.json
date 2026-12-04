@@ -1314,5 +1314,11 @@
   "btRunTest": "テストを実行",
   "btSaveSettings": "設定を保存",
   "btStopFirst": "最初の失敗で停止",
-  "btCreating": "作成中…"
+  "btCreating": "作成中…",
+  "Monitors": "モニター",
+  "Groups": "グループ",
+  "As Code": "As Code",
+  "Reports": "レポート",
+  "API Docs": "API ドキュメント",
+  "Monitor · Alert · Status": "監視 · アラート · ステータス"
 }

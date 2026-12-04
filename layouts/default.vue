@@ -8,34 +8,34 @@
       </NuxtLink>
       <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
         <NuxtLink to="/dashboard" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-squares-2x2" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Dashboard</span>
+          <span>{{ $t('Dashboard') }}</span>
         </NuxtLink>
         <NuxtLink to="/monitors" class="sidebar-link" :class="{ 'sidebar-link-active': monitorsActive }"><UIcon name="i-heroicons-server" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Monitors</span>
+          <span>{{ $t('Monitors') }}</span>
         </NuxtLink>
         <NuxtLink to="/monitors/groups" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Groups</span>
+          <span>{{ $t('Groups') }}</span>
         </NuxtLink>
         <NuxtLink to="/monitoring-as-code" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-code-bracket" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>As Code</span>
+          <span>{{ $t('As Code') }}</span>
         </NuxtLink>
         <NuxtLink to="/maintenance" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-wrench-screwdriver" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Maintenance</span>
+          <span>{{ $t('Maintenance') }}</span>
         </NuxtLink>
         <NuxtLink to="/reports" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-chart-bar" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Reports</span>
+          <span>{{ $t('Reports') }}</span>
         </NuxtLink>
         <NuxtLink to="/settings" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-cog-6-tooth" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Settings</span>
+          <span>{{ $t('Settings') }}</span>
         </NuxtLink>
         <NuxtLink to="/status-pages" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-globe-alt" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>Status Pages</span>
+          <span>{{ $t('Status Pages') }}</span>
         </NuxtLink>
         <NuxtLink to="/api-docs" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-book-open" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>API Docs</span>
+          <span>{{ $t('API Docs') }}</span>
         </NuxtLink>
       </nav>
-      <div class="px-5 py-4 text-xs text-tertiary border-t border-default">Monitor · Alert · Status</div>
+      <div class="px-5 py-4 text-xs text-tertiary border-t border-default">{{ $t('Monitor · Alert · Status') }}</div>
     </aside>
 
     <!-- Header -->
@@ -55,56 +55,56 @@
               class="nav-link"
               active-class="nav-link-active"
             >
-              Dashboard
+              {{ $t('Dashboard') }}
             </NuxtLink>
             <NuxtLink
               to="/monitors"
               class="nav-link"
               :class="{ 'nav-link-active': monitorsActive }"
             >
-              Monitors
+              {{ $t('Monitors') }}
             </NuxtLink>
             <NuxtLink
               to="/monitors/groups"
               class="nav-link"
               active-class="nav-link-active"
             >
-              Groups
+              {{ $t('Groups') }}
             </NuxtLink>
             <NuxtLink
               to="/maintenance"
               class="nav-link"
               active-class="nav-link-active"
             >
-              Maintenance
+              {{ $t('Maintenance') }}
             </NuxtLink>
             <NuxtLink
               to="/monitoring-as-code"
               class="nav-link"
               active-class="nav-link-active"
             >
-              As Code
+              {{ $t('As Code') }}
             </NuxtLink>
             <NuxtLink
               to="/settings"
               class="nav-link"
               active-class="nav-link-active"
             >
-              Settings
+              {{ $t('Settings') }}
             </NuxtLink>
             <NuxtLink
               to="/status-pages"
               class="nav-link"
               active-class="nav-link-active"
             >
-              Status Pages
+              {{ $t('Status Pages') }}
             </NuxtLink>
             <NuxtLink
               to="/api-docs"
               class="nav-link"
               active-class="nav-link-active"
             >
-              API Docs
+              {{ $t('API Docs') }}
             </NuxtLink>
           </nav>
 
@@ -175,7 +175,7 @@
         <!-- Mobile menu -->
         <div v-if="mobileMenuOpen" class="lg:hidden py-4 border-t border-default">
           <div class="mb-4">
-            <p class="text-xs text-secondary mb-1">Language</p>
+            <p class="text-xs text-secondary mb-1">{{ $t('Language') }}</p>
             <CommonLanguageSelector />
           </div>
           <nav class="flex flex-col gap-2">
@@ -185,7 +185,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Dashboard
+              {{ $t('Dashboard') }}
             </NuxtLink>
             <NuxtLink
               to="/monitors"
@@ -193,7 +193,7 @@
               :class="{ 'mobile-nav-link-active': monitorsActive }"
               @click="mobileMenuOpen = false"
             >
-              Monitors
+              {{ $t('Monitors') }}
             </NuxtLink>
             <NuxtLink
               to="/monitors/groups"
@@ -201,7 +201,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Groups
+              {{ $t('Groups') }}
             </NuxtLink>
             <NuxtLink
               to="/maintenance"
@@ -209,7 +209,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Maintenance
+              {{ $t('Maintenance') }}
             </NuxtLink>
             <NuxtLink
               to="/monitoring-as-code"
@@ -217,7 +217,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              As Code
+              {{ $t('As Code') }}
             </NuxtLink>
             <NuxtLink
               to="/reports"
@@ -225,7 +225,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Reports
+              {{ $t('Reports') }}
             </NuxtLink>
             <NuxtLink
               to="/settings"
@@ -233,7 +233,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Settings
+              {{ $t('Settings') }}
             </NuxtLink>
             <NuxtLink
               to="/status-pages"
@@ -241,7 +241,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              Status Pages
+              {{ $t('Status Pages') }}
             </NuxtLink>
             <NuxtLink
               to="/api-docs"
@@ -249,7 +249,7 @@
               active-class="mobile-nav-link-active"
               @click="mobileMenuOpen = false"
             >
-              API Docs
+              {{ $t('API Docs') }}
             </NuxtLink>
           </nav>
         </div>
@@ -270,6 +270,9 @@
 <script setup lang="ts">
 const colorMode = useColorMode()
 const route = useRoute()
+// @nuxtjs/i18n 在本專案未接管 htmlAttrs，自行反映目前語系（a11y／SEO）。
+const { locale: currentLocale } = (useI18n as any)()
+useHead({ htmlAttrs: { lang: currentLocale } })
 // Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
 const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']
 const monitorsActive = computed(() => {

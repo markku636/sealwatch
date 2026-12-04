@@ -1309,5 +1309,11 @@
   "settingsDeliveryLogHint": "Recent notification attempts. Payloads and integration URLs are never shown.",
   "settingsIncidentHistory": "Incident history",
   "dashboardAllGroups": "All groups (this page)",
-  "runtimeHintOverview": "About API, workers and check slots"
+  "runtimeHintOverview": "About API, workers and check slots",
+  "Monitors": "Monitore",
+  "Groups": "Gruppen",
+  "As Code": "As Code",
+  "Reports": "Berichte",
+  "API Docs": "API-Dokumentation",
+  "Monitor · Alert · Status": "Überwachung · Alarm · Status"
 }
