@@ -1490,5 +1490,6 @@
   "scanBuiltinUpdated": "內建規則 v{version} 已更新：新增 {created}、更新 {updated}。",
   "scanImported": "匯入 {imported} 筆，略過 {skipped} 筆。",
   "flowVariablesHint": "Selector、value 與 URL 可使用 workspace 環境變數／secret，例如 {hint}；值在執行時解析，不會寫入歷史或通知。",
-  "flowImportHint": "貼上由「Export JSON」產生的內容，載入為草稿後可再調整。"
+  "flowImportHint": "貼上由「Export JSON」產生的內容，載入為草稿後可再調整。",
+  "responsePageIndicator": "第 {current} 頁 / 共 {total} 頁"
 }

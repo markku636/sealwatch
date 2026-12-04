@@ -503,7 +503,7 @@
             <table class="table" aria-label="Response data table">
               <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
               <tbody>
-                <tr v-for="(point, i) in pingSeries" :key="i">
+                <tr v-for="(point, i) in pagedPingSeries" :key="i">
                   <td class="text-secondary">{{ point.time }}</td>
                   <td>
                     <span :class="point.down === 0 ? 'text-green-500' : point.down >= point.count ? 'text-red-400' : 'text-amber-500'">
@@ -516,6 +516,11 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" aria-label="Response data pagination">
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" aria-label="Previous page" @click="responsePage--">{{ $t('Previous page') }}</button>
+            <span class="text-secondary">{{ $t('responsePageIndicator', { current: responsePage, total: responsePageCount }) }} · {{ pingSeries.length }} {{ $t('Checks') }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" aria-label="Next page" @click="responsePage++">{{ $t('Next page') }}</button>
           </div>
         </details>
       </div>
@@ -1424,6 +1429,14 @@ function selectChartPeriod(value: ChartPeriod) {
 }
 const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
+// Response details 分頁：每頁 25 筆，避免 24h 大量資料一次渲染。
+const responsePage = ref(1)
+const responsePageSize = 25
+const responsePageCount = computed(() => Math.max(1, Math.ceil(pingSeries.value.length / responsePageSize)))
+const pagedPingSeries = computed(() => {
+  const start = (Math.min(responsePage.value, responsePageCount.value) - 1) * responsePageSize
+  return pingSeries.value.slice(start, start + responsePageSize)
+})
 const chartLoading = ref(false), chartError = ref('')
 let chartSeq = 0, chartAbort: AbortController | undefined
 function cancelChartLoad() { chartSeq++; chartAbort?.abort(); chartAbort = undefined }
@@ -1433,7 +1446,7 @@ async function loadPingSeries() {
   chartAbort = controller
   const periodArg = chartPeriod.value
   const latest = () => seq === chartSeq && !signal.aborted && chartPeriod.value === periodArg
-  chartLoading.value = true; chartError.value = ''; pingSeries.value = []
+  chartLoading.value = true; chartError.value = ''; pingSeries.value = []; responsePage.value = 1
   try {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
     if (latest()) pingSeries.value = result?.data || []
