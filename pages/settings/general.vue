@@ -1,12 +1,12 @@
 ﻿<template>
   <div class="space-y-6">
     <div class="section-card">
-      <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">General Settings</h4>
+      <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">{{ $t('General Settings') }}</h4>
 
       <form @submit.prevent="saveSettings" class="space-y-6">
         <!-- Display Timezone -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Display Timezone</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Display Timezone') }}</label>
           <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field" aria-label="Display timezone">
             <option value="auto">Auto: {{ guessTimezone || 'browser default' }}</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
@@ -17,7 +17,7 @@
 
         <!-- Server Timezone -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Server Timezone</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Server Timezone') }}</label>
           <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field" aria-label="Server timezone">
             <option value="UTC">UTC</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">

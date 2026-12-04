@@ -1507,5 +1507,21 @@
   "Login failed": "登入失敗",
   "Close day details": "關閉當日詳情",
   "Unable to load monitors.": "無法載入監控。",
-  "Loading monitors...": "正在載入監控…"
+  "Loading monitors...": "正在載入監控…",
+  "General Settings": "一般設定",
+  "Settings section": "設定區塊",
+  "Find a setting…": "尋找設定…",
+  "Find a setting": "尋找設定",
+  "Workspaces": "工作區",
+  "Profile": "個人資料",
+  "Monitoring": "監控",
+  "Workspace": "工作區",
+  "Account & access": "帳號與存取",
+  "Preferences": "偏好設定",
+  "System": "系統",
+  "Vulnerability DB": "漏洞資料庫",
+  "Variables & Keys": "變數與金鑰",
+  "Backup / Restore": "備份／還原",
+  "MCP": "MCP",
+  "Bruno": "Bruno"
 }

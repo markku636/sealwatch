@@ -913,3 +913,16 @@ select.app-select[aria-label="Environment"]:not(.h-8) {
   line-height: 1.5rem;
   overflow: visible;
 }
+
+/* 下拉防裁切加固：觸發框不固定過短、不 clip；popup 不被父層 overflow 吃掉。 */
+select.app-select,
+.app-select,
+select {
+  overflow: visible;
+}
+select.app-select:not([multiple]):not([size]) {
+  min-height: 2.25rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  line-height: 1.5rem;
+}

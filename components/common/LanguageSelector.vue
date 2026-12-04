@@ -28,23 +28,13 @@ const currentLocale = computed({
   set: async (value: string) => {
     // 先載入該語系訊息再切換，避免 $t() 在切換瞬間回傳 key。
     await ensureLocaleMessages(value)
-    const app = useNuxtApp() as any
+    // 保留既有 query/hash（?ws=&env=&rpage=…）。
     const savedQuery = JSON.parse(JSON.stringify(router.currentRoute.value.query || {})) as any
     const savedHash = router.currentRoute.value.hash || undefined
-    // 語系經路由傳遞，且保留既有 query/hash（?ws=&env=&rpage=…）。
-    // 用 @nuxtjs/i18n __setLocale 只切語系「不自行 navigate」，路由由我們控管，避免 race 把 query 吃掉。
-    if (typeof app._vueI18n?.__setLocale === 'function') {
-      app._vueI18n.__setLocale(value)
-    } else {
-      await setLocale(value as Parameters<typeof setLocale>[0])
-    }
-    const current = router.currentRoute.value.path
-    const first = current.split('/')[1] || ''
-    const known = (locales.value as Array<{ code: string }>).map(l => l.code)
-    const stripped = known.includes(first) ? current.replace(new RegExp(`^/${first}(?=/|$)`), '') || '/' : current
-    const target = value === 'en' ? stripped : `/${value}${stripped === '/' ? '' : stripped}`
-    await router.push({ path: target, query: savedQuery, hash: savedHash })
-    // __setLocale 不會觸發 i18n route middleware 的 await；確保最終 query 仍在。
+    // 官方 setLocale：載入訊息 + **setLocaleCookie** + navigate（prefix_except_default），
+    // 之後點普通 NuxtLink，@nuxtjs/i18n route-locale-detect 才能確實把語系帶過去。
+    await setLocale(value as Parameters<typeof setLocale>[0])
+    try { (useNuxtApp() as any)._vueI18n?.setLocaleCookie?.(value) } catch {}
     const cur = router.currentRoute.value
     if (JSON.stringify(cur.query || {}) !== JSON.stringify(savedQuery) || (cur.hash || undefined) !== savedHash) {
       await router.replace({ path: cur.path, query: savedQuery, hash: savedHash })

@@ -2,22 +2,22 @@
   <div class="settings-page">
     <!-- Page Header -->
     <div class="mb-6">
-      <h1 class="text-2xl font-bold text-primary">Settings</h1>
+      <h1 class="text-2xl font-bold text-primary">{{ $t('Settings') }}</h1>
     </div>
 
     <div class="flex flex-col lg:flex-row gap-6">
-      <label class="lg:hidden block text-sm">Settings section<CommonAppNativeSelect aria-label="Settings section" class="form-control mt-2" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{item.label}}</option></CommonAppNativeSelect></label>
+      <label class="lg:hidden block text-sm">{{ $t('Settings section') }}<CommonAppNativeSelect aria-label="Settings section" class="form-control mt-2" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{ $t(item.label) }}</option></CommonAppNativeSelect></label>
       <!-- Settings Sidebar -->
       <div class="hidden lg:block lg:w-72 flex-shrink-0">
         <div class="settings-sidebar">
           <label class="settings-search">
             <UIcon name="i-heroicons-magnifying-glass" class="w-4 h-4 opacity-60" />
-            <input v-model="navSearch" type="search" :placeholder="'Find a setting…'" aria-label="Find a setting" />
+            <input v-model="navSearch" type="search" :placeholder="$t('Find a setting…')" :aria-label="$t('Find a setting')" />
           </label>
           <div v-for="group in visibleGroups" :key="group.label" class="settings-group">
-            <p class="settings-group-label">{{ group.label }}</p>
+            <p class="settings-group-label">{{ $t(group.label) }}</p>
             <nav class="space-y-1">
-              <NuxtLink
+              <NuxtLinkLocale
                 v-for="item in group.items"
                 :key="item.to"
                 :to="item.to"
@@ -25,8 +25,8 @@
                 :class="{ 'settings-nav-item-active': isActive(item.to) }"
               >
                 <UIcon :name="item.icon" class="w-5 h-5 flex-shrink-0" />
-                <span>{{ item.label }}</span>
-              </NuxtLink>
+                <span>{{ $t(item.label) }}</span>
+              </NuxtLinkLocale>
             </nav>
           </div>
           <p v-if="!visibleGroups.length" class="text-xs text-secondary px-3 py-4">{{ 'No matching settings.' }}</p>
@@ -39,7 +39,7 @@
           <!-- Content Header -->
           <div v-if="currentPageTitle" class="settings-content-header">
             <div class="flex items-center gap-2 text-sm text-secondary">
-              <NuxtLink to="/settings/general" class="hover:text-primary">Settings</NuxtLink>
+              <NuxtLinkLocale to="/settings/general" class="hover:text-primary">Settings</NuxtLinkLocale>
               <span>/</span>
               <span class="text-primary font-medium">{{ currentPageTitle }}</span>
             </div>

@@ -1465,5 +1465,21 @@
   "Enter the 6-digit code from your authenticator app, or a backup code.": "Enter the 6-digit code from your authenticator app, or a backup code.",
   "Login failed": "Login failed",
   "Unable to load monitors.": "Unable to load monitors.",
-  "Loading monitors...": "Loading monitors..."
+  "Loading monitors...": "Loading monitors...",
+  "General Settings": "General Settings",
+  "Settings section": "Settings section",
+  "Find a setting…": "Find a setting…",
+  "Find a setting": "Find a setting",
+  "Workspaces": "Workspaces",
+  "Profile": "Profile",
+  "Monitoring": "Monitoring",
+  "Workspace": "Workspace",
+  "Account & access": "Account & access",
+  "Preferences": "Preferences",
+  "System": "System",
+  "Vulnerability DB": "Vulnerability DB",
+  "Variables & Keys": "Variables & Keys",
+  "Backup / Restore": "Backup / Restore",
+  "MCP": "MCP",
+  "Bruno": "Bruno"
 }
