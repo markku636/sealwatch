@@ -1018,7 +1018,7 @@
   "threemaApiAuthenticationSecret": "閘道金鑰",
   "threemaBasicModeInfo": "註：此通知類型所使用的 Threema 閘道為基礎模式（伺服器端加密）。更多細節參見 {0}。",
   "apiKeysDisabledMsg": "由於停用登入驗證，API 金鑰也被停用。",
-  "Host Onesender": "",
+  "Host Onesender": "Host Onesender",
   "Token Onesender": "Onesender 權杖",
   "Recipient Type": "收件人類型",
   "Private Number": "私密號碼",
@@ -1504,5 +1504,6 @@
   "2FA code or backup code": "兩步驟驗證碼或備援碼",
   "000000 or XXXX-XXXX": "000000 或 XXXX-XXXX",
   "Enter the 6-digit code from your authenticator app, or a backup code.": "輸入驗證器的 6 位數代碼，或備援碼。",
-  "Login failed": "登入失敗"
+  "Login failed": "登入失敗",
+  "Close day details": "關閉當日詳情"
 }
