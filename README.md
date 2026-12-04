@@ -1,6 +1,8 @@
 # SealWatch Nuxt
 
-基於 [SealWatch](https://github.com/louislam/uptime-kuma) 設計理念，使用 **Nuxt.js 4** 重新開發的現代化監控系統。
+> English version: **[README.en.md](README.en.md)**
+
+基於 [Uptime Kuma](https://github.com/louislam/uptime-kuma) 設計理念，使用 **Nuxt.js 4** 重新開發的現代化監控系統。
 
 ![Nuxt](https://img.shields.io/badge/Nuxt-4.x-00DC82?style=flat-square&logo=nuxt.js)
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vue.js)
@@ -112,7 +114,7 @@ Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Tes
 67 `https://trip-morrow.com/` 皆指向 Discord 頻道 `Discord — Hermes agent`。
 
 ### 📊 功能亮點
-- 📈 多語言支援 (70+ 語言)
+- 📈 多語言支援（**73 個語系**，header 切換、語系藏路由、`fallbackLocale=en`、可在登入頁選語系）
 - 🎨 深色/淺色主題
 - 🔐 雙因素驗證 (2FA)
 - 📱 響應式設計
@@ -145,6 +147,45 @@ Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Tes
 不支援（畫面已明確標示）：Real Browser screenshot、Ping packet count/size、
 Monitor Conditions、自訂網域、舊類型 checker（TCP/Ping/DNS/SNMP 等可保存但不排程）。
 多地點探測、SMS/voice 通知不在本部署範圍。
+
+## 🆚 與 Uptime Kuma 比較（Uptime Kuma 沒有 / 痛點）
+
+SealWatch 是受 [Uptime Kuma](https://github.com/louislam/uptime-kuma) 啟發、用 **Nuxt 4** 重新開發的監控系統，
+不是 drop-in replacement；下表列出 **Uptime Kuma 原生沒有、SealWatch 補上的能力** 與它解決的痛點。
+（既有 TCP／Ping／DNS／Docker 等可保留但目前分散 worker 無 bounded adapter → 顯示 unsupported，不要視為可排程；
+HTTP proxy／NTLM／mTLS 未支援；非本表綠勾不代表功能完整對齊。）
+
+| 領域 | Uptime Kuma 原生 | SealWatch（這裡更完整） | 解決的痛點 |
+| --- | --- | --- | --- |
+| 🤖 **AI 尋檢 MCP** | 沒有 | `POST /api/v1/mcp` 唯讀 Streamable HTTP MCP；AI 可用 API key／session 跨監控、心跳、事件、通知、狀態頁查詢；`.mcp.json` + [docs/MCP.md](docs/MCP.md) | 監控資料要能被 AI agent 直接查詢，不必自己寫 API |
+| 🏢 **多租戶 workspace／environment** | 單實例 | `workspace` + `environment` 隔離、**URL 路由切開** `?ws=&env=`、可分享連結；API key 權限 | 一個實例要分團隊／環境，互不看到對方資料 |
+| 🗄️ **資料庫與部署** | 以 SQLite 為主 | **PostgreSQL + Prisma 6**、多 API／worker、**PostgreSQL lease/fencing**、Kubernetes 多節點 | 單機 SQLite 不夠撐 HA／多 worker |
+| 🔐 **加密 secrets** | 部分 | request／環境 **secrets 加密且不可回讀**、API key 不回傳明文、不外洩 `enc:v1:` | secrets 被截圖／被 API 回傳帶走 |
+| ✅ **宣告式回應斷言 + JSON Schema** | 基本 keyword | status/header/body/JSON/response-time 斷言 + **bounded JSON Schema 子集**（`jsonSchema`/`schemaValid`、拒 `$ref`）+ 試跑 | API 回傳結構變了才發現 |
+| 🛡️ **網站健檢 Website audit** | 沒有 | `POST /api/v1/site-audit`：HTTP/redirect、TLS、DNS、6 security headers、metadata、同站連結／混合內容、關鍵字、狀態碼；0–100／A–F；SSRF-strict；可排程 `site-audit` monitor | 只看「有沒有 up」，不看安全設定 |
+| 🛡️ **弱點／CVE 檢查 Security scan** | 沒有 | `/security-scan` + `/settings/vulnerability-db`：security headers、cookie、TLS、SPF/DMARC、技術指紋、**CISA KEV／OSV／NVD／GitHub Advisory／OWASP／EUVD／CIRCL + FIRST EPSS**、security rules + auto-update、**SSRF-strict、DNS/well-known 擁有權驗證**、OCSF-style finding、JSON | 不知道站台有已知 CVE／缺安全 header |
+| 🤖 **合成瀏覽器流程 Browser flows** | 基本 | `/browser-flows` 宣告式步驟（goto/click/fill/waitFor/assertVisible/assertText/assertValue）、Playwright headless、**逐步計時 + 失敗截圖 + trace**、不執行任意 JS、可排程 | 頁面能開但登入後流程壞了沒人知道 |
+| 🧪 **Bruno `.bru` + Bruno 風格編輯器** | 沒有 | `.bru` preview／**原子 paused import**／**Bruno 風格 UI 編輯器**（10 分頁、Raw、Bulk Edit、`{{變數}}` 自動完成、Send 回應面板、頁內環境變數）；JS **保留但不執行**；見 [BRUNO_COMPATIBILITY](docs/BRUNO_COMPATIBILITY.md) | 已有 Bruno collection 要搬進監控 |
+| 🧪 **Bruno multi-API test suite** | 沒有 | 跨步驟白名單萃取（`res.body.token`…）帶下一步、手動跑看逐步報告、**JSON/CSV**；不進 availability／通知 | API 之間有資料相依的多支請求要驗 |
+| 📜 **Monitoring as code** | 沒有 | `/monitoring-as-code` 匯出宣告式 JSON（**去 secret**）、diff 預覽、**原子套用**；browser-flow/site-audit body 保留 | monitor 設定要進版本控管／review |
+| 📊 **報表 Reports + SLA** | 基本 | `/reports`：24h／7d／30d／1y uptime／downtime／checks、SLA、**error budget**、**compare period**、分組、篩選、排序、**CSV**、**每頁 25 + 分頁**、URL 保留欄位；監控詳情 **Response Time 24h + 分頁**（`?rpage=`）+ **response-time percentiles/outliers** | 要出報表給客戶／SLO review |
+| 📈 **調查證據包** | 沒有 | 「Investigate」彙整心跳／TLS／健檢／flow trace／通知，**下載 JSON**；**失敗自動事件** `autoIncidentOnDown` + 狀態頁 | 故障後要把證據收齊給事後檢討 |
+| 📣 **狀態頁進階** | 基本 | 公開狀態頁 + **Email 雙重確認／退訂訂閱** + **webhook 訂閱者** + **durable outbox** + 通知日誌 + `impact` + 密碼保護 + SEO | 客戶要自助訂閱故障通知 |
+| 🌐 **多語系** | 多語但覆蓋不齊 | **73 個語系**、`fallbackLocale=en`、**懶載入**、header／手機切換器、**語系藏路由 `prefix_except_default`**、**登入頁選語系**、`html lang`、`scripts/check-i18n.mjs`、zh-TW 0 缺 | 非英語使用者看到半套 |
+| 🔌 **API v1 + OpenAPI** | Socket.IO 為主 | REST **`/api/v1`** + **OpenAPI `/api-docs`** + `gk_` 全域 API key + MCP | 要從其他系統串接 |
+
+## 📸 畫面截圖
+
+> 截圖為 demo 實例（`uptime.226network.com`，無真實 secrets）。
+
+| | |
+| --- | --- |
+| **登入頁（可選語系）**<br>![login](docs/screenshots/login.png) | **監控總覽 Dashboard**<br>![dashboard](docs/screenshots/dashboard.png) |
+| **監控列表 Monitors**<br>![monitors](docs/screenshots/monitors.png) | **監控詳情 + Response Time 24h 分頁**<br>![monitor-detail](docs/screenshots/monitor-detail.png) |
+| **報表 + SLA + CSV**<br>![reports](docs/screenshots/reports.png) | **漏洞資料庫 Vulnerability DB**<br>![vulnerability-db](docs/screenshots/vulnerability-db.png) |
+| **弱點檢查 Security scan**<br>![security-scan](docs/screenshots/security-scan.png) | **合成瀏覽器流程 Browser flows**<br>![browser-flows](docs/screenshots/browser-flows.png) |
+| **Monitoring as code**<br>![monitoring-as-code](docs/screenshots/monitoring-as-code.png) | **狀態頁 Status pages**<br>![status-pages](docs/screenshots/status-pages.png) |
+| **MCP 設定**<br>![mcp](docs/screenshots/mcp.png) | |
 
 ## 📁 專案結構
 
