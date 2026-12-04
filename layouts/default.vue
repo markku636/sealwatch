@@ -112,7 +112,7 @@
           <!-- Right side -->
           <div class="flex items-center gap-2 sm:gap-3 ml-auto">
             <!-- Language selector (hidden on small screens; mobile uses the nav below) -->
-            <div class="hidden md:block w-32 lg:w-40 shrink-0">
+            <div class="hidden md:block w-56 shrink-0">
               <CommonLanguageSelector />
             </div>
 
