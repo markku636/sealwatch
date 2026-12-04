@@ -1323,5 +1323,7 @@
   "2FA code or backup code": "2FA-Code oder Backup-Code",
   "000000 or XXXX-XXXX": "000000 oder XXXX-XXXX",
   "Enter the 6-digit code from your authenticator app, or a backup code.": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App oder einen Backup-Code ein.",
-  "Login failed": "Anmeldung fehlgeschlagen"
+  "Login failed": "Anmeldung fehlgeschlagen",
+  "Unable to load monitors.": "Monitore konnten nicht geladen werden.",
+  "Loading monitors...": "Monitore werden geladen..."
 }

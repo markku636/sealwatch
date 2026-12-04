@@ -1463,5 +1463,7 @@
   "2FA code or backup code": "2FA code or backup code",
   "000000 or XXXX-XXXX": "000000 or XXXX-XXXX",
   "Enter the 6-digit code from your authenticator app, or a backup code.": "Enter the 6-digit code from your authenticator app, or a backup code.",
-  "Login failed": "Login failed"
+  "Login failed": "Login failed",
+  "Unable to load monitors.": "Unable to load monitors.",
+  "Loading monitors...": "Loading monitors..."
 }

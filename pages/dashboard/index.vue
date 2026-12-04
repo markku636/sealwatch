@@ -137,11 +137,11 @@
       </div>
     </div>
 
-    <p v-if="error" role="alert">Unable to load monitors. <button type="button" class="link ml-1" :disabled="pending" @click="refresh()">{{ $t('Retry') }}</button></p>
+    <p v-if="error" role="alert">{{ $t('Unable to load monitors.') }} <button type="button" class="link ml-1" :disabled="pending" @click="refresh()">{{ $t('Retry') }}</button></p>
     <MonitorPagination v-if="!failedEmpty" :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
     <div v-if="pending" class="text-center py-8">
       <div class="spinner w-8 h-8 mx-auto"></div>
-      <p class="text-secondary mt-2">Loading monitors...</p>
+      <p class="text-secondary mt-2">{{ $t('Loading monitors...') }}</p>
     </div>
     <div v-else-if="!failedEmpty && filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
       <template v-if="monitors.length === 0">

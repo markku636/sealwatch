@@ -1349,5 +1349,7 @@
   "btRunTest": "运行测试",
   "btSaveSettings": "保存设置",
   "btStopFirst": "失败即停止",
-  "btCreating": "创建中…"
+  "btCreating": "创建中…",
+  "Unable to load monitors.": "无法加载监控。",
+  "Loading monitors...": "正在加载监控…"
 }
