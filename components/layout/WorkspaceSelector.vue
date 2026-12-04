@@ -20,7 +20,7 @@
   </div>
 </template>
 <script setup lang="ts">
-const { workspaces, current, environment, load, change, syncRouteWithWorkspace } = useWorkspace()
+const { workspaces, current, environment, load, change } = useWorkspace()
 
 function changeWorkspace(value: unknown) {
   change(Number(value), environment.value?.id)
@@ -31,6 +31,5 @@ function changeEnvironment(value: unknown) {
 
 onMounted(async () => {
   await load().catch(() => {})
-  syncRouteWithWorkspace()
 })
 </script>
