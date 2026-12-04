@@ -902,8 +902,8 @@ html.dark .link:hover {
 }
 
 /* Workspace / Environment 下拉：加高、減垂直 padding、保留 native 箭頭空間，避免高度被栽切。 */
-select.app-select[aria-label="Workspace"],
-select.app-select[aria-label="Environment"] {
+select.app-select[aria-label="Workspace"]:not(.h-8),
+select.app-select[aria-label="Environment"]:not(.h-8) {
   height: 2.25rem;          /* 36px，內容不被裁 */
   min-height: 2.25rem;
   padding-top: 0.25rem;
