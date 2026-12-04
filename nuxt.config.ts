@@ -94,6 +94,8 @@ export default defineNuxtConfig({
     defaultLocale: 'en',
     // 語系藏在路由：英文（預設）不帶前綴，其他語系帶前綴（例如 /zh-TW/monitors）。
     strategy: 'prefix_except_default',
+    // 語系只從路由前綴 + 目前 locale 決定；不用瀏覽器語言偵測，避免 i18n_redirected 蓋掉語系、點選單掉回 en。
+    detectBrowserLanguage: false,
   },
 
   // Color mode configuration
