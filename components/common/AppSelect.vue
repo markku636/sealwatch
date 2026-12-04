@@ -25,10 +25,10 @@ const ui = computed<any>(() => ({
   </USelectMenu>
 </template>
 
-<style scoped>
-/* Nuxt UI 的 trailing chevron 在此版本未正確釘在右側（實測 left:10px、overlap label），
-   明確釘回右側並保留 padding，讓 icon 不壓到字、各 select 一致。 */
-:deep(span.absolute.end-0) {
+<style>
+/* Nuxt UI 的 trailing chevron 在此版本未正確釘在右側（實測 left:10px、overlap label）。
+   scoped 的 data-v 對 USelectMenu 內部結構不生效，故用全域規則釘回右側，讓 icon 不壓到字。 */
+span.absolute.end-0 {
   left: auto !important;
   inset-inline-end: 0.5rem !important;
   right: 0.5rem !important;

@@ -99,7 +99,8 @@ definePageMeta({
 })
 
 const { fetch: refreshSession } = useUserSession()
-const { t: $t } = (useI18n as any)()
+const { t: $t, locale: loginLocale } = (useI18n as any)()
+useHead({ htmlAttrs: { lang: loginLocale } })
 
 const form = reactive({
   username: '',
