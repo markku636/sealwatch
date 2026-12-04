@@ -7,21 +7,6 @@ import { ensureLocaleMessages } from '~/composables/useLocaleMessages'
 const route = useRoute()
 const router = useRouter()
 
-/** 語系藏在路由前綴：切換時把目前頁面換到新語系路徑（預設 en 不帶前綴）。 */
-function switchRouteLanguage(code: string) {
-  try {
-    const current = String(route.path || '/')
-    const first = current.split('/')[1] || ''
-    const known = (locales.value as Array<{ code: string }>).map(l => l.code)
-    const stripped = known.includes(first) ? current.replace(new RegExp(`^/${first}(?=/|$)`), '') || '/' : current
-    const target = code === 'en' ? stripped : `/${code}${stripped === '/' ? '' : stripped}`
-    if (target !== current || String(route.fullPath) !== target) {
-      // 語系經路由前綴傳遞，且保留既有 query（?ws=&env=&rpage=…）與 hash，不被切換語系吃掉。
-      void router.push({ path: target, query: { ...route.query }, hash: route.hash || undefined })
-    }
-  } catch { /* 路由切換失敗不影響語言狀態 */ }
-}
-
 const availableLocales = computed(() => {
   const options = (locales.value as Array<{ code: string; name: string }>).map(l => ({
     label: l.name,
@@ -43,8 +28,16 @@ const currentLocale = computed({
   set: async (value: string) => {
     // 先載入該語系訊息再切換，避免 $t() 在切換瞬間回傳 key。
     await ensureLocaleMessages(value)
-    setLocale(value as Parameters<typeof setLocale>[0])
-    switchRouteLanguage(value)
+    // 語系經路由傳遞：@nuxtjs/i18n setLocale 會自行 navigate 到語系前綴路徑，必須 await 避免 race。
+    // 切換前捕捉既有 query/hash，切換後還原，不被吃掉（?ws=&env=&rpage=…）。
+    const savedQuery = JSON.parse(JSON.stringify(route.query || {})) as any
+    const savedHash = route.hash || undefined
+    await setLocale(value as Parameters<typeof setLocale>[0])
+    const cur = router.currentRoute.value
+    const sameQuery = JSON.stringify(cur.query || {}) === JSON.stringify(savedQuery)
+    if (!sameQuery || (cur.hash || undefined) !== savedHash) {
+      await router.replace({ path: cur.path, query: savedQuery, hash: savedHash })
+    }
     void persistLanguage(value)
   },
 })
