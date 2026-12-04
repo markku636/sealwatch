@@ -375,6 +375,11 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <button type="button" class="btn btn-secondary" :disabled="loading" @click="retryLoad">{{ $t('Refresh') }}</button>
         <button type="button" class="btn btn-secondary" @click="copyReportUrl">{{ $t('Copy link') }}</button>
         <span v-if="copyStatus" :role="copyStatus.ok ? 'status' : 'alert'" :class="copyStatus.ok ? 'text-xs text-secondary' : 'text-xs text-red-400'">{{ copyStatus.text }}</span>
+        <!-- Export CSV 放在 Columns 之前：Columns 下拉是 absolute z-20，放在它後面的話
+             在 flex-wrap 工具列換行時會被下拉面板覆蓋、按鈕點不到。 -->
+        <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
+          {{ $t('Export CSV') }}<template v-if="rows.length"> ({{ allDisplayRows.length }})</template>
+        </button>
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
@@ -411,9 +416,6 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           :aria-pressed="period === item.value"
           :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
           {{ $t(item.label) }}
-        </button>
-        <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
-          {{ $t('Export CSV') }}<template v-if="rows.length"> ({{ allDisplayRows.length }})</template>
         </button>
       </div>
     </div>
