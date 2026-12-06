@@ -3,6 +3,9 @@
  * Language selector. Uses a searchable menu so 70+ locales stay usable.
  */
 const { locale, locales, setLocale } = (useI18n as any)()
+// native：改用原生 select + .input-field，與其他表單欄位視覺一致（登入頁）。
+const props = defineProps<{ native?: boolean }>()
+const native = computed(() => props.native === true)
 import { ensureLocaleMessages } from '~/composables/useLocaleMessages'
 const route = useRoute()
 const router = useRouter()
@@ -45,7 +48,12 @@ const currentLocale = computed({
 </script>
 
 <template>
+  <!-- native：與其他表單欄位一致的原生 select（登入頁等無 header 場景）。 -->
+  <select v-if="native" v-model="currentLocale" class="input-field" aria-label="Language">
+    <option v-for="l in availableLocales" :key="l.value" :value="l.value">{{ l.label }}</option>
+  </select>
   <CommonAppSelect
+    v-else
     v-model="currentLocale"
     :items="availableLocales"
     value-key="value"

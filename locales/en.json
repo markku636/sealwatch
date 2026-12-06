@@ -1481,5 +1481,11 @@
   "Variables & Keys": "Variables & Keys",
   "Backup / Restore": "Backup / Restore",
   "MCP": "MCP",
-  "Bruno": "Bruno"
+  "Bruno": "Bruno",
+  "Add Monitor": "Add Monitor",
+  "Monitor created": "Monitor created",
+  "Unable to create monitor": "Unable to create monitor",
+  "Continue to dashboard": "Continue to dashboard",
+  "Request failed": "Request failed",
+  "Save this push URL. Editors can view it again on the monitor detail page.": "Save this push URL. Editors can view it again on the monitor detail page."
 }

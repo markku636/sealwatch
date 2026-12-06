@@ -913,3 +913,10 @@ select.app-select[aria-label="Environment"]:not(.h-8) {
   line-height: 1.5rem;
   overflow: visible;
 }
+/* 下拉防裁切加固（不改變高度/寬度）：不讓 trigger 文字被 clip，popup 可完整顯示。 */
+select.app-select,
+.app-select,
+select { overflow: visible; }
+select.app-select:not([multiple]):not([size]) { line-height: 1.25rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* 32px h-8 緊湊型別必須維持 32px；line-height 調整後仍需釘住高度。 */
+select.app-select.h-8:not([multiple]):not([size]) { height: 2rem; }

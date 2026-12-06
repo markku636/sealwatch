@@ -55,7 +55,7 @@
         <!-- Language -->
         <div class="form-group">
           <label class="input-label">{{ $t('Language') }}</label>
-          <div class="w-full"><CommonLanguageSelector /></div>
+          <div class="w-full"><CommonLanguageSelector native /></div>
         </div>
 
         <!-- Remember me -->

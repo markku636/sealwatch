@@ -11,7 +11,7 @@ const content = computed<any>(() => ({
 }))
 const ui = computed<any>(() => ({
   base: 'w-full pr-10 text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400',
-  content: 'z-[100] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-xl ring-1 ring-black/10 dark:ring-white/10 max-h-96 overflow-y-auto w-[var(--reka-select-trigger-width)]',
+  content: 'z-[100] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-xl ring-1 ring-black/10 dark:ring-white/10 max-h-[min(70vh,32rem)] overflow-y-auto w-[var(--reka-select-trigger-width)]',
   item: 'cursor-pointer text-gray-900 dark:text-gray-100 data-[highlighted]:bg-gray-100 dark:data-[highlighted]:bg-gray-800',
   ...((attrs.ui as Record<string, unknown>) || {}),
 }))

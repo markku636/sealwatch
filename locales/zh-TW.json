@@ -1523,5 +1523,11 @@
   "Variables & Keys": "變數與金鑰",
   "Backup / Restore": "備份／還原",
   "MCP": "MCP",
-  "Bruno": "Bruno"
+  "Bruno": "Bruno",
+  "Add Monitor": "新增監控",
+  "Monitor created": "監控已建立",
+  "Unable to create monitor": "無法建立監控",
+  "Continue to dashboard": "繼續到儀表板",
+  "Request failed": "請求失敗",
+  "Save this push URL. Editors can view it again on the monitor detail page.": "請儲存此推播網址。編輯者之後可在監控詳細頁再次查看。"
 }
