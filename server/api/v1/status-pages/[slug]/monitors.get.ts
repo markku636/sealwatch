@@ -1,3 +1,4 @@
+import { groupHealth, type GroupHealth } from '../../../../utils/group-health'
 import { raiseStatusByIncidents } from '../../../../services/status-page/overall-status'
 import { visibleStatusPage } from '../../../../utils/public-status'
 import { getRequestSession } from '../../../../utils/request-session'
@@ -96,18 +97,11 @@ export default defineEventHandler(async (event) => {
     select: { groupId: true, monitor: { select: { active: true, states: { select: { status: true }, take: 1 } } } },
     take: 4000,
   })
-  const groupStatus = new Map<number, string>()
+  // P9-U9：群組彙總狀態＋各狀態數量（群組標題顯示「2 down」）
+  const groupHealthById = new Map<number, GroupHealth>()
   for (const group of groupsWithCounts) {
-    const rows = groupLinks.filter(link => link.groupId === group.id && link.monitor.active)
-    const statuses = rows.map(link => link.monitor.states[0]?.status ?? 2)
-    let status = 'unknown'
-    if (statuses.length) {
-      if (statuses.includes(0)) status = 'down'
-      else if (statuses.includes(3)) status = 'maintenance'
-      else if (statuses.includes(2) || statuses.includes(1) === false) status = 'pending'
-      else status = 'up'
-    }
-    groupStatus.set(group.id, status)
+    const statuses = groupLinks.filter(link => link.groupId === group.id && link.monitor.active).map(link => link.monitor.states[0]?.status ?? null)
+    groupHealthById.set(group.id, groupHealth(statuses))
   }
 
   // Build group tabs
@@ -115,7 +109,9 @@ export default defineEventHandler(async (event) => {
     id: group.id,
     name: group.name,
     count: group._count.monitors,
-    status: groupStatus.get(group.id) || 'unknown',
+    status: groupHealthById.get(group.id)?.status || 'unknown',
+    down: groupHealthById.get(group.id)?.down ?? 0,
+    maintenance: groupHealthById.get(group.id)?.maintenance ?? 0,
   }))
 
   // If no pagination, load all data (for edit mode)

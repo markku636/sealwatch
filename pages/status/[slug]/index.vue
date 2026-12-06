@@ -1092,6 +1092,8 @@ function formatLastUpdated(date: Date | null) {
               <span class="ml-2 text-xs text-gray-400">
                 ({{ tab.count || 0 }})
               </span>
+              <span v-if="tab.down" class="ml-1.5 group-health-badge group-health-down" data-testid="group-down-count">{{ $t('{count} down', { count: tab.down }) }}</span>
+              <span v-if="tab.maintenance" class="ml-1.5 group-health-badge group-health-maintenance" data-testid="group-maintenance-count">{{ $t('{count} in maintenance', { count: tab.maintenance }) }}</span>
             </button>
           </div>
         </div>
@@ -1628,4 +1630,7 @@ function formatLastUpdated(date: Date | null) {
   background-color: #0d1117;
   border-color: #1d2634;
 }
+.group-health-badge { display: inline-block; padding: 0 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; line-height: 1.1rem; }
+.group-health-down { background: rgba(225, 29, 72, 0.12); color: #e11d48; }
+.group-health-maintenance { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
 </style>

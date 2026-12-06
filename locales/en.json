@@ -1775,5 +1775,7 @@
   "{count} new": "{count} new",
   "More severe": "More severe",
   "{count} fixed": "{count} fixed",
-  "Less severe": "Less severe"
+  "Less severe": "Less severe",
+  "{count} down": "{count} down",
+  "{count} in maintenance": "{count} in maintenance"
 }

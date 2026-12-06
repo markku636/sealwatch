@@ -1817,5 +1817,7 @@
   "{count} new": "新增 {count} 項",
   "More severe": "更嚴重",
   "{count} fixed": "已修好 {count} 項",
-  "Less severe": "較不嚴重"
+  "Less severe": "較不嚴重",
+  "{count} down": "{count} 個離線",
+  "{count} in maintenance": "{count} 個維護中"
 }

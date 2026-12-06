@@ -77,6 +77,9 @@ interface GroupTab {
   name: string
   count: number
   status?: string
+  /** P9-U9：群組內離線／維護中的監控數 */
+  down?: number
+  maintenance?: number
 }
 
 interface Pagination {
