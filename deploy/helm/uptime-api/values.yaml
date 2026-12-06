@@ -36,9 +36,13 @@ api:
   replicas: 2
 worker:
   replicas: 2
+# P1.3 DB 連線預算（templates/db-budget.yaml）：渲染時檢查最多副本的連線總數不超過 maxConnections，
+# 超過就讓 helm 失敗。maxConnections 要與 PostgreSQL 的 max_connections 一致；0 關閉檢查。
+database:
+  maxConnections: 200
+  reservedConnections: 10   # migration Job、KEDA 查詢、管理工具
 # P2 自動擴縮（templates/autoscaling.yaml）。開啟後上面的 replicas 不再寫進 Deployment。
-# worker 需要叢集裝好 KEDA；PostgreSQL max_connections 要容得下
-# maxReplicas × WORKER_DB_POOL_SIZE + api 連線（計劃書決策：200）。
+# worker 需要叢集裝好 KEDA。
 autoscaling:
   worker:
     enabled: false

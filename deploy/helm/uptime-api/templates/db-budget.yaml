@@ -1,0 +1,28 @@
+{{- /*
+  P1.3 DB 連線預算：渲染時檢查「最多副本 × 每個 pod 的連線數＋保留」不超過 PostgreSQL max_connections，
+  超過就讓 helm template／upgrade 直接失敗，而不是擴容到一半撞 "too many clients"。不產生任何資源。
+
+  每個 pod 的連線（與程式一致）：
+    api    = DB_POOL_SIZE（server/utils/prisma.ts，預設 6）＋ 1（state-bridge 的 LISTEN 連線）
+    worker = DB_POOL_SIZE ＋ WORKER_DB_POOL_SIZE（server/utils/worker-prisma.ts）；worker 角色不跑 state-bridge（server/services/monitor/runtime.ts）
+  副本數：該角色開了 autoscaling 就用 maxReplicas，否則用固定 replicas。
+  database.maxConnections 設 0 關閉檢查。
+*/ -}}
+{{- if .Values.application.enabled }}
+{{- $db := .Values.database | default dict }}
+{{- $max := int ($db.maxConnections | default 0) }}
+{{- if gt $max 0 }}
+{{- $as := .Values.autoscaling }}
+{{- $pool := int (.Values.config.DB_POOL_SIZE | default 6) }}
+{{- $workerPool := int (.Values.config.WORKER_DB_POOL_SIZE | default 3) }}
+{{- $apiReplicas := int (ternary $as.api.maxReplicas .Values.api.replicas $as.api.enabled) }}
+{{- $workerReplicas := int (ternary $as.worker.maxReplicas .Values.worker.replicas $as.worker.enabled) }}
+{{- $reserved := int ($db.reservedConnections | default 0) }}
+{{- $apiConns := mul $apiReplicas (add $pool 1) }}
+{{- $workerConns := mul $workerReplicas (add $pool $workerPool) }}
+{{- $total := add $apiConns $workerConns $reserved }}
+{{- if gt $total $max }}
+{{- fail (printf "database connection budget exceeded: api %d pods x %d + worker %d pods x %d + reserved %d = %d > database.maxConnections %d. Lower maxReplicas or DB_POOL_SIZE/WORKER_DB_POOL_SIZE, or raise PostgreSQL max_connections and database.maxConnections (0 disables this check)." $apiReplicas (add $pool 1) $workerReplicas (add $pool $workerPool) $reserved $total $max) }}
+{{- end }}
+{{- end }}
+{{- end }}

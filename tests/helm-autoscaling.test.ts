@@ -25,3 +25,22 @@ test('values 預設關閉自動擴縮', () => {
   assert.match(values, /autoscaling:\n  worker:\n    enabled: false/)
   assert.match(values, /  api:\n    enabled: false/)
 })
+
+test('db budget template uses the same pool defaults and roles as the server code', () => {
+  const template = readFileSync(new URL('../deploy/helm/uptime-api/templates/db-budget.yaml', import.meta.url), 'utf8')
+  const prismaSource = readFileSync(new URL('../server/utils/prisma.ts', import.meta.url), 'utf8')
+  const workerSource = readFileSync(new URL('../server/utils/worker-prisma.ts', import.meta.url), 'utf8')
+  const runtimeSource = readFileSync(new URL('../server/services/monitor/runtime.ts', import.meta.url), 'utf8')
+  const values = readFileSync(new URL('../deploy/helm/uptime-api/values.yaml', import.meta.url), 'utf8')
+  // API pool 預設與 server/utils/prisma.ts 一致
+  const apiDefault = /DB_POOL_SIZE\|\|url\.searchParams\.get\('connection_limit'\)\|\|(\d+)/.exec(prismaSource)?.[1]
+  assert.equal(/\.Values\.config\.DB_POOL_SIZE \| default (\d+)/.exec(template)?.[1], apiDefault)
+  // worker pool 預設與 worker-prisma.ts 一致
+  const workerDefault = /positiveSetting\('WORKER_DB_POOL_SIZE',(\d+)/.exec(workerSource)?.[1]
+  assert.equal(/\.Values\.config\.WORKER_DB_POOL_SIZE \| default (\d+)/.exec(template)?.[1], workerDefault)
+  // state-bridge（LISTEN 連線）只在非 worker 角色：api 每 pod +1，worker 不加
+  assert.match(runtimeSource, /if\(options\.role!=='worker'\)\{bridge=new StateBridge\(\)/)
+  assert.match(template, /\$apiConns := mul \$apiReplicas \(add \$pool 1\)/)
+  assert.match(template, /\$workerConns := mul \$workerReplicas \(add \$pool \$workerPool\)/)
+  assert.match(values, /^database:\n  maxConnections: 200\n/m)
+})
