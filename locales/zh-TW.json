@@ -1880,5 +1880,16 @@
   "Move {name} to group": "把 {name} 移到群組",
   "Move to…": "移到…",
   "Untitled group": "未命名群組",
-  "drag monitors here": "把監控拖到這裡"
+  "drag monitors here": "把監控拖到這裡",
+  "Combined monitors": "組合的監控",
+  "At least {n} up": "至少 {n} 個正常",
+  "{up} of {counted} counted monitors up": "計入的 {counted} 個監控中 {up} 個正常",
+  "Paused, deleted or not in this environment": "已暫停、已刪除或不在此環境",
+  "up": "正常",
+  "down": "離線",
+  "maintenance": "維護中",
+  "unavailable": "無法使用",
+  "not counted": "不計入",
+  "Maintenance and pending monitors are not counted": "維護中與等待中的監控不計入",
+  "Failed to load": "載入失敗"
 }

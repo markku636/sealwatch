@@ -111,6 +111,9 @@
 
       <div v-if="lastHeartbeat?.assertionResults" class="section-card"><MonitorAssertionResults :result="lastHeartbeat.assertionResults" /></div>
 
+      <!-- P3-D8 組合監控：子監控即時狀態 -->
+      <MonitorCompositeChildren v-if="monitor?.type === 'composite'" ref="compositeCard" :monitor-id="monitorId" />
+
       <!-- Visual diff / browser-flow / site-compare 證據（site-compare 用精簡兩站比較） -->
       <div v-if="showVisualPanel" class="section-card space-y-4">
         <div class="flex items-center justify-between">
@@ -808,6 +811,7 @@ const { $socket } = useNuxtApp()
 
 const monitorId = computed(() => Number(route.params.id))
 const monitor = ref<any>(null)
+const compositeCard = ref<{ load: () => Promise<void> } | null>(null)
 const exportingBruno = ref(false)
 
 async function exportToBruno() {
@@ -1233,6 +1237,8 @@ onMounted(async () => {
         // Add new heartbeat with animation flag
         const newHeartbeat = { ...data.heartbeat, isNew: true }
         heartbeats.value.unshift(newHeartbeat)
+        // 組合監控：每次新的判斷後重讀子監控狀態
+        if (monitor.value?.type === 'composite') void compositeCard.value?.load()
         
         // Remove animation flag after animation completes
         setTimeout(() => {

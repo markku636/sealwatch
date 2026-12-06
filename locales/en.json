@@ -1838,5 +1838,16 @@
   "Move {name} to group": "Move {name} to group",
   "Move to…": "Move to…",
   "Untitled group": "Untitled group",
-  "drag monitors here": "drag monitors here"
+  "drag monitors here": "drag monitors here",
+  "Combined monitors": "Combined monitors",
+  "At least {n} up": "At least {n} up",
+  "{up} of {counted} counted monitors up": "{up} of {counted} counted monitors up",
+  "Paused, deleted or not in this environment": "Paused, deleted or not in this environment",
+  "up": "up",
+  "down": "down",
+  "maintenance": "maintenance",
+  "unavailable": "unavailable",
+  "not counted": "not counted",
+  "Maintenance and pending monitors are not counted": "Maintenance and pending monitors are not counted",
+  "Failed to load": "Failed to load"
 }
