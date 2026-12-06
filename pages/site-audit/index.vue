@@ -2,10 +2,10 @@
   <div class="page-container">
     <div class="mb-6 flex items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold text-primary">Bulk website audit</h1>
-        <p class="text-secondary mt-1">Inspect up to 20 URLs with the same bounded checks as the one-shot audit. Results are sorted by risk so problems surface first.</p>
+        <h1 class="text-2xl font-bold text-primary">{{ $t('Bulk website audit') }}</h1>
+        <p class="text-secondary mt-1">{{ $t('Inspect up to 20 URLs with the same bounded checks as the one-shot audit. Results are sorted by risk so problems surface first.') }}</p>
       </div>
-      <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>
+      <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
     </div>
 
     <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" aria-label="Audit and security modes">
@@ -20,26 +20,26 @@
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <label class="block flex-1 min-w-64">
-          <span class="text-sm text-toned">URLs <span class="text-tertiary">(one per line or comma/space separated, max {{ MAX_URLS }})</span></span>
+          <span class="text-sm text-toned">{{ $t('URLs') }} <span class="text-tertiary">{{ $t('(one per line or comma/space separated, max {max})', { max: MAX_URLS }) }}</span></span>
           <textarea v-model="rawUrls" rows="8" maxlength="20000" aria-label="URLs to audit"
             placeholder="https://example.com&#10;https://markkulab.net" class="input-field mt-1 font-mono text-sm"></textarea>
         </label>
       </div>
       <div class="mt-2 text-sm" aria-live="polite">
-        <span :class="urls.length === MAX_URLS ? 'text-amber-500' : 'text-tertiary'">{{ urls.length }} / {{ MAX_URLS }} valid URLs</span>
-        <span v-if="invalidEntries.length" class="text-amber-500 ml-3">{{ invalidEntries.length }} skipped — {{ invalidSummary }}</span>
-        <span v-if="overLimitCount" class="text-amber-500 ml-3">{{ overLimitCount }} extra URL(s) ignored</span>
+        <span :class="urls.length === MAX_URLS ? 'text-amber-500' : 'text-tertiary'">{{ $t('{count} / {max} valid URLs', { count: urls.length, max: MAX_URLS }) }}</span>
+        <span v-if="invalidEntries.length" class="text-amber-500 ml-3">{{ $t('{count} skipped — {summary}', { count: invalidEntries.length, summary: invalidSummary }) }}</span>
+        <span v-if="overLimitCount" class="text-amber-500 ml-3">{{ $t('{count} extra URL(s) ignored', { count: overLimitCount }) }}</span>
       </div>
       <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" class="btn btn-secondary small-btn" @click="loadSamples">Load examples</button>
-        <button type="button" class="btn btn-secondary small-btn" :disabled="!rawUrls" @click="clearUrls">Clear list</button>
+        <button type="button" class="btn btn-secondary small-btn" @click="loadSamples">{{ $t('Load examples') }}</button>
+        <button type="button" class="btn btn-secondary small-btn" :disabled="!rawUrls" @click="clearUrls">{{ $t('Clear list') }}</button>
       </div>
       <label class="block mt-3">
-        <span class="text-sm text-toned">Expected keyword <span class="text-tertiary">(optional, applied to all)</span></span>
+        <span class="text-sm text-toned">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional, applied to all)') }}</span></span>
         <input v-model="keyword" type="text" maxlength="200" aria-label="Expected keyword" class="input-field mt-1" />
       </label>
       <label class="block mt-3">
-        <span class="text-sm text-toned">Expected HTTP status <span class="text-tertiary">(optional, applied to all)</span></span>
+        <span class="text-sm text-toned">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional, applied to all)') }}</span></span>
         <input v-model.number="expectedStatus" type="number" min="100" max="599" aria-label="Expected HTTP status" placeholder="200" class="input-field mt-1 w-40" />
       </label>
       <div class="flex flex-wrap gap-3 mt-3">
@@ -50,20 +50,20 @@
       </div>
       <p v-if="batchError" role="alert" class="text-sm text-red-400 mt-3">
         {{ batchError }}
-        <button type="button" class="underline ml-2" @click="lastRecheckRow ? recheckRow(lastRecheckRow) : run()">Try again</button>
+        <button type="button" class="underline ml-2" @click="lastRecheckRow ? recheckRow(lastRecheckRow) : run()">{{ $t('Try again') }}</button>
       </p>
       <div class="selection-bar">
         <button type="button" class="btn btn-primary" :disabled="combinedMode ? (combinedBusy || !urls.length) : (busy || !urls.length)"
           title="Ctrl/Cmd + Enter" @click="combinedMode ? runCombined() : run()">
-          <template v-if="combinedMode">{{ combinedBusy ? 'Running both…' : 'Run audit & security' }}</template>
-          <template v-else>{{ busy ? `Auditing ${urls.length} URLs…` : `Audit ${urls.length || ''} URLs` }}</template>
+          <template v-if="combinedMode">{{ combinedBusy ? $t('Running both…') : $t('Run audit & security') }}</template>
+          <template v-else>{{ busy ? $t('Auditing {count} URLs…', { count: urls.length }) : $t('Audit {count} URLs', { count: urls.length || '' }) }}</template>
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
         <button v-if="!combinedMode" type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" title="Run website audit and security scan together" @click="runCombinedAndFocus">
-          {{ combinedBusy ? 'Running both…' : 'Run audit & security' }}
+          {{ combinedBusy ? $t('Running both…') : $t('Run audit & security') }}
         </button>
-        <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">Download CSV</button>
-        <span class="text-sm text-toned">Passive checks only · no pages are modified</span>
+        <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">{{ $t('Download CSV') }}</button>
+        <span class="text-sm text-toned">{{ $t('Passive checks only · no pages are modified') }}</span>
       </div>
     </div>
 
@@ -72,63 +72,63 @@
 
     <div v-if="result" class="card card-body">
       <div class="flex flex-wrap items-center gap-3 mb-4">
-        <h2 class="section-title !mb-0">Results</h2>
-        <span class="badge badge-success">{{ result.passed }} clean</span>
-        <span class="badge badge-warning">{{ result.failed }} with findings</span>
-        <span class="badge badge-danger">{{ result.errors }} errors</span>
+        <h2 class="section-title !mb-0">{{ $t('Results') }}</h2>
+        <span class="badge badge-success">{{ $t('{count} clean', { count: result.passed }) }}</span>
+        <span class="badge badge-warning">{{ $t('{count} with findings', { count: result.failed }) }}</span>
+        <span class="badge badge-danger">{{ $t('{count} errors', { count: result.errors }) }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-4">
         <input v-model="search" type="search" aria-label="Filter results by URL" placeholder="Filter by URL…" class="input-field filter-search" />
         <label class="flex items-center gap-1 text-sm text-toned">
-          Sort
+          {{ $t('Sort') }}
           <CommonAppNativeSelect v-model="sortKey" aria-label="Sort results" class="input-field filter-select">
-            <option value="worst">Worst score first</option>
-            <option value="best">Best score first</option>
-            <option value="slowest">Slowest first</option>
-            <option value="input">Input order</option>
+            <option value="worst">{{ $t('Worst score first') }}</option>
+            <option value="best">{{ $t('Best score first') }}</option>
+            <option value="slowest">{{ $t('Slowest first') }}</option>
+            <option value="input">{{ $t('Input order') }}</option>
           </CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
-          Grade
+          {{ $t('Grade') }}
           <CommonAppNativeSelect v-model="gradeFilter" aria-label="Filter by grade" class="input-field filter-select">
-            <option value="all">All grades</option>
+            <option value="all">{{ $t('All grades') }}</option>
             <option value="A">A</option>
             <option value="B">B</option>
             <option value="C">C</option>
             <option value="D">D</option>
             <option value="F">F</option>
-            <option value="errors">Errors</option>
+            <option value="errors">{{ $t('Errors') }}</option>
           </CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
           <input v-model="onlyIssues" type="checkbox" aria-label="Only show URLs with findings" />
-          Only with findings
+          {{ $t('Only with findings') }}
         </label>
         <button type="button" class="btn btn-secondary small-btn" @click="copyAllSummary">
-          {{ copiedKey === 'all' ? 'Copied' : 'Copy summary' }}
+          {{ copiedKey === 'all' ? $t('Copied') : $t('Copy summary') }}
         </button>
         <button type="button" class="btn btn-secondary small-btn" aria-label="Copy audit link" @click="copyAuditLink">
-          {{ copiedKey === 'link' ? 'Copied link' : 'Copy link' }}
+          {{ copiedKey === 'link' ? $t('Copied link') : $t('Copy link') }}
         </button>
         <button type="button" class="btn btn-secondary small-btn" :disabled="scheduling || !schedulableRows.length"
           :aria-label="`Schedule ${schedulableRows.length} monitors`" @click="scheduleAll">
-          {{ scheduling ? 'Scheduling…' : `Schedule all (${schedulableRows.length})` }}
+          {{ scheduling ? $t('Scheduling…') : $t('Schedule all ({count})', { count: schedulableRows.length }) }}
         </button>
         <button type="button" class="btn btn-secondary small-btn" :disabled="!result.results.length"
-          aria-label="Security scan these URLs" @click="openInSecurityScan">Security scan these URLs →</button>
+          aria-label="Security scan these URLs" @click="openInSecurityScan">{{ $t('Security scan these URLs →') }}</button>
       </div>
       <p v-if="scheduleNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ scheduleNotice }}</p>
       <p v-if="recheckNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ recheckNotice }}</p>
       <p v-if="scheduleError" role="alert" class="text-sm text-red-400 mb-2">{{ scheduleError }}</p>
-      <p v-if="!result.results.length" class="text-sm text-secondary">No URLs were audited.</p>
+      <p v-if="!result.results.length" class="text-sm text-secondary">{{ $t('No URLs were audited.') }}</p>
       <p v-else-if="!visibleRows.length" class="text-sm text-secondary">
-        No rows match these filters.
-        <button type="button" class="underline ml-2" @click="resetFilters">Reset filters</button>
+        {{ $t('No rows match these filters.') }}
+        <button type="button" class="underline ml-2" @click="resetFilters">{{ $t('Reset filters') }}</button>
       </p>
       <div v-else class="overflow-x-auto">
         <table class="table">
           <thead>
-            <tr><th class="w-8"><span class="sr-only">Expand</span></th><th>URL</th><th>Score</th><th>Grade</th><th>Findings</th><th>Time</th></tr>
+            <tr><th class="w-8"><span class="sr-only">{{ $t('Expand') }}</span></th><th>{{ $t('URL') }}</th><th>{{ $t('Score') }}</th><th>{{ $t('Grade') }}</th><th>{{ $t('Findings') }}</th><th>{{ $t('Time') }}</th></tr>
           </thead>
           <template v-for="row in visibleRows" :key="row.url">
             <tr class="cursor-pointer" :aria-expanded="expandedUrls.has(row.url)" @click="toggleRow(row.url)">
@@ -146,17 +146,21 @@
               <td><span class="badge" :class="gradeClass(row)">{{ row.grade || row.status }}</span></td>
               <td class="text-sm text-secondary">
                 <span v-if="row.status === 'error'" class="text-red-400">{{ row.error }}</span>
-                <span v-else-if="findingsOf(row).length">
-                  {{ findingsOf(row).filter(item => item.severity === 'fail').length }} fail · {{ findingsOf(row).filter(item => item.severity === 'warn').length }} warn
+                <span v-else-if="row.insights && (issueCount(row, 'error') || issueCount(row, 'warning'))" data-testid="batch-issue-counts"
+                  :class="issueCount(row, 'error') ? 'text-red-400' : 'text-amber-500'">
+                  {{ $t('{errors} errors · {warnings} warnings', { errors: issueCount(row, 'error'), warnings: issueCount(row, 'warning') }) }}
                 </span>
-                <span v-else class="text-emerald-400">No findings</span>
+                <span v-else-if="findingsOf(row).length">
+                  {{ $t('{fail} fail · {warn} warn', { fail: findingsOf(row).filter(item => item.severity === 'fail').length, warn: findingsOf(row).filter(item => item.severity === 'warn').length }) }}
+                </span>
+                <span v-else class="text-emerald-400">{{ $t('No findings') }}</span>
               </td>
               <td class="text-sm text-tertiary">{{ row.durationMs }} ms<span v-if="row.ttfbMs != null" class="block text-xs" :title="$t('Time to first byte')" data-testid="batch-ttfb">TTFB {{ row.ttfbMs }} ms</span></td>
             </tr>
             <tr v-if="expandedUrls.has(row.url)">
               <td colspan="6" class="finding-cell">
                 <div class="finding-panel">
-                  <div v-if="row.status === 'error'" class="text-sm text-red-400">The audit could not complete: {{ row.error }}</div>
+                  <div v-if="row.status === 'error'" class="text-sm text-red-400">{{ $t('The audit could not complete: {error}', { error: row.error }) }}</div>
                   <template v-else>
                     <SiteAuditInsights v-if="row.insights" :insights="row.insights" class="mb-4" />
                     <div v-for="group in findingGroups(row)" :key="group.severity" class="mb-3">
@@ -169,14 +173,14 @@
                           <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-medium text-sm">{{ finding.label }}</span>
                             <button type="button" class="text-xs text-emerald-400 hover:underline" @click.stop="copyFinding(row, finding)">
-                              {{ copiedKey === `${row.url}:${finding.id}` ? 'Copied' : 'Copy finding' }}
+                              {{ copiedKey === `${row.url}:${finding.id}` ? $t('Copied') : $t('Copy finding') }}
                             </button>
                           </div>
                           <p class="text-sm text-secondary mt-1">{{ finding.summary }}</p>
                           <a v-if="finding.reference" :href="finding.reference.url" target="_blank" rel="noopener noreferrer"
                             class="text-xs text-emerald-400 hover:underline inline-block mt-1">↗ {{ finding.reference.label }}</a>
                           <details v-if="finding.detail?.length" class="mt-2">
-                            <summary class="cursor-pointer text-xs text-toned">Evidence ({{ finding.detail.length }})</summary>
+                            <summary class="cursor-pointer text-xs text-toned">{{ $t('Evidence ({count})', { count: finding.detail.length }) }}</summary>
                             <ul class="text-xs text-secondary mt-1 pl-5 list-disc">
                               <li v-for="(line, index) in finding.detail" :key="index" class="break-all">{{ line }}</li>
                             </ul>
@@ -184,23 +188,23 @@
                         </div>
                       </div>
                     </div>
-                    <p v-if="!findingsOf(row).length" class="text-sm text-emerald-400">All enabled checks passed for this URL.</p>
+                    <p v-if="!findingsOf(row).length" class="text-sm text-emerald-400">{{ $t('All enabled checks passed for this URL.') }}</p>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
                       <button type="button" class="btn btn-secondary small-btn" :disabled="!!rechecking"
                         :aria-label="`Re-check ${row.url}`" @click.stop="recheckRow(row)">
-                        {{ rechecking === row.url ? 'Re-checking…' : 'Re-check this URL' }}
+                        {{ rechecking === row.url ? $t('Re-checking…') : $t('Re-check this URL') }}
                       </button>
-                      <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">Copy report summary</button>
+                      <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">{{ $t('Copy report summary') }}</button>
                       <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison baseline`" @click.stop="setCompare('A', row.url)">{{ $t('Compare as baseline') }}</button>
                       <button type="button" class="btn btn-secondary small-btn" :aria-label="`Add ${row.url} to comparison`" @click.stop="setCompare('B', row.url)">{{ $t('Add to comparison') }}</button>
                       <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
-                        Scheduled · <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
+                        {{ $t('Scheduled ·') }} <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
                       </button>
                       <button v-else type="button" class="btn btn-secondary small-btn" :disabled="scheduling"
                         :aria-label="`Schedule monitor for ${row.url}`" @click.stop="scheduleMonitor(row)">
-                        Schedule monitor
+                        {{ $t('Schedule monitor') }}
                       </button>
-                      <span class="text-xs text-tertiary">Audits every 5 minutes; score threshold 60.</span>
+                      <span class="text-xs text-tertiary">{{ $t('Audits every 5 minutes; score threshold 60.') }}</span>
                     </div>
                   </template>
                 </div>
@@ -210,19 +214,19 @@
         </table>
       </div>
       <p class="text-sm text-tertiary mt-2">
-        Showing {{ visibleRows.length }} of {{ result.results.length }} URLs · click a row to inspect findings and evidence · up to 3 URLs are probed in parallel.
+        {{ $t('Showing {shown} of {total} URLs · click a row to inspect findings and evidence · up to 3 URLs are probed in parallel.', { shown: visibleRows.length, total: result.results.length }) }}
       </p>
     </div>
 
     <div v-else-if="busy" class="card card-body" aria-live="polite">
       <div class="flex items-center gap-2 mb-3">
         <span class="inline-block w-3 h-3 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin"></span>
-        <h2 class="section-title !mb-0">Auditing {{ pendingUrls.length }} URLs…</h2>
+        <h2 class="section-title !mb-0">{{ $t('Auditing {count} URLs…', { count: pendingUrls.length }) }}</h2>
       </div>
-      <p class="text-sm text-secondary mb-3">Requests are bounded (at most 3 in parallel). Each row settles when its audit completes.</p>
+      <p class="text-sm text-secondary mb-3">{{ $t('Requests are bounded (at most 3 in parallel). Each row settles when its audit completes.') }}</p>
       <ul>
         <li v-for="url in pendingUrls" :key="url" class="flex items-center gap-2 py-2 border-b border-default text-sm">
-          <span class="badge badge-warning">Checking</span>
+          <span class="badge badge-warning">{{ $t('Checking') }}</span>
           <span class="font-mono truncate" :title="url">{{ url }}</span>
         </li>
       </ul>
@@ -230,26 +234,26 @@
 
     <div v-else class="card card-body text-center py-10">
       <div class="text-3xl mb-2" aria-hidden="true">🔎</div>
-      <h2 class="section-title">No audit results yet</h2>
-      <p class="text-sm text-secondary">Paste up to {{ MAX_URLS }} URLs above, or load the sample list, then click Audit to see scores and findings.</p>
-      <button type="button" class="btn btn-secondary mt-4" @click="loadSamples">Load sample URLs</button>
+      <h2 class="section-title">{{ $t('No audit results yet') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Paste up to {max} URLs above, or load the sample list, then click Audit to see scores and findings.', { max: MAX_URLS }) }}</p>
+      <button type="button" class="btn btn-secondary mt-4" @click="loadSamples">{{ $t('Load sample URLs') }}</button>
     </div>
 
     <div id="combined-audit" class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h2 class="section-title !mb-0">Combined audit &amp; security scan</h2>
-          <p class="text-sm text-secondary">Run both bounded checks on the same URLs and sort by the worst score.</p>
+          <h2 class="section-title !mb-0">{{ $t('Combined audit & security scan') }}</h2>
+          <p class="text-sm text-secondary">{{ $t('Run both bounded checks on the same URLs and sort by the worst score.') }}</p>
         </div>
         <button type="button" class="btn btn-primary" :disabled="combinedBusy || !urls.length" @click="runCombined">
-          {{ combinedBusy ? 'Running both…' : `Run both (${urls.length})` }}
+          {{ combinedBusy ? $t('Running both…') : $t('Run both ({count})', { count: urls.length }) }}
         </button>
       </div>
       <p v-if="combinedError" role="alert" class="text-sm text-red-400 mb-2">{{ combinedError }}</p>
       <template v-if="combined.length">
         <div class="overflow-x-auto">
           <table class="table">
-            <thead><tr><th>URL</th><th>Audit</th><th>Security</th><th>Risk</th><th>Findings</th><th>Worst</th></tr></thead>
+            <thead><tr><th>{{ $t('URL') }}</th><th>{{ $t('Audit') }}</th><th>{{ $t('Security') }}</th><th>{{ $t('Risk') }}</th><th>{{ $t('Findings') }}</th><th>{{ $t('Worst') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in combined" :key="row.url">
                 <td class="max-w-md truncate" :title="row.url">{{ row.url }}</td>
@@ -264,13 +268,13 @@
         </div>
         <div class="flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-secondary" @click="copyCombined">
-            {{ copiedKey === 'combined' ? 'Copied' : 'Copy combined summary' }}
+            {{ copiedKey === 'combined' ? $t('Copied') : $t('Copy combined summary') }}
           </button>
-          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="downloadCombinedCsv">Download CSV</button>
-          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="openSecurityFromCombined">Open security scan →</button>
+          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="downloadCombinedCsv">{{ $t('Download CSV') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="!combined.length" @click="openSecurityFromCombined">{{ $t('Open security scan →') }}</button>
         </div>
       </template>
-      <p v-else class="text-sm text-secondary">No combined run yet. Paste URLs above, then run both checks.</p>
+      <p v-else class="text-sm text-secondary">{{ $t('No combined run yet. Paste URLs above, then run both checks.') }}</p>
     </div>
   </div>
 </template>
@@ -396,7 +400,7 @@ const visibleRows = computed<BatchRow[]>(() => {
   if (query) rows = rows.filter(row => row.url.toLowerCase().includes(query))
   if (gradeFilter.value === 'errors') rows = rows.filter(row => row.status === 'error')
   else if (gradeFilter.value !== 'all') rows = rows.filter(row => row.grade === gradeFilter.value)
-  if (onlyIssues.value) rows = rows.filter(row => row.status === 'error' || findingsOf(row).length > 0)
+  if (onlyIssues.value) rows = rows.filter(row => row.status === 'error' || findingsOf(row).length > 0 || issueCount(row, 'error') + issueCount(row, 'warning') > 0)
   if (sortKey.value === 'worst') rows.sort((a, b) => (a.score ?? -1) - (b.score ?? -1))
   else if (sortKey.value === 'best') rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
   else if (sortKey.value === 'slowest') rows.sort((a, b) => b.durationMs - a.durationMs)
@@ -404,6 +408,10 @@ const visibleRows = computed<BatchRow[]>(() => {
 })
 
 function findingsOf(row: BatchRow): BatchFinding[] { return row.findings || [] }
+/** 分類問題清單（insights）的錯誤／警告／提示數；舊報告沒有 insights 時回 0。 */
+function issueCount(row: BatchRow, severity: 'error' | 'warning' | 'notice'): number {
+  return (row.insights?.issues || []).filter(issue => issue.severity === severity).length
+}
 function isHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value)
@@ -756,7 +764,8 @@ function csvCell(value: unknown): string {
 function downloadCsv(): void {
   if (!result.value) return
   const lines = [
-    ['url', 'status', 'score', 'grade', 'findings', 'durationMs', 'ttfbMs', 'failCount', 'warnCount', 'references'].join(','),
+    ['url', 'status', 'score', 'grade', 'findings', 'durationMs', 'ttfbMs', 'failCount', 'warnCount', 'references',
+      'performanceScore', 'seoScore', 'securityScore', 'bestPracticesScore', 'issueErrors', 'issueWarnings', 'issueNotices'].join(','),
     ...result.value.results.map(row => [
       csvCell(row.url), csvCell(row.status), csvCell(row.score), csvCell(row.grade),
       csvCell(row.error || findingsOf(row).map(finding => `${finding.severity}:${finding.id}`).join(' ') || row.failedChecks.join(' ')),
@@ -764,6 +773,9 @@ function downloadCsv(): void {
       csvCell(findingsOf(row).filter(finding => finding.severity === 'fail').length),
       csvCell(findingsOf(row).filter(finding => finding.severity === 'warn').length),
       csvCell(findingsOf(row).map(finding => finding.reference?.url).filter(Boolean).join(' ')),
+      csvCell(row.insights?.categories.performance.score ?? ''), csvCell(row.insights?.categories.seo.score ?? ''),
+      csvCell(row.insights?.categories.security.score ?? ''), csvCell(row.insights?.categories.bestPractices.score ?? ''),
+      csvCell(row.insights ? issueCount(row, 'error') : ''), csvCell(row.insights ? issueCount(row, 'warning') : ''), csvCell(row.insights ? issueCount(row, 'notice') : ''),
     ].join(',')),
   ]
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })

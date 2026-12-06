@@ -29,6 +29,10 @@ test('site audit shows category scores, severity filters and fixes', {timeout:90
       await page.locator('.selection-bar button.btn-primary').click()
       const row = page.locator('tr[aria-expanded]', {hasText:'72'}).first()
       await row.waitFor()
+      // Findings 欄改用分類問題的錯誤／警告數
+      const counts = page.getByTestId('batch-issue-counts')
+      const e = insights.issues.filter(issue => issue.severity === 'error').length, w = insights.issues.filter(issue => issue.severity === 'warning').length
+      assert.equal((await counts.innerText()).trim(), locale ? `${e} 個錯誤 · ${w} 個警告` : `${e} errors · ${w} warnings`)
       await row.click()
       const panel = page.getByTestId('audit-insights')
       await panel.waitFor()
