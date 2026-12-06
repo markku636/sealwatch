@@ -64,7 +64,10 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     await toggle.click()
     await page.waitForFunction(() => location.search.includes('problems=1'))
     assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-    // 第一個群組（Web）沒有異常：顯示空狀態，摘要卡仍是整頁
+    // 群組依 weight、再依 id 排序（同 weight 時順序固定）：API 先、Web 後。切到 Web：沒有異常 → 空狀態，摘要卡仍是整頁
+    assert.match(await page.locator('.group-tab, button').filter({hasText: /^\s*(API|Web)/}).first().innerText(), /API/)
+    await page.locator('button', {hasText: /^\s*Web/}).first().click()
+    await page.waitForFunction(() => location.search.includes('group='))
     await page.getByTestId('problems-empty').waitFor()
     assert.equal(await page.getByTestId('summary-total').innerText(), '5', 'summary cards stay page-wide')
     // 分享連結：重新載入仍是「只看異常」；切到 API 群組只列出 3 個異常監控

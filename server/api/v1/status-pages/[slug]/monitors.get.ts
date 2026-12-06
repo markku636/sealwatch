@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
   // Get all groups with monitor counts (lightweight query for tabs)
   const groupsWithCounts = await prisma.statusPageGroup.findMany({
     where: { statusPageId: statusPage.id },
-    orderBy: { weight: 'asc' },
+    orderBy: [{ weight: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       name: true,
@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
     const allGroups = await prisma.statusPageGroup.findMany({
       where: { statusPageId: statusPage.id },
       take: 100,
-      orderBy: { weight: 'asc' },
+      orderBy: [{ weight: 'asc' }, { id: 'asc' }],
       include: {
         monitors: {
           where: { monitor: { workspaceId: statusPage.workspaceId } },
