@@ -2072,5 +2072,10 @@
   "Failed to load certificates": "Failed to load certificates",
   "View all": "View all",
   "Certificates": "Certificates",
-  "Loading...": "Loading..."
+  "Loading...": "Loading...",
+  "Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).": "Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).",
+  "Latency vs usual": "Latency vs usual",
+  "Not enough data yet": "Not enough data yet",
+  "Higher than usual ({ratio}× · {recent} ms vs {usual} ms)": "Higher than usual ({ratio}× · {recent} ms vs {usual} ms)",
+  "Normal ({recent} ms vs {usual} ms)": "Normal ({recent} ms vs {usual} ms)"
 }

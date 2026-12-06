@@ -530,6 +530,13 @@
           <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
           <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
         </div>
+        <p v-if="latencyBaseline && !isScoreMonitor" class="mt-3 text-sm" data-testid="latency-baseline" :data-status="latencyBaseline.status"
+          :title="$t('Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).')">
+          <span class="font-medium">{{ $t('Latency vs usual') }}:</span>
+          <span v-if="latencyBaseline.status === 'insufficient'" class="text-secondary">{{ $t('Not enough data yet') }}</span>
+          <span v-else-if="latencyBaseline.status === 'elevated'" class="text-amber-500">{{ $t('Higher than usual ({ratio}× · {recent} ms vs {usual} ms)', { ratio: latencyBaseline.ratio, recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
+          <span v-else class="text-emerald-500">{{ $t('Normal ({recent} ms vs {usual} ms)', { recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
+        </p>
         <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
           <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
           <div class="overflow-x-auto mt-2">
@@ -877,6 +884,7 @@ function downloadInvestigation(): void {
 
 const showVisualPanel = computed(() => ['visual-diff', 'browser-flow', 'site-compare'].includes(monitor.value?.type))
 // site-audit / site-compare 的心跳 ping 是 0–100 分數，不是毫秒。
+const latencyBaseline = ref<import('#shared/latency-baseline').LatencyBaselineResult | null>(null)
 const isScoreMonitor = computed(() => ['site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
 const showAuditReports = computed(() => monitor.value?.type === 'site-audit')
 const showSecurityReports = computed(() => monitor.value?.type === 'security-scan')
@@ -1508,6 +1516,11 @@ async function loadPingSeries() {
   try {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
     if (latest()) pingSeries.value = result?.data || []
+    // D9：延遲對比平常（失敗就不顯示，不影響圖表）
+    if (latest() && !isScoreMonitor.value) {
+      try { latencyBaseline.value = (await $fetch<any>(`/api/v1/monitors/${monitorId.value}/latency-baseline`, { signal }))?.data ?? null }
+      catch { latencyBaseline.value = null }
+    }
   } catch (e: any) {
     if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || t('Unable to load response data'))
   } finally {

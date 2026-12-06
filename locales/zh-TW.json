@@ -2114,5 +2114,10 @@
   "Failed to load certificates": "載入憑證失敗",
   "View all": "查看全部",
   "Certificates": "憑證",
-  "Loading...": "載入中..."
+  "Loading...": "載入中...",
+  "Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).": "最近一小時的中位數，對照過去 7 天相同 UTC 時段（只算正常的檢查）。",
+  "Latency vs usual": "延遲對比平常",
+  "Not enough data yet": "資料還不夠",
+  "Higher than usual ({ratio}× · {recent} ms vs {usual} ms)": "比平常高（{ratio} 倍 · {recent} ms，平常 {usual} ms）",
+  "Normal ({recent} ms vs {usual} ms)": "正常（{recent} ms，平常 {usual} ms）"
 }
