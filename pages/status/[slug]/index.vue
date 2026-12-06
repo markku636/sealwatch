@@ -36,6 +36,7 @@ function impactLabel(impact: string): string {
     major: 'Major outage', partial: 'Partial outage', degraded: 'Degraded performance',
     maintenance: 'Under maintenance', none: 'Informational',
   }
+  // 標籤在模板裡用 $t() 翻譯（見 impactLabel 的呼叫處）
   return labels[impact] || impact
 }
 
@@ -47,6 +48,7 @@ function incidentDate(item: any) {
 }
 
 const route = useRoute()
+const { t } = (useI18n as any)()
 const router = useRouter()
 const slug = computed(() => route.params.slug as string)
 
@@ -232,7 +234,7 @@ function maintenanceWindow(maintenance: any) {
   const slot = maintenance.timeslotList?.[0]
   const start = slot?.startDate || maintenance.startDate
   const end = slot?.endDate || maintenance.endDate
-  if (!start && !end) return maintenance.strategy === 'manual' ? 'Scheduled' : 'Upcoming window'
+  if (!start && !end) return maintenance.strategy === 'manual' ? t('Scheduled') : t('Upcoming window')
   const fmt = (value?: string | null) => value && Number.isFinite(new Date(value).getTime())
     ? new Date(value).toLocaleString() : ''
   return `${fmt(start)} - ${fmt(end)}`.trim()
@@ -289,50 +291,50 @@ function removeCustomCss() {
 const overallStatusConfig = computed(() => {
   const hasMonitors = publicGroupList.value.some(group => (group.monitorList || []).length > 0)
   if (!hasMonitors) {
-    return { text: 'No monitors configured', icon: 'ℹ', bgClass: 'bg-slate-500', textClass: 'text-white' }
+    return { text: t('No monitors configured'), icon: 'ℹ', bgClass: 'bg-slate-500', textClass: 'text-white' }
   }
   if (overallStatusType.value === 'unknown') {
-    return { text: 'Waiting for first check', icon: '◷', bgClass: 'bg-slate-500', textClass: 'text-white' }
+    return { text: t('Waiting for first check'), icon: '◷', bgClass: 'bg-slate-500', textClass: 'text-white' }
   }
   switch (overallStatusType.value) {
     case 'operational':
       return { 
-        text: 'All Systems Operational', 
+        text: t('All Systems Operational'), 
         icon: '✓',
         bgClass: 'bg-green-500',
         textClass: 'text-white'
       }
     case 'degraded-performance':
       return {
-        text: 'Degraded Performance',
+        text: t('Degraded Performance'),
         icon: '●',
         bgClass: 'bg-orange-500',
         textClass: 'text-white'
       }
     case 'partial-outage':
       return { 
-        text: 'Partial System Outage', 
+        text: t('Partial System Outage'), 
         icon: '⚠',
         bgClass: 'bg-yellow-500',
         textClass: 'text-white'
       }
     case 'major-outage':
       return { 
-        text: 'Major System Outage', 
+        text: t('Major System Outage'), 
         icon: '✕',
         bgClass: 'bg-red-500',
         textClass: 'text-white'
       }
     case 'maintenance':
       return { 
-        text: 'Scheduled Maintenance', 
+        text: t('Scheduled Maintenance'), 
         icon: '🔧',
         bgClass: 'bg-blue-500',
         textClass: 'text-white'
       }
     default:
       return { 
-        text: 'Status Unknown', 
+        text: t('Status Unknown'), 
         icon: '?',
         bgClass: 'bg-gray-500',
         textClass: 'text-white'
@@ -739,7 +741,7 @@ function formatLastUpdated(date: Date | null) {
       <div v-if="loading && !statusPage" class="flex items-center justify-center min-h-screen">
         <div class="text-center">
           <div class="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p class="text-gray-500 dark:text-gray-400">Loading status page...</p>
+          <p class="text-gray-500 dark:text-gray-400">{{ $t('Loading status page...') }}</p>
         </div>
       </div>
 
@@ -760,20 +762,20 @@ function formatLastUpdated(date: Date | null) {
       <!-- Password gate -->
       <div v-else-if="passwordRequired" class="flex items-center justify-center min-h-screen px-4">
         <form class="w-full max-w-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-6 shadow-lg" @submit.prevent="submitPassword">
-          <h1 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">Password required</h1>
-          <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">This status page is protected. Enter the password to view it.</p>
+          <h1 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">{{ $t('Password required') }}</h1>
+          <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ $t('This status page is protected. Enter the password to view it.') }}</p>
           <input
             v-model="statusPassword"
             type="password"
             autocomplete="current-password"
-            aria-label="Status page password"
+            :aria-label="$t('Status page password')"
             placeholder="Password"
             required
             class="w-full rounded border border-gray-300 dark:border-gray-600 bg-transparent px-3 py-2 text-gray-900 dark:text-white mb-3"
           />
           <p v-if="passwordError" role="alert" class="text-sm text-red-500 mb-3">{{ passwordError }}</p>
           <button type="submit" :disabled="unlocking" class="w-full rounded bg-emerald-500 px-4 py-2 font-medium text-white hover:bg-emerald-600 disabled:opacity-60">
-            {{ unlocking ? 'Checking…' : 'View status page' }}
+            {{ unlocking ? $t('Checking…') : $t('View status page') }}
           </button>
         </form>
       </div>
@@ -796,9 +798,9 @@ function formatLastUpdated(date: Date | null) {
           @click="toggleEditMode"
           class="px-4 py-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
         >
-          <span v-if="editMode && showEditSidebar">👁️ Hide Sidebar</span>
-          <span v-else-if="editMode">⚙️ Show Sidebar</span>
-          <span v-else>✏️ Edit Mode</span>
+          <span v-if="editMode && showEditSidebar">👁️ {{ $t('Hide Sidebar') }}</span>
+          <span v-else-if="editMode">⚙️ {{ $t('Show Sidebar') }}</span>
+          <span v-else>✏️ {{ $t('Edit Mode') }}</span>
         </button>
       </div>
 
@@ -833,11 +835,11 @@ function formatLastUpdated(date: Date | null) {
           <div class="mt-6 flex items-center justify-center gap-4 text-sm text-gray-500 dark:text-gray-400">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span>Auto-refresh</span>
+              <span>{{ $t('Auto-refresh') }}</span>
             </div>
             <template v-if="lastUpdated">
               <span class="text-gray-300 dark:text-gray-600">•</span>
-              <span>Updated: {{ formatLastUpdated(lastUpdated) }}</span>
+              <span>{{ $t('Updated: {time}', { time: formatLastUpdated(lastUpdated) }) }}</span>
             </template>
           </div>
         </header>
@@ -859,31 +861,31 @@ function formatLastUpdated(date: Date | null) {
         <!-- At-a-glance summary (Uptime Kuma style) -->
         <div v-if="!editMode && (visibleMonitors.length || pageSummary.total)" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <div class="stat-card">
-            <div class="stat-label">Monitors</div>
+            <div class="stat-label">{{ $t('Monitors') }}</div>
             <div class="stat-value" data-testid="summary-total">{{ pageSummary.total }}</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Up now</div>
+            <div class="stat-label">{{ $t('Up now') }}</div>
             <div class="stat-value text-emerald-500" data-testid="summary-up">{{ pageSummary.up }}</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Down now</div>
+            <div class="stat-label">{{ $t('Down now') }}</div>
             <div class="stat-value" :class="pageSummary.down ? 'text-red-500' : ''" data-testid="summary-down">{{ pageSummary.down }}</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">24h uptime (avg)</div>
+            <div class="stat-label">{{ $t('24h uptime (avg)') }}</div>
             <div class="stat-value">
               {{ (() => { const vals = groupSummaries.map(g => g.avgUptime).filter((v): v is number => v !== null); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) + '%' : '—' })() }}
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">7d uptime (avg)</div>
+            <div class="stat-label">{{ $t('7d uptime (avg)') }}</div>
             <div class="stat-value">
               {{ (() => { const vals = groupSummaries.map(g => g.avgUptime7).filter((v): v is number => v !== null); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) + '%' : '—' })() }}
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">30d uptime (avg)</div>
+            <div class="stat-label">{{ $t('30d uptime (avg)') }}</div>
             <div class="stat-value">
               {{ (() => { const vals = groupSummaries.map(g => g.avgUptime30).filter((v): v is number => v !== null); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) + '%' : '—' })() }}
             </div>
@@ -926,12 +928,12 @@ function formatLastUpdated(date: Date | null) {
         <!-- Incident history (UptimeRobot-style timeline) -->
         <div v-if="!editMode && incidents.length > 1" class="mb-8">
           <div class="flex items-center justify-between gap-3 mb-3">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ 'Incident history' }}</h2>
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Incident history') }}</h2>
             <a
               :href="`/api/status/${slug}/rss`"
               class="text-xs text-primary-600 dark:text-primary-400 hover:underline"
               rel="noopener"
-            >Subscribe via RSS</a>
+            >{{ $t('Subscribe via RSS') }}</a>
           </div>
           <div class="space-y-3">
             <article
@@ -942,7 +944,7 @@ function formatLastUpdated(date: Date | null) {
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium text-gray-900 dark:text-gray-100">{{ item.title }}</h3>
-                <span v-if="item.impact && item.impact !== 'none'" class="text-xs px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">{{ impactLabel(item.impact) }}</span>
+                <span v-if="item.impact && item.impact !== 'none'" class="text-xs px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">{{ $t(impactLabel(item.impact)) }}</span>
                 <span class="text-xs text-gray-500">{{ incidentDate(item) }}</span>
               </div>
               <div
@@ -1072,13 +1074,13 @@ function formatLastUpdated(date: Date | null) {
         <!-- Search (view mode only) -->
         <div v-if="!editMode && publicGroupList.length" class="mb-4 flex flex-wrap items-center gap-2">
           <label class="relative block max-w-sm flex-1 min-w-[12rem]">
-            <span class="sr-only">Search monitors</span>
+            <span class="sr-only">{{ $t('Search monitors') }}</span>
             <UIcon name="i-heroicons-magnifying-glass" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
             <input
               v-model="search"
               type="search"
-              placeholder="Search monitors…"
-              aria-label="Search monitors"
+              :placeholder="$t('Search monitors…')"
+              :aria-label="$t('Search monitors')"
               maxlength="200"
               class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-9 pr-3 py-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
             />
@@ -1173,7 +1175,7 @@ function formatLastUpdated(date: Date | null) {
               :class="{ 'pagination-btn-disabled': !pagination.hasPrevPage }"
               :disabled="!pagination.hasPrevPage"
               @click="handlePageChange(1)"
-              title="First page"
+              :title="$t('First page')"
             >
               «
             </button>
@@ -1184,7 +1186,7 @@ function formatLastUpdated(date: Date | null) {
               :class="{ 'pagination-btn-disabled': !pagination.hasPrevPage }"
               :disabled="!pagination.hasPrevPage"
               @click="handlePageChange(page - 1)"
-              title="Previous page"
+              :title="$t('Previous page')"
             >
               ‹
             </button>
@@ -1208,7 +1210,7 @@ function formatLastUpdated(date: Date | null) {
               :class="{ 'pagination-btn-disabled': !pagination.hasNextPage }"
               :disabled="!pagination.hasNextPage"
               @click="handlePageChange(page + 1)"
-              title="Next page"
+              :title="$t('Next page')"
             >
               ›
             </button>
@@ -1219,7 +1221,7 @@ function formatLastUpdated(date: Date | null) {
               :class="{ 'pagination-btn-disabled': !pagination.hasNextPage }"
               :disabled="!pagination.hasNextPage"
               @click="handlePageChange(pagination.totalPages)"
-              title="Last page"
+              :title="$t('Last page')"
             >
               »
             </button>
@@ -1246,25 +1248,25 @@ function formatLastUpdated(date: Date | null) {
             <UIcon name="i-heroicons-chart-bar" class="w-7 h-7 text-primary" aria-hidden="true" />
           </div>
           <h3 class="text-xl font-medium mb-2 empty-state-title">
-            No monitors configured
+            {{ $t('No monitors configured') }}
           </h3>
           <p class="empty-state-text">
-            This status page doesn't have any monitors yet. Once monitors are added, their live status and uptime will appear here.
+            {{ $t("This status page doesn't have any monitors yet. Once monitors are added, their live status and uptime will appear here.") }}
           </p>
         </div>
 
         <!-- Email subscribers (Checkly/Supercheck style: visitors subscribe to updates) -->
         <div v-if="!editMode" class="card card-body mb-8">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">{{ 'Subscribe to updates' }}</h2>
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">{{ $t('Subscribe to updates') }}</h2>
           <p class="text-sm text-gray-500 mb-3">{{ 'Get an email when an incident is opened, updated or resolved.' }}</p>
           <form class="flex flex-wrap gap-2" @submit.prevent="subscribe">
             <label aria-hidden="true" class="absolute -left-[9999px]" tabindex="-1">Website
               <input v-model="subscribeWebsite" type="text" tabindex="-1" autocomplete="off" maxlength="200" />
             </label>
-            <input v-model="subscribeEmail" type="email" required maxlength="320" aria-label="Subscriber email"
+            <input v-model="subscribeEmail" type="email" required maxlength="320" :aria-label="$t('Subscriber email')"
               placeholder="you@example.com" class="input-field max-w-sm flex-1" />
             <button type="submit" class="btn btn-primary" :disabled="subscribing || !subscribeEmail">
-              {{ subscribing ? 'Submitting…' : 'Subscribe' }}
+              {{ subscribing ? $t('Submitting…') : $t('Subscribe') }}
             </button>
           </form>
           <p v-if="subscribeMessage" role="status" class="text-sm text-gray-500 mt-2">{{ subscribeMessage }}</p>
@@ -1279,7 +1281,7 @@ function formatLastUpdated(date: Date | null) {
             v-html="footerHtml"
           />
           <p v-if="statusPage?.showPoweredBy !== false" class="flex items-center justify-center gap-1">
-            Powered by
+            {{ $t('Powered by') }}
             <a 
               href="https://github.com/markku636/uptime-kuma-nuxt" 
               target="_blank" 

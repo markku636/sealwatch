@@ -94,6 +94,15 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     await page.locator('.group-collapse').first().click()
     await page.locator('.status-monitor-card.compact').first().waitFor()
     await page.screenshot({path:'.data/validation-logs/status-compact.png'})
+
+    // 公開頁繁中：/zh-TW/status/<slug> 的橫幅、摘要卡、搜尋、只看異常都已翻譯
+    await page.goto(`${base}/zh-TW/status/${slug}`)
+    await page.getByTestId('summary-total').waitFor()
+    const body = await page.locator('body').innerText()
+    for (const text of ['部分系統中斷', '目前正常', '目前離線', '24 小時可用率（平均）', '只看異常', '自動更新', '技術支援']) assert.ok(body.includes(text), `zh-TW page shows ${text}`)
+    for (const text of ['Partial System Outage', 'Up now', 'Down now', 'Only problems', 'Powered by']) assert.ok(!body.includes(text), `zh-TW page has no English "${text}"`)
+    assert.equal(await page.getByRole('searchbox').getAttribute('placeholder'), '搜尋監測器…')
+    await page.screenshot({path:'.data/validation-logs/status-zh-tw.png'})
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
