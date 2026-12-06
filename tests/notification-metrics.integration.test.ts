@@ -72,3 +72,31 @@ test('due backlog gauge counts only overdue, unleashed rows', { timeout: 60000 }
     if (owner && scope) await cleanup([owner], [scope])
   }
 })
+
+test('P1 queue gauges count due, unleased scheduled checks in real PostgreSQL', { timeout: 60000 }, async () => {
+  let owner: Identity | undefined, scope: Scope | undefined
+  try {
+    owner = await user('metrics-queue')
+    scope = await workspace(owner, 'Metrics queue')
+    const s = scope, o = owner
+    // 在交易內建立、在同一交易內讀：worker（APP_ROLE=all）看不到未提交的列，不會搶先認領
+    const text = await prisma.$transaction(async tx => {
+      const base = { url: 'http://127.0.0.1:1/', workspaceId: s.workspaceId, environmentId: s.environmentId, userId: o.id }
+      const ago = (ms: number) => new Date(Date.now() - ms)
+      await tx.monitor.create({ data: { ...base, name: 'due 90s', type: 'http', active: true, nextCheckAt: ago(90_000) } })
+      await tx.monitor.create({ data: { ...base, name: 'due 10s', type: 'http', active: true, nextCheckAt: ago(10_000) } })
+      await tx.monitor.create({ data: { ...base, name: 'leased', type: 'http', active: true, nextCheckAt: ago(30_000), leaseUntil: new Date(Date.now() + 60_000), leaseOwner: 'w1' } })
+      await tx.monitor.create({ data: { ...base, name: 'expired lease', type: 'http', active: true, nextCheckAt: ago(5_000), leaseUntil: ago(1_000), leaseOwner: 'w2' } })
+      await tx.monitor.create({ data: { ...base, name: 'future', type: 'http', active: true, nextCheckAt: new Date(Date.now() + 60_000) } })
+      await tx.monitor.create({ data: { ...base, name: 'paused', type: 'http', active: false, nextCheckAt: ago(600_000) } })
+      await tx.monitor.create({ data: { ...base, name: 'push', type: 'push', active: true, nextCheckAt: ago(600_000) } })
+      return exportMetrics(s, tx)
+    })
+    assert.match(text, /^sealwatch_due_now 3$/m, 'due 90s, due 10s and the expired lease; not leased/future/paused/push')
+    const oldest = Number(/^sealwatch_oldest_due_seconds (\d+)$/m.exec(text)?.[1])
+    assert.ok(oldest >= 89 && oldest <= 120, `oldest due ≈ 90s, got ${oldest}`)
+    assert.match(text, /^sealwatch_inflight 1$/m)
+  } finally {
+    if (owner && scope) await cleanup([owner], [scope])
+  }
+})
