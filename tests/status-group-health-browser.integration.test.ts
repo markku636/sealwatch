@@ -43,6 +43,29 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     assert.equal(await page.getByTestId('summary-up').innerText(), '2')
     assert.equal(await page.getByTestId('summary-down').innerText(), '2')
     await page.screenshot({path:'.data/validation-logs/status-group-health.png'})
+
+    // P9-U8：只看異常 —— API 只回異常監控、群組數量跟著變、摘要卡仍是整頁
+    const problems = await data(await request(`/api/v1/status-pages/${slug}/monitors?page=1&problems=1`))
+    const problemTabs = (problems.data.groupTabs as Array<{name: string, count: number, total: number}>).map(t => [t.name, t.count, t.total]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    assert.deepEqual(problemTabs, [['API', 3, 3], ['Web', 0, 2]])
+    const toggle = page.getByTestId('problems-only-toggle')
+    await toggle.click()
+    await page.waitForFunction(() => location.search.includes('problems=1'))
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+    // 第一個群組（Web）沒有異常：顯示空狀態，摘要卡仍是整頁
+    await page.getByTestId('problems-empty').waitFor()
+    assert.equal(await page.getByTestId('summary-total').innerText(), '5', 'summary cards stay page-wide')
+    // 分享連結：重新載入仍是「只看異常」；切到 API 群組只列出 3 個異常監控
+    await page.reload()
+    await page.getByTestId('problems-only-toggle').waitFor()
+    assert.equal(await page.getByTestId('problems-only-toggle').getAttribute('aria-pressed'), 'true')
+    await page.getByTestId('problems-empty').waitFor()
+    await page.locator('button', {hasText: /^\s*API/}).first().click()
+    await page.getByText('Health M-1', {exact: true}).waitFor()
+    for (const name of ['Health M-2', 'Health M-3']) assert.equal(await page.getByText(name, {exact: true}).count(), 1, name)
+    assert.equal(await page.getByTestId('problems-empty').count(), 0)
+    assert.match(page.url(), /problems=1/)
+    await page.screenshot({path:'.data/validation-logs/status-problems-only.png'})
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -1,4 +1,4 @@
-import { groupHealth, type GroupHealth } from '../../../../utils/group-health'
+import { groupHealth, problemCount, type GroupHealth } from '../../../../utils/group-health'
 import { raiseStatusByIncidents } from '../../../../services/status-page/overall-status'
 import { visibleStatusPage } from '../../../../utils/public-status'
 import { getRequestSession } from '../../../../utils/request-session'
@@ -32,9 +32,13 @@ export default defineEventHandler(async (event) => {
   const queryLimit = query.limit ? Math.min(50, Math.max(1, Number(query.limit))) : null
   const noPagination = query.no_pagination === 'true' || query.no_pagination === '1'
   const search = typeof query.search === 'string' ? query.search.trim().slice(0, 200) : ''
+  // P9-U8：訪客「只看異常」——啟用中且目前不是 UP（離線／維護中／等待，含還沒有狀態的）。
+  // 與 groupHealth 的分類一致，群組分頁的數量才對得上列表。
+  const problemsOnly = query.problems === '1' || query.problems === 'true'
   const monitorFilter = (workspaceId: number) => ({
     workspaceId,
     ...(search ? { name: { contains: search, mode: 'insensitive' as const } } : {}),
+    ...(problemsOnly ? { active: true, OR: [{ states: { none: {} } }, { states: { some: { status: { not: 1 } } } }] } : {}),
   })
 
   const basicPage = await visibleStatusPage(event)
@@ -108,7 +112,8 @@ export default defineEventHandler(async (event) => {
   const groupTabs = groupsWithCounts.map(group => ({
     id: group.id,
     name: group.name,
-    count: group._count.monitors,
+    count: problemsOnly ? problemCount(groupHealthById.get(group.id)) : group._count.monitors,
+    total: group._count.monitors,
     status: groupHealthById.get(group.id)?.status || 'unknown',
     down: groupHealthById.get(group.id)?.down ?? 0,
     maintenance: groupHealthById.get(group.id)?.maintenance ?? 0,
@@ -223,7 +228,7 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  const totalMonitors = search
+  const totalMonitors = search || problemsOnly
     ? await prisma.statusPageMonitor.count({ where: { groupId: targetGroupId, monitor: monitorFilter(statusPage.workspaceId) } })
     : targetGroup._count.monitors
   const totalPages = Math.ceil(totalMonitors / limit)

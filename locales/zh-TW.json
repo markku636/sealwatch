@@ -1819,5 +1819,7 @@
   "{count} fixed": "已修好 {count} 項",
   "Less severe": "較不嚴重",
   "{count} down": "{count} 個離線",
-  "{count} in maintenance": "{count} 個維護中"
+  "{count} in maintenance": "{count} 個維護中",
+  "Only problems": "只看異常",
+  "No problems right now": "目前沒有異常"
 }

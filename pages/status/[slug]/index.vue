@@ -63,6 +63,7 @@ const {
   pagination,
   page,
   search,
+  problemsOnly,
   
   // UI State
   loading,
@@ -103,7 +104,7 @@ const {
   addMonitorToGroup,
   removeMonitorFromGroup,
   uploadLogo
-} = usePublicStatusPage(slug)
+} = usePublicStatusPage(slug, { problemsOnly: parseStatusPageQuery(route.query as any, []).problems })
 
 // Other state
 const showEditSidebar = ref(false)
@@ -621,9 +622,12 @@ function groupTabIds(): number[] {
   return groupTabs.value.map((group: any) => Number(group.id))
 }
 
+// P9-U8：切換「只看異常」時寫回網址，連結可分享
+watch(problemsOnly, () => syncViewToUrl())
+
 // 把目前的群組／頁碼寫回網址（replace，不塞瀏覽紀錄）
 function syncViewToUrl() {
-  const next = buildStatusPageQuery(route.query as any, { groupId: activeGroupId.value ?? null, page: pagination.value?.currentPage ?? 1 }, groupTabIds())
+  const next = buildStatusPageQuery(route.query as any, { groupId: activeGroupId.value ?? null, page: pagination.value?.currentPage ?? 1, problems: problemsOnly.value }, groupTabIds())
   if (!sameQuery(route.query as any, next)) void router.replace({ query: next as any })
 }
 
@@ -843,7 +847,7 @@ function formatLastUpdated(date: Date | null) {
         </div>
 
         <!-- At-a-glance summary (Uptime Kuma style) -->
-        <div v-if="!editMode && visibleMonitors.length" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div v-if="!editMode && (visibleMonitors.length || pageSummary.total)" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <div class="stat-card">
             <div class="stat-label">Monitors</div>
             <div class="stat-value" data-testid="summary-total">{{ pageSummary.total }}</div>
@@ -1056,8 +1060,8 @@ function formatLastUpdated(date: Date | null) {
         </div>
 
         <!-- Search (view mode only) -->
-        <div v-if="!editMode && publicGroupList.length" class="mb-4">
-          <label class="relative block max-w-sm">
+        <div v-if="!editMode && publicGroupList.length" class="mb-4 flex flex-wrap items-center gap-2">
+          <label class="relative block max-w-sm flex-1 min-w-[12rem]">
             <span class="sr-only">Search monitors</span>
             <UIcon name="i-heroicons-magnifying-glass" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
             <input
@@ -1069,7 +1073,22 @@ function formatLastUpdated(date: Date | null) {
               class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-9 pr-3 py-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </label>
+          <!-- P9-U8：只看異常（網址 ?problems=1 可分享） -->
+          <button
+            type="button"
+            class="problems-toggle"
+            :class="{ 'problems-toggle-on': problemsOnly }"
+            :aria-pressed="problemsOnly"
+            data-testid="problems-only-toggle"
+            @click="problemsOnly = !problemsOnly"
+          >
+            <span class="inline-block w-2 h-2 rounded-full bg-red-500" aria-hidden="true" />
+            {{ $t('Only problems') }}
+          </button>
         </div>
+        <p v-if="!editMode && problemsOnly && !loading && !publicGroupList.some(group => (group.monitorList || []).length)" class="mb-4 text-sm text-emerald-600 dark:text-emerald-400" data-testid="problems-empty">
+          {{ $t('No problems right now') }}
+        </p>
 
         <!-- Group Tabs (if multiple groups) -->
         <div 
@@ -1635,6 +1654,10 @@ function formatLastUpdated(date: Date | null) {
   background-color: #0d1117;
   border-color: #1d2634;
 }
+.problems-toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border-radius: 0.5rem; border: 1px solid var(--border-color, #e5e7eb); font-size: 0.875rem; color: inherit; background: transparent; }
+.problems-toggle:hover { background: rgba(239, 68, 68, 0.06); }
+.problems-toggle-on { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); color: #b91c1c; font-weight: 600; }
+:root.dark .problems-toggle-on, .dark .problems-toggle-on { color: #fca5a5; }
 .group-health-badge { display: inline-block; padding: 0 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; line-height: 1.1rem; }
 .group-health-down { background: rgba(225, 29, 72, 0.12); color: #e11d48; }
 .group-health-maintenance { background: rgba(37, 99, 235, 0.12); color: #2563eb; }

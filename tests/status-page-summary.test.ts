@@ -12,3 +12,8 @@ test('沒有群組彙總（舊回應）時退回本頁心跳', () => {
   assert.deepEqual(statusPageSummary([], rows), { total: 4, up: 1, down: 1, maintenance: 1, source: 'heartbeats' })
   assert.equal(statusPageSummary([{ count: 2 }], rows).source, 'heartbeats', '群組沒帶 up 就不信任')
 })
+
+test('只看異常時 count 變小，摘要卡仍用群組全部監控數', () => {
+  const tabs = [{ count: 3, total: 10, up: 7, down: 2, maintenance: 1, pending: 0 }]
+  assert.equal(statusPageSummary(tabs, []).total, 10)
+})

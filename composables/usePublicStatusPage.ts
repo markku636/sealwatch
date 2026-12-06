@@ -82,6 +82,8 @@ interface GroupTab {
   maintenance?: number
   up?: number
   pending?: number
+  /** 群組全部監控數（count 在「只看異常」時只算異常的） */
+  total?: number
 }
 
 interface Pagination {
@@ -110,7 +112,7 @@ const STATUS_PAGE_PARTIAL_DOWN = 1
 const STATUS_PAGE_ALL_DOWN = 2
 const STATUS_PAGE_MAINTENANCE = 3
 
-export function usePublicStatusPage(slug: Ref<string> | string) {
+export function usePublicStatusPage(slug: Ref<string> | string, options: { problemsOnly?: boolean } = {}) {
   const slugRef = isRef(slug) ? slug : ref(slug)
   
   // State
@@ -132,6 +134,8 @@ export function usePublicStatusPage(slug: Ref<string> | string) {
   const activeTab = ref<number | null>(null)
   const page = ref(1)
   const search = ref('')
+  /** P9-U8：訪客「只看異常」 */
+  const problemsOnly = ref(!!options.problemsOnly)
   const perPage = ref(5)
   const lastUpdateTime = ref<Date | null>(null)
   const updateCountdownText = ref('')
@@ -193,6 +197,7 @@ export function usePublicStatusPage(slug: Ref<string> | string) {
   })
 
   watch(search, () => { page.value = 1; void loadData() })
+  watch(problemsOnly, () => { page.value = 1; void loadData() })
 
   // Methods
   async function loadData(options: { noPagination?: boolean; groupId?: number } = {}) {
@@ -214,6 +219,7 @@ export function usePublicStatusPage(slug: Ref<string> | string) {
         params.append('page', String(page.value))
         params.append('limit', String(perPage.value))
         if (search.value.trim()) params.append('search', search.value.trim())
+        if (problemsOnly.value) params.append('problems', '1')
       }
 
       const url = `/api/v1/status-pages/${slugRef.value}/monitors${params.toString() ? '?' + params.toString() : ''}`
@@ -689,6 +695,7 @@ export function usePublicStatusPage(slug: Ref<string> | string) {
     activeTab,
     page,
     search,
+    problemsOnly,
     perPage,
     lastUpdateTime,
     updateCountdownText,

@@ -21,3 +21,8 @@ export function groupHealth(statuses: Array<number | null | undefined>): GroupHe
   health.status = health.down ? 'down' : health.maintenance ? 'maintenance' : health.pending ? 'pending' : 'up'
   return health
 }
+
+/** P9-U8「只看異常」的數量：不是 UP 的啟用中監控（離線、維護中、等待／尚無狀態）。 */
+export function problemCount(health: GroupHealth | undefined): number {
+  return health ? health.down + health.pending + health.maintenance : 0
+}
