@@ -88,6 +88,8 @@ export function redactAuditReport(report: AuditReport): AuditReport {
       ...check, summary: clean(check.summary), detail: check.detail?.map(clean),
     })),
     ...(report.redirectChain ? { redirectChain: report.redirectChain.map(clean) } : {}),
+    // SEO 摘要的 canonical 也是網址，同樣去掉 query／fragment
+    ...(report.seo ? { seo: { ...report.seo, canonical: report.seo.canonical ? clean(report.seo.canonical) : null } } : {}),
   }
 }
 

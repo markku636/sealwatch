@@ -197,6 +197,18 @@
             </div>
             <button class="text-sm underline" @click="downloadAuditReport(item)">{{ $t('Download JSON') }}</button>
           </div>
+          <!-- 與上一份比較（P8-C9） -->
+          <div v-if="auditChanges(index)" class="mt-2 text-xs report-diff" data-testid="audit-report-diff">
+            <template v-if="diffIsEmpty(auditChanges(index))">{{ $t('No check changed since the previous report.') }}</template>
+            <template v-else>
+              <p v-if="auditChanges(index)!.regressed.length" class="text-red-500">
+                ▼ {{ $t('Got worse') }}: <span v-for="(change, i) in auditChanges(index)!.regressed" :key="change.id">{{ i ? '、' : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
+              </p>
+              <p v-if="auditChanges(index)!.improved.length" class="text-emerald-500">
+                ▲ {{ $t('Improved') }}: <span v-for="(change, i) in auditChanges(index)!.improved" :key="change.id">{{ i ? '、' : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
+              </p>
+            </template>
+          </div>
           <details class="mt-2">
             <summary class="cursor-pointer text-secondary">檢查項目 ({{ item.report?.checks?.length || 0 }})</summary>
             <ul class="mt-2 space-y-1">
@@ -234,6 +246,24 @@
               <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
             </div>
             <button class="text-sm underline" @click="downloadSecurityReport(item)">{{ $t('Download JSON') }}</button>
+          </div>
+          <!-- 與上一份比較（P8-C9）：新出現、已修好、嚴重度變化 -->
+          <div v-if="securityChanges(index)" class="mt-2 text-xs report-diff" data-testid="security-report-diff">
+            <template v-if="diffIsEmpty(securityChanges(index))">{{ $t('No finding changed since the previous report.') }}</template>
+            <template v-else>
+              <p v-if="securityChanges(index)!.added.length" class="text-red-500">
+                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? '、' : '' }}[{{ f.severity }}] {{ f.title }}</span>
+              </p>
+              <p v-if="securityChanges(index)!.escalated.length" class="text-red-500">
+                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? '、' : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+              </p>
+              <p v-if="securityChanges(index)!.fixed.length" class="text-emerald-500">
+                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? '、' : '' }}[{{ f.severity }}] {{ f.title }}</span>
+              </p>
+              <p v-if="securityChanges(index)!.reduced.length" class="text-emerald-500">
+                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? '、' : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+              </p>
+            </template>
           </div>
           <details class="mt-2">
             <summary class="cursor-pointer text-secondary">{{ $t('Findings ({count})', { count: item.report?.findings?.length || 0 }) }}</summary>
@@ -752,6 +782,7 @@
 </template>
 
 <script setup lang="ts">
+import { diffAuditChecks, diffFindings, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
@@ -880,6 +911,12 @@ async function loadAuditReports() {
   } finally {
     loadingAuditReports.value = false
   }
+}
+function auditChanges(index: number) {
+  return diffAuditChecks(auditReports.value[index]?.report, auditReports.value[index + 1]?.report)
+}
+function securityChanges(index: number) {
+  return diffFindings(securityReports.value[index]?.report, securityReports.value[index + 1]?.report)
 }
 function auditDelta(index: number): number | null {
   const current = auditReports.value[index], previous = auditReports.value[index + 1]

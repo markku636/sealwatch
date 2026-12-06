@@ -1767,5 +1767,13 @@
   "Key": "Key",
   "Not set": "Not set",
   "Known exploited": "Known exploited",
-  "Listed in CISA Known Exploited Vulnerabilities": "Listed in CISA Known Exploited Vulnerabilities"
+  "Listed in CISA Known Exploited Vulnerabilities": "Listed in CISA Known Exploited Vulnerabilities",
+  "No check changed since the previous report.": "No check changed since the previous report.",
+  "Got worse": "Got worse",
+  "Improved": "Improved",
+  "No finding changed since the previous report.": "No finding changed since the previous report.",
+  "{count} new": "{count} new",
+  "More severe": "More severe",
+  "{count} fixed": "{count} fixed",
+  "Less severe": "Less severe"
 }

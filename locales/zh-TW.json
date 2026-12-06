@@ -1809,5 +1809,13 @@
   "Key": "金鑰",
   "Not set": "未設定",
   "Known exploited": "已遭利用",
-  "Listed in CISA Known Exploited Vulnerabilities": "已列入 CISA 已知遭利用弱點清單（KEV）"
+  "Listed in CISA Known Exploited Vulnerabilities": "已列入 CISA 已知遭利用弱點清單（KEV）",
+  "No check changed since the previous report.": "與上一份報告相比，沒有檢查項目改變。",
+  "Got worse": "變差",
+  "Improved": "改善",
+  "No finding changed since the previous report.": "與上一份報告相比，沒有發現項目改變。",
+  "{count} new": "新增 {count} 項",
+  "More severe": "更嚴重",
+  "{count} fixed": "已修好 {count} 項",
+  "Less severe": "較不嚴重"
 }
