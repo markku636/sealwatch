@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // script 內的翻譯：用 $t 的包裝，避免 useI18n() 深型別造成 vue-tsc 爆炸。
-const t = (key: string): string => String((useNuxtApp() as any).$t(key))
+// 舊寫法 useNuxtApp().$t 執行時不存在；改用 useI18n
+const { t } = (useI18n as any)()
 const toast = useToast()
 const { canManage, current, load } = useWorkspace()
 const origin = ref('')

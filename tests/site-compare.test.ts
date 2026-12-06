@@ -60,3 +60,14 @@ test('勝出項數與 CSV（防公式注入）', () => {
   assert.match(csv.split('\n')[0], /"'=cmd"/, '以 = 開頭的值加 \' 前綴')
   assert.match(csv.split('\n')[0], /"\[baseline\] https:\/\/rival\.example"/)
 })
+
+test('TLS 等級列：A+ > A > B，沒有 TLS 摘要時不出現', () => {
+  const withTls: CompareSite[] = [
+    { ...sites[0]!, security: { ...sites[0]!.security!, tls: { grade: 'B', protocol: 'TLSv1.2' } } },
+    { ...sites[1]!, security: { ...sites[1]!.security!, tls: { grade: 'A+', protocol: 'TLSv1.3' } } },
+  ]
+  const row = buildCompareMatrix(withTls, 0).find(r => r.id === 'tls-grade')!
+  assert.deepEqual(row.cells.map(c => c.text), ['B · TLSv1.2', 'A+ · TLSv1.3'])
+  assert.equal(row.cells[1].isBest, true)
+  assert.ok(!buildCompareMatrix(sites, 0).some(r => r.id === 'tls-grade'))
+})

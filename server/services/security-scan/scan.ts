@@ -15,6 +15,8 @@ import { SECURITY_SCAN_SEVERITIES } from '../../../shared/types/security-scan'
 import type { AuditFetchResult, AuditFetcher } from '../site-audit/audit'
 import { defaultAuditFetcher } from '../site-audit/audit'
 import { defaultTlsProber, type TlsProber } from './tls-probe'
+import { gradeTls } from './tls-grade'
+import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
 import { dnsFindings } from './dns'
 import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
 
@@ -415,10 +417,22 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   if (enabled('headers')) findings.push(...headerFindings(page.headers, page.finalUrl.startsWith('https:'), target.href))
   if (enabled('cookies')) findings.push(...cookieFindings(page.headers['set-cookie'], page.finalUrl.startsWith('https:'), target.href))
   if (enabled('tls')) findings.push(...tlsFindings(page, target, target.href))
+  let tlsSummary: SecurityTlsSummary | undefined
   if (enabled('tls') && target.protocol === 'https:') {
     try {
       const port = target.port ? Number(target.port) : 443
       const probe = await (deps.tlsProber || defaultTlsProber)(normalizedHost(target), port, normalizedHost(target))
+      // P7-S4：TLS 深度評分（協定、套件、前向保密、憑證鏈、金鑰長度、HSTS）
+      const hsts = Object.entries(page.headers).find(([name]) => name.toLowerCase() === 'strict-transport-security')?.[1]
+      const hstsMaxAge = hsts ? Number(/max-age\s*=\s*(\d+)/i.exec(String(hsts))?.[1] ?? 0) : null
+      const tlsInfo = page.tlsInfo
+      const graded = gradeTls(probe, {
+        url: target.href, host: normalizedHost(target), hstsMaxAge,
+        certExpired: !!tlsInfo && (!tlsInfo.valid || tlsInfo.daysRemaining < 0),
+        hostnameMismatch: !!tlsInfo && !hostMatches(tlsInfo.subjectAltName || [], normalizedHost(target)),
+      })
+      tlsSummary = graded.summary
+      findings.push(...graded.findings)
       if (probe.legacy) findings.push({
         rule: 'tls.protocol.legacy', category: 'tls', severity: 'high',
         title: '伺服器仍接受舊版 TLS（1.0／1.1）',
@@ -471,7 +485,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   return {
     url: input.url, finalUrl: page.finalUrl, host: normalizedHost(target), profile,
     checkedAt: (deps.now || new Date()).toISOString(), durationMs: Date.now() - started,
-    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, warnings,
+    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), warnings,
     limits: { maxProbes: MAX_PROBES, probesUsed, maxFindings: MAX_FINDINGS },
   }
 }

@@ -23,6 +23,7 @@ export interface CompareSecurity {
   riskLevel: string
   findings: Array<{ category: string; severity: string }>
   fingerprint?: { server?: string | null; technologies?: string[] }
+  tls?: { grade: string; protocol?: string | null } | null
 }
 
 export interface CompareSite {
@@ -99,6 +100,10 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
   const rows: CompareRow[] = []
   rows.push(makeRow('audit-score', 'summary', 'Website audit score', 'higher', sites.map(s => s.audit ? { text: `${s.audit.score} (${s.audit.grade})`, value: s.audit.score } : { text: s.auditError ? 'error' : '—', value: null }), baseline))
   rows.push(makeRow('security-score', 'summary', 'Security score', 'higher', sites.map(s => s.security ? { text: `${s.security.score} (${s.security.grade})`, value: s.security.score } : { text: s.securityError ? 'error' : '—', value: null }), baseline))
+  const TLS_RANK: Record<string, number> = { 'A+': 5, A: 4, B: 3, C: 2, F: 0 }
+  if (sites.some(s => s.security?.tls)) rows.push(makeRow('tls-grade', 'summary', 'TLS grade', 'higher', sites.map(s => s.security?.tls
+    ? { text: `${s.security.tls.grade}${s.security.tls.protocol ? ` · ${s.security.tls.protocol}` : ''}`, value: TLS_RANK[s.security.tls.grade] ?? null }
+    : { text: s.securityError ? 'error' : '—', value: null }), baseline))
   rows.push(makeRow('response-ms', 'summary', 'Audit duration', 'lower', sites.map(s => numberCell(s.audit?.durationMs, ' ms')), baseline))
   rows.push(makeRow('severe-findings', 'summary', 'High / critical findings', 'lower', sites.map(s => s.security ? numberCell(s.security.findings.filter(f => SEVERE.has(f.severity)).length) : { text: '—', value: null }), baseline))
   rows.push(makeRow('redirects', 'summary', 'Redirect hops', 'lower', sites.map(s => s.audit ? numberCell(Math.max(0, (s.audit.redirectChain?.length || 1) - 1)) : { text: '—', value: null }), baseline))

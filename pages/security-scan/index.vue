@@ -493,6 +493,25 @@
         </div>
       </div>
 
+      <!-- TLS 深度檢查（P7-S4，參考 SSL Labs 分級） -->
+      <div v-if="report.tls" class="mb-5 p-3 rounded-lg tls-card" data-testid="security-tls-summary">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <h3 class="text-sm font-semibold !mb-0">{{ $t('TLS configuration') }}</h3>
+          <span class="badge" :class="gradeClass(report.tls.grade === 'A+' ? 'A' : report.tls.grade)">{{ report.tls.grade }}</span>
+        </div>
+        <dl class="tls-grid text-sm">
+          <dt>{{ $t('Protocol') }}</dt><dd>{{ report.tls.protocol || '—' }}</dd>
+          <dt>{{ $t('Cipher suite') }}</dt><dd class="font-mono break-all">{{ report.tls.cipher || '—' }}</dd>
+          <dt>{{ $t('Forward secrecy') }}</dt><dd>{{ report.tls.forwardSecrecy == null ? '—' : report.tls.forwardSecrecy ? $t('Yes') : $t('No') }}</dd>
+          <dt>TLS 1.3</dt><dd>{{ report.tls.tls13 == null ? '—' : report.tls.tls13 ? $t('Yes') : $t('No') }}</dd>
+          <dt>TLS 1.0 / 1.1</dt><dd :class="report.tls.legacyProtocols ? 'text-red-500' : ''">{{ report.tls.legacyProtocols ? $t('Accepted') : $t('Disabled') }}</dd>
+          <dt>{{ $t('Certificate chain') }}</dt><dd>{{ report.tls.chainComplete == null ? '—' : report.tls.chainComplete ? $t('Complete') : $t('Missing intermediate') }}</dd>
+          <dt>{{ $t('Trusted') }}</dt><dd>{{ report.tls.trusted == null ? '—' : report.tls.trusted ? $t('Yes') : $t('No') }}</dd>
+          <dt>{{ $t('Key') }}</dt><dd>{{ report.tls.keyType || '—' }}{{ report.tls.keyBits ? ` ${report.tls.keyBits} bits` : '' }}</dd>
+          <dt>HSTS</dt><dd>{{ report.tls.hstsMaxAge == null ? $t('Not set') : `max-age=${report.tls.hstsMaxAge}` }}</dd>
+        </dl>
+      </div>
+
       <div v-if="remediation.length" class="mb-5 p-3 rounded-lg" style="border: 1px solid rgba(56,189,248,.3); background: rgba(56,189,248,.05)">
         <h3 class="text-sm font-semibold mb-2">Next steps <span class="text-tertiary font-normal">· highest priority first</span></h3>
         <ol class="list-decimal list-inside space-y-2 text-sm text-secondary">
@@ -555,7 +574,9 @@
 </template>
 
 <script setup lang="ts">
-const t = (key: string, params?: Record<string, unknown>): string => String((useNuxtApp() as any).$t(key, params ?? {}))
+import type { SecurityTlsSummary } from '../../shared/types/security-scan'
+// 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
+const { t } = (useI18n as any)()
 const route = useRoute()
 const router = useRouter()
 definePageMeta({ middleware: ['auth'] })
@@ -605,6 +626,7 @@ interface Report {
   riskLevel: Finding['severity'] | 'none'
   findings: Finding[]
   fingerprint: { status: number | null; title: string | null; server: string | null; technologies: string[]; finalUrl: string; redirects: number }
+  tls?: SecurityTlsSummary
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
 }
@@ -1477,4 +1499,7 @@ onMounted(async () => {
 .gauge-inner strong { font-size: 1.6rem; line-height: 1; }
 .gauge-inner span { font-size: .7rem; color: var(--text-muted, #94a3b8); }
 summary::-webkit-details-marker { color: var(--text-muted, #94a3b8); }
+.tls-card { border: 1px solid var(--border-color); background: var(--bg-secondary); }
+.tls-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+.tls-grid dt { color: var(--text-secondary); }
 </style>

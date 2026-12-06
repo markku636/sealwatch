@@ -1795,5 +1795,17 @@
   "Behind": "落後",
   "Enter at least two URLs to compare them side by side.": "輸入至少兩個網址即可並排比較。",
   "Compare as baseline": "設為比較基準",
-  "Add to comparison": "加入比較"
+  "Add to comparison": "加入比較",
+  "TLS configuration": "TLS 設定",
+  "Protocol": "協定",
+  "Cipher suite": "加密套件",
+  "Forward secrecy": "前向保密",
+  "Accepted": "接受",
+  "Disabled": "已停用",
+  "Certificate chain": "憑證鏈",
+  "Complete": "完整",
+  "Missing intermediate": "缺少中繼憑證",
+  "Trusted": "受信任",
+  "Key": "金鑰",
+  "Not set": "未設定"
 }

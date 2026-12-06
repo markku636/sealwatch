@@ -1753,5 +1753,17 @@
   "Behind": "Behind",
   "Enter at least two URLs to compare them side by side.": "Enter at least two URLs to compare them side by side.",
   "Compare as baseline": "Compare as baseline",
-  "Add to comparison": "Add to comparison"
+  "Add to comparison": "Add to comparison",
+  "TLS configuration": "TLS configuration",
+  "Protocol": "Protocol",
+  "Cipher suite": "Cipher suite",
+  "Forward secrecy": "Forward secrecy",
+  "Accepted": "Accepted",
+  "Disabled": "Disabled",
+  "Certificate chain": "Certificate chain",
+  "Complete": "Complete",
+  "Missing intermediate": "Missing intermediate",
+  "Trusted": "Trusted",
+  "Key": "Key",
+  "Not set": "Not set"
 }

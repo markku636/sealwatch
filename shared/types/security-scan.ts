@@ -37,6 +37,21 @@ export interface SecurityScanFingerprint {
   redirects: number
 }
 
+/** TLS 深度檢查摘要（P7-S4）；非 https 或未探測時不存在。 */
+export interface SecurityTlsSummary {
+  grade: 'A+' | 'A' | 'B' | 'C' | 'F'
+  protocol: string | null
+  cipher: string | null
+  forwardSecrecy: boolean | null
+  tls13: boolean | null
+  legacyProtocols: boolean
+  chainComplete: boolean | null
+  trusted: boolean | null
+  keyType: string | null
+  keyBits: number | null
+  hstsMaxAge: number | null
+}
+
 export interface SecurityScanReport {
   url: string
   finalUrl: string
@@ -50,6 +65,8 @@ export interface SecurityScanReport {
   riskLevel: SecurityScanSeverity | 'none'
   findings: SecurityFinding[]
   fingerprint: SecurityScanFingerprint
+  /** 只在 https 目標完成 TLS 探測時存在。 */
+  tls?: SecurityTlsSummary
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
 }
