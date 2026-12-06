@@ -37,7 +37,10 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   // TCP
   TCP_REFUSED: 'Connection refused by the host',
   TCP_UNREACHABLE: 'Host or network unreachable',
-  DNS_ERROR: 'Hostname could not be resolved',
+  DNS_ERROR: 'DNS lookup failed',
+  DNS_NO_RECORDS: 'No DNS records of this type',
+  DNS_MISMATCH: 'DNS records did not include the expected values',
+  DNS_RESOLVED: 'DNS records exist but the check expects none',
   PORT_OPEN: 'Port is open but the check expects it closed',
   // 健檢／比較／掃描
   AUDIT_OK: 'Audit score at or above the minimum',

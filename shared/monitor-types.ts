@@ -4,7 +4,7 @@
 
 /** 有可取消、有資源上限的排程 checker，worker 會從 PG 佇列領取。 */
 export const SCHEDULED_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp', 'dns',
 ] as const
 
 /** 由外部回報、不排程的型別。 */
@@ -12,7 +12,7 @@ export const PUSH_MONITOR_TYPES = ['push'] as const
 
 /** 新增監控時可選的型別（排程型別＋push）；順序即建立頁的顯示順序。 */
 export const CREATABLE_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'visual-diff', 'composite', 'tcp', 'push',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'visual-diff', 'composite', 'tcp', 'dns', 'push',
 ] as const
 
 /** 目前 runtime 支援（排程或 push）的型別；其餘舊型別在表單上標 unsupported。 */

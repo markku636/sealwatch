@@ -2041,9 +2041,17 @@
   "Trace ID": "Trace ID",
   "Connection refused by the host": "Connection refused by the host",
   "Host or network unreachable": "Host or network unreachable",
-  "Hostname could not be resolved": "Hostname could not be resolved",
   "Port is open but the check expects it closed": "Port is open but the check expects it closed",
   "Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.": "Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.",
   "Test connection": "Test connection",
-  "Check failed": "Check failed"
+  "Check failed": "Check failed",
+  "DNS lookup failed": "DNS lookup failed",
+  "No DNS records of this type": "No DNS records of this type",
+  "DNS records did not include the expected values": "DNS records did not include the expected values",
+  "DNS records exist but the check expects none": "DNS records exist but the check expects none",
+  "DNS Server": "DNS Server",
+  "IP address of the resolver. Leave empty to use the system resolver.": "IP address of the resolver. Leave empty to use the system resolver.",
+  "Expected values": "Expected values",
+  "Optional, comma-separated. Every value must match a record (or a field of it, such as the MX host). Case and a trailing dot are ignored.": "Optional, comma-separated. Every value must match a record (or a field of it, such as the MX host). Case and a trailing dot are ignored.",
+  "Test lookup": "Test lookup"
 }

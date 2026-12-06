@@ -7,6 +7,7 @@ export default defineEventHandler(async event=>{
   if(!parsed.success)throw createError({statusCode:400,message:'Invalid monitor trial configuration'})
   // Bruno requests carry their destination inside the .bru body, not in a URL field.
   if(parsed.data.type==='tcp'){if(!parsed.data.hostname||!parsed.data.port)throw createError({statusCode:400,message:'Hostname and port are required'})}
+  else if(parsed.data.type==='dns'){if(!parsed.data.hostname)throw createError({statusCode:400,message:'Hostname is required'})}
   else if(parsed.data.type!=='bruno'&&!parsed.data.url)throw createError({statusCode:400,message:'URL is required'})
   // Trials must see the same {{environment variable}} values as scheduled checks.
   // Missing/unsupported variables are reported by the checker as CONFIG_ERROR, not a 500.

@@ -19,7 +19,6 @@ import {
   checkSteam,
   checkGamedig,
   checkPing,
-  checkDns,
   checkRadius,
   checkTailscalePing,
   checkSnmp,
@@ -31,6 +30,7 @@ import {
 import { checkSiteCompare } from './checkers/site-audit-checker'
 import { checkComposite } from './checkers/composite-checker'
 import { checkTcpPort } from './checkers/tcp-checker'
+import { checkDnsRecords } from './checkers/dns-checker'
 
 export interface CheckResult {
   status: number // 0: DOWN, 1: UP, 2: PENDING, 3: MAINTENANCE
@@ -81,7 +81,7 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
         return await checkPing(monitor, startTime)
       
       case 'dns':
-        return await checkDns(monitor, startTime)
+        return await checkDnsRecords(monitor, startTime, signal)
       
       case 'push':
         // Push monitors don't need active checking

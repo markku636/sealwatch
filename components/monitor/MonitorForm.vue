@@ -936,14 +936,16 @@
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">DNS Server <span class="text-red-400">*</span></label>
+          <label class="input-label" for="dns-resolver">{{ $t('DNS Server') }}</label>
           <input 
+            id="dns-resolver"
             v-model="form.dnsResolveServer" 
             type="text" 
             class="input-field" 
             placeholder="1.1.1.1"
             :disabled="loading"
           />
+          <p class="text-xs text-secondary mt-1">{{ $t('IP address of the resolver. Leave empty to use the system resolver.') }}</p>
         </div>
 
         <div class="form-group">
@@ -974,6 +976,17 @@
             <option value="TXT">TXT</option>
           </CommonAppNativeSelect>
         </div>
+
+        <div class="form-group">
+          <label class="input-label" for="dns-expected">{{ $t('Expected values') }}</label>
+          <input id="dns-expected" v-model="form.expectedValue" type="text" class="input-field" placeholder="93.184.216.34, 93.184.216.35" :disabled="loading" data-testid="dns-expected" />
+          <p class="text-xs text-secondary mt-1">{{ $t('Optional, comma-separated. Every value must match a record (or a field of it, such as the MX host). Case and a trailing dot are ignored.') }}</p>
+        </div>
+      </div>
+      <div class="mt-4 space-y-2" data-testid="dns-settings">
+        <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test lookup') }}</button>
+        <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
+        <p v-if="trialResult" data-testid="dns-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
       </div>
     </div>
 
@@ -1528,9 +1541,9 @@ const form = reactive({
   snmpOid: props.initialData?.snmpOid || '',
   snmpVersion: props.initialData?.snmpVersion || '2c',
   // DNS
-  dnsResolveServer: props.initialData?.dnsResolveServer || props.initialData?.dns_resolve_server || '1.1.1.1',
-  dnsPort: props.initialData?.dnsPort || props.initialData?.port || 53,
-  dnsResolveType: props.initialData?.dnsResolveType || props.initialData?.dns_resolve_type || 'A',
+  dnsResolveServer: props.initialData?.dnsResolver ?? props.initialData?.dnsResolveServer ?? '1.1.1.1',
+  dnsPort: props.initialData?.type === 'dns' ? (props.initialData?.port || 53) : 53,
+  dnsResolveType: props.initialData?.dnsRecordType || props.initialData?.dnsResolveType || 'A',
   // Radius
   radiusUsername: props.initialData?.radiusUsername || '',
   radiusPassword: props.initialData?.radiusSecret || '',
@@ -2035,9 +2048,10 @@ const handleSubmit = async (trial=false) => {
 
   // DNS specific
   if (form.type === 'dns') {
-    data.dnsResolver = form.dnsResolveServer
+    data.dnsResolver = form.dnsResolveServer.trim() || null
     data.port = form.dnsPort
     data.dnsRecordType = form.dnsResolveType
+    data.expectedValue = form.expectedValue.trim() || null
   }
 
   // Radius specific
