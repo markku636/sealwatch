@@ -1,0 +1,79 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
+
+// P8-C1／C3／C7：3 站比較、基準站、最佳／落後標示、安全類別、技術堆疊、單站錯誤隔離。
+// 健檢與安全掃描 API 以固定報告攔截（實際 API 會擋私有網段，測試環境也沒有外網）。
+const audit = (score: number, grade: string, headers: string) => ({ok:true, data:{url:'', finalUrl:'', checkedAt:new Date().toISOString(), durationMs: 1000 - score * 5, score, grade, redirectChain:[''],
+  checks:[{id:'tls',label:'TLS certificate',status:'pass',summary:'valid'},{id:'headers',label:'Security headers',status:headers,summary:headers === 'pass' ? '6/6' : '3/6'}]}})
+const scan = (score: number, grade: string, findings: Array<{category:string;severity:string}>, tech: string[]) => ({ok:true, data:{url:'', score, grade, riskLevel: findings.length ? 'high' : 'none', findings, fingerprint:{status:200,title:null,server:'nginx',technologies:tech,finalUrl:'',redirects:0}, warnings:[]}})
+
+test('site compare: 3 sites, baseline, best/behind marks, security and technology rows', {timeout:120000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('site-compare-ui')
+    scope = await workspace(identity, 'Site compare UI')
+    const context = await browser.newContext({viewport:{width:1440,height:1000}})
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url())
+      if (!['localhost','127.0.0.1'].includes(url.hostname)) return route.abort()
+      if (route.request().method() === 'POST' && (url.pathname === '/api/v1/site-audit' || url.pathname === '/api/v1/security-scan')) {
+        const target = String(JSON.parse(route.request().postData() || '{}').url || '')
+        const isAudit = url.pathname === '/api/v1/site-audit'
+        if (target.includes('broken')) return route.fulfill({status:504, contentType:'application/json', body:JSON.stringify({message:'Target timed out'})})
+        const body = target.includes('mine')
+          ? (isAudit ? audit(70, 'C', 'warn') : scan(66, 'C', [{category:'headers',severity:'medium'},{category:'cookies',severity:'high'}], ['Nuxt']))
+          : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
+        return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
+      }
+      return route.continue()
+    })
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(`${base}/site-audit`, {waitUntil:'networkidle'})
+    const compare = page.getByTestId('site-compare')
+    await compare.waitFor()
+    await page.waitForTimeout(500) // 等 hydration，避免填值事件在 Vue 接手前遺失
+    await compare.getByRole('textbox', {name:/site 1/i}).fill('https://mine.example')
+    await compare.getByRole('textbox', {name:/site 2/i}).fill('https://rival.example')
+    await compare.getByRole('button', {name:/Add site/}).click()
+    await compare.getByRole('textbox', {name:/site 3/i}).fill('https://broken.example')
+    await page.getByTestId('site-compare-run').click()
+    const table = page.getByTestId('site-compare-table')
+    await table.waitFor()
+
+    await compare.screenshot({path:'.data/validation-logs/site-compare.png'})
+    const cards = page.getByTestId('site-compare-cards')
+    assert.match(await cards.innerText(), /mine\.example[\s\S]*Baseline/)
+    assert.match(await cards.innerText(), /broken\.example[\s\S]*Target timed out/, 'a failing site is isolated to its own card')
+
+    const auditRow = table.locator('tr', {hasText:'Website audit score'})
+    assert.equal(await auditRow.locator('td.compare-best').count(), 1)
+    assert.match(await auditRow.locator('td.compare-best').innerText(), /95 \(A\)/)
+    assert.match(await auditRow.locator('td.compare-worst').innerText(), /70 \(C\)/)
+    assert.equal(await auditRow.locator('.compare-dot').count(), 1, 'only the rival differs from the baseline (broken site shows "error")' )
+    assert.match(await table.locator('tr', {hasText:'Cookies'}).innerText(), /1\s+0/)
+    assert.match(await table.locator('tr', {hasText:'Technologies'}).innerText(), /Nuxt[\s\S]*Next\.js, React/)
+
+    // 換基準站：第 2 站成為基準，標記跟著變
+    await compare.getByRole('radio', {name:/site 2 as baseline/i}).check()
+    assert.match(await cards.innerText(), /rival\.example[\s\S]*Baseline/)
+    assert.equal(await table.locator('tr', {hasText:'Website audit score'}).locator('.compare-dot').count(), 1)
+
+    const download = page.waitForEvent('download')
+    await compare.getByRole('button', {name:/Download CSV/}).click()
+    let csv = ''
+    for await (const chunk of await (await download).createReadStream()) csv += chunk
+    assert.match(csv.split('\n')[0], /"\[baseline\] https:\/\/rival\.example"/)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})

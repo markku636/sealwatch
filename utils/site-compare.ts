@@ -1,0 +1,144 @@
+/**
+ * 網站比較（P8-C1／C3／C7）的純邏輯：2–5 個網站並排，指定一個基準站，
+ * 每一列標出最佳與落後者、以及和基準站不同的格子。
+ * 參考 WebPageTest／GTmetrix／DebugBear 的多站比較與 SecurityHeaders／Mozilla Observatory 的安全分數。
+ */
+export const COMPARE_MIN_SITES = 2
+export const COMPARE_MAX_SITES = 5
+
+export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip'
+
+export interface CompareAudit {
+  score: number
+  grade: string
+  durationMs: number
+  finalUrl?: string
+  redirectChain?: string[]
+  checks: Array<{ id: string; label: string; status: CheckStatus; summary: string }>
+}
+
+export interface CompareSecurity {
+  score: number
+  grade: string
+  riskLevel: string
+  findings: Array<{ category: string; severity: string }>
+  fingerprint?: { server?: string | null; technologies?: string[] }
+}
+
+export interface CompareSite {
+  url: string
+  audit?: CompareAudit | null
+  security?: CompareSecurity | null
+  auditError?: string | null
+  securityError?: string | null
+}
+
+export type CompareDirection = 'higher' | 'lower' | 'status' | 'none'
+
+export interface CompareCell { text: string; value: number | null; isBest: boolean; isWorst: boolean; differsFromBaseline: boolean }
+export interface CompareRow { id: string; section: 'summary' | 'audit' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
+
+const STATUS_RANK: Record<string, number> = { pass: 3, warn: 2, skip: 1, fail: 0 }
+const SEVERE = new Set(['high', 'critical'])
+export const SECURITY_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  headers: 'Security headers', cookies: 'Cookies', tls: 'TLS', dns: 'DNS (SPF/DMARC)',
+  fingerprint: 'Version disclosure', redirect: 'Redirects', exposure: 'Exposed files', vulnerabilities: 'Known vulnerabilities',
+}
+
+export function normalizeCompareUrls(raw: string[]): { urls: string[]; errors: string[] } {
+  const urls: string[] = []
+  const errors: string[] = []
+  const seen = new Set<string>()
+  for (const value of raw.map(v => v.trim()).filter(Boolean)) {
+    let parsed: URL
+    try { parsed = new URL(value) } catch { errors.push(`${value}: invalid URL — include https://`); continue }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') { errors.push(`${value}: only http(s) URLs are supported`); continue }
+    const key = parsed.href.toLowerCase().replace(/\/+$/, '')
+    if (seen.has(key)) { errors.push(`${value}: duplicate URL`); continue }
+    seen.add(key)
+    urls.push(value)
+  }
+  if (urls.length > COMPARE_MAX_SITES) errors.push(`Compare at most ${COMPARE_MAX_SITES} sites`)
+  return { urls: urls.slice(0, COMPARE_MAX_SITES), errors }
+}
+
+/** 依方向算出最佳／最差；所有可比數值都相同時不標。 */
+function rank(values: Array<number | null>, direction: CompareDirection): { best: Set<number>; worst: Set<number> } {
+  const present = values.map((v, i) => [v, i] as const).filter(([v]) => v != null) as Array<readonly [number, number]>
+  const best = new Set<number>(), worst = new Set<number>()
+  if (direction === 'none' || present.length < 2) return { best, worst }
+  const nums = present.map(([v]) => v)
+  const hi = Math.max(...nums), lo = Math.min(...nums)
+  if (hi === lo) return { best, worst }
+  const top = direction === 'lower' ? lo : hi, bottom = direction === 'lower' ? hi : lo
+  for (const [v, i] of present) { if (v === top) best.add(i); if (v === bottom) worst.add(i) }
+  return { best, worst }
+}
+
+/** 沒有資料（—）或該站失敗（error）的格子不算「與基準不同」。 */
+const MISSING = new Set(['—', 'error'])
+
+function makeRow(id: string, section: CompareRow['section'], label: string, direction: CompareDirection, entries: Array<{ text: string; value: number | null }>, baseline: number): CompareRow {
+  const { best, worst } = rank(entries.map(e => e.value), direction)
+  const base = entries[baseline]
+  return {
+    id, section, label, direction,
+    cells: entries.map((entry, index) => ({
+      text: entry.text, value: entry.value, isBest: best.has(index), isWorst: worst.has(index),
+      differsFromBaseline: index !== baseline && !!base && !MISSING.has(entry.text) && !MISSING.has(base.text) && entry.text !== base.text,
+    })),
+  }
+}
+
+function numberCell(value: number | null | undefined, suffix = ''): { text: string; value: number | null } {
+  return value == null || Number.isNaN(value) ? { text: '—', value: null } : { text: `${value}${suffix}`, value }
+}
+
+export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): CompareRow[] {
+  const baseline = Math.min(Math.max(0, baselineIndex), Math.max(0, sites.length - 1))
+  const rows: CompareRow[] = []
+  rows.push(makeRow('audit-score', 'summary', 'Website audit score', 'higher', sites.map(s => s.audit ? { text: `${s.audit.score} (${s.audit.grade})`, value: s.audit.score } : { text: s.auditError ? 'error' : '—', value: null }), baseline))
+  rows.push(makeRow('security-score', 'summary', 'Security score', 'higher', sites.map(s => s.security ? { text: `${s.security.score} (${s.security.grade})`, value: s.security.score } : { text: s.securityError ? 'error' : '—', value: null }), baseline))
+  rows.push(makeRow('response-ms', 'summary', 'Audit duration', 'lower', sites.map(s => numberCell(s.audit?.durationMs, ' ms')), baseline))
+  rows.push(makeRow('severe-findings', 'summary', 'High / critical findings', 'lower', sites.map(s => s.security ? numberCell(s.security.findings.filter(f => SEVERE.has(f.severity)).length) : { text: '—', value: null }), baseline))
+  rows.push(makeRow('redirects', 'summary', 'Redirect hops', 'lower', sites.map(s => s.audit ? numberCell(Math.max(0, (s.audit.redirectChain?.length || 1) - 1)) : { text: '—', value: null }), baseline))
+
+  const checkIds: Array<{ id: string; label: string }> = []
+  for (const site of sites) for (const check of site.audit?.checks || []) if (!checkIds.some(c => c.id === check.id)) checkIds.push({ id: check.id, label: check.label })
+  for (const { id, label } of checkIds) {
+    rows.push(makeRow(`check-${id}`, 'audit', label, 'status', sites.map(site => {
+      const check = site.audit?.checks.find(c => c.id === id)
+      return check ? { text: `${check.status} · ${check.summary}`, value: STATUS_RANK[check.status] ?? null } : { text: '—', value: null }
+    }), baseline))
+  }
+
+  const categories = Object.keys(SECURITY_CATEGORY_LABELS).filter(category => sites.some(s => s.security?.findings.some(f => f.category === category)))
+  for (const category of categories) {
+    rows.push(makeRow(`security-${category}`, 'security', SECURITY_CATEGORY_LABELS[category]!, 'lower', sites.map(site => site.security
+      ? numberCell(site.security.findings.filter(f => f.category === category).length)
+      : { text: '—', value: null }), baseline))
+  }
+
+  if (sites.some(s => s.security?.fingerprint)) {
+    rows.push(makeRow('server', 'technology', 'Server', 'none', sites.map(s => ({ text: s.security?.fingerprint?.server || '—', value: null })), baseline))
+    rows.push(makeRow('technologies', 'technology', 'Technologies', 'none', sites.map(s => ({ text: (s.security?.fingerprint?.technologies || []).join(', ') || '—', value: null })), baseline))
+  }
+  return rows
+}
+
+/** 每站領先列數（用於分數卡「勝出 N 項」）。 */
+export function winsPerSite(rows: CompareRow[], siteCount: number): number[] {
+  const wins = new Array(siteCount).fill(0)
+  for (const row of rows) row.cells.forEach((cell, index) => { if (cell.isBest) wins[index] += 1 })
+  return wins
+}
+
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+export function compareCsv(sites: CompareSite[], rows: CompareRow[], baselineIndex = 0): string {
+  const header = ['Section', 'Check', ...sites.map((site, index) => `${index === baselineIndex ? '[baseline] ' : ''}${site.url}`)]
+  return [header.map(csvCell).join(','), ...rows.map(row => [row.section, row.label, ...row.cells.map(cell => cell.text)].map(csvCell).join(','))].join('\n')
+}

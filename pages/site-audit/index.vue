@@ -67,48 +67,8 @@
       </div>
     </div>
 
-    <div class="card card-body mb-6">
-      <h2 class="section-title">Compare two sites</h2>
-      <div class="grid gap-3 md:grid-cols-2">
-        <label class="block">
-          <span class="text-sm text-toned">Site A</span>
-          <input v-model="compareA" type="url" maxlength="8192" aria-label="Compare site A" class="input-field mt-1" placeholder="https://example.com" />
-        </label>
-        <label class="block">
-          <span class="text-sm text-toned">Site B</span>
-          <input v-model="compareB" type="url" maxlength="8192" aria-label="Compare site B" class="input-field mt-1" placeholder="https://example.org" />
-        </label>
-      </div>
-      <div class="mt-4">
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-secondary" :disabled="comparing || !compareA || !compareB" @click="compare">
-            {{ comparing ? 'Comparing…' : 'Compare' }}
-          </button>
-          <button v-if="compareResult" type="button" class="btn btn-secondary" @click="copyCompare">
-            {{ copiedKey === 'compare' ? 'Copied' : 'Copy comparison' }}
-          </button>
-          <button v-if="compareResult" type="button" class="btn btn-secondary" @click="downloadCompareCsv">Download CSV</button>
-        </div>
-      </div>
-      <p v-if="compareError" role="alert" class="text-sm text-red-400 mt-3">
-        {{ compareError }}
-        <button type="button" class="underline ml-2" @click="compare">Try again</button>
-      </p>
-      <div v-if="compareResult" class="overflow-x-auto mt-4">
-        <table class="table">
-          <thead><tr><th>Check</th><th>A · {{ compareA }}</th><th>B · {{ compareB }}</th></tr></thead>
-          <tbody>
-            <tr v-for="row in compareRows" :key="row.id">
-              <td class="font-medium">{{ row.label }}</td>
-              <td :class="row.diff ? 'text-amber-500' : 'text-secondary'">{{ row.a }}</td>
-              <td :class="row.diff ? 'text-amber-500' : 'text-secondary'">{{ row.b }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="text-sm text-secondary mt-2">Score: {{ compareResult.a?.score }} vs {{ compareResult.b?.score }} · amber rows differ between the two sites.</p>
-      </div>
-      <p v-else class="text-sm text-tertiary mt-4">Enter two URLs to see their checks side by side.</p>
-    </div>
+    <!-- 網站比較：2–5 站、基準站、健檢＋被動安全掃描（P8-C1／C3／C7） -->
+    <SiteAuditSiteCompare v-model:urls="compareUrls" />
 
     <div v-if="result" class="card card-body">
       <div class="flex flex-wrap items-center gap-3 mb-4">
@@ -230,8 +190,8 @@
                         {{ rechecking === row.url ? 'Re-checking…' : 'Re-check this URL' }}
                       </button>
                       <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">Copy report summary</button>
-                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison A`" @click.stop="setCompare('A', row.url)">Compare as A</button>
-                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison B`" @click.stop="setCompare('B', row.url)">Compare as B</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison baseline`" @click.stop="setCompare('A', row.url)">{{ $t('Compare as baseline') }}</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Add ${row.url} to comparison`" @click.stop="setCompare('B', row.url)">{{ $t('Add to comparison') }}</button>
                       <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
                         Scheduled · <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
                       </button>
@@ -368,13 +328,9 @@ const SAMPLE_URLS = ['https://example.com', 'https://example.org', 'https://exam
 const rawUrls = ref('')
 const keyword = ref('')
 const expectedStatus = ref<number | null>(null)
-const compareA = ref('')
-const compareB = ref('')
-const comparing = ref(false)
-const compareResult = ref<{ a: any; b: any } | null>(null)
+const compareUrls = ref<string[]>(['', ''])
 const busy = ref(false)
 const batchError = ref('')
-const compareError = ref('')
 const result = ref<BatchResult | null>(null)
 
 interface CombinedRow { url: string; auditScore: number | null; auditGrade: string | null; scanScore: number | null; risk: string | null; findings: number; worst: number }
@@ -430,20 +386,6 @@ const invalidSummary = computed(() => {
   return [...reasons].map(([reason, count]) => `${count} × ${reason}`).join('; ')
 })
 const overLimitCount = computed(() => Math.max(0, urlEntries.value.filter(entry => entry.valid).length - MAX_URLS))
-
-const compareRows = computed(() => {
-  const a = new Map<string, any>((compareResult.value?.a?.checks || []).map((check: any) => [check.id, check]))
-  const b = new Map<string, any>((compareResult.value?.b?.checks || []).map((check: any) => [check.id, check]))
-  return [...new Set([...a.keys(), ...b.keys()])].map(id => {
-    const left = a.get(id), right = b.get(id)
-    return {
-      id, label: left?.label || right?.label || id,
-      a: left ? `${left.status} · ${left.summary}` : '—',
-      b: right ? `${right.status} · ${right.summary}` : '—',
-      diff: (left?.status || '') !== (right?.status || '') || (left?.summary || '') !== (right?.summary || ''),
-    }
-  })
-})
 
 const visibleRows = computed<BatchRow[]>(() => {
   let rows = [...(result.value?.results || [])]
@@ -546,15 +488,6 @@ function copyFinding(row: BatchRow, finding: BatchFinding): void { void copyText
 function copyAllSummary(): void {
   if (!result.value) return
   void copyText(result.value.results.map(rowSummary).join('\n\n'), 'all')
-}
-function copyCompare(): void {
-  if (!compareResult.value) return
-  const lines = [
-    `Comparison: ${compareA.value} vs ${compareB.value}`,
-    `Score: ${compareResult.value.a?.score} vs ${compareResult.value.b?.score}`,
-    ...compareRows.value.map(row => `${row.label}: A ${row.a} | B ${row.b}${row.diff ? ' (differs)' : ''}`),
-  ]
-  void copyText(lines.join('\n'), 'compare')
 }
 
 async function recheckRow(row: BatchRow): Promise<void> {
@@ -799,53 +732,17 @@ async function run(): Promise<void> {
   }
 }
 
+// 批次結果的「設為基準／加入比較」：基準放第 1 格，其餘放第一個空格或附加（最多 5 站）
 function setCompare(side: 'A' | 'B', url: string): void {
-  if (side === 'A') compareA.value = url
-  else compareB.value = url
-  compareError.value = ''
-  compareResult.value = null
-  const target = document.querySelector('[aria-label="Compare site A"]')
-  target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-}
-
-async function compare(): Promise<void> {
-  if (!compareA.value || !compareB.value || comparing.value) return
-  if (!isHttpUrl(compareA.value) || !isHttpUrl(compareB.value)) {
-    compareError.value = 'Enter valid http(s) URLs for both sites.'
-    return
+  const list = [...compareUrls.value]
+  if (side === 'A') list[0] = url
+  else if (!list.includes(url)) {
+    const empty = list.findIndex((value, index) => index > 0 && !value.trim())
+    if (empty >= 0) list[empty] = url
+    else if (list.length < 5) list.push(url)
+    else list[list.length - 1] = url
   }
-  comparing.value = true
-  compareError.value = ''
-  compareResult.value = null
-  try {
-    const body = {
-      checks: Object.fromEntries(checkOptions.map(option => [option.id, enabledChecks.value[option.id] !== false])),
-      ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
-      ...(Number.isInteger(expectedStatus.value) && Number(expectedStatus.value) >= 100 && Number(expectedStatus.value) <= 599 ? { expectedStatus: Number(expectedStatus.value) } : {}),
-    }
-    const [a, b] = await Promise.all([compareA.value, compareB.value].map(url =>
-      $fetch<{ ok: boolean; data: any }>('/api/v1/site-audit', { method: 'POST', body: { ...body, url } })))
-    compareResult.value = { a: a.data, b: b.data }
-  } catch (caught: any) {
-    compareError.value = caught?.data?.message || caught?.message || 'Compare failed.'
-  } finally {
-    comparing.value = false
-  }
-}
-
-function downloadCompareCsv(): void {
-  if (!compareResult.value) return
-  const lines = [
-    ['check', `A ${compareA.value}`, `B ${compareB.value}`].join(','),
-    ...compareRows.value.map(row => [csvCell(row.label), csvCell(row.a), csvCell(row.b)].join(',')),
-  ]
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `site-compare-${Date.now()}.csv`
-  anchor.click()
-  URL.revokeObjectURL(url)
+  compareUrls.value = list
 }
 
 function csvCell(value: unknown): string {

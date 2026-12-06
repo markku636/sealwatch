@@ -1,0 +1,62 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+// 純函式：不載入 Nuxt runtime。
+import { buildCompareMatrix, compareCsv, normalizeCompareUrls, winsPerSite, type CompareSite } from '../utils/site-compare'
+
+const sites: CompareSite[] = [
+  { url: 'https://mine.example', audit: { score: 80, grade: 'B', durationMs: 900, redirectChain: ['a', 'b'], checks: [{ id: 'tls', label: 'TLS', status: 'pass', summary: '90 days' }, { id: 'headers', label: 'Headers', status: 'warn', summary: '4/6' }] },
+    security: { score: 70, grade: 'C', riskLevel: 'high', findings: [{ category: 'headers', severity: 'medium' }, { category: 'cookies', severity: 'high' }], fingerprint: { server: 'nginx', technologies: ['Nuxt'] } } },
+  { url: 'https://rival.example', audit: { score: 95, grade: 'A', durationMs: 400, checks: [{ id: 'tls', label: 'TLS', status: 'pass', summary: '90 days' }, { id: 'headers', label: 'Headers', status: 'pass', summary: '6/6' }] },
+    security: { score: 100, grade: 'A', riskLevel: 'none', findings: [], fingerprint: { server: 'cloudflare', technologies: ['Next.js', 'React'] } } },
+  { url: 'https://down.example', auditError: 'timeout', securityError: 'timeout' },
+]
+
+test('網址正規化：去重、只收 http(s)、最多 5 個', () => {
+  const { urls, errors } = normalizeCompareUrls(['https://a.example', 'https://a.example/', 'ftp://x', 'nope', 'https://b.example', 'https://c.example', 'https://d.example', 'https://e.example', 'https://f.example'])
+  assert.equal(urls.length, 5)
+  assert.equal(errors.length, 4)
+})
+
+test('分數：高者最佳、低者落後；和基準站不同的格子被標記', () => {
+  const rows = buildCompareMatrix(sites, 0)
+  const audit = rows.find(r => r.id === 'audit-score')!
+  assert.deepEqual(audit.cells.map(c => [c.isBest, c.isWorst]), [[false, true], [true, false], [false, false]])
+  assert.equal(audit.cells[2].text, 'error')
+  assert.equal(audit.cells[0].differsFromBaseline, false, '基準站自己不標')
+  assert.equal(audit.cells[1].differsFromBaseline, true)
+  assert.equal(audit.cells[2].differsFromBaseline, false, '失敗的站不算與基準不同')
+})
+
+test('時間與嚴重發現：低者最佳', () => {
+  const rows = buildCompareMatrix(sites, 0)
+  assert.equal(rows.find(r => r.id === 'response-ms')!.cells[1].isBest, true)
+  const severe = rows.find(r => r.id === 'severe-findings')!
+  assert.deepEqual(severe.cells.map(c => c.text), ['1', '0', '—'])
+  assert.equal(severe.cells[1].isBest, true)
+  assert.deepEqual(rows.find(r => r.id === 'redirects')!.cells.map(c => c.text), ['1', '0', '—'])
+})
+
+test('健檢項目依 pass > warn > fail 排名；全部相同不標', () => {
+  const rows = buildCompareMatrix(sites, 0)
+  const tls = rows.find(r => r.id === 'check-tls')!
+  assert.ok(tls.cells.every(c => !c.isBest && !c.isWorst), 'TLS 兩站都 pass，不分高下')
+  const headers = rows.find(r => r.id === 'check-headers')!
+  assert.equal(headers.cells[1].isBest, true)
+  assert.equal(headers.cells[0].isWorst, true)
+})
+
+test('安全類別只列有發現的類別；技術堆疊並排', () => {
+  const rows = buildCompareMatrix(sites, 1)
+  assert.deepEqual(rows.filter(r => r.section === 'security').map(r => r.id), ['security-headers', 'security-cookies'])
+  assert.equal(rows.find(r => r.id === 'technologies')!.cells[1].text, 'Next.js, React')
+  assert.equal(rows.find(r => r.id === 'technologies')!.cells[0].differsFromBaseline, true, '基準換成第 2 站')
+})
+
+test('勝出項數與 CSV（防公式注入）', () => {
+  const rows = buildCompareMatrix(sites, 0)
+  const wins = winsPerSite(rows, 3)
+  assert.ok(wins[1] > wins[0])
+  const csv = compareCsv([{ url: '=cmd' }, ...sites.slice(1)], rows, 1)
+  assert.match(csv.split('\n')[0], /"'=cmd"/, '以 = 開頭的值加 \' 前綴')
+  assert.match(csv.split('\n')[0], /"\[baseline\] https:\/\/rival\.example"/)
+})
