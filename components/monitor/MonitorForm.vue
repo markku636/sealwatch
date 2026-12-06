@@ -1047,6 +1047,13 @@
       <div v-if="trialResult"><p>{{ trialResult.status===1?'Check passed':'Check failed' }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><p v-if="trialResult.traceId" class="text-xs text-secondary" data-testid="trial-trace">{{ $t('Trace ID') }}: <a v-if="trialResult.traceUrl" :href="trialResult.traceUrl" target="_blank" rel="noopener noreferrer" class="font-mono text-green-400 hover:underline">{{ trialResult.traceId }}</a><code v-else class="font-mono">{{ trialResult.traceId }}</code></p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
     </div>
     <!-- Monitor Conditions are not evaluated by this runtime -->
+    <div v-if="form.type === 'tcp'" class="section-card space-y-3" data-testid="tcp-settings">
+      <p class="text-sm text-secondary">{{ $t('Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.') }}</p>
+      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname || !form.port" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
+      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
+      <p v-if="trialResult" data-testid="tcp-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
+    </div>
+
     <div v-if="supportsConditions" class="section-card">
       <h2 class="section-title">Monitor Conditions</h2>
       <p class="text-sm text-secondary">Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.</p>

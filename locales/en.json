@@ -2038,5 +2038,12 @@
   "Lets your APM (Tempo, Jaeger, Datadog, Elastic) link each check to the backend trace. A traceparent header set on a monitor is never replaced.": "Lets your APM (Tempo, Jaeger, Datadog, Elastic) link each check to the backend trace. A traceparent header set on a monitor is never replaced.",
   "Trace URL template": "Trace URL template",
   "Use {placeholder} where the trace id goes. Test results then link straight to the trace.": "Use {placeholder} where the trace id goes. Test results then link straight to the trace.",
-  "Trace ID": "Trace ID"
+  "Trace ID": "Trace ID",
+  "Connection refused by the host": "Connection refused by the host",
+  "Host or network unreachable": "Host or network unreachable",
+  "Hostname could not be resolved": "Hostname could not be resolved",
+  "Port is open but the check expects it closed": "Port is open but the check expects it closed",
+  "Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.": "Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.",
+  "Test connection": "Test connection",
+  "Check failed": "Check failed"
 }

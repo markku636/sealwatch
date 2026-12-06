@@ -34,6 +34,11 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   ASSERTIONS_FAILED: 'Response assertions failed',
   KEYWORD_MISMATCH: 'Keyword condition failed',
   JSON_QUERY_MISMATCH: 'JSON query condition failed',
+  // TCP
+  TCP_REFUSED: 'Connection refused by the host',
+  TCP_UNREACHABLE: 'Host or network unreachable',
+  DNS_ERROR: 'Hostname could not be resolved',
+  PORT_OPEN: 'Port is open but the check expects it closed',
   // 健檢／比較／掃描
   AUDIT_OK: 'Audit score at or above the minimum',
   AUDIT_LOW: 'Audit score below the minimum',

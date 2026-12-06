@@ -53,6 +53,10 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  if (data.type === 'tcp' && !data.port) {
+    throw createError({ statusCode: 400, message: 'Port is required for TCP monitors' })
+  }
+
   // Generate push token for push monitors
   const pushToken = data.type === 'push' ? nanoid(32) : undefined
 

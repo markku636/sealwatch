@@ -18,7 +18,6 @@ import {
   checkRabbitMQ,
   checkSteam,
   checkGamedig,
-  checkTcp,
   checkPing,
   checkDns,
   checkRadius,
@@ -31,6 +30,7 @@ import {
 } from './checkers'
 import { checkSiteCompare } from './checkers/site-audit-checker'
 import { checkComposite } from './checkers/composite-checker'
+import { checkTcpPort } from './checkers/tcp-checker'
 
 export interface CheckResult {
   status: number // 0: DOWN, 1: UP, 2: PENDING, 3: MAINTENANCE
@@ -75,7 +75,7 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
         return await checkGrpcKeyword(monitor, startTime)
       
       case 'tcp':
-        return await checkTcp(monitor, startTime)
+        return await checkTcpPort(monitor, startTime, signal)
       
       case 'ping':
         return await checkPing(monitor, startTime)
