@@ -109,3 +109,10 @@ export async function fetchAllMonitors(fetchPage: (cursor: string | null) => Pro
   }
   return out
 }
+
+/** P9-U5：超過這個數量就虛擬捲動，只渲染可見的選項（上千個監控也不卡）。 */
+export const PICKER_VIRTUALIZE_THRESHOLD = 50
+
+export function pickerShouldVirtualize(count: number): boolean {
+  return count > PICKER_VIRTUALIZE_THRESHOLD
+}

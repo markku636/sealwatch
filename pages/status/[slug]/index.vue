@@ -23,7 +23,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
 import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
-import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, statusDotClass, tagOptions } from '~/utils/status-page-picker'
+import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, pickerShouldVirtualize, statusDotClass, tagOptions } from '~/utils/status-page-picker'
 
 function incidentContentHtml(item: any) {
   return item?.content ? DOMPurify.sanitize(marked(String(item.content)) as string) : ''
@@ -966,6 +966,7 @@ function formatLastUpdated(date: Date | null) {
               value-key="value"
               search-placeholder="Search monitors…"
               :ui="{ content: 'max-h-80' }"
+              :virtualize="pickerShouldVirtualize(availableMonitorOptions.length) ? { estimateSize: 36, overscan: 8 } : false"
               data-testid="status-monitor-picker"
             >
               <template #item="{ item }">

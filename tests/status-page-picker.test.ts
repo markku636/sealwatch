@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 // 純函式：不載入 Nuxt runtime。
-import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, statusDotClass, tagOptions } from '../utils/status-page-picker'
+import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, statusDotClass, pickerShouldVirtualize, tagOptions } from '../utils/status-page-picker'
 
 const monitors = [
   { id: 3, name: 'Test M-1-10', type: 'http', viewStatus: 'up', tags: [{ tag: { id: 7, name: 'prod', color: '#f00' } }] },
@@ -51,4 +51,10 @@ test('分頁上限與失敗回應會停止', async () => {
   assert.equal(calls, 3)
   assert.equal(all.length, 3)
   assert.deepEqual(await fetchAllMonitors(async () => ({ ok: false })), [])
+})
+
+test('超過 50 個選項才虛擬捲動', () => {
+  assert.equal(pickerShouldVirtualize(0), false)
+  assert.equal(pickerShouldVirtualize(50), false)
+  assert.equal(pickerShouldVirtualize(51), true)
 })

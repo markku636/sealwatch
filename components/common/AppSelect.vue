@@ -67,7 +67,8 @@ const ui = computed<any>(() => mergeSelectUi(attrs.ui as Record<string, unknown>
   min-width: 12rem;
   max-width: calc(100vw - 24px);
   max-height: min(70vh, 32rem);
-  overflow-y: auto;
+  /* 捲動交給 viewport：搜尋框固定在上方，虛擬捲動（P9-U5）也需要 viewport 是捲動容器 */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-secondary, #fff) !important;
@@ -75,6 +76,18 @@ const ui = computed<any>(() => mergeSelectUi(attrs.ui as Record<string, unknown>
   border: 1px solid var(--border-color, #d1d5db);
   border-radius: 0.5rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+.app-select-content > :has(> [data-slot='viewport']) {
+  /* Nuxt UI 在 content 與 viewport 之間包了一層 FocusScope div */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.app-select-content [data-slot='viewport'] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .app-select-content [role='option'] {
   cursor: pointer;

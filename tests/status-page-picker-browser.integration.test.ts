@@ -75,6 +75,10 @@ test('status page monitor picker: aligned opaque popup, >100 monitors, bulk add,
     await trigger.click()
     await popup.waitFor()
 
+    // P9-U5：超過 50 個選項時虛擬捲動（這裡 93 個），只渲染可見的選項
+    const rendered = await page.locator('[role=listbox] [role=option]').count()
+    assert.ok(rendered > 0 && rendered < 60, `virtualized list renders only visible options, got ${rendered}`)
+
     // 第 101 個以後的監控也選得到（舊版只取第一頁 100 筆）
     await page.keyboard.type('M-104')
     await page.getByRole('option', {name:/Picker M-104/}).waitFor()
