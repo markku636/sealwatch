@@ -24,6 +24,7 @@ import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
 import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
 import { statusPageSummary } from '~/utils/status-page-summary'
+import { readDensity, writeDensity, type StatusDensity } from '~/utils/status-page-prefs'
 import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, pickerShouldVirtualize, statusDotClass, tagOptions } from '~/utils/status-page-picker'
 
 function incidentContentHtml(item: any) {
@@ -622,6 +623,14 @@ function groupTabIds(): number[] {
   return groupTabs.value.map((group: any) => Number(group.id))
 }
 
+// P9-U10：版面密度（標準／精簡），訪客個人偏好存瀏覽器；掛載後才讀，避免 SSR 不一致
+const density = ref<StatusDensity>('comfortable')
+onMounted(() => { density.value = readDensity() })
+function toggleDensity() {
+  density.value = density.value === 'compact' ? 'comfortable' : 'compact'
+  writeDensity(density.value)
+}
+
 // P9-U8：切換「只看異常」時寫回網址，連結可分享
 watch(problemsOnly, () => syncViewToUrl())
 
@@ -1086,6 +1095,17 @@ function formatLastUpdated(date: Date | null) {
             <span class="inline-block w-2 h-2 rounded-full bg-red-500" aria-hidden="true" />
             {{ $t('Only problems') }}
           </button>
+          <button
+            type="button"
+            class="problems-toggle"
+            :aria-pressed="density === 'compact'"
+            :title="$t('Compact layout')"
+            data-testid="density-toggle"
+            @click="toggleDensity"
+          >
+            <UIcon :name="density === 'compact' ? 'i-heroicons-bars-4' : 'i-heroicons-bars-3'" class="w-4 h-4" aria-hidden="true" />
+            {{ density === 'compact' ? $t('Comfortable layout') : $t('Compact layout') }}
+          </button>
         </div>
         <p v-if="!editMode && problemsOnly && !loading && !publicGroupList.some(group => (group.monitorList || []).length)" class="mb-4 text-sm text-emerald-600 dark:text-emerald-400" data-testid="problems-empty">
           {{ $t('No problems right now') }}
@@ -1128,6 +1148,8 @@ function formatLastUpdated(date: Date | null) {
           :groups="editMode ? draftGroups : displayedGroups"
           :edit-mode="editMode"
           :show-certificate-expiry="statusPage?.showCertificateExpiry"
+          :compact="!editMode && density === 'compact'"
+          :storage-key="slug"
           @update:groups="handleGroupUpdate"
           @removeGroup="handleRemoveGroup"
           @removeMonitor="handleRemoveMonitor"

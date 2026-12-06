@@ -1779,5 +1779,7 @@
   "{count} down": "{count} down",
   "{count} in maintenance": "{count} in maintenance",
   "Only problems": "Only problems",
-  "No problems right now": "No problems right now"
+  "No problems right now": "No problems right now",
+  "Compact layout": "Compact layout",
+  "Comfortable layout": "Comfortable layout"
 }

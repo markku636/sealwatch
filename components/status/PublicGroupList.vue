@@ -1,5 +1,5 @@
 <template>
-  <div class="public-group-list">
+  <div class="public-group-list" :class="{ 'public-group-list-compact': compact }">
     <!-- Draggable wrapper for edit mode -->
     <Draggable
       v-if="editMode"
@@ -103,6 +103,7 @@
             :edit-mode="false"
             :show-tags="showTags"
             :show-certificate-expiry="showCertificateExpiry"
+            :compact="compact"
           />
         </div>
       </div>
@@ -112,6 +113,7 @@
 
 <script setup lang="ts">
 import Draggable from 'vuedraggable'
+import { readCollapsed, writeCollapsed } from '~/utils/status-page-prefs'
 
 interface Tag {
   id?: number
@@ -155,7 +157,13 @@ const props = withDefaults(defineProps<{
   page?: number
   perPage?: number
   paginatedData?: Monitor[]
+  /** P9-U10 精簡版面 */
+  compact?: boolean
+  /** P9-U9 記住摺疊：狀態頁 slug，設定時摺疊狀態存瀏覽器 */
+  storageKey?: string
 }>(), {
+  compact: false,
+  storageKey: '',
   editMode: false,
   showTags: false,
   showCertificateExpiry: false,
@@ -173,13 +181,18 @@ const emit = defineEmits<{
   (e: 'reorderMonitors', group: Group): void
 }>()
 
-// Viewers can collapse long groups; state is local and never persisted server-side.
+// Viewers can collapse long groups; state stays in this browser (P9-U9), never server-side.
 const collapsedGroups = ref<Set<number>>(new Set())
+// 掛載後才讀，SSR 與第一次 hydration 都是全部展開，不會不一致
+onMounted(() => {
+  if (props.storageKey) collapsedGroups.value = new Set(readCollapsed(props.storageKey))
+})
 function isGroupCollapsed(id: number) { return collapsedGroups.value.has(id) }
 function toggleGroup(id: number) {
   const next = new Set(collapsedGroups.value)
   if (next.has(id)) next.delete(id); else next.add(id)
   collapsedGroups.value = next
+  if (props.storageKey) writeCollapsed(props.storageKey, next)
 }
 
 // Show group title logic

@@ -78,6 +78,22 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     assert.equal(await page.getByTestId('problems-empty').count(), 0)
     assert.match(page.url(), /problems=1/)
     await page.screenshot({path:'.data/validation-logs/status-problems-only.png'})
+
+    // P9-U10 版面密度＋P9-U9 記住摺疊：都存在瀏覽器，重新整理後還原
+    assert.equal(await page.locator('.status-monitor-card.compact').count(), 0)
+    await page.getByTestId('density-toggle').click()
+    await page.locator('.status-monitor-card.compact').first().waitFor()
+    const collapse = page.locator('.group-collapse').first()
+    assert.equal(await collapse.getAttribute('aria-expanded'), 'true')
+    await collapse.click()
+    assert.equal(await collapse.getAttribute('aria-expanded'), 'false')
+    await page.reload()
+    await page.getByTestId('density-toggle').waitFor()
+    await page.waitForFunction(() => document.querySelector('.group-collapse')?.getAttribute('aria-expanded') === 'false')
+    assert.equal(await page.getByTestId('density-toggle').getAttribute('aria-pressed'), 'true')
+    await page.locator('.group-collapse').first().click()
+    await page.locator('.status-monitor-card.compact').first().waitFor()
+    await page.screenshot({path:'.data/validation-logs/status-compact.png'})
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

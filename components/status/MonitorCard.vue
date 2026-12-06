@@ -1,5 +1,5 @@
 <template>
-  <div class="status-monitor-card" :class="{ 'edit-mode': editMode }">
+  <div class="status-monitor-card" :class="{ 'edit-mode': editMode, compact }">
     <div class="monitor-row">
       <!-- Left side: Status + Name -->
       <div class="monitor-info">
@@ -96,7 +96,7 @@
         <!-- Heartbeat bar -->
         <StatusHeartbeatBar
           :heartbeats="monitor.heartbeats || []"
-          size="mid"
+          :size="compact ? 'small' : 'mid'"
           class="heartbeat-bar"
         />
       </div>
@@ -138,7 +138,10 @@ const props = withDefaults(defineProps<{
   editMode?: boolean
   showTags?: boolean
   showCertificateExpiry?: boolean
+  /** P9-U10 精簡版面：列高變小、心跳條用 small */
+  compact?: boolean
 }>(), {
+  compact: false,
   editMode: false,
   showTags: false,
   showCertificateExpiry: false
@@ -319,6 +322,11 @@ a.monitor-name:hover {
   min-width: 150px;
   max-width: 250px;
 }
+
+/* P9-U10 精簡版面 */
+.status-monitor-card.compact { padding: 6px 12px; }
+.status-monitor-card.compact .monitor-name { font-size: 0.875rem; }
+.status-monitor-card.compact .monitor-url { display: none; }
 
 /* Mobile responsive */
 @media (max-width: 768px) {

@@ -1821,5 +1821,7 @@
   "{count} down": "{count} 個離線",
   "{count} in maintenance": "{count} 個維護中",
   "Only problems": "只看異常",
-  "No problems right now": "目前沒有異常"
+  "No problems right now": "目前沒有異常",
+  "Compact layout": "精簡版面",
+  "Comfortable layout": "標準版面"
 }
