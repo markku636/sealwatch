@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({middleware:['auth']})
 // Only fully implemented, individually creatable types may be preselected from ?type=.
-const creatableTypes=['http','keyword','json-query','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push']
+const creatableTypes=['http','keyword','json-query','elk','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push']
 const route=useRoute()
 const requestedType=typeof route.query.type==='string'?route.query.type:''
 const initialTypeProps=computed(()=>creatableTypes.includes(requestedType)?{initialType:requestedType}:{})

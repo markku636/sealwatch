@@ -11,6 +11,7 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   http: { label: 'HTTP(s)', icon: 'i-heroicons-globe-alt' },
   keyword: { label: 'HTTP Keyword', icon: 'i-heroicons-magnifying-glass' },
   'json-query': { label: 'JSON Query', icon: 'i-heroicons-code-bracket' },
+  elk: { label: 'ELK / Elasticsearch', icon: 'i-heroicons-magnifying-glass-circle' },
   'visual-diff': { label: 'Visual diff', icon: 'i-heroicons-photo' },
   bruno: { label: 'Bruno', icon: 'i-heroicons-beaker' },
   'browser-flow': { label: 'Browser flow', icon: 'i-heroicons-cursor-arrow-rays' },

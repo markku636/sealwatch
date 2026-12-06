@@ -4,6 +4,7 @@ import {
   checkHttp,
   checkKeyword,
   checkJsonQuery,
+  checkElk,
   checkBruno,
   checkGrpcKeyword,
   checkMongoDB,
@@ -60,6 +61,9 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
       
       case 'json-query':
         return await checkJsonQuery(monitor, startTime, signal)
+
+      case 'elk':
+        return await checkElk(monitor, startTime, signal)
 
       case 'bruno':
         return await checkBruno(monitor, startTime, signal)
