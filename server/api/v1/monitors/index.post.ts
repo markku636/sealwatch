@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid'
 import { startMonitorJob } from '../../../services/monitor/scheduler'
 
 import { createMonitorSchema } from '../../../utils/monitor-input'
+import { assertCompositeConfig } from '../../../utils/composite-input'
 
 export default defineEventHandler(async (event) => {
   const session = await requireRequestSession(event)
@@ -65,6 +66,7 @@ export default defineEventHandler(async (event) => {
     if (monitorData.remoteBrowserId) await assertWorkspaceIds(tx, 'remoteBrowser', [monitorData.remoteBrowserId], session.workspaceId)
     if (monitorData.dockerHost && /^\d+$/.test(monitorData.dockerHost)) await assertWorkspaceIds(tx, 'dockerHost', [Number(monitorData.dockerHost)], session.workspaceId)
     if (monitorData.parent) await assertWorkspaceIds(tx, 'monitor', [monitorData.parent], session.workspaceId)
+    if (monitorData.type === 'composite') await assertCompositeConfig(tx, monitorData.body, session.workspaceId)
     const id=await reserveMonitorId(tx)
     const input:any={...monitorData,...initialMonitorSchedule(id,monitorData.interval,await databaseNow(tx)),id,workspaceId:session.workspaceId,environmentId:session.environmentId,userId:session.user.id,pushToken}
     for(const key of ['assertions','acceptedStatuscodes','tlsExpiryDays']) if(input[key]===null)delete input[key]

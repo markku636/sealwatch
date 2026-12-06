@@ -1867,5 +1867,14 @@
   "Created: {time}": "建立於：{time}",
   "Get an email when an incident is opened, updated or resolved.": "事件建立、更新或解決時寄 Email 通知你。",
   "Mapped from the finding category, not a CWE": "依發現類別推定，不是依 CWE 對照",
-  "Time to first byte": "首位元組時間"
+  "Time to first byte": "首位元組時間",
+  "Combine monitors": "組合監控",
+  "This monitor is UP or DOWN based on the current status of the monitors below. It sends no requests of its own; monitors in maintenance or still pending are not counted.": "依下列監控目前的狀態判斷正常或離線，本身不送任何請求；維護中或等待中的監控不計入。",
+  "Pick monitors to combine…": "選擇要組合的監控…",
+  "{count} selected": "已選 {count} 個",
+  "Rule": "規則",
+  "All must be up": "全部正常",
+  "At least one up": "至少一個正常",
+  "At least N up": "至少 N 個正常",
+  "Composite (combine monitors)": "組合監控"
 }

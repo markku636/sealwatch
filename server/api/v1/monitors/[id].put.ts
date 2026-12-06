@@ -1,4 +1,5 @@
 import {fenceMonitorData} from '../../../utils/monitor-mutation'
+import { assertCompositeConfig } from '../../../utils/composite-input'
 // server/api/v1/monitors/[id].put.ts
 import { Prisma } from '@prisma/client'
 import { hydrateMonitor, monitorEditorDTO, monitorSecretUpdate } from '../../../utils/monitor-secrets'
@@ -65,6 +66,11 @@ export default defineEventHandler(async (event) => {
     if (monitorData.dockerHost && /^\d+$/.test(monitorData.dockerHost)) await assertWorkspaceIds(tx, 'dockerHost', [Number(monitorData.dockerHost)], session.workspaceId)
     if (monitorData.remoteBrowserId) await assertWorkspaceIds(tx, 'remoteBrowser', [monitorData.remoteBrowserId], session.workspaceId)
     if (monitorData.parent) await assertWorkspaceIds(tx, 'monitor', [monitorData.parent], session.workspaceId)
+    // P3-D8：型別或設定有變就重新檢查（設定可能只改其中一個）
+    if ((monitorData.type ?? current.type) === 'composite' && (Object.hasOwn(monitorData, 'type') || Object.hasOwn(monitorData, 'body'))) {
+      const body = Object.hasOwn(monitorData, 'body') ? monitorData.body : hydrateMonitor(current).body
+      await assertCompositeConfig(tx, body, session.workspaceId, id)
+    }
     if (tags) {
       const ids = await assertWorkspaceIds(tx, 'tag', tags, session.workspaceId)
       await tx.monitorTag.deleteMany({ where: { monitorId: id } })

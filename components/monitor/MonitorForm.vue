@@ -146,6 +146,43 @@
       <p role="status" class="text-sm">Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.</p>
     </div>
 
+    <!-- P3-D8 組合監控：由其他監控的目前狀態決定，不對外送請求 -->
+    <div v-if="form.type === 'composite'" class="section-card space-y-3" data-testid="composite-settings">
+      <h2 class="section-title">{{ $t('Combine monitors') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('This monitor is UP or DOWN based on the current status of the monitors below. It sends no requests of its own; monitors in maintenance or still pending are not counted.') }}</p>
+      <div class="form-group">
+        <label class="input-label">{{ $t('Monitors') }} <span class="text-red-400">*</span></label>
+        <CommonAppSelect
+          v-model="compositeChildren"
+          :items="compositeOptions"
+          multiple
+          searchable
+          value-key="value"
+          :placeholder="$t('Pick monitors to combine…')"
+          :search-placeholder="$t('Search monitors…')"
+          :virtualize="compositeOptions.length > 50 ? { estimateSize: 36, overscan: 8 } : false"
+          :disabled="loading"
+          data-testid="composite-children"
+        />
+        <p class="text-xs text-secondary mt-1">{{ $t('{count} selected', { count: compositeChildren.length }) }}</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="form-group">
+          <label class="input-label">{{ $t('Rule') }}</label>
+          <CommonAppNativeSelect v-model="compositeRule" class="select-field" :aria-label="$t('Rule')" :disabled="loading" data-testid="composite-rule">
+            <option value="all">{{ $t('All must be up') }}</option>
+            <option value="any">{{ $t('At least one up') }}</option>
+            <option value="atLeast">{{ $t('At least N up') }}</option>
+          </CommonAppNativeSelect>
+        </div>
+        <div v-if="compositeRule === 'atLeast'" class="form-group">
+          <label class="input-label">N</label>
+          <input v-model.number="compositeMin" type="number" min="1" :max="Math.max(1, compositeChildren.length)" class="input-field" aria-label="N" :disabled="loading" data-testid="composite-min" />
+        </div>
+      </div>
+      <p v-if="compositeError" role="alert" class="text-sm text-red-400">{{ compositeError }}</p>
+    </div>
+
     <!-- Visual diff（網頁跑版） -->
     <div v-if="showVisualSettings" class="section-card space-y-4">
       <h2 class="section-title">視覺跑版設定</h2>
@@ -1299,6 +1336,8 @@
 <script setup lang="ts">
 import type { AssertionSet } from '../../shared/types/assertions'
 import { CREATABLE_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES } from '#shared/monitor-types'
+import { parseCompositeConfig } from '#shared/composite-monitor'
+import { fetchAllMonitors } from '~/utils/status-page-picker'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
@@ -1581,6 +1620,39 @@ if (props.initialData && form.type === 'site-compare') {
   }
 }
 
+// P3-D8 組合監控設定（存在 body JSON）；編輯時從既有設定還原
+const compositeChildren = ref<number[]>([])
+const compositeRule = ref<'all' | 'any' | 'atLeast'>('all')
+const compositeMin = ref(1)
+const compositeMonitors = ref<Array<{ id: number; name: string; type?: string | null }>>([])
+if (props.initialData && form.type === 'composite') {
+  const parsed = parseCompositeConfig(props.initialData.body)
+  if (parsed.ok) {
+    const { config } = parsed as { config: { children: number[]; rule: 'all' | 'any' | 'atLeast'; min: number } }
+    compositeChildren.value = config.children
+    compositeRule.value = config.rule
+    compositeMin.value = config.min
+  }
+}
+const compositeOptions = computed(() => compositeMonitors.value
+  .filter(monitor => monitor.id !== props.initialData?.id && monitor.type !== 'composite')
+  .map(monitor => ({ label: monitor.name, value: monitor.id })))
+const compositeBody = computed(() => JSON.stringify({ children: compositeChildren.value, rule: compositeRule.value, ...(compositeRule.value === 'atLeast' ? { min: Number(compositeMin.value) } : {}) }))
+const compositeError = computed(() => {
+  if (form.type !== 'composite') return ''
+  const parsed = parseCompositeConfig(compositeBody.value)
+  return parsed.ok ? '' : (parsed as { error: string }).error
+})
+watch(() => form.type, async type => {
+  if (type !== 'composite' || compositeMonitors.value.length) return
+  try {
+    compositeMonitors.value = await fetchAllMonitors(cursor =>
+      $fetch<any>('/api/v1/monitors', { query: { limit: 200, ...(cursor ? { cursor } : {}) } })) as any
+  } catch {
+    compositeMonitors.value = []
+  }
+}, { immediate: true })
+
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
 const monitorTypes = [
@@ -1593,6 +1665,7 @@ const monitorTypes = [
   { value: 'site-audit', label: 'Website audit (scored)' },
   { value: 'site-compare', label: 'Compare two sites (scored)' },
   { value: 'security-scan', label: 'Security scan (scored)' },
+  { value: 'composite', label: 'Composite (combine monitors)' },
   { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
   { value: 'tcp', label: 'TCP Port' },
   { value: 'ping', label: 'Ping' },
@@ -1780,6 +1853,10 @@ const handleSubmit = async (trial=false) => {
   // Bruno monitors keep the declarative .bru request in body even though they
   // have no URL field; assign it unconditionally so create + trial both work.
   if (form.type === 'bruno') data.body = form.body
+  if (form.type === 'composite') {
+    if (compositeError.value) return // 錯誤已顯示在組合監控區塊
+    data.body = compositeBody.value
+  }
   if (showAdvancedConfig.value) {
     try {
       const config = JSON.parse(form.body || '{}')

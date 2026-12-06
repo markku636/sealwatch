@@ -30,6 +30,7 @@ import {
   checkSecurityScan
 } from './checkers'
 import { checkSiteCompare } from './checkers/site-audit-checker'
+import { checkComposite } from './checkers/composite-checker'
 
 export interface CheckResult {
   status: number // 0: DOWN, 1: UP, 2: PENDING, 3: MAINTENANCE
@@ -126,6 +127,9 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
       case 'snmp':
         return await checkSnmp(monitor, startTime)
       
+      case 'composite':
+        return await checkComposite(monitor, startTime)
+
       case 'group':
         // Group monitors aggregate status from children
         return await checkGroup(monitor)

@@ -18,6 +18,7 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   'site-audit': { label: 'Website audit', icon: 'i-heroicons-magnifying-glass-circle' },
   'site-compare': { label: 'Compare two sites', icon: 'i-heroicons-arrows-right-left' },
   'security-scan': { label: 'Security scan', icon: 'i-heroicons-shield-check' },
+  composite: { label: 'Composite (combine monitors)', icon: 'i-heroicons-squares-plus' },
   push: { label: 'Push', icon: 'i-heroicons-arrow-down-tray' },
   'grpc-keyword': { label: 'gRPC Keyword', icon: 'i-heroicons-signal' },
   tcp: { label: 'TCP Port', icon: 'i-heroicons-server' },

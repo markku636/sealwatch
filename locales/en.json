@@ -1825,5 +1825,14 @@
   "Created: {time}": "Created: {time}",
   "Get an email when an incident is opened, updated or resolved.": "Get an email when an incident is opened, updated or resolved.",
   "Mapped from the finding category, not a CWE": "Mapped from the finding category, not a CWE",
-  "Time to first byte": "Time to first byte"
+  "Time to first byte": "Time to first byte",
+  "Combine monitors": "Combine monitors",
+  "This monitor is UP or DOWN based on the current status of the monitors below. It sends no requests of its own; monitors in maintenance or still pending are not counted.": "This monitor is UP or DOWN based on the current status of the monitors below. It sends no requests of its own; monitors in maintenance or still pending are not counted.",
+  "Pick monitors to combine…": "Pick monitors to combine…",
+  "{count} selected": "{count} selected",
+  "Rule": "Rule",
+  "All must be up": "All must be up",
+  "At least one up": "At least one up",
+  "At least N up": "At least N up",
+  "Composite (combine monitors)": "Composite (combine monitors)"
 }
