@@ -117,7 +117,7 @@
       <!-- Visual diff / browser-flow / site-compare 證據（site-compare 用精簡兩站比較） -->
       <div v-if="showVisualPanel" class="section-card space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="section-title">{{ monitor.type === 'site-compare' ? '兩站比較（最近一次）' : monitor.type === 'browser-flow' ? '瀏覽器流程失敗證據（最近一次）' : '視覺跑版（每個 viewport 最近一次）' }}</h3>
+          <h3 class="section-title">{{ monitor.type === 'site-compare' ? $t('Site comparison (latest run)') : monitor.type === 'browser-flow' ? $t('Browser flow failure evidence (latest run)') : $t('Layout check (latest run per viewport)') }}</h3>
           <button class="text-sm underline" :disabled="loadingVisual" @click="loadVisualArtifacts">{{ $t('Refresh') }}</button>
         </div>
         <p v-if="loadingVisual" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
@@ -127,11 +127,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-medium">{{ $t('detailCompareTwoSites') }}</span>
               <span class="ml-2 text-sm" :class="compareReport.status === 1 ? 'text-emerald-400' : 'text-red-400'">
-                {{ compareReport.status === 1 ? '正常' : '異常' }}
+                {{ compareReport.status === 1 ? $t('Normal') : $t('Abnormal') }}
               </span>
             </div>
             <p class="text-sm">A {{ compareReport.metrics?.scoreA ?? '—' }}/B {{ compareReport.metrics?.scoreB ?? '—' }} · Δ{{ compareReport.metrics?.scoreDelta ?? '—' }} (min {{ compareReport.metrics?.minScore ?? '—' }})</p>
-            <p class="text-xs text-secondary">差異檢查項目：{{ compareDiffCount }} 項</p>
+            <p class="text-xs text-secondary">{{ $t('Differing checks: {count}', { count: compareDiffCount }) }}</p>
           </div>
           <p v-else class="text-sm text-secondary">{{ $t('detailNoResults') }}</p>
         </template>
@@ -141,9 +141,9 @@
           <div v-for="item in latestVisualByViewport" :key="item.viewportLabel" class="border rounded-lg p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="font-medium">{{ item.viewportLabel === 'flow-fail' ? '最近失敗' : item.viewportLabel === 'flow-trace' ? '最近成功' : item.viewportLabel }}</span>
+                <span class="font-medium">{{ item.viewportLabel === 'flow-fail' ? $t('Latest failure') : item.viewportLabel === 'flow-trace' ? $t('Latest success') : item.viewportLabel }}</span>
                 <span class="ml-2 text-sm" :class="item.status === 1 ? 'text-emerald-400' : 'text-red-400'">
-                  {{ item.status === 1 ? '正常' : monitor.type === 'browser-flow' ? '失敗' : '跑版' }}
+                  {{ item.status === 1 ? $t('Normal') : monitor.type === 'browser-flow' ? $t('Failed') : $t('Layout broken') }}
                   <template v-if="item.diffRatio != null"> · {{ (item.diffRatio * 100).toFixed(2) }}%（{{ item.diffPixels }}px）</template>
                   <template v-if="item.baseline?.stale"> · {{ $t('detailStaleBaseline') }}</template>
                 </span>
@@ -154,7 +154,7 @@
                 :disabled="acceptingViewport === item.viewportLabel"
                 @click="acceptBaseline(item.viewportLabel)"
               >
-                {{ acceptingViewport === item.viewportLabel ? '處理中…' : '接受為新基準' }}
+                {{ acceptingViewport === item.viewportLabel ? $t('Processing…') : $t('Accept as new baseline') }}
               </button>
             </div>
             <p v-if="item.metrics" class="text-xs text-secondary break-all">{{ visualMetricsText(item.metrics) }}</p>
@@ -181,11 +181,11 @@
         <div class="flex items-center justify-between gap-3">
           <h3 class="section-title">{{ $t('Website audit reports') }}</h3>
           <div class="flex gap-3">
-            <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? '執行中…' : $t('Run audit now') }}</button>
+            <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? $t('Running…') : $t('Run audit now') }}</button>
             <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
-        <p v-if="auditTrial" class="text-sm text-secondary">上次試跑：{{ auditTrial }}</p>
+        <p v-if="auditTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: auditTrial }) }}</p>
         <p v-if="loadingAuditReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
         <p v-else-if="!auditReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
         <div v-for="(item, index) in auditReports" :key="item.id" class="border rounded-lg p-3 text-sm">
@@ -205,15 +205,15 @@
             <template v-if="diffIsEmpty(auditChanges(index))">{{ $t('No check changed since the previous report.') }}</template>
             <template v-else>
               <p v-if="auditChanges(index)!.regressed.length" class="text-red-500">
-                ▼ {{ $t('Got worse') }}: <span v-for="(change, i) in auditChanges(index)!.regressed" :key="change.id">{{ i ? '、' : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
+                ▼ {{ $t('Got worse') }}: <span v-for="(change, i) in auditChanges(index)!.regressed" :key="change.id">{{ i ? $t(', ') : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
               </p>
               <p v-if="auditChanges(index)!.improved.length" class="text-emerald-500">
-                ▲ {{ $t('Improved') }}: <span v-for="(change, i) in auditChanges(index)!.improved" :key="change.id">{{ i ? '、' : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
+                ▲ {{ $t('Improved') }}: <span v-for="(change, i) in auditChanges(index)!.improved" :key="change.id">{{ i ? $t(', ') : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
               </p>
             </template>
           </div>
           <details class="mt-2">
-            <summary class="cursor-pointer text-secondary">檢查項目 ({{ item.report?.checks?.length || 0 }})</summary>
+            <summary class="cursor-pointer text-secondary">{{ $t('Checks ({count})', { count: item.report?.checks?.length || 0 }) }}</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="check in item.report?.checks || []" :key="check.id" class="flex flex-wrap gap-2">
                 <span class="font-medium">{{ check.label }}</span>
@@ -230,11 +230,11 @@
         <div class="flex items-center justify-between gap-3">
           <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
           <div class="flex gap-3">
-            <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? '執行中…' : $t('Run scan now') }}</button>
+            <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? $t('Running…') : $t('Run scan now') }}</button>
             <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
-        <p v-if="securityTrial" class="text-sm text-secondary">上次試跑：{{ securityTrial }}</p>
+        <p v-if="securityTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: securityTrial }) }}</p>
         <p v-if="loadingSecurityReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
         <p v-else-if="!securityReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
         <div v-for="(item, index) in securityReports" :key="item.id" class="border rounded-lg p-3 text-sm">
@@ -255,16 +255,16 @@
             <template v-if="diffIsEmpty(securityChanges(index))">{{ $t('No finding changed since the previous report.') }}</template>
             <template v-else>
               <p v-if="securityChanges(index)!.added.length" class="text-red-500">
-                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? '、' : '' }}[{{ f.severity }}] {{ f.title }}</span>
+                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ f.title }}</span>
               </p>
               <p v-if="securityChanges(index)!.escalated.length" class="text-red-500">
-                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? '、' : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
               </p>
               <p v-if="securityChanges(index)!.fixed.length" class="text-emerald-500">
-                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? '、' : '' }}[{{ f.severity }}] {{ f.title }}</span>
+                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ f.title }}</span>
               </p>
               <p v-if="securityChanges(index)!.reduced.length" class="text-emerald-500">
-                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? '、' : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
               </p>
             </template>
           </div>
@@ -1008,9 +1008,9 @@ const visualMetricsText = (metrics: any) => {
   }
   const parts = [
     `HTTP ${metrics.httpStatus ?? '?'}`,
-    `水平溢出 ${metrics.overflow ?? 0}px`,
-    ...(metrics.brokenImages?.length ? [`破圖 ${metrics.brokenImages.length}`] : []),
-    ...(metrics.pageErrors?.length ? [`JS 錯誤 ${metrics.pageErrors.length}`] : []),
+    t('Horizontal overflow {value}px', { value: metrics.overflow ?? 0 }),
+    ...(metrics.brokenImages?.length ? [t('Broken images {count}', { count: metrics.brokenImages.length })] : []),
+    ...(metrics.pageErrors?.length ? [t('JS errors {count}', { count: metrics.pageErrors.length })] : []),
   ]
   const required = (metrics.required || []).map((rule: any) => `${rule.selector}: ${rule.visibleCount}/${rule.count}`)
   if (required.length) parts.push(required.join(', '))
@@ -1023,7 +1023,7 @@ async function loadVisualArtifacts() {
     const res = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/visual-artifacts`, { query: { limit: 20 } })
     visualArtifacts.value = res?.data || []
   } catch (error: any) {
-    toast.add({ title: t('Error'), description: error.data?.message || '無法載入視覺差異', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Could not load visual diffs'), color: 'error' })
   } finally {
     loadingVisual.value = false
   }
@@ -1035,10 +1035,10 @@ async function acceptBaseline(viewportLabel: string) {
       method: 'POST',
       body: { viewportLabel },
     })
-    toast.add({ title: '已接受新基準', description: `${viewportLabel} 的基準已更新`, color: 'success' })
+    toast.add({ title: t('Baseline accepted'), description: t('Baseline for {viewport} updated', { viewport: viewportLabel }), color: 'success' })
     await loadVisualArtifacts()
   } catch (error: any) {
-    toast.add({ title: t('Error'), description: error.data?.message || '接受基準失敗', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to accept baseline'), color: 'error' })
   } finally {
     acceptingViewport.value = ''
   }

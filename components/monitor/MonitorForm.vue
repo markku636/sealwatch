@@ -19,7 +19,7 @@
           </CommonAppNativeSelect>
           <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
-          <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
+          <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">{{ $t('The first check creates a baseline and shows UP; afterwards each viewport is compared against layout rules and screenshot differences. When a baseline becomes stale, accept the new baseline on the monitor detail page.') }}</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
         </div>
 
@@ -125,7 +125,7 @@
       <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">Load example</button>
-        <span class="text-xs text-secondary">{{ advancedExamples[form.type as keyof typeof advancedExamples] || '' }}</span>
+        <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
       </div>
     </div>
 
@@ -185,14 +185,14 @@
 
     <!-- Visual diff（網頁跑版） -->
     <div v-if="showVisualSettings" class="section-card space-y-4">
-      <h2 class="section-title">視覺跑版設定</h2>
-      <p class="text-sm text-secondary">每個 viewport 獨立建立基準與比對；首次檢查只建立基準。設定變更後舊基準會失效，需到監控詳情頁接受新基準。</p>
+      <h2 class="section-title">{{ $t('Visual diff settings') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Each viewport builds its own baseline and comparison; the first check only creates a baseline. Changing settings invalidates old baselines; accept the new baseline on the monitor detail page.') }}</p>
       <p v-if="visualConfigError" role="alert" class="text-sm text-red-400">{{ visualConfigError }}</p>
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label class="input-label">Viewports</label>
-          <button type="button" class="text-sm underline" :disabled="loading" @click="addVisualViewport">＋ 新增</button>
+          <button type="button" class="text-sm underline" :disabled="loading" @click="addVisualViewport">{{ $t('+ Add') }}</button>
         </div>
         <div v-for="(viewport, index) in form.visualViewports" :key="index" class="grid gap-2 md:grid-cols-4 items-end">
           <div class="form-group">
@@ -200,21 +200,21 @@
             <input v-model="viewport.label" type="text" class="input-field" :disabled="loading" />
           </div>
           <div class="form-group">
-            <label class="input-label">寬度 (px)</label>
+            <label class="input-label">{{ $t('Width (px)') }}</label>
             <input v-model.number="viewport.width" type="number" min="320" max="3840" class="input-field" :disabled="loading" />
           </div>
           <div class="form-group">
-            <label class="input-label">高度 (px)</label>
+            <label class="input-label">{{ $t('Height (px)') }}</label>
             <input v-model.number="viewport.height" type="number" min="400" max="4320" class="input-field" :disabled="loading" />
           </div>
-          <button type="button" class="text-sm underline mb-2" :disabled="loading || form.visualViewports.length <= 1" @click="removeVisualViewport(index)">移除</button>
+          <button type="button" class="text-sm underline mb-2" :disabled="loading || form.visualViewports.length <= 1" @click="removeVisualViewport(index)">{{ $t('Remove') }}</button>
         </div>
       </div>
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <label class="input-label">必要元素（selector）</label>
-          <button type="button" class="text-sm underline" :disabled="loading" @click="addVisualSelector">＋ 新增</button>
+          <label class="input-label">{{ $t('Required elements (selector)') }}</label>
+          <button type="button" class="text-sm underline" :disabled="loading" @click="addVisualSelector">{{ $t('+ Add') }}</button>
         </div>
         <div v-for="(item, index) in form.visualRequiredSelectors" :key="index" class="grid gap-2 md:grid-cols-4 items-end">
           <div class="form-group md:col-span-2">
@@ -222,57 +222,57 @@
             <input v-model="item.selector" type="text" class="input-field" placeholder="#hero" :disabled="loading" />
           </div>
           <div class="form-group">
-            <label class="input-label">最少個數</label>
+            <label class="input-label">{{ $t('Minimum count') }}</label>
             <input v-model.number="item.minCount" type="number" min="1" class="input-field" :disabled="loading" />
           </div>
-          <button type="button" class="text-sm underline mb-2" :disabled="loading" @click="removeVisualSelector(index)">移除</button>
+          <button type="button" class="text-sm underline mb-2" :disabled="loading" @click="removeVisualSelector(index)">{{ $t('Remove') }}</button>
           <div class="form-group">
-            <label class="input-label">最小寬度（可選）</label>
+            <label class="input-label">{{ $t('Minimum width (optional)') }}</label>
             <input v-model.number="item.minWidth" type="number" min="0" class="input-field" :disabled="loading" />
           </div>
           <div class="form-group md:col-span-3">
-            <label class="input-label">最小高度（可選）</label>
+            <label class="input-label">{{ $t('Minimum height (optional)') }}</label>
             <input v-model.number="item.minHeight" type="number" min="0" class="input-field" :disabled="loading" />
           </div>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="input-label">忽略區塊 selectors（逗號分隔）</label>
+        <label class="input-label">{{ $t('Ignored selectors (comma-separated)') }}</label>
         <input v-model="form.visualIgnoreSelectors" type="text" class="input-field" placeholder=".timestamp, #ad" :disabled="loading" />
-        <p class="text-xs text-gray-400 mt-1">動態內容（時間、廣告、隨機 id）可遮罩，避免誤報。</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('Dynamic content (time, ads, random ids) can be masked to avoid false alarms.') }}</p>
       </div>
 
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">等待元素 selector</label>
+          <label class="input-label">{{ $t('Wait-for element selector') }}</label>
           <input v-model="form.visualWaitForSelector" type="text" class="input-field" placeholder='[data-ready="true"]' :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">基準策略</label>
+          <label class="input-label">{{ $t('Baseline strategy') }}</label>
           <CommonAppNativeSelect v-model="form.visualBaselineStrategy" class="select-field" :disabled="loading">
-            <option value="manual">manual（需人工接受）</option>
-            <option value="auto">auto（自動更新失效基準）</option>
+            <option value="manual">{{ $t('manual (accept manually)') }}</option>
+            <option value="auto">{{ $t('auto (auto-update stale baselines)') }}</option>
           </CommonAppNativeSelect>
         </div>
         <div class="form-group">
-          <label class="input-label">等待超時 (ms)</label>
+          <label class="input-label">{{ $t('Wait timeout (ms)') }}</label>
           <input v-model.number="form.visualWaitTimeoutMs" type="number" min="0" max="60000" class="input-field" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">截圖前穩定等待 (ms)</label>
+          <label class="input-label">{{ $t('Settle wait before screenshot (ms)') }}</label>
           <input v-model.number="form.visualSettleMs" type="number" min="0" max="10000" class="input-field" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">水平溢出容許 (px)</label>
+          <label class="input-label">{{ $t('Horizontal overflow tolerance (px)') }}</label>
           <input v-model.number="form.visualMaxOverflow" type="number" min="0" max="500" class="input-field" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">差異比例閾值 (0–1)</label>
+          <label class="input-label">{{ $t('Diff ratio threshold (0–1)') }}</label>
           <input v-model.number="form.visualDiffThreshold" type="number" min="0" max="1" step="0.001" class="input-field" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">差異像素上限（可選）</label>
+          <label class="input-label">{{ $t('Maximum differing pixels (optional)') }}</label>
           <input v-model.number="form.visualMaxDiffPixels" type="number" min="0" class="input-field" :disabled="loading" />
         </div>
       </div>
@@ -280,11 +280,11 @@
       <div class="space-y-3">
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="form.visualFullPage" type="checkbox" class="checkbox" :disabled="loading" />
-          <span>擷取整頁（fullPage）</span>
+          <span>{{ $t('Capture full page (fullPage)') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="form.visualDetectBrokenImages" type="checkbox" class="checkbox" :disabled="loading" />
-          <span>檢查破圖</span>
+          <span>{{ $t('Check for broken images') }}</span>
         </label>
       </div>
     </div>
@@ -1340,6 +1340,7 @@ import { parseCompositeConfig } from '#shared/composite-monitor'
 import { fetchAllMonitors } from '~/utils/status-page-picker'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
+const { t } = (useI18n as any)()
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
 // Local whitelist: the shared R1 type list also holds legacy/group/manual entries
 // that cannot be created from this form.
@@ -1739,12 +1740,12 @@ const supportsConditions = computed(() =>
 const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
 const advancedConfigError = ref('')
-const advancedExamples: Record<string, string> = {
-  'browser-flow': '宣告式 steps：goto → click → assertVisible',
-  'site-audit': 'minScore + checks（可選）',
-  'site-compare': 'Site A / Site B / minScore；兩站都達門檻才算 UP',
-  'security-scan': 'minScore + categories（可選）',
-}
+const advancedExamples = computed<Record<string, string>>(() => ({
+  'browser-flow': t('Declarative steps: goto → click → assertVisible'),
+  'site-audit': t('minScore + checks (optional)'),
+  'site-compare': t('Site A / Site B / minScore; UP only when both sites meet the threshold'),
+  'security-scan': t('minScore + categories (optional)'),
+}))
 const advancedDefaults: Record<string, string> = {
   'browser-flow': JSON.stringify({ steps: [
     { action: 'goto', value: '{{baseUrl}}' },
@@ -2074,11 +2075,11 @@ const handleSubmit = async (trial=false) => {
     }
     // 基本的客戶端檢查；完整驗證由 createMonitorSchema 在 server 端做。
     if (!viewports.length || viewports.some((v) => !v.label || !v.width || !v.height) || new Set(viewports.map((v) => v.label)).size !== viewports.length) {
-      visualConfigError.value = '請至少填一個 viewport，label 不可重複，寬高不可為空。'
+      visualConfigError.value = t('Add at least one viewport; labels must be unique and width/height must not be empty.')
       return
     }
     if (candidate.diffThreshold < 0 || candidate.diffThreshold > 1) {
-      visualConfigError.value = '差異閾值必須在 0 到 1 之間。'
+      visualConfigError.value = t('Diff threshold must be between 0 and 1.')
       return
     }
     visualConfigError.value = ''
