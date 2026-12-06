@@ -1818,5 +1818,10 @@
   "This status page doesn't have any monitors yet. Once monitors are added, their live status and uptime will appear here.": "This status page doesn't have any monitors yet. Once monitors are added, their live status and uptime will appear here.",
   "Hide Sidebar": "Hide Sidebar",
   "Show Sidebar": "Show Sidebar",
-  "Edit Mode": "Edit Mode"
+  "Edit Mode": "Edit Mode",
+  "Older incidents": "Older incidents",
+  "Newer incidents": "Newer incidents",
+  "No incidents reported this month": "No incidents reported this month",
+  "Created: {time}": "Created: {time}",
+  "Get an email when an incident is opened, updated or resolved.": "Get an email when an incident is opened, updated or resolved."
 }

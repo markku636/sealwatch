@@ -1860,5 +1860,10 @@
   "This status page doesn't have any monitors yet. Once monitors are added, their live status and uptime will appear here.": "此狀態頁還沒有監測器。加入後，這裡會顯示即時狀態與可用率。",
   "Hide Sidebar": "隱藏側欄",
   "Show Sidebar": "顯示側欄",
-  "Edit Mode": "編輯模式"
+  "Edit Mode": "編輯模式",
+  "Older incidents": "較早的事件",
+  "Newer incidents": "較新的事件",
+  "No incidents reported this month": "本月沒有事件",
+  "Created: {time}": "建立於：{time}",
+  "Get an email when an incident is opened, updated or resolved.": "事件建立、更新或解決時寄 Email 通知你。"
 }

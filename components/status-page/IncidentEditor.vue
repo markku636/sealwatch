@@ -28,11 +28,11 @@
 
       <div class="incident-meta">
         <span v-if="incident.createdDate">
-          Created: {{ formatDate(incident.createdDate) }} ({{ dateFromNow(incident.createdDate) }})
+          {{ $t('Created: {time}', { time: `${formatDate(incident.createdDate)} (${dateFromNow(incident.createdDate)})` }) }}
         </span>
         <span v-if="incident.lastUpdatedDate">
           <br />
-          Updated: {{ formatDate(incident.lastUpdatedDate) }} ({{ dateFromNow(incident.lastUpdatedDate) }})
+          {{ $t('Updated: {time}', { time: `${formatDate(incident.lastUpdatedDate)} (${dateFromNow(incident.lastUpdatedDate)})` }) }}
         </span>
       </div>
 

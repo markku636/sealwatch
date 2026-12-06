@@ -25,6 +25,7 @@ import dayjs from 'dayjs'
 import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
 import { statusPageSummary } from '~/utils/status-page-summary'
 import { readDensity, writeDensity, type StatusDensity } from '~/utils/status-page-prefs'
+import { parseMonth } from '#shared/incident-month'
 import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, pickerShouldVirtualize, statusDotClass, tagOptions } from '~/utils/status-page-picker'
 
 function incidentContentHtml(item: any) {
@@ -48,7 +49,7 @@ function incidentDate(item: any) {
 }
 
 const route = useRoute()
-const { t } = (useI18n as any)()
+const { t, locale } = (useI18n as any)()
 const router = useRouter()
 const slug = computed(() => route.params.slug as string)
 
@@ -625,6 +626,41 @@ function groupTabIds(): number[] {
   return groupTabs.value.map((group: any) => Number(group.id))
 }
 
+// P9-U12：事件歷史依月分頁；月份寫進網址 ?incidents=YYYY-MM 可分享
+interface IncidentHistory { month: string; older: string | null; newer: string | null; months: Array<{ month: string; count: number }>; incidents: any[] }
+const history = ref<IncidentHistory | null>(null)
+const historyLoading = ref(false)
+// 頂部已經顯示的那則釘選事件不在歷史裡重複
+const historyItems = computed(() => (history.value?.incidents || []).filter(item => item.id !== incident.value?.id))
+function monthLabel(month: string) {
+  const range = parseMonth(month)
+  if (!range) return month
+  try {
+    return new Intl.DateTimeFormat(locale.value || 'en', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(range.start)
+  } catch {
+    return month
+  }
+}
+async function loadIncidentHistory(month?: string) {
+  historyLoading.value = true
+  try {
+    const response: any = await $fetch(`/api/v1/status-pages/${slug.value}/incidents/history`, { query: month ? { month } : {} })
+    history.value = response?.data || null
+    if (month) {
+      const next: Record<string, any> = { ...route.query, incidents: month }
+      void router.replace({ query: next })
+    }
+  } catch {
+    // 歷史載不到不影響狀態頁本身（例如密碼頁、網路錯誤）
+  } finally {
+    historyLoading.value = false
+  }
+}
+onMounted(() => {
+  const initial = typeof route.query.incidents === 'string' && parseMonth(route.query.incidents) ? route.query.incidents : undefined
+  void loadIncidentHistory(initial)
+})
+
 // P9-U10：版面密度（標準／精簡），訪客個人偏好存瀏覽器；掛載後才讀，避免 SSR 不一致
 const density = ref<StatusDensity>('comfortable')
 onMounted(() => { density.value = readDensity() })
@@ -925,22 +961,45 @@ function formatLastUpdated(date: Date | null) {
           />
         </div>
 
-        <!-- Incident history (UptimeRobot-style timeline) -->
-        <div v-if="!editMode && incidents.length > 1" class="mb-8">
-          <div class="flex items-center justify-between gap-3 mb-3">
+        <!-- Incident history：依月分頁（P9-U12，參考 UptimeRobot），含已取消釘選的事件 -->
+        <section v-if="!editMode && history && history.months.length" class="mb-8" data-testid="incident-history" :aria-busy="historyLoading">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Incident history') }}</h2>
-            <a
-              :href="`/api/status/${slug}/rss`"
-              class="text-xs text-primary-600 dark:text-primary-400 hover:underline"
-              rel="noopener"
-            >{{ $t('Subscribe via RSS') }}</a>
+            <div class="flex items-center gap-2 text-sm">
+              <button
+                type="button"
+                class="history-nav"
+                :disabled="!history.older || historyLoading"
+                :aria-label="$t('Older incidents')"
+                data-testid="incident-history-older"
+                @click="history.older && loadIncidentHistory(history.older)"
+              >‹</button>
+              <span class="min-w-[8rem] text-center font-medium text-gray-700 dark:text-gray-200" data-testid="incident-history-month">{{ monthLabel(history.month) }}</span>
+              <button
+                type="button"
+                class="history-nav"
+                :disabled="!history.newer || historyLoading"
+                :aria-label="$t('Newer incidents')"
+                data-testid="incident-history-newer"
+                @click="history.newer && loadIncidentHistory(history.newer)"
+              >›</button>
+              <a
+                :href="`/api/status/${slug}/rss`"
+                class="ml-2 text-xs text-primary-600 dark:text-primary-400 hover:underline"
+                rel="noopener"
+              >{{ $t('Subscribe via RSS') }}</a>
+            </div>
           </div>
-          <div class="space-y-3">
+          <p v-if="!historyItems.length" class="text-sm text-gray-500 dark:text-gray-400" data-testid="incident-history-empty">
+            {{ $t('No incidents reported this month') }}
+          </p>
+          <div v-else class="space-y-3">
             <article
-              v-for="item in incidents.slice(1)"
+              v-for="item in historyItems"
               :id="`incident-${item.id}`"
               :key="item.id"
               class="rounded-lg border border-default bg-white dark:bg-gray-900 p-4 shadow-sm"
+              data-testid="incident-history-item"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium text-gray-900 dark:text-gray-100">{{ item.title }}</h3>
@@ -955,7 +1014,7 @@ function formatLastUpdated(date: Date | null) {
               <StatusIncidentUpdates v-if="item.updates?.length" :updates="item.updates" compact />
             </article>
           </div>
-        </div>
+        </section>
 
         <!-- Edit Mode Controls -->
         <div v-if="editMode" class="mb-8 edit-mode-controls">
@@ -1258,7 +1317,7 @@ function formatLastUpdated(date: Date | null) {
         <!-- Email subscribers (Checkly/Supercheck style: visitors subscribe to updates) -->
         <div v-if="!editMode" class="card card-body mb-8">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">{{ $t('Subscribe to updates') }}</h2>
-          <p class="text-sm text-gray-500 mb-3">{{ 'Get an email when an incident is opened, updated or resolved.' }}</p>
+          <p class="text-sm text-gray-500 mb-3">{{ $t('Get an email when an incident is opened, updated or resolved.') }}</p>
           <form class="flex flex-wrap gap-2" @submit.prevent="subscribe">
             <label aria-hidden="true" class="absolute -left-[9999px]" tabindex="-1">Website
               <input v-model="subscribeWebsite" type="text" tabindex="-1" autocomplete="off" maxlength="200" />
@@ -1679,6 +1738,9 @@ function formatLastUpdated(date: Date | null) {
   background-color: #0d1117;
   border-color: #1d2634;
 }
+.history-nav { width: 2rem; height: 2rem; border-radius: 0.5rem; border: 1px solid var(--border-color, #e5e7eb); font-size: 1.1rem; line-height: 1; }
+.history-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+.history-nav:not(:disabled):hover { background: rgba(0, 0, 0, 0.04); }
 .problems-toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border-radius: 0.5rem; border: 1px solid var(--border-color, #e5e7eb); font-size: 0.875rem; color: inherit; background: transparent; }
 .problems-toggle:hover { background: rgba(239, 68, 68, 0.06); }
 .problems-toggle-on { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); color: #b91c1c; font-weight: 600; }
