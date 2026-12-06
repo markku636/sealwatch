@@ -1823,5 +1823,6 @@
   "Newer incidents": "Newer incidents",
   "No incidents reported this month": "No incidents reported this month",
   "Created: {time}": "Created: {time}",
-  "Get an email when an incident is opened, updated or resolved.": "Get an email when an incident is opened, updated or resolved."
+  "Get an email when an incident is opened, updated or resolved.": "Get an email when an incident is opened, updated or resolved.",
+  "Mapped from the finding category, not a CWE": "Mapped from the finding category, not a CWE"
 }

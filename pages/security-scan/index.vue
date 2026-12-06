@@ -513,6 +513,22 @@
         </dl>
       </div>
 
+      <!-- OWASP Top 10 2021 對照（P7-S10）：依 CWE 對到類別，對不到的依發現類別推定並標 * -->
+      <div v-if="report.findings.length" class="mb-5 p-3 rounded-lg tls-card" data-testid="security-owasp-summary">
+        <h3 class="text-sm font-semibold mb-2">OWASP Top 10 (2021)</h3>
+        <table class="w-full text-sm owasp-table">
+          <tbody>
+            <tr v-for="row in owaspRows" :key="row.id" :class="row.count ? '' : 'text-tertiary'">
+              <td class="font-mono pr-3 whitespace-nowrap">{{ row.id }}</td>
+              <td class="pr-3">{{ row.name }}<span v-if="row.inferredOnly" :title="$t('Mapped from the finding category, not a CWE')"> *</span></td>
+              <td class="text-right tabular-nums pr-3">{{ row.count || '—' }}</td>
+              <td class="text-right"><span v-if="row.maxSeverity" class="badge" :class="severityClass(row.maxSeverity)">{{ row.maxSeverity }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="owaspRows.some(row => row.inferredOnly)" class="text-xs text-tertiary mt-2">* {{ $t('Mapped from the finding category, not a CWE') }}</p>
+      </div>
+
       <div v-if="remediation.length" class="mb-5 p-3 rounded-lg" style="border: 1px solid rgba(56,189,248,.3); background: rgba(56,189,248,.05)">
         <h3 class="text-sm font-semibold mb-2">Next steps <span class="text-tertiary font-normal">· highest priority first</span></h3>
         <ol class="list-decimal list-inside space-y-2 text-sm text-secondary">
@@ -579,6 +595,7 @@
 <script setup lang="ts">
 import type { SecurityTlsSummary } from '../../shared/types/security-scan'
 import { toSarif } from '#shared/security-gate'
+import { owaspFor, owaspSummary } from '#shared/owasp-top10'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
 const { t } = (useI18n as any)()
 const route = useRoute()
@@ -1440,14 +1457,18 @@ async function schedule(): Promise<void> {
   }
 }
 
+function owaspCsv(finding: any): string {
+  const mapping = owaspFor(finding)
+  return mapping ? `${mapping.id} ${mapping.name}${mapping.inferred ? ' (inferred)' : ''}` : ''
+}
 function downloadFindingsCsv(): void {
   if (!report.value) return
   const lines = [
-    ['severity', 'category', 'rule', 'title', 'detail', 'recommendation', 'cwe', 'refs'].join(','),
+    ['severity', 'category', 'rule', 'title', 'detail', 'recommendation', 'cwe', 'owasp_2021', 'refs'].join(','),
     ...report.value.findings.map(finding => [
       csvCell(finding.severity), csvCell(finding.category), csvCell(finding.rule),
       csvCell(finding.title), csvCell(finding.detail), csvCell(finding.recommendation),
-      csvCell(finding.cwe.join(' ')), csvCell(finding.refs.join(' ')),
+      csvCell(finding.cwe.join(' ')), csvCell(owaspCsv(finding)), csvCell(finding.refs.join(' ')),
     ].join(',')),
   ]
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
@@ -1469,6 +1490,9 @@ function downloadJson(): void {
   anchor.click()
   URL.revokeObjectURL(link)
 }
+// P7-S10：OWASP Top 10 2021 對照
+const owaspRows = computed(() => owaspSummary((report.value?.findings || []) as any[]))
+
 // P7-S7：SARIF 2.1.0，可上傳 GitHub code scanning 或給 CI 工具讀
 function downloadSarif(): void {
   if (!report.value) return
@@ -1516,6 +1540,7 @@ onMounted(async () => {
 summary::-webkit-details-marker { color: var(--text-muted, #94a3b8); }
 .badge-kev { background: rgba(225, 29, 72, 0.15); color: #e11d48; font-weight: 600; }
 .tls-card { border: 1px solid var(--border-color); background: var(--bg-secondary); }
+.owasp-table td { padding-top: 0.2rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--border-color); }
 .tls-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
 .tls-grid dt { color: var(--text-secondary); }
 </style>

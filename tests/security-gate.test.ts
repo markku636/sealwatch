@@ -39,3 +39,11 @@ test('SARIF 2.1.0：規則去重、等級對應、帶 security-severity 與位�
   assert.ok(run.tool.driver.rules[0].properties.tags.includes('external/cwe/cwe-693'))
   assert.equal(run.results[2].partialFingerprints.sealwatchKey, '3')
 })
+
+test('P7-S10：SARIF 規則帶 OWASP Top 10 2021 標籤（推定的另標）', () => {
+  const finding = (rule: string, cwe: string[], category: string) => ({ key: rule, rule, severity: 'medium', category, title: rule, detail: '', recommendation: '', location: {}, evidence: {}, cwe, refs: [], tags: [] })
+  const sarif: any = toSarif({ url: 'https://x', finalUrl: 'https://x', checkedAt: '', score: 0, grade: 'F', profile: 'passive',
+    findings: [finding('tls.weak', ['CWE-327'], 'tls'), finding('headers.csp', ['CWE-693'], 'headers')] } as any)
+  const tags = sarif.runs[0].tool.driver.rules.map((r: any) => r.properties.tags.filter((t: string) => t.startsWith('owasp')))
+  assert.deepEqual(tags, [['owasp-top10-2021/a02'], ['owasp-top10-2021/a05-inferred']])
+})

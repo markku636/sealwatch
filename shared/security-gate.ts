@@ -3,6 +3,7 @@
  * 純函式，伺服器（API 回應）與頁面（下載 SARIF）共用。
  */
 import { SECURITY_SCAN_SEVERITIES, type SecurityFinding, type SecurityScanReport, type SecurityScanSeverity } from './types/security-scan'
+import { owaspFor } from './owasp-top10'
 
 export function severityRank(severity: string | null | undefined): number {
   return SECURITY_SCAN_SEVERITIES.indexOf((severity || '') as SecurityScanSeverity)
@@ -53,6 +54,12 @@ const SARIF_LEVEL: Record<SecurityScanSeverity, 'none' | 'note' | 'warning' | 'e
 // GitHub code scanning 用 security-severity（0–10）排序
 const SECURITY_SEVERITY: Record<SecurityScanSeverity, string> = { info: '0.0', low: '3.0', medium: '5.5', high: '8.0', critical: '9.5' }
 
+// P7-S10：OWASP Top 10 2021 類別（推定的另標，避免和官方 CWE 對照混淆）
+function owaspTag(finding: SecurityFinding): string[] {
+  const mapping = owaspFor(finding)
+  return mapping ? [`owasp-top10-2021/${mapping.id.toLowerCase()}${mapping.inferred ? '-inferred' : ''}`] : []
+}
+
 /** SARIF 2.1.0：每條規則一個 rule，每個發現一個 result，位置用掃描到的 URL。 */
 export function toSarif(report: SecurityScanReport, toolVersion = '1'): Record<string, unknown> {
   const rules = new Map<string, SecurityFinding>()
@@ -73,7 +80,7 @@ export function toSarif(report: SecurityScanReport, toolVersion = '1'): Record<s
           help: { text: finding.recommendation || finding.title },
           helpUri: finding.refs[0],
           defaultConfiguration: { level: SARIF_LEVEL[finding.severity] },
-          properties: { tags: ['security', finding.category, ...finding.cwe.map(c => `external/cwe/${c.toLowerCase()}`), ...finding.tags], 'security-severity': SECURITY_SEVERITY[finding.severity] },
+          properties: { tags: ['security', finding.category, ...finding.cwe.map(c => `external/cwe/${c.toLowerCase()}`), ...owaspTag(finding), ...finding.tags], 'security-severity': SECURITY_SEVERITY[finding.severity] },
         })),
       } },
       invocations: [{ executionSuccessful: true, endTimeUtc: report.checkedAt }],

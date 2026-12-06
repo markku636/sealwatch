@@ -1865,5 +1865,6 @@
   "Newer incidents": "較新的事件",
   "No incidents reported this month": "本月沒有事件",
   "Created: {time}": "建立於：{time}",
-  "Get an email when an incident is opened, updated or resolved.": "事件建立、更新或解決時寄 Email 通知你。"
+  "Get an email when an incident is opened, updated or resolved.": "事件建立、更新或解決時寄 Email 通知你。",
+  "Mapped from the finding category, not a CWE": "依發現類別推定，不是依 CWE 對照"
 }

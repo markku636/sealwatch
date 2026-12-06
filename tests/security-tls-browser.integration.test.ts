@@ -48,12 +48,22 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
     // P7-S3：KEV 收錄的弱點有「Known exploited」標記
     assert.ok(await page.getByText('Known exploited').count() >= 1, 'known-exploited badge shown')
 
+    // P7-S10：OWASP Top 10 2021 對照（CWE-327 → A02、CWE-22 → A01）
+    const owasp = page.getByTestId('security-owasp-summary')
+    await owasp.waitFor()
+    const owaspText = await owasp.innerText()
+    assert.match(owaspText, /A01\s+Broken Access Control\s+1\s+high/)
+    assert.match(owaspText, /A02\s+Cryptographic Failures\s+1\s+medium/)
+    assert.match(owaspText, /A10\s+Server-Side Request Forgery\s+—/)
+    await owasp.screenshot({path:'.data/validation-logs/security-owasp.png'})
+
     // P7-S7：下載 SARIF 2.1.0（給 GitHub code scanning／CI）
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-sarif').click()])
     assert.match(download.suggestedFilename(), /\.sarif$/)
     const sarif = JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'))
     assert.equal(sarif.version, '2.1.0')
     assert.deepEqual(sarif.runs[0].results.map((r: any) => [r.ruleId, r.level]), [['tls.cipher.no-forward-secrecy', 'warning'], ['vuln.nvd-apache', 'error']])
+    assert.ok(sarif.runs[0].tool.driver.rules[0].properties.tags.includes('owasp-top10-2021/a02'))
 
     // P7-S7：API 接受 failOn／format／ignoreRules，非法值是 400（實際掃描私有網段會被擋，所以只驗參數）
     const bad = await request('/api/v1/security-scan', 'POST', identity, scope, {url:'https://shop.example/', failOn:'severe'})
