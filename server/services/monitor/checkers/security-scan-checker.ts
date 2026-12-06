@@ -9,6 +9,7 @@ import { runSecurityScan } from '../../security-scan/scan'
 import type { SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
 import { SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
 import { evaluateGate } from '../../../../shared/security-gate'
+import { diffFindings } from '../../../../utils/report-diff'
 import { workerPrisma } from '../../../utils/worker-prisma'
 
 const categorySchema = z.object(Object.fromEntries(
@@ -23,11 +24,16 @@ export const securityScanConfigSchema = z.object({
   // （分數門檻 minScore 仍同時生效）。用法同手動掃描 API 的 CI 閘門。
   failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
   ignoreRules: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
+  // P7-S11：出現「上一份報告沒有」的 high／critical 發現（或既有發現升級到這個等級）就 DOWN，即使分數還過門檻。
+  // 預設關閉，不改變既有監控；第一份報告只當基準。
+  alertOnNew: z.boolean().optional(),
 }).strict()
 
 export interface SecurityScanCheckDeps {
   scan: (input: { url: string; categories?: Record<string, boolean | undefined> }, options?: { rules?: SecurityRule[] }) => Promise<SecurityScanReport>
   saveReport?: (monitorId: number, report: SecurityScanReport) => Promise<void>
+  /** 上一份已保存的報告（比對新發現用）；沒有就 null。 */
+  loadPrevious?: (monitorId: number) => Promise<Pick<SecurityScanReport, 'findings'> | null>
 }
 
 const URL_PATTERN = /https?:\/\/[^\s)）"'，,]+/gi
@@ -69,11 +75,21 @@ const defaultSaveReport: NonNullable<SecurityScanCheckDeps['saveReport']> = asyn
   } })
 }
 
+const defaultLoadPrevious: NonNullable<SecurityScanCheckDeps['loadPrevious']> = async monitorId => {
+  const row = await workerPrisma.visualCheckArtifact.findFirst({
+    where: { monitorId, viewportLabel: 'security-report' }, orderBy: [{ checkedAt: 'desc' }, { id: 'desc' }], select: { metrics: true },
+  })
+  const metrics = row?.metrics as unknown as SecurityScanReport | undefined
+  return metrics && Array.isArray(metrics.findings) ? metrics : null
+}
+
+const SEVERE = new Set(['high', 'critical'])
+
 export async function checkSecurityScan(
   monitor: any,
   startTime: number,
   signal?: AbortSignal,
-  deps: SecurityScanCheckDeps = { scan: (input, options) => runSecurityScan(input, options || {}), saveReport: defaultSaveReport },
+  deps: SecurityScanCheckDeps = { scan: (input, options) => runSecurityScan(input, options || {}), saveReport: defaultSaveReport, loadPrevious: defaultLoadPrevious },
 ): Promise<CheckResult> {
   let config: z.infer<typeof securityScanConfigSchema>
   try { config = securityScanConfigSchema.parse(typeof monitor.body === 'string' ? JSON.parse(monitor.body) : monitor.body || {}) }
@@ -87,12 +103,22 @@ export async function checkSecurityScan(
     const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
     const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}) }, { rules })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
+    // 先讀上一份再保存這一份（保存後最新一筆就是自己了）
+    let newSevere: Array<{ rule: string; title: string; severity: string }> = []
+    if (config.alertOnNew && monitor.id && deps.loadPrevious) {
+      try {
+        const previous = await deps.loadPrevious(monitor.id)
+        const diff = previous ? diffFindings(report, previous) : null
+        const ignoredRules = new Set(config.ignoreRules || [])
+        newSevere = diff ? [...diff.added, ...diff.escalated].filter(item => SEVERE.has(item.severity) && !ignoredRules.has(item.rule)) : []
+      } catch { newSevere = [] /* 讀不到上一份就不判斷新發現 */ }
+    }
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {
       try { await deps.saveReport(monitor.id, report) } catch { /* 報告保存失敗不影響判定 */ }
     }
     const scoreOk = report.score >= config.minScore
     const gate = config.failOn ? evaluateGate(report.findings, { failOn: config.failOn, ignoreRules: config.ignoreRules }) : null
-    const up = scoreOk && (!gate || gate.passed)
+    const up = scoreOk && (!gate || gate.passed) && newSevere.length === 0
     const ignored = new Set(config.ignoreRules || [])
     // 訊息裡的「top」挑沒被接受的發現，否則已接受的風險會一直佔住最顯眼的位置
     const top = report.findings.find(finding => !ignored.has(finding.rule)) || report.findings[0]
@@ -101,8 +127,8 @@ export async function checkSecurityScan(
       status: up ? 1 : 0,
       // ping 在 security-scan 代表分數（0–100），不是毫秒。
       ping: report.score,
-      code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : 'SCAN_BLOCKING_FINDINGS',
-      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
+      code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : gate && !gate.passed ? 'SCAN_BLOCKING_FINDINGS' : 'SCAN_NEW_SEVERE',
+      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'SCAN_ERROR', msg: String(error?.message || error).slice(0, 200) }

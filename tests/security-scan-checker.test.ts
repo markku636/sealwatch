@@ -93,3 +93,26 @@ test('P7-S2/S7: failOn blocks only unaccepted findings at or above the threshold
   const bad = await run({ failOn: 'severe' })
   assert.equal(bad.code, 'CONFIG_ERROR')
 })
+
+test('P7-S11: alertOnNew turns a new high/critical finding into DOWN, even with a passing score', async () => {
+  const csp = report(80).findings[0]!
+  const legacy = { ...csp, key: 'tls.legacy|', rule: 'tls.legacy', category: 'tls' as const, severity: 'high' as const, title: 'Legacy TLS' }
+  const current = () => { const r = report(80); r.findings.push(legacy); return r }
+  const run = (config: object, previous: any, id = 7) => checkSecurityScan({ id, url: 'https://example.com', body: JSON.stringify(config) }, Date.now(), undefined,
+    { scan: async () => current(), loadPrevious: async () => previous, saveReport: async () => {} })
+  const fresh = await run({ minScore: 60, alertOnNew: true }, { findings: [csp] })
+  assert.equal(fresh.status, 0)
+  assert.equal(fresh.code, 'SCAN_NEW_SEVERE')
+  assert.match(fresh.msg, /new high: Legacy TLS/)
+  assert.equal((await run({ minScore: 60, alertOnNew: true }, { findings: [csp, legacy] })).status, 1, 'already known: no alert')
+  assert.equal((await run({ minScore: 60, alertOnNew: true }, null)).status, 1, 'first report is the baseline')
+  assert.equal((await run({ minScore: 60 }, { findings: [csp] })).status, 1, 'off by default')
+  assert.equal((await run({ minScore: 60, alertOnNew: true, ignoreRules: ['tls.legacy'] }, { findings: [csp] })).status, 1, 'accepted risks do not alert')
+  const escalated = await run({ minScore: 60, alertOnNew: true }, { findings: [csp, { ...legacy, severity: 'medium' }] })
+  assert.equal(escalated.code, 'SCAN_NEW_SEVERE', 'medium → high counts as new severe')
+  let loaded = false, saved = false, order: string[] = []
+  await checkSecurityScan({ id: 7, url: 'https://example.com', body: JSON.stringify({ alertOnNew: true }) }, Date.now(), undefined,
+    { scan: async () => current(), loadPrevious: async () => { loaded = true; order.push('load'); return null }, saveReport: async () => { saved = true; order.push('save') } })
+  assert.deepEqual(order, ['load', 'save'], 'previous is read before the new report is saved')
+  assert.ok(loaded && saved)
+})
