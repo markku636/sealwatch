@@ -84,7 +84,7 @@
     <div class="section-card flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="section-title mb-1">{{ $t('Environment variables') }}</h2>
-        <p class="text-sm text-secondary">Use <code v-pre>{{variableName}}</code> in URLs, headers and bodies. Changes apply to every monitor in this environment.</p>
+        <i18n-t keypath="Use {placeholder} in URLs, headers and bodies. Changes apply to every monitor in this environment." tag="p" class="text-sm text-secondary" scope="global"><template #placeholder><code v-pre>{{variableName}}</code></template></i18n-t>
       </div>
       <div class="flex items-center gap-2">
         <span class="text-xs text-secondary">{{ currentEnvironment?.name || 'default' }}</span>
@@ -1347,7 +1347,7 @@
         :disabled="loading || !canEdit || !assertionsValid"
       >
         <UIcon v-if="loading" name="i-heroicons-arrow-path" class="w-4 h-4 animate-spin mr-2" />
-        {{ submitLabel }}
+        {{ $t(submitLabel) }}
       </button>
     </div>
   </form>

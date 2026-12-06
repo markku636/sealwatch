@@ -2229,5 +2229,10 @@
   "Delay this channel by N minutes after a DOWN state (escalation)": "進入 DOWN 狀態後，將此通知管道延遲 N 分鐘發送（升級通知）",
   "{count} with certificate data": "{count} 個有憑證資料",
   "1 channel needs configuration before alerts can be delivered.": "有 1 個通知管道需要設定後才能送出警示。",
-  "{count} channels need configuration before alerts can be delivered.": "有 {count} 個通知管道需要設定後才能送出警示。"
+  "{count} channels need configuration before alerts can be delivered.": "有 {count} 個通知管道需要設定後才能送出警示。",
+  "Create Monitor": "建立監控",
+  "Save Monitor": "儲存監控",
+  "Use {placeholder} in URLs, headers and bodies. Changes apply to every monitor in this environment.": "在網址、標頭與內容中使用 {placeholder}。變更會套用到此環境的所有監控。",
+  "Back to Monitors": "返回監控列表",
+  "Edit Monitor": "編輯監控"
 }

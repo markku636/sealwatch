@@ -2187,5 +2187,10 @@
   "Delay this channel by N minutes after a DOWN state (escalation)": "Delay this channel by N minutes after a DOWN state (escalation)",
   "{count} with certificate data": "{count} with certificate data",
   "1 channel needs configuration before alerts can be delivered.": "1 channel needs configuration before alerts can be delivered.",
-  "{count} channels need configuration before alerts can be delivered.": "{count} channels need configuration before alerts can be delivered."
+  "{count} channels need configuration before alerts can be delivered.": "{count} channels need configuration before alerts can be delivered.",
+  "Create Monitor": "Create Monitor",
+  "Save Monitor": "Save Monitor",
+  "Use {placeholder} in URLs, headers and bodies. Changes apply to every monitor in this environment.": "Use {placeholder} in URLs, headers and bodies. Changes apply to every monitor in this environment.",
+  "Back to Monitors": "Back to Monitors",
+  "Edit Monitor": "Edit Monitor"
 }

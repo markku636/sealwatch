@@ -5,7 +5,7 @@
         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ $t('TLS certificates') }}</h1>
         <p class="text-gray-600 dark:text-gray-400">{{ $t('Certificates seen by HTTPS checks, soonest expiry first.') }}</p>
       </div>
-      <NuxtLink to="/monitors" class="btn btn-secondary">{{ $t('Monitors') }}</NuxtLink>
+      <NuxtLink to="/monitors" class="btn btn-secondary">{{ $t('Back to Monitors') }}</NuxtLink>
     </div>
 
     <div class="flex flex-wrap gap-2 mb-4" role="group" :aria-label="$t('Filter certificates')">
