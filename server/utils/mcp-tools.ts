@@ -13,6 +13,7 @@ import type { McpTool } from './mcp-protocol'
 import { certificateOverview } from './certificate-overview'
 import { latencyBaseline } from './latency-baseline'
 import { compositeChildren } from './composite-children'
+import { schedulerQueue } from './scheduler-queue'
 
 const boundedText = z.string().trim().max(200)
 const boundedLimit = (maximum: number, fallback: number) => z.number().int().min(1).max(maximum).default(fallback)
@@ -419,6 +420,35 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       schema: z.object({ id: monitorId }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => compositeChildren(scope, args.id),
+    },
+    {
+      name: 'get_autoscaling_status',
+      description: '（平台管理員）擴縮判斷用的全域快照：最近 2 分鐘有心跳的 api／worker 實例（併發上限、執行中、是否排空中）、排程佇列（到期未領取數、最久等待秒數、執行中）、總容量與使用率。問「要不要擴容」「為什麼檢查積壓」時用；只讀資料庫，不查 Kubernetes。',
+      schema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async () => {
+        requireAdmin()
+        const [instances, queue] = await Promise.all([
+          prisma.workerInstance.findMany({
+            where: { lastSeen: { gte: new Date(Date.now() - 120_000) } },
+            select: { instanceId: true, role: true, concurrency: true, inflight: true, draining: true, startedAt: true, lastSeen: true },
+            orderBy: { startedAt: 'asc' }, take: 200,
+          }),
+          schedulerQueue(prisma),
+        ])
+        const workers = instances.filter(row => row.role !== 'api')
+        const capacity = workers.filter(row => !row.draining).reduce((sum, row) => sum + row.concurrency, 0)
+        const running = workers.reduce((sum, row) => sum + row.inflight, 0)
+        return {
+          ok: true,
+          data: {
+            instances: { api: instances.filter(row => row.role === 'api').length, worker: workers.length, draining: workers.filter(row => row.draining).length },
+            capacity, running, utilization: capacity > 0 ? Math.round(running / capacity * 1000) / 10 : null,
+            queue,
+            workers: workers.map(row => ({ id: row.instanceId.slice(0, 8), role: row.role, concurrency: row.concurrency, inflight: row.inflight, draining: row.draining, lastSeen: row.lastSeen.toISOString() })),
+          },
+        }
+      },
     },
     {
       name: 'search',

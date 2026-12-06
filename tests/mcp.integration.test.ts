@@ -73,7 +73,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 19)
+  assert.equal(tools.length, 20)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -112,7 +112,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -257,4 +257,24 @@ test('certificate, latency baseline and composite tools stay within the caller s
   assert.equal(composite.isError, true)
   assert.match(composite.content[0].text, /composite/i)
   assert.equal((await call(stranger.key, 'get_composite_children', { id: monitorId })).isError, true)
+})
+
+test('get_autoscaling_status is platform-admin only and reports workers and the queue', async () => {
+  const denied = await mcp(owner.key, 'tools/call', { name: 'get_autoscaling_status', arguments: {} })
+  assert.equal((await denied.json()).result.isError, true, 'API keys and non-admins are refused')
+  const admin = await login('mcp-admin')
+  await prisma.user.update({ where: { id: admin.id }, data: { platformAdmin: true } })
+  const instanceId = crypto.randomUUID()
+  await prisma.workerInstance.create({ data: { instanceId, role: 'worker', concurrency: 8, inflight: 3, metrics: {} } })
+  try {
+    const response = await request('/api/v1/mcp', { method: 'POST', headers: { cookie: admin.cookie },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_autoscaling_status', arguments: {} } }) })
+    const status = await content(response)
+    assert.ok(status.data.instances.worker >= 1)
+    assert.ok(status.data.capacity >= 8 && status.data.running >= 3)
+    assert.ok(status.data.workers.some((row: any) => row.id === instanceId.slice(0, 8) && row.concurrency === 8 && row.inflight === 3))
+    for (const key of ['due', 'oldestDueSeconds', 'inflight']) assert.equal(typeof status.data.queue[key], 'number', key)
+  } finally {
+    await prisma.workerInstance.deleteMany({ where: { instanceId } })
+  }
 })
