@@ -8,7 +8,8 @@ import { runSecurityScan } from '../../services/security-scan/scan'
 import { verifyOwnershipFor } from '../../services/security-scan/verify'
 import { loadWorkspaceRules } from '../../services/security-scan/rules'
 import { prisma } from '../../utils/prisma'
-import { SECURITY_SCAN_PROFILES, SECURITY_SCAN_CATEGORIES } from '../../../shared/types/security-scan'
+import { SECURITY_SCAN_PROFILES, SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../shared/types/security-scan'
+import { evaluateGate, toSarif } from '../../../shared/security-gate'
 
 const categorySchema = z.object(Object.fromEntries(
   SECURITY_SCAN_CATEGORIES.map(id => [id, z.boolean().optional()]),
@@ -23,6 +24,10 @@ const scanInput = z.object({
   }).strict().optional(),
   categories: categorySchema.optional(),
   maxProbes: z.number().int().min(0).max(6).optional(),
+  // P7-S7：CI 閘門。給了 failOn 就在回應附 gate（passed／擋下的發現）；format=sarif 直接回 SARIF 2.1.0。
+  failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
+  ignoreRules: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
+  format: z.enum(['json', 'sarif']).optional(),
 }).strict()
 
 const WINDOW_MS = 60_000
@@ -52,11 +57,19 @@ export default defineEventHandler(async event => {
   try {
     // P7-S3：手動掃描也比對工作區弱點資料庫（舊版完全沒用到）
     const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
-    const report = await runSecurityScan(parsed.data, {
+    const { failOn, ignoreRules, format, ...scanRequest } = parsed.data
+    const report = await runSecurityScan(scanRequest, {
       verifyOwnership: input => verifyOwnershipFor(input, scope.workspaceId),
       rules,
     })
-    return { ok: true, data: report }
+    const gate = failOn ? evaluateGate(report.findings, { failOn, ignoreRules }) : undefined
+    if (format === 'sarif') {
+      setHeader(event, 'content-type', 'application/sarif+json; charset=utf-8')
+      const sarif = toSarif(report) as any
+      if (gate) sarif.runs[0].properties.gate = gate
+      return sarif
+    }
+    return { ok: true, data: gate ? { ...report, gate } : report }
   } finally {
     active--
   }

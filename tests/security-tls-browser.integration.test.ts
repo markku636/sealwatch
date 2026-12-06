@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
+import {base,user,workspace,cleanup,request,type Identity,type Scope} from './helpers/http'
 
 // P7-S4：安全掃描報告顯示 TLS 深度檢查卡（API 以固定報告攔截；實際 API 擋私有網段）。
 test('security scan report shows the TLS configuration card', {timeout:90000}, async () => {
@@ -10,7 +10,7 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
   try {
     identity = await user('security-tls-ui')
     scope = await workspace(identity, 'Security TLS UI')
-    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    const context = await browser.newContext({viewport:{width:1280,height:900}, acceptDownloads:true})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
       {name:'workspace_id',value:String(scope.workspaceId),url:base},
       {name:'environment_id',value:String(scope.environmentId),url:base},
@@ -47,6 +47,30 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
     assert.match(text, /HSTS\s+Not set/)
     // P7-S3：KEV 收錄的弱點有「Known exploited」標記
     assert.ok(await page.getByText('Known exploited').count() >= 1, 'known-exploited badge shown')
+
+    // P7-S7：下載 SARIF 2.1.0（給 GitHub code scanning／CI）
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-sarif').click()])
+    assert.match(download.suggestedFilename(), /\.sarif$/)
+    const sarif = JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'))
+    assert.equal(sarif.version, '2.1.0')
+    assert.deepEqual(sarif.runs[0].results.map((r: any) => [r.ruleId, r.level]), [['tls.cipher.no-forward-secrecy', 'warning'], ['vuln.nvd-apache', 'error']])
+
+    // P7-S7：API 接受 failOn／format／ignoreRules，非法值是 400（實際掃描私有網段會被擋，所以只驗參數）
+    const bad = await request('/api/v1/security-scan', 'POST', identity, scope, {url:'https://shop.example/', failOn:'severe'})
+    assert.equal(bad.status, 400)
+    assert.match(await bad.text(), /failOn/)
+    const badBatch = await request('/api/v1/security-scan/batch', 'POST', identity, scope, {urls:['https://shop.example/'], failOn:'nope'})
+    assert.equal(badBatch.status, 400)
+    // 批次閘門走真的 API：私有網段被擋 → 該站 status=error → failOnError 預設讓 gate 不通過
+    const gated = await request('/api/v1/security-scan/batch', 'POST', identity, scope, {urls:['http://127.0.0.1:9/'], failOn:'high'})
+    assert.equal(gated.status, 200)
+    const gatedBody = await gated.json()
+    assert.equal(gatedBody.data.results[0].status, 'error')
+    assert.deepEqual(gatedBody.data.gate, {passed:false, failOn:'high', failing:['http://127.0.0.1:9/']})
+    const lenient = await (await request('/api/v1/security-scan/batch', 'POST', identity, scope, {urls:['http://127.0.0.1:9/'], failOn:'high', failOnError:false})).json()
+    assert.equal(lenient.data.gate.passed, true)
+    const noGate = await (await request('/api/v1/security-scan/batch', 'POST', identity, scope, {urls:['http://127.0.0.1:9/']})).json()
+    assert.equal(noGate.data.gate, undefined, 'no gate unless failOn is given (response shape unchanged)')
 
     // 回歸：頁面的 t() 舊版用 useNuxtApp().$t（不存在），更新內建規則成功後顯示的是 TypeError
     await page.getByRole('button', {name:'Update built-in rules'}).click()

@@ -7,9 +7,14 @@ import { runBatchSecurityScan, MAX_BATCH_URLS } from '../../../services/security
 import { runSecurityScan } from '../../../services/security-scan/scan'
 import { loadWorkspaceRules } from '../../../services/security-scan/rules'
 import { prisma } from '../../../utils/prisma'
+import { SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
+import { evaluateBatchGate } from '../../../../shared/security-gate'
 
 const input = z.object({
   urls: z.array(z.string().trim().url().max(8192)).min(1).max(MAX_BATCH_URLS),
+  // P7-S7：CI 閘門。任一站最高風險達 failOn（或掃描失敗，failOnError 預設 true）就 gate.passed=false。
+  failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
+  failOnError: z.boolean().optional(),
 }).strict()
 
 const WINDOW_MS = 60_000
@@ -39,7 +44,9 @@ export default defineEventHandler(async event => {
   try {
     // P7-S3：批次掃描也比對工作區弱點資料庫
     const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
-    return { ok: true, data: await runBatchSecurityScan(parsed.data.urls, (input, deps) => runSecurityScan(input, { ...deps, rules })) }
+    const result = await runBatchSecurityScan(parsed.data.urls, (input, deps) => runSecurityScan(input, { ...deps, rules }))
+    const { failOn, failOnError } = parsed.data
+    return { ok: true, data: failOn ? { ...result, gate: evaluateBatchGate(result.results, failOn, failOnError ?? true) } : result }
   } finally {
     active--
   }

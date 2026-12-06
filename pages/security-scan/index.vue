@@ -476,6 +476,7 @@
           <button type="button" class="btn btn-secondary btn-sm" @click="copySummary">{{ copyState || 'Copy summary' }}</button>
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadJson">JSON</button>
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadFindingsCsv">CSV</button>
+          <button type="button" class="btn btn-secondary btn-sm" title="SARIF 2.1.0 (GitHub code scanning, CI)" data-testid="download-sarif" @click="downloadSarif">SARIF</button>
         </div>
       </div>
 
@@ -577,6 +578,7 @@
 
 <script setup lang="ts">
 import type { SecurityTlsSummary } from '../../shared/types/security-scan'
+import { toSarif } from '#shared/security-gate'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
 const { t } = (useI18n as any)()
 const route = useRoute()
@@ -1464,6 +1466,17 @@ function downloadJson(): void {
   const anchor = document.createElement('a')
   anchor.href = link
   anchor.download = `security-scan-${Date.now()}.json`
+  anchor.click()
+  URL.revokeObjectURL(link)
+}
+// P7-S7：SARIF 2.1.0，可上傳 GitHub code scanning 或給 CI 工具讀
+function downloadSarif(): void {
+  if (!report.value) return
+  const blob = new Blob([JSON.stringify(toSarif(report.value as any), null, 2)], { type: 'application/sarif+json' })
+  const link = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = link
+  anchor.download = `security-scan-${Date.now()}.sarif`
   anchor.click()
   URL.revokeObjectURL(link)
 }
