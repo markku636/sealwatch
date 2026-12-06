@@ -1807,5 +1807,7 @@
   "Missing intermediate": "缺少中繼憑證",
   "Trusted": "受信任",
   "Key": "金鑰",
-  "Not set": "未設定"
+  "Not set": "未設定",
+  "Known exploited": "已遭利用",
+  "Listed in CISA Known Exploited Vulnerabilities": "已列入 CISA 已知遭利用弱點清單（KEV）"
 }

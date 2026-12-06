@@ -1765,5 +1765,7 @@
   "Missing intermediate": "Missing intermediate",
   "Trusted": "Trusted",
   "Key": "Key",
-  "Not set": "Not set"
+  "Not set": "Not set",
+  "Known exploited": "Known exploited",
+  "Listed in CISA Known Exploited Vulnerabilities": "Listed in CISA Known Exploited Vulnerabilities"
 }

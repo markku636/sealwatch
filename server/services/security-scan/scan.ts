@@ -16,6 +16,7 @@ import type { AuditFetchResult, AuditFetcher } from '../site-audit/audit'
 import { defaultAuditFetcher } from '../site-audit/audit'
 import { defaultTlsProber, type TlsProber } from './tls-probe'
 import { gradeTls } from './tls-grade'
+import { cveIdsOf, isKnownExploited, kevSeverity, knownExploitedCves, MAX_SCAN_RULES } from './rules'
 import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
 import { dnsFindings } from './dns'
 import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
@@ -351,29 +352,37 @@ export function matchRuleSignature(
   return { matched: true, version: found[1], reason: 'Signature and version matched' }
 }
 
-/** 只做大小寫不敏感的字串比對＋Safety 舊版本比對；不執行規則提供的正則。 */
+/**
+ * 只做大小寫不敏感的字串比對＋舊版本比對；不執行規則提供的正則。
+ * P7-S3：不再只看前 100 筆；來源字串只轉一次小寫；CISA KEV 收錄的 CVE（含其他來源規則引用同一 CVE）
+ * 標示 known-exploited，嚴重度至少 high。
+ */
 export function ruleFindings(page: AuditFetchResult, rules: SecurityRule[], url: string): FindingInput[] {
   const sources = [
     ...Object.entries(page.headers).map(([name, value]) => `${name}: ${value}`),
     page.body.slice(0, 200_000),
   ]
+  const lowered = sources.map(source => source.toLowerCase())
+  const kev = knownExploitedCves(rules)
   const out: FindingInput[] = []
-  for (const rule of rules.slice(0, 100)) {
+  for (const rule of rules.slice(0, MAX_SCAN_RULES)) {
     if (rule.active === false || !rule.signature) continue
-    const text = sources.find(source => source.toLowerCase().includes(rule.signature.toLowerCase()))
-    if (!text) continue
-    const result = matchRuleSignature(rule, text)
+    const needle = rule.signature.toLowerCase()
+    const index = lowered.findIndex(source => source.includes(needle))
+    if (index < 0) continue
+    const result = matchRuleSignature(rule, sources[index]!)
     if (!result.matched) continue
     const matchedVersion = result.version
+    const exploited = isKnownExploited(rule, kev)
     out.push({
-      rule: `vuln.${rule.key}`, category: 'vulnerabilities', severity: rule.severity,
+      rule: `vuln.${rule.key}`, category: 'vulnerabilities', severity: exploited ? kevSeverity(rule.severity) : rule.severity,
       title: rule.title,
-      detail: `${rule.detail}（來源：${rule.source}${rule.sourceUrl ? ` · ${rule.sourceUrl}` : ''}）`,
+      detail: `${rule.detail}（來源：${rule.source}${rule.sourceUrl ? ` · ${rule.sourceUrl}` : ''}）${exploited ? '　⚠ 此弱點已列入 CISA KEV（已知遭實際利用），請優先處理。' : ''}`,
       recommendation: rule.recommendation,
       location: { url },
-      evidence: { signature: rule.signature, matchedVersion: matchedVersion || '', source: rule.source, sourceUrl: rule.sourceUrl },
+      evidence: { signature: rule.signature, matchedVersion: matchedVersion || '', source: rule.source, sourceUrl: rule.sourceUrl, knownExploited: exploited, cves: cveIdsOf(rule).join(',') },
       cwe: rule.cwe || [], refs: [...(rule.sourceUrl ? [rule.sourceUrl] : []), ...(rule.refs || [])],
-      tags: ['vulnerability-db', rule.source],
+      tags: ['vulnerability-db', rule.source, ...(exploited ? ['known-exploited'] : [])],
     })
   }
   return out
@@ -478,7 +487,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
     byKey.set(key, { ...finding, key })
   }
   const sorted = [...byKey.values()]
-    .sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || a.key.localeCompare(b.key))
+    .sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || Number(b.tags.includes('known-exploited')) - Number(a.tags.includes('known-exploited')) || a.key.localeCompare(b.key))
     .slice(0, MAX_FINDINGS)
   const { score, grade, riskLevel } = scoreFindings(sorted)
 

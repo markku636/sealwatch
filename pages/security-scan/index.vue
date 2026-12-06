@@ -517,6 +517,7 @@
         <ol class="list-decimal list-inside space-y-2 text-sm text-secondary">
           <li v-for="item in remediation" :key="item.key">
             <span class="badge" :class="severityClass(item.severity)">{{ item.severity }}</span>
+            <span v-if="item.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
             <span class="font-medium">{{ item.title }}</span> — {{ item.recommendation }}
             <a v-if="item.refs.length" :href="item.refs[0]" target="_blank" rel="noopener noreferrer" class="link text-xs">reference ↗</a>
           </li>
@@ -553,6 +554,7 @@
           <div class="px-3 pb-3 space-y-2">
             <details v-for="finding in group.findings" :key="finding.key" class="rounded-lg p-2" style="background-color: var(--bg-tertiary)">
               <summary class="cursor-pointer flex flex-wrap items-center gap-2 text-sm">
+                <span v-if="finding.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
                 <span class="font-medium">{{ finding.title }}</span>
                 <span class="text-xs text-tertiary">{{ finding.category }}</span>
                 <span class="text-xs text-tertiary">· {{ findingSourceOf(finding) }}</span>
@@ -1499,6 +1501,7 @@ onMounted(async () => {
 .gauge-inner strong { font-size: 1.6rem; line-height: 1; }
 .gauge-inner span { font-size: .7rem; color: var(--text-muted, #94a3b8); }
 summary::-webkit-details-marker { color: var(--text-muted, #94a3b8); }
+.badge-kev { background: rgba(225, 29, 72, 0.15); color: #e11d48; font-weight: 600; }
 .tls-card { border: 1px solid var(--border-color); background: var(--bg-secondary); }
 .tls-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
 .tls-grid dt { color: var(--text-secondary); }

@@ -17,7 +17,9 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
     ])
     const report = {url:'https://shop.example/', finalUrl:'https://shop.example/', host:'shop.example', profile:'passive', checkedAt:new Date().toISOString(), durationMs:812,
       score:86, grade:'B', riskLevel:'medium', findings:[{key:'k', rule:'tls.cipher.no-forward-secrecy', category:'tls', severity:'medium', title:'接受不具前向保密的加密套件', detail:'d', recommendation:'r',
-        location:{url:'https://shop.example/', host:'shop.example'}, evidence:{}, cwe:['CWE-327'], refs:[], tags:['passive','tls']}],
+        location:{url:'https://shop.example/', host:'shop.example'}, evidence:{}, cwe:['CWE-327'], refs:[], tags:['passive','tls']},
+        {key:'v', rule:'vuln.nvd-apache', category:'vulnerabilities', severity:'high', title:'Apache 2.4.49 path traversal', detail:'d', recommendation:'Upgrade Apache',
+        location:{url:'https://shop.example/'}, evidence:{knownExploited:true}, cwe:['CWE-22'], refs:[], tags:['vulnerability-db','NVD','known-exploited']}],
       fingerprint:{status:200, title:'Shop', server:'nginx', technologies:['Nuxt'], finalUrl:'https://shop.example/', redirects:0},
       tls:{grade:'B', protocol:'TLSv1.2', cipher:'ECDHE-RSA-AES128-GCM-SHA256', forwardSecrecy:true, tls13:false, legacyProtocols:false, chainComplete:true, trusted:true, keyType:'RSA', keyBits:2048, hstsMaxAge:null},
       warnings:[], limits:{maxProbes:6, probesUsed:0, maxFindings:100}}
@@ -43,6 +45,9 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
     assert.match(text, /ECDHE-RSA-AES128-GCM-SHA256/)
     assert.match(text, /RSA 2048 bits/)
     assert.match(text, /HSTS\s+Not set/)
+    // P7-S3：KEV 收錄的弱點有「Known exploited」標記
+    assert.ok(await page.getByText('Known exploited').count() >= 1, 'known-exploited badge shown')
+
     // 回歸：頁面的 t() 舊版用 useNuxtApp().$t（不存在），更新內建規則成功後顯示的是 TypeError
     await page.getByRole('button', {name:'Update built-in rules'}).click()
     await page.getByText(/Built-in rules v.+ updated: \d+ created, \d+ updated\./).waitFor()

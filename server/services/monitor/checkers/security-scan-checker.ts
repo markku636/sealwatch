@@ -2,6 +2,7 @@
 // 不新增資料表、不發額外通知（沿用既有 DOWN／UP 通知）。
 // 排程永遠用 passive：active_light 需要擁有權 token 與即得驗證，不適合沒有人員在場的背景工作。
 import { z } from 'zod'
+import { loadWorkspaceRules } from '../../security-scan/rules'
 import { Prisma } from '@prisma/client'
 import type { CheckResult } from '../checker'
 import { runSecurityScan } from '../../security-scan/scan'
@@ -77,19 +78,8 @@ export async function checkSecurityScan(
   if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
 
   try {
-    let rules: SecurityRule[] = []
-    try {
-      const rows = await workerPrisma.securityRule.findMany({ where: { workspaceId: monitor.workspaceId, active: true }, take: 100 })
-      rules = rows.map(row => ({
-        key: row.key, source: row.source as SecurityRule['source'], sourceUrl: row.sourceUrl, product: row.product,
-        signature: row.signature, ...(row.maxVersion ? { maxVersion: row.maxVersion } : {}),
-        severity: row.severity as SecurityRule['severity'], title: row.title, detail: row.detail,
-        recommendation: row.recommendation,
-        refs: Array.isArray(row.refs) ? row.refs as string[] : [],
-        cwe: Array.isArray(row.cwe) ? row.cwe as string[] : [],
-        active: row.active,
-      }))
-    } catch { /* 規則庫讀取失敗時仍執行內建掃描 */ }
+    // P7-S3：讀全部啟用規則（舊版只取前 100 筆）
+    const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
     const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}) }, { rules })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {

@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { requireWorkspace } from '../../utils/workspace'
 import { runSecurityScan } from '../../services/security-scan/scan'
 import { verifyOwnershipFor } from '../../services/security-scan/verify'
+import { loadWorkspaceRules } from '../../services/security-scan/rules'
+import { prisma } from '../../utils/prisma'
 import { SECURITY_SCAN_PROFILES, SECURITY_SCAN_CATEGORIES } from '../../../shared/types/security-scan'
 
 const categorySchema = z.object(Object.fromEntries(
@@ -48,8 +50,11 @@ export default defineEventHandler(async event => {
   windows.set(scope.user.id, window)
   active++
   try {
+    // P7-S3：手動掃描也比對工作區弱點資料庫（舊版完全沒用到）
+    const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
     const report = await runSecurityScan(parsed.data, {
       verifyOwnership: input => verifyOwnershipFor(input, scope.workspaceId),
+      rules,
     })
     return { ok: true, data: report }
   } finally {

@@ -4,6 +4,9 @@
 import { z } from 'zod'
 import { requireWorkspace } from '../../../utils/workspace'
 import { runBatchSecurityScan, MAX_BATCH_URLS } from '../../../services/security-scan/batch'
+import { runSecurityScan } from '../../../services/security-scan/scan'
+import { loadWorkspaceRules } from '../../../services/security-scan/rules'
+import { prisma } from '../../../utils/prisma'
 
 const input = z.object({
   urls: z.array(z.string().trim().url().max(8192)).min(1).max(MAX_BATCH_URLS),
@@ -34,7 +37,9 @@ export default defineEventHandler(async event => {
   windows.set(scope.user.id, window)
   active++
   try {
-    return { ok: true, data: await runBatchSecurityScan(parsed.data.urls) }
+    // P7-S3：批次掃描也比對工作區弱點資料庫
+    const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
+    return { ok: true, data: await runBatchSecurityScan(parsed.data.urls, (input, deps) => runSecurityScan(input, { ...deps, rules })) }
   } finally {
     active--
   }
