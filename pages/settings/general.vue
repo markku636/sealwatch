@@ -7,8 +7,8 @@
         <!-- Display Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Display Timezone') }}</label>
-          <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field" aria-label="Display timezone">
-            <option value="auto">Auto: {{ guessTimezone || 'browser default' }}</option>
+          <CommonAppNativeSelect v-model="form.displayTimezone" class="select-field" :aria-label="$t('Display timezone')">
+            <option value="auto">{{ $t('Auto: {timezone}', { timezone: guessTimezone || $t('browser default') }) }}</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
             </option>
@@ -18,7 +18,7 @@
         <!-- Server Timezone -->
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Server Timezone') }}</label>
-          <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field" aria-label="Server timezone">
+          <CommonAppNativeSelect v-model="form.serverTimezone" class="select-field" :aria-label="$t('Server timezone')">
             <option value="UTC">UTC</option>
             <option v-for="tz in timezones" :key="tz.value" :value="tz.value">
               {{ tz.label }}
@@ -28,69 +28,69 @@
 
         <!-- Usage mode -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Usage mode</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Usage mode') }}</label>
           <div class="space-y-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.usageMode" type="radio" name="usageMode" value="personal" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Personal — security scans stay passive and risk notes are written for personal sites</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Personal — security scans stay passive and risk notes are written for personal sites') }}</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.usageMode" type="radio" name="usageMode" value="company" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Company — allow verified light probes and enterprise risk notes</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Company — allow verified light probes and enterprise risk notes') }}</span>
             </label>
           </div>
-          <p class="text-xs text-gray-500 mt-1">Security Scan uses this to choose the default profile and the wording of recommendations.</p>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Security Scan uses this to choose the default profile and the wording of recommendations.') }}</p>
         </div>
 
         <!-- Auto incidents -->
         <div>
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="form.autoIncidentOnDown" type="checkbox" class="text-green-500" />
-            <span class="text-sm text-gray-700 dark:text-gray-200">Auto-open status page incidents when a linked monitor goes DOWN</span>
+            <span class="text-sm text-gray-700 dark:text-gray-200">{{ $t('Auto-open status page incidents when a linked monitor goes DOWN') }}</span>
           </label>
-          <p class="text-xs text-gray-500 mt-1">Applies to published pages that contain the monitor. Recovery adds a resolved update and hides the incident from the public page.</p>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Applies to published pages that contain the monitor. Recovery adds a resolved update and hides the incident from the public page.') }}</p>
         </div>
 
         <!-- Runtime hints -->
         <div>
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="form.showRuntimeHints" type="checkbox" class="text-green-500" />
-            <span class="text-sm text-gray-700 dark:text-gray-200">Show runtime hints (ⓘ) on Nodes and monitor pages</span>
+            <span class="text-sm text-gray-700 dark:text-gray-200">{{ $t('Show runtime hints (ⓘ) on Nodes and monitor pages') }}</span>
           </label>
-          <p class="text-xs text-gray-500 mt-1">When disabled, the explanation icons are hidden. Text is localized with the selected language.</p>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('When disabled, the explanation icons are hidden. Text is localized with the selected language.') }}</p>
         </div>
 
         <!-- Search Engine Visibility -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Search Engine Visibility</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Search Engine Visibility') }}</label>
           <div class="space-y-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.searchEngineIndex" type="radio" name="searchEngine" :value="true" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Allow indexing</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Allow indexing') }}</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.searchEngineIndex" type="radio" name="searchEngine" :value="false" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Discourage search engines from indexing site</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Discourage search engines from indexing site') }}</span>
             </label>
           </div>
         </div>
 
-        <p class="text-xs text-secondary mt-2">Search engine visibility, primary base URL, Steam API key, Chrome path, DNS servers, notification checks and beta flags are stored for compatibility but are not applied by this deployment.</p>
+        <p class="text-xs text-secondary mt-2">{{ $t('Search engine visibility, primary base URL, Steam API key, Chrome path, DNS servers, notification checks and beta flags are stored for compatibility but are not applied by this deployment.') }}</p>
 
         <!-- Entry Page -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Entry Page</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Entry Page') }}</label>
           <div class="space-y-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.entryPage" type="radio" name="entryPage" value="dashboard" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Dashboard</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Dashboard') }}</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input v-model="form.entryPage" type="radio" name="entryPage" value="status" class="text-green-500" />
-              <span class="text-gray-700 dark:text-gray-200">Status Page</span>
+              <span class="text-gray-700 dark:text-gray-200">{{ $t('Status Page') }}</span>
             </label>
-            <CommonAppNativeSelect v-if="form.entryPage === 'status'" v-model="form.statusPageSlug" aria-label="Status page" class="input-field">
-              <option value="" disabled>Select a status page</option>
+            <CommonAppNativeSelect v-if="form.entryPage === 'status'" v-model="form.statusPageSlug" :aria-label="$t('Status page')" class="input-field">
+              <option value="" disabled>{{ $t('Select a status page') }}</option>
               <option v-for="page in statusPages" :key="page.id" :value="page.slug">{{ page.title }}</option>
             </CommonAppNativeSelect>
           </div>
@@ -98,39 +98,39 @@
 
         <!-- Primary Base URL -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Primary Base URL</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Primary Base URL') }}</label>
           <div class="flex gap-2">
             <input v-model="form.primaryBaseURL" type="text" class="input-field flex-1" placeholder="https://example.com" />
-            <button type="button" class="btn btn-secondary" @click="autoGetPrimaryBaseURL">Auto Get</button>
+            <button type="button" class="btn btn-secondary" @click="autoGetPrimaryBaseURL">{{ $t('Auto Get') }}</button>
           </div>
-          <p class="text-sm text-gray-500 mt-1">Used for generating links in notifications</p>
+          <p class="text-sm text-gray-500 mt-1">{{ $t('Used for generating links in notifications') }}</p>
         </div>
 
         <!-- Steam API Key -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Steam API Key</label>
-          <input v-model="form.steamAPIKey" type="password" class="input-field" placeholder="Optional: For Steam Game Server monitoring" />
-          <p class="text-sm text-gray-500 mt-1">Get your key from <a href="https://steamcommunity.com/dev/apikey" target="_blank" class="text-green-400 hover:underline">Steam</a></p>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Steam API Key') }}</label>
+          <input v-model="form.steamAPIKey" type="password" class="input-field" :placeholder="$t('Optional: For Steam Game Server monitoring')" />
+          <p class="text-sm text-gray-500 mt-1">{{ $t('Get your key from') }} <a href="https://steamcommunity.com/dev/apikey" target="_blank" class="text-green-400 hover:underline">Steam</a></p>
         </div>
 
         <!-- Chrome/Chromium Executable Path -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Chrome/Chromium Executable Path</label>
-          <input v-model="form.chromeExecutable" type="text" class="input-field" placeholder="Leave empty for auto-detect" />
-          <p class="text-sm text-gray-500 mt-1">Path to Chrome/Chromium executable for Real Browser monitors</p>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('Chrome/Chromium Executable Path') }}</label>
+          <input v-model="form.chromeExecutable" type="text" class="input-field" :placeholder="$t('Leave empty for auto-detect')" />
+          <p class="text-sm text-gray-500 mt-1">{{ $t('Path to Chrome/Chromium executable for Real Browser monitors') }}</p>
         </div>
 
         <!-- DNS Servers -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">DNS Servers</label>
-          <textarea v-model="form.dnsServers" class="input-field" rows="3" placeholder="8.8.8.8&#10;1.1.1.1" aria-label="DNS servers"></textarea>
-          <p class="text-sm text-gray-500 mt-1">One DNS server per line. Used for DNS monitoring.</p>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">{{ $t('DNS Servers') }}</label>
+          <textarea v-model="form.dnsServers" class="input-field" rows="3" placeholder="8.8.8.8&#10;1.1.1.1" :aria-label="$t('DNS servers')"></textarea>
+          <p class="text-sm text-gray-500 mt-1">{{ $t('One DNS server per line. Used for DNS monitoring.') }}</p>
         </div>
 
         <!-- Submit -->
         <div class="pt-4">
           <button type="submit" class="btn btn-primary" :disabled="loading">
-            {{ loading ? 'Saving...' : 'Save' }}
+            {{ loading ? $t('Saving...') : $t('Save') }}
           </button>
         </div>
       </form>
@@ -143,6 +143,7 @@
 definePageMeta({ middleware: ['auth'] })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 
 const form = reactive({
   displayTimezone: 'auto',
@@ -227,9 +228,9 @@ const saveSettings = async () => {
     useState('display-timezone-loaded').value = true
     useState('show-runtime-hints').value = form.showRuntimeHints
     useState('show-runtime-hints-loaded').value = true
-    toast.add({ title: 'Success', description: 'Settings saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Settings saved'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save settings', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save settings'), color: 'error' })
   } finally {
     loading.value = false
   }

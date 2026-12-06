@@ -2,11 +2,11 @@
   <div class="edit-sidebar" :class="{ 'sidebar-open': modelValue }">
     <!-- Sidebar Body -->
     <div class="sidebar-body">
-      <h3 class="sidebar-title">Edit Status Page</h3>
+      <h3 class="sidebar-title">{{ $t('Edit Status Page') }}</h3>
 
       <!-- Slug -->
       <div class="form-group">
-        <label for="slug" class="form-label">Slug</label>
+        <label for="slug" class="form-label">{{ $t('Slug') }}</label>
         <div class="input-group">
           <span class="input-group-text">/status/</span>
           <input
@@ -16,14 +16,14 @@
             class="form-control"
             placeholder="my-status-page"
             readonly
-            title="Change the slug in Status Pages settings"
+            :title="$t('Change the slug in Status Pages settings')"
           />
         </div>
       </div>
 
       <!-- Title -->
       <div class="form-group">
-        <label for="title" class="form-label">Title</label>
+        <label for="title" class="form-label">{{ $t('Title') }}</label>
         <input
           id="title"
           v-model="localConfig.title"
@@ -35,33 +35,33 @@
 
       <!-- Description -->
       <div class="form-group">
-        <label for="description" class="form-label">Description</label>
+        <label for="description" class="form-label">{{ $t('Description') }}</label>
         <textarea
           id="description"
           v-model="localConfig.description"
           class="form-control"
           rows="3"
-          placeholder="Describe your status page..."
+          :placeholder="$t('Describe your status page...')"
         ></textarea>
-        <div class="form-text">Markdown supported</div>
+        <div class="form-text">{{ $t('Markdown supported') }}</div>
       </div>
 
       <!-- Footer Text -->
       <div class="form-group">
-        <label for="footer-text" class="form-label">Footer Text</label>
+        <label for="footer-text" class="form-label">{{ $t('Footer Text') }}</label>
         <textarea
           id="footer-text"
           v-model="localConfig.footerText"
           class="form-control"
           rows="2"
-          placeholder="Custom footer text..."
+          :placeholder="$t('Custom footer text...')"
         ></textarea>
-        <div class="form-text">Markdown supported</div>
+        <div class="form-text">{{ $t('Markdown supported') }}</div>
       </div>
 
       <!-- Auto Refresh Interval -->
       <div class="form-group">
-        <label for="refresh-interval" class="form-label">Refresh Interval (seconds)</label>
+        <label for="refresh-interval" class="form-label">{{ $t('Refresh Interval (seconds)') }}</label>
         <input
           id="refresh-interval"
           v-model.number="localConfig.autoRefreshInterval"
@@ -71,15 +71,15 @@
           placeholder="300"
         />
         <div class="form-text">
-          Status page will auto-refresh every {{ localConfig.autoRefreshInterval || 300 }} seconds
+          {{ $t('Status page will auto-refresh every {seconds} seconds', { seconds: localConfig.autoRefreshInterval || 300 }) }}
         </div>
       </div>
 
       <!-- Items Per Page -->
       <div class="form-group">
-        <label for="items-per-page" class="form-label">Items Per Page</label>
+        <label for="items-per-page" class="form-label">{{ $t('Items Per Page') }}</label>
         <CommonAppSelect
-          aria-label="Items Per Page"
+          :aria-label="$t('Items Per Page')"
           :model-value="localConfig.perPage ?? 5"
           :items="perPageItems"
           value-key="value"
@@ -88,15 +88,15 @@
           @update:model-value="(value: any) => localConfig.perPage = Number(value)"
         />
         <div class="form-text">
-          Number of monitors displayed per page
+          {{ $t('Number of monitors displayed per page') }}
         </div>
       </div>
 
       <!-- Theme -->
       <div class="form-group">
-        <label for="theme" class="form-label">Theme</label>
+        <label for="theme" class="form-label">{{ $t('Theme') }}</label>
         <CommonAppSelect
-          aria-label="Theme"
+          :aria-label="$t('Theme')"
           :model-value="localConfig.theme"
           :items="themeItems"
           value-key="value"
@@ -114,7 +114,7 @@
           type="checkbox"
           class="form-check-input"
         />
-        <label class="form-check-label" for="showTags">Show Tags</label>
+        <label class="form-check-label" for="showTags">{{ $t('Show Tags') }}</label>
       </div>
 
       <!-- Show Powered By -->
@@ -125,7 +125,7 @@
           type="checkbox"
           class="form-check-input"
         />
-        <label class="form-check-label" for="showPoweredBy">Show Powered By</label>
+        <label class="form-check-label" for="showPoweredBy">{{ $t('Show Powered By') }}</label>
       </div>
 
       <!-- Search engine indexing -->
@@ -136,7 +136,7 @@
           type="checkbox"
           class="form-check-input"
         />
-        <label class="form-check-label" for="noIndex">Hide from search engines (noindex)</label>
+        <label class="form-check-label" for="noIndex">{{ $t('Hide from search engines (noindex)') }}</label>
       </div>
 
       <!-- Show Certificate Expiry -->
@@ -147,18 +147,18 @@
           type="checkbox"
           class="form-check-input"
         />
-        <label class="form-check-label" for="showCertificateExpiry">Show Certificate Expiry</label>
+        <label class="form-check-label" for="showCertificateExpiry">{{ $t('Show Certificate Expiry') }}</label>
       </div>
 
       <!-- Custom domains are intentionally unsupported by this deployment -->
       <div class="form-group domain-note">
-        <span class="form-label">Custom domains</span>
-        <span class="form-text">Custom status-page domains are not available in this deployment. Use the <code>/status/{{ localConfig.slug }}</code> URL or the embed snippet below.</span>
+        <span class="form-label">{{ $t('Custom domains') }}</span>
+        <span class="form-text">{{ $t('Custom status-page domains are not available in this deployment. Use the') }} <code>/status/{{ localConfig.slug }}</code> {{ $t('URL or the embed snippet below.') }}</span>
       </div>
 
       <!-- Google Analytics -->
       <div class="form-group">
-        <label for="googleAnalyticsId" class="form-label">Google Analytics ID</label>
+        <label for="googleAnalyticsId" class="form-label">{{ $t('Google Analytics ID') }}</label>
         <input
           id="googleAnalyticsId"
           v-model="localConfig.googleAnalyticsId"
@@ -170,7 +170,7 @@
 
       <!-- Custom CSS -->
       <div class="form-group">
-        <label for="customCSS" class="form-label">Custom CSS</label>
+        <label for="customCSS" class="form-label">{{ $t('Custom CSS') }}</label>
         <textarea
           id="customCSS"
           v-model="localConfig.customCSS"
@@ -183,19 +183,19 @@
       <!-- Groups Management Section -->
       <div class="groups-section">
         <h4 class="section-header">
-          <span>Groups & Monitors</span>
+          <span>{{ $t('Groups & Monitors') }}</span>
           <button
             type="button"
             class="btn-icon-add"
             @click="emit('addGroup')"
-            title="Add new group"
+            :title="$t('Add new group')"
           >
             <UIcon name="i-heroicons-plus-circle" />
           </button>
         </h4>
         
         <div v-if="!groups || groups.length === 0" class="empty-groups">
-          No groups yet. Click + to add one.
+          {{ $t('No groups yet. Click + to add one.') }}
         </div>
         
         <div v-else class="groups-list">
@@ -215,7 +215,7 @@
                 type="button"
                 class="btn-icon-remove-small"
                 @click="emit('removeGroup', groupIndex)"
-                title="Remove group"
+                :title="$t('Remove group')"
               >
                 <UIcon name="i-heroicons-x-mark" />
               </button>
@@ -223,7 +223,7 @@
             
             <div class="monitors-in-group">
               <div v-if="!group.monitorList || group.monitorList.length === 0" class="empty-monitors-small">
-                No monitors
+                {{ $t('No monitors') }}
               </div>
               <div
                 v-for="(monitor, monitorIndex) in group.monitorList"
@@ -235,7 +235,7 @@
                   type="button"
                   class="monitor-chip-remove"
                   @click="emit('removeMonitor', groupIndex, monitorIndex)"
-                  title="Remove monitor"
+                  :title="$t('Remove monitor')"
                 >
                   <UIcon name="i-heroicons-x-mark" class="w-3 h-3" />
                 </button>
@@ -247,30 +247,30 @@
 
       <!-- Embed -->
       <div class="form-group embed-group">
-        <label class="form-label">Embed this status page</label>
+        <label class="form-label">{{ $t('Embed this status page') }}</label>
         <textarea
           class="form-control embed-snippet"
           rows="3"
           readonly
           :value="embedSnippet"
-          aria-label="Embed iframe snippet"
+          :aria-label="$t('Embed iframe snippet')"
         ></textarea>
-        <div class="form-text">Paste into any site to show a compact live status widget.</div>
+        <div class="form-text">{{ $t('Paste into any site to show a compact live status widget.') }}</div>
         <button type="button" class="btn btn-outline btn-sm mt-2" :disabled="!embedSnippet" @click="copyEmbedSnippet">
-          {{ embedCopied ? 'Copied!' : 'Copy iframe snippet' }}
+          {{ embedCopied ? $t('Copied!') : $t('Copy iframe snippet') }}
         </button>
       </div>
 
       <!-- Danger Zone -->
       <div class="danger-zone">
-        <h4 class="danger-title">Danger Zone</h4>
+        <h4 class="danger-title">{{ $t('Danger Zone') }}</h4>
         <button
           type="button"
           class="btn btn-danger"
           @click="emit('delete')"
         >
           <UIcon name="i-heroicons-trash" class="me-1" />
-          Delete Status Page
+          {{ $t('Delete Status Page') }}
         </button>
       </div>
     </div>
@@ -284,7 +284,7 @@
         @click="handleSave"
       >
         <UIcon name="i-heroicons-check" class="me-1" />
-        {{ saving ? 'Saving...' : 'Save' }}
+        {{ saving ? $t('Saving...') : $t('Save') }}
       </button>
       <button
         type="button"
@@ -292,19 +292,20 @@
         @click="handleDiscard"
       >
         <UIcon name="i-heroicons-x-mark" class="me-1" />
-        Discard
+        {{ $t('Discard') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+const { t } = (useI18n as any)()
 const perPageItems = [5, 10, 15, 20, 25, 50].map(value => ({ value, label: String(value) }))
-const themeItems = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
+const themeItems = computed(() => [
+  { value: 'auto', label: t('Auto') },
+  { value: 'light', label: t('Light') },
+  { value: 'dark', label: t('Dark') },
+])
 
 interface StatusPageConfig {
   slug: string

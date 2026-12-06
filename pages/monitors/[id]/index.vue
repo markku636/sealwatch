@@ -36,14 +36,14 @@
               <span v-else-if="monitor.hostname">{{ monitor.hostname }}{{ monitor.port ? `:${monitor.port}` : '' }}</span>
             </div>
             <div v-if="monitor.groupId || monitor.bruno" class="flex items-center gap-2 mt-2 text-sm flex-wrap">
-              <NuxtLink v-if="monitor.groupId" to="/monitors/groups" class="origin-chip" :title="'Group: ' + pathOf(monitor.groupId)">
-                <UIcon name="i-heroicons-folder" class="w-4 h-4" />{{ pathOf(monitor.groupId) || 'Group' }}
+              <NuxtLink v-if="monitor.groupId" to="/monitors/groups" class="origin-chip" :title="$t('Group: {path}', { path: pathOf(monitor.groupId) })">
+                <UIcon name="i-heroicons-folder" class="w-4 h-4" />{{ pathOf(monitor.groupId) || $t('Group') }}
               </NuxtLink>
-              <span v-if="monitor.bruno" class="origin-chip" :title="`Imported from Bruno collection ${monitor.bruno.collectionId}`">
+              <span v-if="monitor.bruno" class="origin-chip" :title="$t('Imported from Bruno collection {id}', { id: monitor.bruno.collectionId })">
                 <UIcon name="i-heroicons-arrow-path-rounded-square" class="w-4 h-4" />Bruno · {{ monitor.bruno.path }}
               </span>
               <span v-if="monitor.bruno?.ignoredBlocks?.length" class="origin-chip warning" role="note">
-                <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />Not executed: {{ monitor.bruno.ignoredBlocks.join(', ') }}
+                <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />{{ $t('Not executed: {blocks}', { blocks: monitor.bruno.ignoredBlocks.join(', ') }) }}
               </span>
             </div>
           </div>
@@ -52,7 +52,7 @@
           <div v-if="canEdit" class="flex items-center gap-2 flex-wrap">
             <button @click="openInvestigation" :disabled="loadingInvestigation" class="btn btn-secondary">
               <UIcon name="i-heroicons-magnifying-glass-circle" class="w-4 h-4 mr-1" />
-              {{ loadingInvestigation ? 'Loading…' : 'Investigate' }}
+              {{ loadingInvestigation ? $t('Loading…') : $t('Investigate') }}
             </button>
             <button @click="checkNow" :disabled="checkingNow" class="btn btn-secondary">
               <UIcon name="i-heroicons-arrow-path" class="w-4 h-4 mr-1" />
@@ -60,36 +60,36 @@
             </button>
             <button v-if="monitor.active" @click="pauseMonitor" class="btn btn-secondary">
               <UIcon name="i-heroicons-pause" class="w-4 h-4 mr-1" />
-              Pause
+              {{ $t('Pause') }}
             </button>
             <button v-else @click="resumeMonitor" class="btn btn-primary">
               <UIcon name="i-heroicons-play" class="w-4 h-4 mr-1" />
-              Resume
+              {{ $t('Resume') }}
             </button>
             <NuxtLink :to="`/monitors/${monitorId}/edit`" class="btn btn-secondary">
               <UIcon name="i-heroicons-pencil" class="w-4 h-4 mr-1" />
-              Edit
+              {{ $t('Edit') }}
             </NuxtLink>
             <button @click="cloneMonitor" class="btn btn-secondary" :disabled="cloning">
               <UIcon name="i-heroicons-document-duplicate" class="w-4 h-4 mr-1" />
-              {{ cloning ? "Cloning..." : "Clone" }}
+              {{ cloning ? $t('Cloning...') : $t('Clone') }}
             </button>
-            <button v-if="canManage && ['http', 'keyword', 'json-query'].includes(monitor.type)" class="btn btn-secondary" :disabled="exportingBruno" title="Download this monitor as a Bruno request" @click="exportToBruno">
+            <button v-if="canManage && ['http', 'keyword', 'json-query'].includes(monitor.type)" class="btn btn-secondary" :disabled="exportingBruno" :title="$t('Download this monitor as a Bruno request')" @click="exportToBruno">
               <UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4 mr-1" />
-              Export .bru
+              {{ $t('Export .bru') }}
             </button>
             <a :href="`/api/v1/monitors/${monitorId}/export-heartbeats`" class="btn btn-secondary" download>
               <UIcon name="i-heroicons-arrow-down-tray" class="w-4 h-4 mr-1" />
-              Export CSV
+              {{ $t('Export CSV') }}
             </a>
             <!-- Badge Generator -->
             <button @click="showBadgeGenerator = true" class="btn btn-secondary">
               <UIcon name="i-heroicons-rectangle-stack" class="w-4 h-4 mr-1" />
-              Badge
+              {{ $t('Badge') }}
             </button>
             <button @click="showDeleteConfirm = true" class="btn btn-danger">
               <UIcon name="i-heroicons-trash" class="w-4 h-4 mr-1" />
-              Delete
+              {{ $t('Delete') }}
             </button>
           </div>
         </div>
@@ -176,9 +176,9 @@
       <!-- Site audit：最近 20 次去敏感健檢報告 -->
       <div v-if="showAuditReports" class="section-card space-y-3">
         <div class="flex items-center justify-between gap-3">
-          <h3 class="section-title">Website audit reports</h3>
+          <h3 class="section-title">{{ $t('Website audit reports') }}</h3>
           <div class="flex gap-3">
-            <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? '執行中…' : 'Run audit now' }}</button>
+            <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? '執行中…' : $t('Run audit now') }}</button>
             <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
@@ -195,7 +195,7 @@
               <span class="badge ml-2" :class="gradeClass(item.grade)">{{ item.grade }}</span>
               <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
             </div>
-            <button class="text-sm underline" @click="downloadAuditReport(item)">Download JSON</button>
+            <button class="text-sm underline" @click="downloadAuditReport(item)">{{ $t('Download JSON') }}</button>
           </div>
           <details class="mt-2">
             <summary class="cursor-pointer text-secondary">檢查項目 ({{ item.report?.checks?.length || 0 }})</summary>
@@ -213,9 +213,9 @@
       <!-- Security scan：最近 20 次去敏感弱點報告 -->
       <div v-if="showSecurityReports" class="section-card space-y-3">
         <div class="flex items-center justify-between gap-3">
-          <h3 class="section-title">Security scan reports</h3>
+          <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
           <div class="flex gap-3">
-            <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? '執行中…' : 'Run scan now' }}</button>
+            <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? '執行中…' : $t('Run scan now') }}</button>
             <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
           </div>
         </div>
@@ -233,10 +233,10 @@
               <span class="badge badge-danger ml-2">{{ item.riskLevel }}</span>
               <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
             </div>
-            <button class="text-sm underline" @click="downloadSecurityReport(item)">Download JSON</button>
+            <button class="text-sm underline" @click="downloadSecurityReport(item)">{{ $t('Download JSON') }}</button>
           </div>
           <details class="mt-2">
-            <summary class="cursor-pointer text-secondary">Findings ({{ item.report?.findings?.length || 0 }})</summary>
+            <summary class="cursor-pointer text-secondary">{{ $t('Findings ({count})', { count: item.report?.findings?.length || 0 }) }}</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="finding in item.report?.findings || []" :key="finding.key" class="flex flex-wrap gap-2">
                 <span class="badge badge-danger">{{ finding.severity }}</span>
@@ -252,7 +252,7 @@
       <div class="card card-body mb-6 card-interactive">
         <div class="flex flex-col lg:flex-row lg:items-center gap-6">
           <div class="flex-1">
-            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Heartbeat History</h3>
+            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Heartbeat History') }}</h3>
             <div class="flex items-center gap-0.5">
               <button
                 v-for="(beat, i) in displayHeartbeats"
@@ -268,12 +268,12 @@
                 :tabindex="beat && focusBeatId === String(beat.id) ? 0 : -1"
                 @keydown="onBeatKeydown($event, i)"
                 @focus="beat && (focusBeatId = String(beat.id))"
-                :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : 'No data'"
-                :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || 'Beat'} ${beat.time}` : 'No data'"
+                :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : $t('No data')"
+                :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || $t('Beat')} ${beat.time}` : $t('No data')"
                 @click="inspectBeat(beat)"
               ></button>
             </div>
-            <p class="text-xs text-gray-500 mt-2">Check every {{ monitor.interval }} seconds</p>
+            <p class="text-xs text-gray-500 mt-2">{{ $t('Check every {seconds} seconds', { seconds: monitor.interval }) }}</p>
             <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" aria-label="Heartbeat inspector">
               <div class="flex flex-wrap items-center gap-2">
                 <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
@@ -311,7 +311,7 @@
               {{ statusText }}
             </div>
             <p v-if="lastHeartbeat" class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              Last check: {{ formatDateTime(lastHeartbeat.time) }}
+              {{ $t('Last check: {time}', { time: formatDateTime(lastHeartbeat.time) }) }}
             </p>
           </div>
         </div>
@@ -346,32 +346,32 @@
       <!-- Statistics Grid -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? 'Audit score' : 'Response Time' }}</div>
+          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }}</div>
           <div class="stat-value text-2xl font-bold text-emerald-400" :key="lastPing">
-            <span class="tabular-nums">{{ lastPing === null ? 'N/A' : animatedPing }}</span><span v-if="lastPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="tabular-nums">{{ lastPing === null ? $t('N/A') : animatedPing }}</span><span v-if="lastPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           </div>
-          <div class="text-xs text-gray-500 mt-1">Current</div>
+          <div class="text-xs text-gray-500 mt-1">{{ $t('Current') }}</div>
         </div>
         <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? 'Avg score' : 'Avg Response' }}</div>
+          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? $t('Avg score') : $t('Avg Response') }}</div>
           <div class="stat-value text-2xl font-bold text-blue-400">
-            <span class="tabular-nums">{{ avgPing ?? 'N/A' }}</span><span v-if="avgPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="tabular-nums">{{ avgPing ?? $t('N/A') }}</span><span v-if="avgPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           </div>
-          <div class="text-xs text-gray-500 mt-1">24-hour</div>
+          <div class="text-xs text-gray-500 mt-1">{{ $t('24-hour') }}</div>
         </div>
         <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">Uptime</div>
+          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ $t('Uptime') }}</div>
           <div class="stat-value text-2xl font-bold" :class="uptime24hColor">
             <span class="tabular-nums">{{ uptime24h }}</span><span v-if="uptime24h !== 'N/A'" class="text-lg">%</span>
           </div>
-          <div class="text-xs text-gray-500 mt-1">24-hour</div>
+          <div class="text-xs text-gray-500 mt-1">{{ $t('24-hour') }}</div>
         </div>
         <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">Uptime</div>
+          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ $t('Uptime') }}</div>
           <div class="stat-value text-2xl font-bold" :class="uptime30dColor">
             <span class="tabular-nums">{{ uptime30d }}</span><span v-if="uptime30d !== 'N/A'" class="text-lg">%</span>
           </div>
-          <div class="text-xs text-gray-500 mt-1">30-day</div>
+          <div class="text-xs text-gray-500 mt-1">{{ $t('30-day') }}</div>
         </div>
       </div>
 
@@ -438,12 +438,12 @@
       <div v-if="monitor?.type === 'push'" class="card card-body mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Push URL</h3>
-            <p class="text-sm text-gray-500 mt-1">Send GET or POST requests here to record a heartbeat. Treat this URL as a secret.</p>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Push URL') }}</h3>
+            <p class="text-sm text-gray-500 mt-1">{{ $t('Send GET or POST requests here to record a heartbeat. Treat this URL as a secret.') }}</p>
           </div>
           <button v-if="canEdit" class="btn btn-secondary" @click="copyPushUrl">{{ $t('Copy URL') }}</button>
         </div>
-        <p v-if="pushUrlLoading" class="text-sm text-secondary mt-3">Loading…</p>
+        <p v-if="pushUrlLoading" class="text-sm text-secondary mt-3">{{ $t('Loading…') }}</p>
         <code v-else-if="pushUrl" class="block break-all text-sm text-primary mt-3">{{ pushUrl }}</code>
         <p v-else-if="pushUrlError" role="alert" class="text-sm text-red-400 mt-3">{{ pushUrlError }}</p>
       </div>
@@ -451,7 +451,7 @@
       <!-- Response Time Chart -->
       <div class="card card-body mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? 'Audit score' : 'Response Time' }} ({{ chartPeriodLabel }})</h3>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }} ({{ chartPeriodLabel }})</h3>
           <div class="flex gap-1">
             <button v-for="p in chartPeriods" :key="p.value" type="button" class="btn btn-secondary text-xs" :aria-pressed="chartPeriod===p.value" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
           </div>
@@ -482,7 +482,7 @@
           </div>
         </div>
         <div v-else class="h-48 flex items-center justify-center text-sm text-secondary">
-          No response data in this period.
+          {{ $t('No response data in this period.') }}
         </div>
         <div v-if="chartPoints" class="flex justify-between text-xs text-gray-500 pl-14 mt-1">
           <span>{{ chartPoints.startLabel }}</span>
@@ -528,7 +528,7 @@
       <!-- TLS Certificate Info (for HTTPS monitors) -->
       <div v-if="showTlsInfo" class="card card-body mb-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">TLS/SSL Certificate</h3>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('TLS/SSL Certificate') }}</h3>
           <button @click="refreshCertInfo" class="btn btn-secondary btn-sm" :disabled="loadingCert">
             <UIcon name="i-heroicons-arrow-path" class="w-4 h-4" :class="{ 'animate-spin': loadingCert }" />
           </button>
@@ -546,7 +546,7 @@
             </div>
             <div>
               <div class="font-medium text-gray-900 dark:text-gray-100">
-                {{ certInfo.certificate.valid ? 'Valid Certificate' : 'Invalid Certificate' }}
+                {{ certInfo.certificate.valid ? $t('Valid Certificate') : $t('Invalid Certificate') }}
               </div>
               <div class="text-sm" :class="certDaysClass">
                 {{ certDaysMessage }}
@@ -557,34 +557,34 @@
           <!-- Certificate Details -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-700">
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Subject</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Subject') }}</div>
               <div class="text-sm text-gray-700 dark:text-gray-300 font-mono break-all">{{ certInfo.certificate.subject }}</div>
             </div>
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Issuer</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Issuer') }}</div>
               <div class="text-sm text-gray-700 dark:text-gray-300 font-mono break-all">{{ certInfo.certificate.issuer }}</div>
             </div>
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Valid From</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Valid From') }}</div>
               <div class="text-sm text-gray-700 dark:text-gray-300">{{ formatDate(certInfo.certificate.validFrom) }}</div>
             </div>
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Valid To</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Valid To') }}</div>
               <div class="text-sm text-gray-700 dark:text-gray-300">{{ formatDate(certInfo.certificate.validTo) }}</div>
             </div>
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Days Remaining</div>
-              <div class="text-sm font-bold" :class="certDaysClass">{{ certInfo.certificate.daysRemaining }} days</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Days Remaining') }}</div>
+              <div class="text-sm font-bold" :class="certDaysClass">{{ $t('{count} days', { count: certInfo.certificate.daysRemaining }) }}</div>
             </div>
             <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">Fingerprint</div>
+              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Fingerprint') }}</div>
               <div class="text-sm text-gray-700 dark:text-gray-300 font-mono truncate">{{ certInfo.certificate.fingerprint }}</div>
             </div>
           </div>
 
           <!-- Subject Alt Names -->
           <div v-if="certInfo.certificate.subjectAltName?.length" class="pt-4 border-t border-gray-700">
-            <div class="text-xs text-gray-500 uppercase mb-2">Subject Alternative Names</div>
+            <div class="text-xs text-gray-500 uppercase mb-2">{{ $t('Subject Alternative Names') }}</div>
             <div class="flex flex-wrap gap-2">
               <span 
                 v-for="(san, idx) in certInfo.certificate.subjectAltName" 
@@ -599,14 +599,14 @@
         
         <div v-else class="text-center py-8 text-gray-500">
           <UIcon name="i-heroicons-shield-exclamation" class="w-8 h-8 mx-auto mb-2" />
-          <p>{{ certInfo?.message || 'Unable to retrieve certificate information' }}</p>
+          <p>{{ certInfo?.message || $t('Unable to retrieve certificate information') }}</p>
         </div>
       </div>
 
       <p v-if="initialHistoryError" role="alert" class="text-sm text-red-400 mb-4">
         {{ initialHistoryError }} <button type="button" class="link ml-2" @click="loadInitialHeartbeats()">{{ $t('Retry') }}</button>
       </p>
-      <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">Load older heartbeats</button>
+      <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">{{ $t('Load older heartbeats') }}</button>
       <p v-if="historyError" role="alert" class="text-sm text-red-400 mb-4">
         {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
       </p>
@@ -634,10 +634,10 @@
           <table class="table" aria-label="Important events table">
             <thead>
               <tr>
-                <th>Status</th>
-                <th>DateTime</th>
-                <th>Response</th>
-                <th>Message</th>
+                <th>{{ $t('Status') }}</th>
+                <th>{{ $t('DateTime') }}</th>
+                <th>{{ $t('Response') }}</th>
+                <th>{{ $t('Message') }}</th>
                 <th>{{ $t('Check code') }}</th>
               </tr>
             </thead>
@@ -672,15 +672,15 @@
             :disabled="currentPage <= 1"
             class="btn btn-secondary btn-sm"
           >
-            Previous
+            {{ $t('Previous') }}
           </button>
-          <span class="text-sm text-gray-400">Page {{ currentPage }} of {{ totalPages }}</span>
+          <span class="text-sm text-gray-400">{{ $t('Page {current} of {total}', { current: currentPage, total: totalPages }) }}</span>
           <button 
             @click="currentPage++" 
             :disabled="currentPage >= totalPages"
             class="btn btn-secondary btn-sm"
           >
-            Next
+            {{ $t('Next') }}
           </button>
         </div>
       </div>
@@ -692,12 +692,12 @@
     <div v-if="showDeleteConfirm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="showDeleteConfirm = false">
       <Transition name="scale">
       <div class="card card-body max-w-md w-full mx-4">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Delete Monitor</h3>
-        <p class="text-gray-400 mb-6">Are you sure you want to delete "{{ monitor?.name }}"? This action cannot be undone.</p>
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{{ $t('Delete Monitor') }}</h3>
+        <p class="text-gray-400 mb-6">{{ $t('Are you sure you want to delete "{name}"? This action cannot be undone.', { name: monitor?.name }) }}</p>
         <div class="flex justify-end gap-3">
-          <button @click="showDeleteConfirm = false" class="btn btn-secondary">Cancel</button>
+          <button @click="showDeleteConfirm = false" class="btn btn-secondary">{{ $t('Cancel') }}</button>
           <button @click="confirmDelete" :disabled="deleting" class="btn btn-danger">
-            {{ deleting ? 'Deleting...' : 'Delete' }}
+            {{ deleting ? $t('Deleting...') : $t('Delete') }}
           </button>
         </div>
       </div>
@@ -710,8 +710,8 @@
       <div class="card w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
         <div class="flex items-start justify-between gap-4 mb-4">
           <div>
-            <h2 class="text-lg font-semibold text-highlighted">Investigation bundle</h2>
-            <p class="text-sm text-toned mt-1">Evidence from heartbeats, TLS, audit reports and alert delivery. No secrets included.</p>
+            <h2 class="text-lg font-semibold text-highlighted">{{ $t('Investigation bundle') }}</h2>
+            <p class="text-sm text-toned mt-1">{{ $t('Evidence from heartbeats, TLS, audit reports and alert delivery. No secrets included.') }}</p>
           </div>
           <button class="text-toned hover:text-highlighted text-xl leading-none" aria-label="Close" @click="investigationOpen = false">&times;</button>
         </div>
@@ -720,21 +720,21 @@
           <pre class="text-xs text-toned whitespace-pre-wrap break-all bg-[var(--bg-secondary)] rounded p-3 max-h-64 overflow-auto">{{ investigation.agentHint }}</pre>
           <div class="grid gap-3 md:grid-cols-3 mt-4 text-sm">
             <div class="card card-body !p-3">
-              <div class="text-xs text-tertiary">Latest</div>
+              <div class="text-xs text-tertiary">{{ $t('Latest') }}</div>
               <div class="font-medium text-highlighted">{{ investigation.latest?.checkCode || '—' }}</div>
               <div class="text-xs text-toned">{{ investigation.latest?.time || '' }}</div>
             </div>
             <div class="card card-body !p-3">
-              <div class="text-xs text-tertiary">Recent DOWN</div>
+              <div class="text-xs text-tertiary">{{ $t('Recent DOWN') }}</div>
               <div class="font-medium text-highlighted">{{ investigation.heartbeats.filter((beat: any) => beat.status === 0).length }} / {{ investigation.heartbeats.length }}</div>
             </div>
             <div class="card card-body !p-3">
-              <div class="text-xs text-tertiary">TLS days left</div>
+              <div class="text-xs text-tertiary">{{ $t('TLS days left') }}</div>
               <div class="font-medium text-highlighted">{{ investigation.tls?.daysRemaining ?? '—' }}</div>
             </div>
           </div>
           <div class="flex justify-end gap-2 mt-4">
-            <button class="btn btn-secondary" @click="downloadInvestigation">Download JSON</button>
+            <button class="btn btn-secondary" @click="downloadInvestigation">{{ $t('Download JSON') }}</button>
           </div>
         </template>
       </div>
@@ -783,9 +783,9 @@ async function exportToBruno() {
   exportingBruno.value = true
   try {
     const result = await downloadBruno({ ids: monitor.value.id })
-    toast.add({ title: `Downloaded ${result.name}`, description: result.secretNames.length ? `Set these secrets in Bruno: ${result.secretNames.join(', ')}.` : undefined, color: 'success' })
+    toast.add({ title: t('Downloaded {name}', { name: result.name }), description: result.secretNames.length ? t('Set these secrets in Bruno: {names}.', { names: result.secretNames.join(', ') }) : undefined, color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Export failed', description: error.message, color: 'error' })
+    toast.add({ title: t('Export failed'), description: error.message, color: 'error' })
   } finally {
     exportingBruno.value = false
   }
@@ -822,7 +822,7 @@ async function openInvestigation(): Promise<void> {
     const res = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/investigation`)
     investigation.value = res.data
   } catch (error: any) {
-    investigationError.value = error?.data?.message || error?.message || 'Failed to load investigation.'
+    investigationError.value = error?.data?.message || error?.message || t('Failed to load investigation.')
   } finally {
     loadingInvestigation.value = false
   }
@@ -862,9 +862,9 @@ async function runAuditNow() {
       method: 'POST',
       body: { ...monitor.value, url: config.url || monitor.value.url, type: 'site-audit' },
     })
-    auditTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} (score ${res.data?.ping ?? '—'})`
+    auditTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} (${t('score')} ${res.data?.ping ?? '—'})`
   } catch (error: any) {
-    auditTrial.value = error?.data?.message || error?.message || 'Audit failed.'
+    auditTrial.value = error?.data?.message || error?.message || t('Audit failed.')
   } finally {
     runningAudit.value = false
   }
@@ -912,7 +912,7 @@ async function runSecurityNow() {
     securityTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} · ${res.data?.detail || ''}`
     void loadSecurityReports()
   } catch (error: any) {
-    securityTrial.value = error?.data?.message || error?.message || 'Scan failed.'
+    securityTrial.value = error?.data?.message || error?.message || t('Scan failed.')
   } finally {
     runningSecurityScan.value = false
   }
@@ -982,7 +982,7 @@ async function loadVisualArtifacts() {
     const res = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/visual-artifacts`, { query: { limit: 20 } })
     visualArtifacts.value = res?.data || []
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || '無法載入視覺差異', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || '無法載入視覺差異', color: 'error' })
   } finally {
     loadingVisual.value = false
   }
@@ -997,7 +997,7 @@ async function acceptBaseline(viewportLabel: string) {
     toast.add({ title: '已接受新基準', description: `${viewportLabel} 的基準已更新`, color: 'success' })
     await loadVisualArtifacts()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || '接受基準失敗', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || '接受基準失敗', color: 'error' })
   } finally {
     acceptingViewport.value = ''
   }
@@ -1042,12 +1042,12 @@ const certDaysClass = computed(() => {
 })
 
 const certDaysMessage = computed(() => {
-  if (!certInfo.value?.certificate) return 'Unknown'
+  if (!certInfo.value?.certificate) return t('Unknown')
   const days = certInfo.value.certificate.daysRemaining
-  if (days < 0) return `Expired ${Math.abs(days)} days ago`
-  if (days === 0) return 'Expires today!'
-  if (days === 1) return 'Expires tomorrow'
-  return `Expires in ${days} days`
+  if (days < 0) return t('Expired {days} days ago', { days: Math.abs(days) })
+  if (days === 0) return t('Expires today!')
+  if (days === 1) return t('Expires tomorrow')
+  return t('Expires in {days} days', { days })
 })
 
 const refreshCertInfo = async () => {
@@ -1064,7 +1064,7 @@ const refreshCertInfo = async () => {
 }
 
 const formatDate = (date: string | Date | null) => {
-  if (!date) return 'N/A'
+  if (!date) return t('N/A')
   return formatInTimezone(date)
 }
 
@@ -1098,7 +1098,7 @@ async function onDaySelected(day:{date:string}){
     const from=`${day.date}T00:00:00.000Z`,next=new Date(from);next.setUTCDate(next.getUTCDate()+1)
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats`,{query:{from,to:next.toISOString(),limit:200},signal})
     if(latest())dayBeats.value=result.data||[]
-  }catch(e:any){if(latest())dayError.value=e?.data?.message||'Unable to load heartbeats'}
+  }catch(e:any){if(latest())dayError.value=e?.data?.message||t('Unable to load heartbeats')}
   finally{if(latest()){dayLoading.value=false;dayAbort=undefined}}
 }
 function closeDay(){cancelDayLoad();selectedDay.value=null;dayBeats.value=[];dayError.value='';dayLoading.value=false;resetDayFilters();setDayQuery(null)}
@@ -1127,7 +1127,7 @@ async function loadInitialHeartbeats(){
     const result=await $fetch<any>(`/api/v1/monitors/${monitorId.value}/heartbeats?limit=50`)
     heartbeats.value=result.data||result||[]
     historyCursor.value=result.page?.nextCursor||null
-  }catch(e:any){initialHistoryError.value=e?.data?.message||'Unable to load heartbeats'}
+  }catch(e:any){initialHistoryError.value=e?.data?.message||t('Unable to load heartbeats')}
   finally{initialHistoryLoading.value=false}
 }
 async function loadMoreHistory(){
@@ -1138,7 +1138,7 @@ async function loadMoreHistory(){
     const seen=new Set(heartbeats.value.map((beat:any)=>beat.id))
     heartbeats.value.push(...result.data.filter((beat:any)=>!seen.has(beat.id)))
     historyCursor.value=result.page.nextCursor
-  }catch(e:any){historyError.value=e?.data?.message||'Unable to load older heartbeats'}
+  }catch(e:any){historyError.value=e?.data?.message||t('Unable to load older heartbeats')}
   finally{loadingHistory.value=false}
 }
 const uptimeDataRef = uptimeData
@@ -1154,7 +1154,7 @@ async function loadUptime() {
       ...(day.downCount?{incidents:day.downCount}:{}),
     }))
   } catch (e:any) {
-    uptimeError.value = e?.data?.message || 'Unable to load availability history'
+    uptimeError.value = e?.data?.message || t('Unable to load availability history')
   } finally {
     uptimeLoading.value = false
   }
@@ -1179,7 +1179,7 @@ onMounted(async () => {
       refreshCertInfo()
     }
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to load monitor', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to load monitor'), color: 'error' })
     router.push('/dashboard')
   } finally {
     loading.value = false
@@ -1429,7 +1429,7 @@ function selectChartPeriod(value: ChartPeriod) {
   responsePage.value = 1
   void router.replace({query})
 }
-const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? 'Last 24 Hours' : chartPeriod.value === '7d' ? 'Last 7 Days' : chartPeriod.value === '30d' ? 'Last 30 Days' : 'Last Year')
+const chartPeriodLabel = computed(() => chartPeriod.value === '24h' ? t('Last 24 Hours') : chartPeriod.value === '7d' ? t('Last 7 Days') : chartPeriod.value === '30d' ? t('Last 30 Days') : t('Last Year'))
 const pingSeries = ref<Array<{ time: string; ping: number; count: number; down: number }>>([])
 // Response details 分頁：每頁 25 筆，避免 24h 大量資料一次渲染。
 // 頁碼寫在 ?rpage=，可分享、重整後保留。
@@ -1464,7 +1464,7 @@ async function loadPingSeries() {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/ping-series`, { query: { period: periodArg }, signal })
     if (latest()) pingSeries.value = result?.data || []
   } catch (e: any) {
-    if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || 'Unable to load response data')
+    if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || t('Unable to load response data'))
   } finally {
     if (latest()) { chartLoading.value = false; chartAbort = undefined }
   }
@@ -1562,7 +1562,7 @@ async function loadPushUrl() {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/push-url`)
     pushUrl.value = result?.url || ''
   } catch (e: any) {
-    pushUrlError.value = e.data?.message || 'Unable to load push URL'
+    pushUrlError.value = e.data?.message || t('Unable to load push URL')
   } finally {
     pushUrlLoading.value = false
   }
@@ -1575,7 +1575,7 @@ async function copyPushUrl() {
     await navigator.clipboard.writeText(pushUrl.value)
     toast.add({ title: t('Push URL copied'), color: 'success' })
   } catch {
-    toast.add({ title: 'Copy failed', description: 'Select the URL and copy it manually.', color: 'error' })
+    toast.add({ title: t('Copy failed'), description: t('Select the URL and copy it manually.'), color: 'error' })
   }
 }
 
@@ -1585,7 +1585,7 @@ const checkNow = async () => {
     const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/check-now`, { method: 'POST' })
     toast.add({ title: result.message === 'Check queued' ? t('Check queued') : (result.message || t('Check queued')), description: result.data?.code, color: 'success' })
   } catch (e: any) {
-    toast.add({ title: 'Error', description: e.data?.message || t('A check is already running for this monitor'), color: 'error' })
+    toast.add({ title: t('Error'), description: e.data?.message || t('A check is already running for this monitor'), color: 'error' })
   } finally {
     checkingNow.value = false
   }
@@ -1595,9 +1595,9 @@ const pauseMonitor = async () => {
   try {
     await $fetch(`/api/v1/monitors/${monitorId.value}/pause`, { method: 'POST' })
     monitor.value.active = false
-    toast.add({ title: 'Monitor paused', color: 'success' })
+    toast.add({ title: t('Monitor paused'), color: 'success' })
   } catch (e: any) {
-    toast.add({ title: 'Error', description: e.data?.message || 'Failed to pause', color: 'error' })
+    toast.add({ title: t('Error'), description: e.data?.message || t('Failed to pause'), color: 'error' })
   }
 }
 
@@ -1605,9 +1605,9 @@ const resumeMonitor = async () => {
   try {
     await $fetch(`/api/v1/monitors/${monitorId.value}/resume`, { method: 'POST' })
     monitor.value.active = true
-    toast.add({ title: 'Monitor resumed', color: 'success' })
+    toast.add({ title: t('Monitor resumed'), color: 'success' })
   } catch (e: any) {
-    toast.add({ title: 'Error', description: e.data?.message || 'Failed to resume', color: 'error' })
+    toast.add({ title: t('Error'), description: e.data?.message || t('Failed to resume'), color: 'error' })
   }
 }
 
@@ -1615,10 +1615,10 @@ const cloneMonitor = async () => {
   cloning.value = true
   try {
     const res = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/clone`, { method: 'POST' })
-    toast.add({ title: 'Monitor cloned', description: 'Redirecting to cloned monitor...', color: 'success' })
+    toast.add({ title: t('Monitor cloned'), description: t('Redirecting to cloned monitor...'), color: 'success' })
     router.push(`/monitors/${res.data.id}`)
   } catch (e: any) {
-    toast.add({ title: 'Error', description: e.data?.message || 'Failed to clone', color: 'error' })
+    toast.add({ title: t('Error'), description: e.data?.message || t('Failed to clone'), color: 'error' })
   } finally {
     cloning.value = false
   }
@@ -1628,10 +1628,10 @@ const confirmDelete = async () => {
   deleting.value = true
   try {
     await $fetch(`/api/v1/monitors/${monitorId.value}`, { method: 'DELETE' })
-    toast.add({ title: 'Monitor deleted', color: 'success' })
+    toast.add({ title: t('Monitor deleted'), color: 'success' })
     router.push('/dashboard')
   } catch (e: any) {
-    toast.add({ title: 'Error', description: e.data?.message || 'Failed to delete', color: 'error' })
+    toast.add({ title: t('Error'), description: e.data?.message || t('Failed to delete'), color: 'error' })
   } finally {
     deleting.value = false
   }
