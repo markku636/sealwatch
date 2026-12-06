@@ -1,0 +1,87 @@
+{{- /*
+  P2 自動擴縮（計劃書決策：worker 用 KEDA、api 用 HPA）。預設關閉；開啟後 Deployment 不再寫 replicas，
+  交給 ScaledObject／HPA 管理（否則每次 helm upgrade 都會把副本數打回 values）。
+
+  worker 訊號＝排程佇列深度：到期、未被租用的排程型檢查數。條件與 worker 認領 SQL
+  （server/services/monitor/leases.ts）及 /api/metrics 的 sealwatch_due_now 一致；
+  型別清單必須等於 shared/monitor-types.ts 的 SCHEDULED_MONITOR_TYPES（tests/helm-autoscaling.test.ts 會比對）。
+  每個副本的目標值預設＝WORKER_CONCURRENCY：一個 worker 能同時跑幾個檢查，佇列就容許堆幾個。
+*/ -}}
+{{- if .Values.application.enabled }}
+{{- $as := .Values.autoscaling }}
+{{- $scheduledTypes := "'http','keyword','json-query','elk','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'" }}
+{{- if $as.worker.enabled }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: uptime-worker
+  labels:
+    app.kubernetes.io/name: uptime-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: worker
+spec:
+  scaleTargetRef:
+    name: uptime-worker
+  minReplicaCount: {{ $as.worker.minReplicas }}
+  maxReplicaCount: {{ $as.worker.maxReplicas }}
+  pollingInterval: {{ $as.worker.pollingInterval }}
+  cooldownPeriod: {{ $as.worker.cooldownPeriod }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: {{ $as.worker.scaleDownStabilizationSeconds }}
+          policies: [{type: Pods, value: 1, periodSeconds: 60}]
+  triggers:
+{{- if eq $as.worker.trigger "postgresql" }}
+    - type: postgresql
+      metadata:
+        # worker 容器的 DATABASE_URL（來自 application.existingSecret 的 envFrom）
+        connectionFromEnv: DATABASE_URL
+        targetQueryValue: {{ $as.worker.targetPerReplica | default .Values.config.WORKER_CONCURRENCY | quote }}
+        activationTargetQueryValue: "0"
+        query: {{ printf "SELECT count(*) FROM monitors WHERE active AND type IN (%s) AND next_check_at <= statement_timestamp() AND (lease_until IS NULL OR lease_until <= statement_timestamp())" $scheduledTypes | quote }}
+{{- else if eq $as.worker.trigger "prometheus" }}
+    - type: prometheus
+      metadata:
+        serverAddress: {{ required "autoscaling.worker.prometheus.serverAddress required for the prometheus trigger" $as.worker.prometheus.serverAddress | quote }}
+        query: {{ $as.worker.prometheus.query | quote }}
+        threshold: {{ $as.worker.targetPerReplica | default .Values.config.WORKER_CONCURRENCY | quote }}
+        activationThreshold: "0"
+{{- else }}
+{{- fail "autoscaling.worker.trigger must be postgresql or prometheus" }}
+{{- end }}
+    # 佇列空但還有執行中的檢查時，CPU 讓 worker 不會被縮到中斷工作
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ $as.worker.cpuUtilization | quote }}
+{{- end }}
+{{- if $as.api.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: uptime-api
+  labels:
+    app.kubernetes.io/name: uptime-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: uptime-api
+  minReplicas: {{ $as.api.minReplicas }}
+  maxReplicas: {{ $as.api.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ $as.api.cpuUtilization }}}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}
+{{- end }}

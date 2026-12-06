@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { user, workspace, cleanup, request, prisma, type Identity, type Scope } from './helpers/http'
 import { exportMetrics } from '../server/utils/metrics-exporter'
+import { chartQueueQuery } from './helpers/helm-autoscaling'
 
 async function seed(scope: Scope, owner: Identity, status: string, createdAt: Date, payload: unknown, db: any = prisma, nextAttemptAt?: Date) {
   const channel = await db.notification.create({ data: {
@@ -80,7 +81,7 @@ test('P1 queue gauges count due, unleased scheduled checks in real PostgreSQL', 
     scope = await workspace(owner, 'Metrics queue')
     const s = scope, o = owner
     // 在交易內建立、在同一交易內讀：worker（APP_ROLE=all）看不到未提交的列，不會搶先認領
-    const text = await prisma.$transaction(async tx => {
+    const result = await prisma.$transaction(async tx => {
       const base = { url: 'http://127.0.0.1:1/', workspaceId: s.workspaceId, environmentId: s.environmentId, userId: o.id }
       const ago = (ms: number) => new Date(Date.now() - ms)
       await tx.monitor.create({ data: { ...base, name: 'due 90s', type: 'http', active: true, nextCheckAt: ago(90_000) } })
@@ -90,8 +91,13 @@ test('P1 queue gauges count due, unleased scheduled checks in real PostgreSQL', 
       await tx.monitor.create({ data: { ...base, name: 'future', type: 'http', active: true, nextCheckAt: new Date(Date.now() + 60_000) } })
       await tx.monitor.create({ data: { ...base, name: 'paused', type: 'http', active: false, nextCheckAt: ago(600_000) } })
       await tx.monitor.create({ data: { ...base, name: 'push', type: 'push', active: true, nextCheckAt: ago(600_000) } })
-      return exportMetrics(s, tx)
+      // P2：chart 的 KEDA postgresql 查詢在同一份資料上必須算出同樣的數字（加上範圍條件，避開其他測試的列）
+      const scopedQuery = chartQueueQuery() + ` AND workspace_id=${Number(s.workspaceId)} AND environment_id=${Number(s.environmentId)}`
+      const keda: any[] = await tx.$queryRawUnsafe(scopedQuery)
+      return { metrics: await exportMetrics(s, tx), keda: Number(keda[0]?.count) }
     })
+    assert.equal(result.keda, 3, 'KEDA query counts the same due rows as sealwatch_due_now')
+    const text = result.metrics
     assert.match(text, /^sealwatch_due_now 3$/m, 'due 90s, due 10s and the expired lease; not leased/future/paused/push')
     const oldest = Number(/^sealwatch_oldest_due_seconds (\d+)$/m.exec(text)?.[1])
     assert.ok(oldest >= 89 && oldest <= 120, `oldest due ≈ 90s, got ${oldest}`)

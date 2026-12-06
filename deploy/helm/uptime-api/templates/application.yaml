@@ -16,7 +16,9 @@ metadata:
     app.kubernetes.io/component: {{ $role }}
     monitoring.owner: {{ $root.Values.owner | quote }}
 spec:
+{{- if not (index $root.Values.autoscaling $role).enabled }}
   replicas: {{ if eq $role "api" }}{{ $root.Values.api.replicas }}{{ else }}{{ $root.Values.worker.replicas }}{{ end }}
+{{- end }}
   strategy:
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector:

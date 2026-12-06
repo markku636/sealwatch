@@ -36,6 +36,28 @@ api:
   replicas: 2
 worker:
   replicas: 2
+# P2 自動擴縮（templates/autoscaling.yaml）。開啟後上面的 replicas 不再寫進 Deployment。
+# worker 需要叢集裝好 KEDA；PostgreSQL max_connections 要容得下
+# maxReplicas × WORKER_DB_POOL_SIZE + api 連線（計劃書決策：200）。
+autoscaling:
+  worker:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 10
+    trigger: postgresql        # postgresql（直接查佇列）或 prometheus（讀 sealwatch_due_now）
+    targetPerReplica: ""       # 空＝config.WORKER_CONCURRENCY
+    pollingInterval: 15
+    cooldownPeriod: 300
+    scaleDownStabilizationSeconds: 300
+    cpuUtilization: 70
+    prometheus:
+      serverAddress: ""
+      query: sum(sealwatch_due_now)
+  api:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    cpuUtilization: 70
 service:
   nodePort: 32480
 fixture:
