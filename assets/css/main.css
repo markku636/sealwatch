@@ -930,3 +930,13 @@ select { overflow: visible; }
 select.app-select:not([multiple]):not([size]) { line-height: 1.25rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
 /* 32px h-8 緊湊型別必須維持 32px；line-height 調整後仍需釘住高度。 */
 select.app-select.h-8:not([multiple]):not([size]) { height: 2rem; }
+
+/* 圖示保底尺寸：@nuxt/icon 的 CSS 模式圖示是 <span class="iconify i-…">，大小來自執行時向 Iconify
+   取得的 CSS。取不到（離線、內網、CSP 擋）時 span 是 0×0，只有圖示的按鈕（關閉、刪除、拖曳）
+   就變成看不到也點不到（2026-12-06 實測：Bruno 編輯器的關閉鈕、狀態頁拖曳把手）。
+   保底用 0.75rem（= 全站最小的 w-3 圖示），正常載入時不會把任何圖示撐大。 */
+.iconify {
+  display: inline-block;
+  min-width: 0.75rem;
+  min-height: 0.75rem;
+}
