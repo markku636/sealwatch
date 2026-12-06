@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
@@ -56,6 +57,12 @@ test('ci gate reruns monitors and reports pass or fail', {timeout:120000}, async
 
     // push 監控不由排程器檢查 → 不能當閘門
     assert.equal((await gate({monitorIds:[kids[0]]})).status, 400)
+
+    // CLI 對真的伺服器：子監控離線 → 退出碼 1、印出 FAIL 行
+    const cli = spawnSync(process.execPath, ['scripts/sealwatch-ci.mjs', '--url', base, '--monitor', String(composite), '--timeout', '30'],
+      {env:{...process.env, SEALWATCH_API_KEY:writeKey}, encoding:'utf8', timeout:60000})
+    assert.equal(cli.status, 1, cli.stderr)
+    assert.match(cli.stdout, /^FAIL\s+\d+\s+Release\s+down\s+COMPOSITE_RULE_FAILED$/m)
   } finally {
     await cleanup(identity ? [identity] : [], scope ? [scope] : [])
   }

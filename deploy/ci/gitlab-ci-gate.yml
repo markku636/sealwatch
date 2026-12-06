@@ -1,0 +1,16 @@
+# SealWatch 部署閘門（GitLab CI 範本）
+# 部署後重跑標了 release-gate 的監控；任何一個不是 UP 就讓 job 失敗（可接 rollback job）。
+# 需要的 CI/CD 變數：SEALWATCH_URL、SEALWATCH_API_KEY（write 範圍，設為 masked + protected）。
+# 用法：在 .gitlab-ci.yml 加 `include: { local: deploy/ci/gitlab-ci-gate.yml }`，並在 deploy job 之後的 stage 執行。
+
+sealwatch-gate:
+  stage: verify
+  image: node:22-alpine
+  needs: [deploy]
+  variables:
+    SEALWATCH_GATE_TAG: release-gate
+    SEALWATCH_GATE_TIMEOUT: "90"
+  script:
+    - node scripts/sealwatch-ci.mjs --tag "$SEALWATCH_GATE_TAG" --timeout "$SEALWATCH_GATE_TIMEOUT"
+  # 退出碼 2（API／網路錯誤）也視為失敗；要只在監控未通過時擋，改成 allow_failure: { exit_codes: [2] }
+  retry: 0

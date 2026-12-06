@@ -1,0 +1,20 @@
+# SealWatch 部署閘門（GitHub Actions 範例）：放到 .github/workflows/ 或把 job 併入既有 workflow。
+# Secrets：SEALWATCH_URL、SEALWATCH_API_KEY（write 範圍）。
+name: sealwatch-gate
+on:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+jobs:
+  gate:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Rerun release monitors
+        env:
+          SEALWATCH_URL: ${{ secrets.SEALWATCH_URL }}
+          SEALWATCH_API_KEY: ${{ secrets.SEALWATCH_API_KEY }}
+        run: node scripts/sealwatch-ci.mjs --tag release-gate --timeout 90
