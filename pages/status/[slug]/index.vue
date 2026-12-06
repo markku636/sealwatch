@@ -23,6 +23,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
 import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
+import { statusPageSummary } from '~/utils/status-page-summary'
 import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, pickerShouldVirtualize, statusDotClass, tagOptions } from '~/utils/status-page-picker'
 
 function incidentContentHtml(item: any) {
@@ -351,6 +352,9 @@ const groupSummaries = computed(() => publicGroupList.value.map(group => {
   return { id: group.id, name: group.name, total: rows.length, up, down,
     avgUptime: average('uptime24'), avgUptime7: average('uptime7'), avgUptime30: average('uptime30') }
 }))
+
+// 頁首摘要卡：整個狀態頁的 monitor_states 彙總（見 utils/status-page-summary.ts）
+const pageSummary = computed(() => statusPageSummary(groupTabs.value, publicGroupList.value.flatMap(group => group.monitorList || [])))
 
 const activeGroup = computed(() => {
   if (groupSource.value.length === 0) return null
@@ -842,15 +846,15 @@ function formatLastUpdated(date: Date | null) {
         <div v-if="!editMode && visibleMonitors.length" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <div class="stat-card">
             <div class="stat-label">Monitors</div>
-            <div class="stat-value">{{ visibleMonitors.length }}</div>
+            <div class="stat-value" data-testid="summary-total">{{ pageSummary.total }}</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Up now</div>
-            <div class="stat-value text-emerald-500">{{ groupSummaries.reduce((sum, group) => sum + group.up, 0) }}</div>
+            <div class="stat-value text-emerald-500" data-testid="summary-up">{{ pageSummary.up }}</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Down now</div>
-            <div class="stat-value" :class="groupSummaries.some(group => group.down) ? 'text-red-500' : ''">{{ groupSummaries.reduce((sum, group) => sum + group.down, 0) }}</div>
+            <div class="stat-value" :class="pageSummary.down ? 'text-red-500' : ''" data-testid="summary-down">{{ pageSummary.down }}</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">24h uptime (avg)</div>

@@ -38,6 +38,10 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     assert.equal(await badge.count(), 1, 'only the API group shows a down badge')
     assert.match(await badge.innerText(), /2 down/)
     assert.match(await page.getByTestId('group-maintenance-count').innerText(), /1 in maintenance/)
+    // 頁首摘要卡：整個狀態頁（兩個群組）的狀態，而不是本頁心跳（還沒有心跳）
+    assert.equal(await page.getByTestId('summary-total').innerText(), '5')
+    assert.equal(await page.getByTestId('summary-up').innerText(), '2')
+    assert.equal(await page.getByTestId('summary-down').innerText(), '2')
     await page.screenshot({path:'.data/validation-logs/status-group-health.png'})
     assert.deepEqual(errors, [])
   } finally {

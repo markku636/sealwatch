@@ -80,6 +80,8 @@ interface GroupTab {
   /** P9-U9：群組內離線／維護中的監控數 */
   down?: number
   maintenance?: number
+  up?: number
+  pending?: number
 }
 
 interface Pagination {

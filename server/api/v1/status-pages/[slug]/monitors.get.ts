@@ -112,6 +112,8 @@ export default defineEventHandler(async (event) => {
     status: groupHealthById.get(group.id)?.status || 'unknown',
     down: groupHealthById.get(group.id)?.down ?? 0,
     maintenance: groupHealthById.get(group.id)?.maintenance ?? 0,
+    up: groupHealthById.get(group.id)?.up ?? 0,
+    pending: groupHealthById.get(group.id)?.pending ?? 0,
   }))
 
   // If no pagination, load all data (for edit mode)
