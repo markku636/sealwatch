@@ -61,11 +61,11 @@
     <div v-if="expiringCerts.length" class="card card-body mb-6">
       <div class="flex items-center justify-between gap-3 mb-2">
         <h2 class="section-title !mb-0">{{ $t('dashCertificateExpiry') }}</h2>
-        <span class="flex items-center gap-3 text-sm text-secondary">{{ expiringCerts.length }} with certificate data<NuxtLink to="/monitors/certificates" class="link" data-testid="cert-view-all">{{ $t('View all') }}</NuxtLink></span>
+        <span class="flex items-center gap-3 text-sm text-secondary">{{ $t('{count} with certificate data', { count: expiringCerts.length }) }}<NuxtLink to="/monitors/certificates" class="link" data-testid="cert-view-all">{{ $t('View all') }}</NuxtLink></span>
       </div>
       <div class="overflow-x-auto">
         <table class="table">
-          <thead><tr><th>Monitor</th><th>Host</th><th>Days left</th><th>Issuer</th></tr></thead>
+          <thead><tr><th>{{ $t('Monitor') }}</th><th>{{ $t('Host') }}</th><th>{{ $t('Days left') }}</th><th>{{ $t('Issuer') }}</th></tr></thead>
           <tbody>
             <tr v-for="cert in expiringCerts.slice(0, 8)" :key="cert.id">
               <td><NuxtLink :to="`/monitors/${cert.id}`" class="link">{{ cert.name }}</NuxtLink></td>

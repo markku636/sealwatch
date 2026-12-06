@@ -1,30 +1,30 @@
 <template>
   <form @submit.prevent="handleSubmit()" class="space-y-6">
-    <p v-if="currentWorkspace?.role === 'viewer'" role="status" class="text-muted">This workspace is read-only.</p>
+    <p v-if="currentWorkspace?.role === 'viewer'" role="status" class="text-muted">{{ $t('This workspace is read-only.') }}</p>
     <div v-if="initialData?.id" class="section-card space-y-2">
-      <p>Request values are write-only. Leave blank fields to keep their current values; enter a complete replacement to update them.</p>
+      <p>{{ $t('Request values are write-only. Leave blank fields to keep their current values; enter a complete replacement to update them.') }}</p>
       <label v-for="key in configuredFields" :key="key" class="block text-sm"><input v-model="clearSecrets" type="checkbox" :value="key" class="mr-2"> Clear configured {{ key }}</label>
     </div>
     <!-- Basic Info -->
     <div class="section-card">
-      <h2 class="section-title">Basic Information</h2>
+      <h2 class="section-title">{{ $t('Basic Information') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Monitor Type') }} <span class="text-red-400">*</span></label>
           <CommonAppNativeSelect v-model="form.type" aria-label="Monitor type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
               {{ type.label }}{{ RUNTIME_SUPPORTED.includes(type.value) ? '' : ' (unsupported)' }}
             </option>
           </CommonAppNativeSelect>
-          <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
+          <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">{{ $t('This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.') }}</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">{{ $t('The first check creates a baseline and shows UP; afterwards each viewport is compared against layout rules and screenshot differences. When a baseline becomes stale, accept the new baseline on the monitor detail page.') }}</p>
-          <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
+          <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">{{ $t('A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.') }}</p>
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Friendly Name <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Friendly Name') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.name" 
             type="text" 
@@ -36,7 +36,7 @@
 
         <!-- URL for HTTP monitors -->
         <div v-if="showUrlField" class="form-group md:col-span-2">
-          <label class="input-label">URL <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('URL') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.url" 
             type="text" 
@@ -47,7 +47,7 @@
           <p class="text-xs text-gray-400 mt-1">
             Supports <code>&#123;&#123;variable&#125;&#125;</code> placeholders resolved from the workspace environment variables in Settings → Workspaces.
           </p>
-          <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">This URL is Site A; set Site B and the minimum score in the Compare two sites section below.</p>
+          <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">{{ $t('This URL is Site A; set Site B and the minimum score in the Compare two sites section below.') }}</p>
           <p v-if="urlVariablePreview" class="text-xs mt-1" :class="urlVariablePreview.missing.length ? 'text-amber-500' : 'text-emerald-500'">
             Resolved: <code class="break-all">{{ urlVariablePreview.preview }}</code>
             <span v-if="urlVariablePreview.missing.length"> · Unknown: {{ urlVariablePreview.missing.join(', ') }}</span>
@@ -56,7 +56,7 @@
 
         <!-- Hostname for TCP/Ping/DNS monitors -->
         <div v-if="showHostnameField" class="form-group" :class="showPortField ? '' : 'md:col-span-2'">
-          <label class="input-label">Hostname <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Hostname') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.hostname" 
             type="text" 
@@ -68,7 +68,7 @@
 
         <!-- Port for TCP/Game monitors -->
         <div v-if="showPortField" class="form-group">
-          <label class="input-label">Port <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Port') }} <span class="text-red-400">*</span></label>
           <input 
             v-model.number="form.port" 
             type="number" 
@@ -83,12 +83,12 @@
     <!-- Environment variables: reachable from every monitor form, not only Bruno's Vars tab -->
     <div class="section-card flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="section-title mb-1">Environment variables</h2>
+        <h2 class="section-title mb-1">{{ $t('Environment variables') }}</h2>
         <p class="text-sm text-secondary">Use <code v-pre>{{variableName}}</code> in URLs, headers and bodies. Changes apply to every monitor in this environment.</p>
       </div>
       <div class="flex items-center gap-2">
         <span class="text-xs text-secondary">{{ currentEnvironment?.name || 'default' }}</span>
-        <button type="button" class="btn btn-outline" :disabled="loading || !canEdit" @click="envDialogOpen = true">Edit environment variables</button>
+        <button type="button" class="btn btn-outline" :disabled="loading || !canEdit" @click="envDialogOpen = true">{{ $t('Edit environment variables') }}</button>
       </div>
     </div>
     <EnvironmentVariablesDialog
@@ -100,7 +100,7 @@
 
     <!-- Bruno declarative request -->
     <div v-if="form.type === 'bruno'" class="section-card space-y-3">
-      <h2 class="section-title">Bruno request</h2>
+      <h2 class="section-title">{{ $t('Bruno request') }}</h2>
       <p class="text-sm text-secondary">Edit the declarative <code>.bru</code> request as raw text or with Bruno-style tabs. Scripts, tests and post-response variables are ignored. Variables use this environment's variables/secrets.</p>
       <BrunoRequestEditor
         ref="brunoEditor"
@@ -116,34 +116,34 @@
 
     <!-- Declarative scored checkers: browser flow / site audit / security scan -->
     <div v-if="showAdvancedConfig" class="section-card space-y-3">
-      <h2 class="section-title">Checker settings (JSON)</h2>
-      <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).</p>
-      <p v-else class="text-sm text-secondary">This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.</p>
-      <label class="block text-sm">Configuration
+      <h2 class="section-title">{{ $t('Checker settings (JSON)') }}</h2>
+      <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">{{ $t('Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).') }}</p>
+      <p v-else class="text-sm text-secondary">{{ $t('This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.') }}</p>
+      <label class="block text-sm">{{ $t('Configuration') }}
         <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" aria-label="Checker JSON configuration"></textarea>
       </label>
       <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">Load example</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">{{ $t('Load example') }}</button>
         <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
       </div>
     </div>
 
     <!-- Compare two sites: Site A is the URL field above; Site B + minScore here. -->
     <div v-if="form.type === 'site-compare'" class="section-card space-y-3">
-      <h2 class="section-title">Compare two sites</h2>
-      <p class="text-sm text-secondary">The URL field above is Site A. Enter Site B below; both are scored on every check.</p>
+      <h2 class="section-title">{{ $t('Compare two sites') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('The URL field above is Site A. Enter Site B below; both are scored on every check.') }}</p>
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Site B URL <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Site B URL') }} <span class="text-red-400">*</span></label>
           <input v-model="compareUrlB" aria-label="Site B URL" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label class="input-label">Minimum score (0–100)</label>
+          <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
           <input v-model.number="compareMinScore" aria-label="Minimum score (0-100)" type="number" min="0" max="100" class="input-field" :disabled="loading" />
         </div>
       </div>
-      <p role="status" class="text-sm">Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.</p>
+      <p role="status" class="text-sm">{{ $t('Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.') }}</p>
     </div>
 
     <!-- P3-D8 組合監控：由其他監控的目前狀態決定，不對外送請求 -->
@@ -191,12 +191,12 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <label class="input-label">Viewports</label>
+          <label class="input-label">{{ $t('Viewports') }}</label>
           <button type="button" class="text-sm underline" :disabled="loading" @click="addVisualViewport">{{ $t('+ Add') }}</button>
         </div>
         <div v-for="(viewport, index) in form.visualViewports" :key="index" class="grid gap-2 md:grid-cols-4 items-end">
           <div class="form-group">
-            <label class="input-label">Label</label>
+            <label class="input-label">{{ $t('Label') }}</label>
             <input v-model="viewport.label" type="text" class="input-field" :disabled="loading" />
           </div>
           <div class="form-group">
@@ -218,7 +218,7 @@
         </div>
         <div v-for="(item, index) in form.visualRequiredSelectors" :key="index" class="grid gap-2 md:grid-cols-4 items-end">
           <div class="form-group md:col-span-2">
-            <label class="input-label">Selector</label>
+            <label class="input-label">{{ $t('Selector') }}</label>
             <input v-model="item.selector" type="text" class="input-field" placeholder="#hero" :disabled="loading" />
           </div>
           <div class="form-group">
@@ -291,11 +291,11 @@
 
     <!-- HTTP Settings -->
     <div v-if="showHttpSettings" class="section-card">
-      <h2 class="section-title">HTTP Settings</h2>
+      <h2 class="section-title">{{ $t('HTTP Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">Method</label>
+          <label class="input-label">{{ $t('Method') }}</label>
           <CommonAppNativeSelect v-model="form.method" aria-label="Method" class="select-field" :disabled="loading">
             <option v-for="method in httpMethods" :key="method.value" :value="method.value">
               {{ method.label }}
@@ -304,7 +304,7 @@
         </div>
 
         <div v-if="form.type === 'http' || form.type === 'keyword'" class="form-group">
-          <label class="input-label">Expected Keyword</label>
+          <label class="input-label">{{ $t('Expected Keyword') }}</label>
           <input 
             v-model="form.keyword" 
             type="text" 
@@ -323,7 +323,7 @@
             class="checkbox"
             :disabled="loading"
           />
-          <span class="text-gray-700 dark:text-gray-300">Invert Keyword (alert if found)</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Invert Keyword (alert if found)') }}</span>
         </label>
 
         <label class="flex items-center gap-2 cursor-pointer">
@@ -333,7 +333,7 @@
             class="checkbox"
             :disabled="loading"
           />
-          <span class="text-gray-700 dark:text-gray-300">Ignore TLS/SSL Certificate</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
         </label>
 
         <label class="flex items-center gap-2 cursor-pointer">
@@ -343,7 +343,7 @@
             class="checkbox"
             :disabled="loading"
           />
-          <span class="text-gray-700 dark:text-gray-300">Cache Bust (add random query string)</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Cache Bust (add random query string)') }}</span>
         </label>
       </div>
 
@@ -356,38 +356,38 @@
             class="checkbox"
             :disabled="loading"
           />
-          <span class="text-gray-700 dark:text-gray-300">Use Remote Browser</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Use Remote Browser') }}</span>
         </label>
-        <p class="text-xs text-gray-400 mb-2">Use a Chromium-based browser to render JavaScript content before checking for keyword</p>
-        <p class="text-xs text-amber-500 mb-2">Compatibility field: this deployment stores the selection but the bounded keyword checker does not execute remote browsers.</p>
+        <p class="text-xs text-gray-400 mb-2">{{ $t('Use a Chromium-based browser to render JavaScript content before checking for keyword') }}</p>
+        <p class="text-xs text-amber-500 mb-2">{{ $t('Compatibility field: this deployment stores the selection but the bounded keyword checker does not execute remote browsers.') }}</p>
         
         <div v-if="form.useRemoteBrowser" class="mt-2">
-          <label class="input-label">Remote Browser</label>
+          <label class="input-label">{{ $t('Remote Browser') }}</label>
           <CommonAppNativeSelect v-model="form.remoteBrowser" class="select-field" :disabled="loading">
-            <option :value="null">Auto Select</option>
+            <option :value="null">{{ $t('Auto Select') }}</option>
             <option v-for="browser in remoteBrowsers" :key="browser.id" :value="browser.id">
               {{ browser.name }}
             </option>
           </CommonAppNativeSelect>
           <p class="text-xs text-gray-400 mt-1">
-            <NuxtLink to="/settings/remote-browsers" class="text-green-400 hover:underline">Manage Remote Browsers</NuxtLink>
+            <NuxtLink to="/settings/remote-browsers" class="text-green-400 hover:underline">{{ $t('Manage Remote Browsers') }}</NuxtLink>
           </p>
         </div>
       </div>
 
       <!-- Proxy Selection -->
       <div class="mt-4">
-        <label class="input-label">Proxy</label>
+        <label class="input-label">{{ $t('Proxy') }}</label>
         <CommonAppNativeSelect v-model="form.proxyId" aria-label="Proxy" class="select-field" :disabled="loading">
-          <option :value="null">Direct connection</option>
-          <option v-if="form.proxyId" :value="form.proxyId" disabled>Previously configured proxy (unsupported)</option>
+          <option :value="null">{{ $t('Direct connection') }}</option>
+          <option v-if="form.proxyId" :value="form.proxyId" disabled>{{ $t('Previously configured proxy (unsupported)') }}</option>
         </CommonAppNativeSelect>
-        <p class="text-xs text-gray-400 mt-1">HTTP proxy transport is unavailable in this checker. Clear any previous proxy before saving.</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('HTTP proxy transport is unavailable in this checker. Clear any previous proxy before saving.') }}</p>
       </div>
 
       <!-- Accepted Status Codes -->
       <div class="mt-4">
-        <label class="input-label">Accepted Status Codes</label>
+        <label class="input-label">{{ $t('Accepted Status Codes') }}</label>
         <input 
           v-model="form.acceptedStatuscodes" 
           type="text" 
@@ -395,12 +395,12 @@
           placeholder="200-299"
           :disabled="loading"
         />
-        <p class="text-xs text-gray-400 mt-1">Select status codes which are considered as a successful response. Use comma to separate multiple codes (e.g., 200-299, 301, 302)</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('Select status codes which are considered as a successful response. Use comma to separate multiple codes (e.g., 200-299, 301, 302)') }}</p>
       </div>
 
       <!-- Max Redirects -->
       <div class="mt-4">
-        <label class="input-label">Max Redirects</label>
+        <label class="input-label">{{ $t('Max Redirects') }}</label>
         <input 
           v-model.number="form.maxRedirects" aria-label="Max redirects" 
           type="number" 
@@ -409,12 +409,12 @@
           max="10"
           :disabled="loading"
         />
-        <p class="text-xs text-gray-400 mt-1">Maximum number of redirects to follow (0–10). Set to 0 to disable.</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('Maximum number of redirects to follow (0–10). Set to 0 to disable.') }}</p>
       </div>
 
       <!-- HTTP Headers -->
       <div class="mt-4">
-        <label class="input-label">HTTP Headers</label>
+        <label class="input-label">{{ $t('HTTP Headers') }}</label>
         <div class="space-y-2">
           <div 
             v-for="(header, index) in form.headers" 
@@ -452,13 +452,13 @@
           :disabled="loading"
         >
           <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-1" />
-          Add Header
+          {{ $t('Add Header') }}
         </button>
       </div>
 
       <!-- Request Body (for POST/PUT/PATCH) -->
       <div v-if="['POST', 'PUT', 'PATCH'].includes(form.method)" class="mt-4">
-        <label class="input-label">Request Body</label>
+        <label class="input-label">{{ $t('Request Body') }}</label>
         <textarea 
           v-model="form.body" 
           class="input-field" 
@@ -466,24 +466,24 @@
           placeholder='{"key": "value"}'
           :disabled="loading"
         ></textarea>
-        <p class="text-xs text-gray-400 mt-1">JSON format for the request body</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('JSON format for the request body') }}</p>
       </div>
 
       <!-- Authentication Method -->
       <div class="mt-4">
-        <label class="input-label">Authentication Method</label>
+        <label class="input-label">{{ $t('Authentication Method') }}</label>
         <CommonAppNativeSelect v-model="form.authMethod" aria-label="Authentication method" class="select-field" :disabled="loading">
-          <option value="">None</option>
-          <option value="basic">HTTP Basic Auth</option>
-          <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>Previously configured authentication (unsupported)</option>
-          <option value="oauth2-cc">OAuth2: Client Credentials</option>
+          <option value="">{{ $t('None') }}</option>
+          <option value="basic">{{ $t('HTTP Basic Auth') }}</option>
+          <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>{{ $t('Previously configured authentication (unsupported)') }}</option>
+          <option value="oauth2-cc">{{ $t('OAuth2: Client Credentials') }}</option>
         </CommonAppNativeSelect>
       </div>
 
       <!-- Basic Auth / NTLM -->
       <div v-if="form.authMethod === 'basic' || form.authMethod === 'ntlm'" class="mt-4 grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">Username</label>
+          <label class="input-label">{{ $t('Username') }}</label>
           <input 
             v-model="form.basicAuthUser" 
             type="text" 
@@ -492,7 +492,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Password</label>
+          <label class="input-label">{{ $t('Password') }}</label>
           <input 
             v-model="form.basicAuthPass" 
             type="password" 
@@ -501,7 +501,7 @@
           />
         </div>
         <div v-if="form.authMethod === 'ntlm'" class="form-group">
-          <label class="input-label">Domain</label>
+          <label class="input-label">{{ $t('Domain') }}</label>
           <input 
             v-model="form.authDomain" 
             type="text" 
@@ -510,7 +510,7 @@
           />
         </div>
         <div v-if="form.authMethod === 'ntlm'" class="form-group">
-          <label class="input-label">Workstation</label>
+          <label class="input-label">{{ $t('Workstation') }}</label>
           <input 
             v-model="form.authWorkstation" 
             type="text" 
@@ -523,7 +523,7 @@
       <!-- OAuth2 Client Credentials -->
       <div v-if="form.authMethod === 'oauth2-cc'" class="mt-4 grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Token URL <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Token URL') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.oauthTokenUrl" 
             type="text" 
@@ -533,7 +533,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Client ID <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Client ID') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.oauthClientId" 
             type="text" 
@@ -542,7 +542,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Client Secret <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Client Secret') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.oauthClientSecret" 
             type="password" 
@@ -551,7 +551,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Scopes</label>
+          <label class="input-label">{{ $t('Scopes') }}</label>
           <input 
             v-model="form.oauthScopes" 
             type="text" 
@@ -561,7 +561,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Audience</label>
+          <label class="input-label">{{ $t('Audience') }}</label>
           <input 
             v-model="form.oauthAudience" 
             type="text" 
@@ -574,7 +574,7 @@
       <!-- mTLS -->
       <div v-if="form.authMethod === 'mtls'" class="mt-4 space-y-4">
         <div class="form-group">
-          <label class="input-label">Client Certificate <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Client Certificate') }} <span class="text-red-400">*</span></label>
           <textarea 
             v-model="form.tlsCert" 
             class="input-field" 
@@ -584,7 +584,7 @@
           ></textarea>
         </div>
         <div class="form-group">
-          <label class="input-label">Client Key <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Client Key') }} <span class="text-red-400">*</span></label>
           <textarea 
             v-model="form.tlsKey" 
             class="input-field" 
@@ -594,7 +594,7 @@
           ></textarea>
         </div>
         <div class="form-group">
-          <label class="input-label">CA Certificate</label>
+          <label class="input-label">{{ $t('CA Certificate') }}</label>
           <textarea 
             v-model="form.tlsCa" 
             class="input-field" 
@@ -608,11 +608,11 @@
 
     <!-- JSON Query Settings -->
     <div v-if="form.type === 'json-query'" class="section-card">
-      <h2 class="section-title">JSON Query Settings</h2>
+      <h2 class="section-title">{{ $t('JSON Query Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">JSON Path <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('JSON Path') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.jsonPath" 
             type="text" 
@@ -624,7 +624,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Expected Value</label>
+          <label class="input-label">{{ $t('Expected Value') }}</label>
           <input 
             v-model="form.expectedValue" 
             type="text" 
@@ -638,11 +638,11 @@
 
     <!-- gRPC Settings -->
     <div v-if="form.type === 'grpc-keyword'" class="section-card">
-      <h2 class="section-title">gRPC Settings</h2>
+      <h2 class="section-title">{{ $t('gRPC Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">gRPC URL <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('gRPC URL') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.grpcUrl" 
             type="text" 
@@ -653,7 +653,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Service Name <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Service Name') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.grpcServiceName" 
             type="text" 
@@ -664,7 +664,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Method <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Method') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.grpcMethod" 
             type="text" 
@@ -675,7 +675,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Proto Definition</label>
+          <label class="input-label">{{ $t('Proto Definition') }}</label>
           <textarea 
             v-model="form.grpcProtoContent" 
             class="input-field" 
@@ -686,7 +686,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Request Body (JSON)</label>
+          <label class="input-label">{{ $t('Request Body (JSON)') }}</label>
           <textarea 
             v-model="form.grpcBody" 
             class="input-field" 
@@ -705,18 +705,18 @@
             class="checkbox"
             :disabled="loading"
           />
-          <span class="text-gray-700 dark:text-gray-300">Enable TLS</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Enable TLS') }}</span>
         </label>
       </div>
     </div>
 
     <!-- Database Settings -->
     <div v-if="showDatabaseSettings" class="section-card">
-      <h2 class="section-title">Database Settings</h2>
+      <h2 class="section-title">{{ $t('Database Settings') }}</h2>
       
       <div class="grid gap-4">
         <div class="form-group">
-          <label class="input-label">Connection String <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Connection String') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.databaseConnectionString" 
             type="text" 
@@ -727,7 +727,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Query (optional)</label>
+          <label class="input-label">{{ $t('Query (optional)') }}</label>
           <textarea 
             v-model="form.databaseQuery" 
             class="input-field" 
@@ -735,18 +735,18 @@
             placeholder="SELECT 1"
             :disabled="loading"
           ></textarea>
-          <p class="text-xs text-gray-500 mt-1">Optional query to execute for health check</p>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Optional query to execute for health check') }}</p>
         </div>
       </div>
     </div>
 
     <!-- Docker Settings -->
     <div v-if="form.type === 'docker'" class="section-card">
-      <h2 class="section-title">Docker Settings</h2>
+      <h2 class="section-title">{{ $t('Docker Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Container Name/ID <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Container Name/ID') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.dockerContainer" 
             type="text" 
@@ -757,7 +757,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Docker Host</label>
+          <label class="input-label">{{ $t('Docker Host') }}</label>
           <input 
             v-model="form.dockerHost" 
             type="text" 
@@ -768,9 +768,9 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Connection Type</label>
+          <label class="input-label">{{ $t('Connection Type') }}</label>
           <CommonAppNativeSelect v-model="form.dockerDaemon" class="select-field" :disabled="loading">
-            <option value="socket">Socket</option>
+            <option value="socket">{{ $t('Socket') }}</option>
             <option value="tcp">TCP</option>
             <option value="tls">TCP + TLS</option>
           </CommonAppNativeSelect>
@@ -780,11 +780,11 @@
 
     <!-- MQTT Settings -->
     <div v-if="form.type === 'mqtt'" class="section-card">
-      <h2 class="section-title">MQTT Settings</h2>
+      <h2 class="section-title">{{ $t('MQTT Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Topic</label>
+          <label class="input-label">{{ $t('Topic') }}</label>
           <input 
             v-model="form.mqttTopic" 
             type="text" 
@@ -795,7 +795,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Username</label>
+          <label class="input-label">{{ $t('Username') }}</label>
           <input 
             v-model="form.mqttUsername" 
             type="text" 
@@ -805,7 +805,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Password</label>
+          <label class="input-label">{{ $t('Password') }}</label>
           <input 
             v-model="form.mqttPassword" 
             type="password" 
@@ -815,7 +815,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Success Message</label>
+          <label class="input-label">{{ $t('Success Message') }}</label>
           <input 
             v-model="form.mqttSuccessMessage" 
             type="text" 
@@ -829,11 +829,11 @@
 
     <!-- Kafka Settings -->
     <div v-if="form.type === 'kafka'" class="section-card">
-      <h2 class="section-title">Kafka Settings</h2>
+      <h2 class="section-title">{{ $t('Kafka Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Topic</label>
+          <label class="input-label">{{ $t('Topic') }}</label>
           <input 
             v-model="form.kafkaTopic" 
             type="text" 
@@ -844,9 +844,9 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">SASL Mechanism</label>
+          <label class="input-label">{{ $t('SASL Mechanism') }}</label>
           <CommonAppNativeSelect v-model="form.kafkaSaslMechanism" class="select-field" :disabled="loading">
-            <option value="">None</option>
+            <option value="">{{ $t('None') }}</option>
             <option value="plain">PLAIN</option>
             <option value="scram-sha-256">SCRAM-SHA-256</option>
             <option value="scram-sha-512">SCRAM-SHA-512</option>
@@ -855,11 +855,11 @@
 
         <template v-if="form.kafkaSaslMechanism">
           <div class="form-group">
-            <label class="input-label">Username</label>
+            <label class="input-label">{{ $t('Username') }}</label>
             <input v-model="form.kafkaUsername" type="text" class="input-field" :disabled="loading" />
           </div>
           <div class="form-group">
-            <label class="input-label">Password</label>
+            <label class="input-label">{{ $t('Password') }}</label>
             <input v-model="form.kafkaPassword" type="password" class="input-field" :disabled="loading" />
           </div>
         </template>
@@ -868,10 +868,10 @@
 
     <!-- Game Server Settings -->
     <div v-if="form.type === 'gamedig'" class="section-card">
-      <h2 class="section-title">Game Server Settings</h2>
+      <h2 class="section-title">{{ $t('Game Server Settings') }}</h2>
       
       <div class="form-group">
-        <label class="input-label">Game <span class="text-red-400">*</span></label>
+        <label class="input-label">{{ $t('Game') }} <span class="text-red-400">*</span></label>
         <CommonAppNativeSelect v-model="form.game" class="select-field" :disabled="loading">
           <option v-for="game in gameTypes" :key="game.value" :value="game.value">
             {{ game.label }}
@@ -882,11 +882,11 @@
 
     <!-- SNMP Settings -->
     <div v-if="form.type === 'snmp'" class="section-card">
-      <h2 class="section-title">SNMP Settings</h2>
+      <h2 class="section-title">{{ $t('SNMP Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
-          <label class="input-label">Community String <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Community String') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.snmpCommunity" 
             type="password" 
@@ -897,7 +897,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">OID <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('OID') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.snmpOid" 
             type="text" 
@@ -906,11 +906,11 @@
             pattern="^([0-2])((\.0)|(\.[1-9][0-9]*))*$"
             :disabled="loading"
           />
-          <p class="text-xs text-gray-400 mt-1">Object Identifier (e.g., 1.3.6.1.4.1.9.6.1.101)</p>
+          <p class="text-xs text-gray-400 mt-1">{{ $t('Object Identifier (e.g., 1.3.6.1.4.1.9.6.1.101)') }}</p>
         </div>
 
         <div class="form-group">
-          <label class="input-label">SNMP Version</label>
+          <label class="input-label">{{ $t('SNMP Version') }}</label>
           <CommonAppNativeSelect v-model="form.snmpVersion" class="select-field" :disabled="loading">
             <option value="1">SNMPv1</option>
             <option value="2c">SNMPv2c</option>
@@ -918,7 +918,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Expected Value</label>
+          <label class="input-label">{{ $t('Expected Value') }}</label>
           <input 
             v-model="form.expectedValue" 
             type="text" 
@@ -932,7 +932,7 @@
 
     <!-- DNS Settings -->
     <div v-if="form.type === 'dns'" class="section-card">
-      <h2 class="section-title">DNS Settings</h2>
+      <h2 class="section-title">{{ $t('DNS Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
@@ -949,7 +949,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">DNS Server Port</label>
+          <label class="input-label">{{ $t('DNS Server Port') }}</label>
           <input 
             v-model.number="form.dnsPort" 
             type="number" 
@@ -962,7 +962,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Record Type</label>
+          <label class="input-label">{{ $t('Record Type') }}</label>
           <CommonAppNativeSelect v-model="form.dnsResolveType" class="select-field" :disabled="loading">
             <option value="A">A</option>
             <option value="AAAA">AAAA</option>
@@ -992,11 +992,11 @@
 
     <!-- Radius Settings -->
     <div v-if="form.type === 'radius'" class="section-card">
-      <h2 class="section-title">Radius Settings</h2>
+      <h2 class="section-title">{{ $t('Radius Settings') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">Username <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Username') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.radiusUsername" 
             type="text" 
@@ -1006,7 +1006,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Password <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Password') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.radiusPassword" 
             type="password" 
@@ -1016,7 +1016,7 @@
         </div>
 
         <div class="form-group md:col-span-2">
-          <label class="input-label">Shared Secret <span class="text-red-400">*</span></label>
+          <label class="input-label">{{ $t('Shared Secret') }} <span class="text-red-400">*</span></label>
           <input 
             v-model="form.radiusSecret" 
             type="password" 
@@ -1026,7 +1026,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Called Station ID</label>
+          <label class="input-label">{{ $t('Called Station ID') }}</label>
           <input 
             v-model="form.radiusCalledStationId" 
             type="text" 
@@ -1036,7 +1036,7 @@
         </div>
 
         <div class="form-group">
-          <label class="input-label">Calling Station ID</label>
+          <label class="input-label">{{ $t('Calling Station ID') }}</label>
           <input 
             v-model="form.radiusCallingStationId" 
             type="text" 
@@ -1049,15 +1049,15 @@
 
     <!-- Ping Settings -->
     <div v-if="form.type === 'ping'" class="section-card">
-      <h2 class="section-title">Ping Settings</h2>
-      <p class="text-sm text-secondary">Packet count, packet size and numeric output are not executed by the distributed worker in this deployment. Use an external probe if you need them.</p>
+      <h2 class="section-title">{{ $t('Ping Settings') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Packet count, packet size and numeric output are not executed by the distributed worker in this deployment. Use an external probe if you need them.') }}</p>
     </div>
 
     <div v-if="showHttpSettings" class="section-card space-y-4">
       <MonitorAssertionEditor v-model="assertions" :disabled="loading || !canEdit" @validity="assertionsValid=$event" />
-      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !assertionsValid" @click="handleSubmit(true)">{{ trialLoading ? 'Checking…' : 'Test request and assertions' }}</button>
+      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !assertionsValid" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test request and assertions') }}</button>
       <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-      <div v-if="trialResult"><p>{{ trialResult.status===1?'Check passed':'Check failed' }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><p v-if="trialResult.traceId" class="text-xs text-secondary" data-testid="trial-trace">{{ $t('Trace ID') }}: <a v-if="trialResult.traceUrl" :href="trialResult.traceUrl" target="_blank" rel="noopener noreferrer" class="font-mono text-green-400 hover:underline">{{ trialResult.traceId }}</a><code v-else class="font-mono">{{ trialResult.traceId }}</code></p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
+      <div v-if="trialResult"><p>{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><p v-if="trialResult.traceId" class="text-xs text-secondary" data-testid="trial-trace">{{ $t('Trace ID') }}: <a v-if="trialResult.traceUrl" :href="trialResult.traceUrl" target="_blank" rel="noopener noreferrer" class="font-mono text-green-400 hover:underline">{{ trialResult.traceId }}</a><code v-else class="font-mono">{{ trialResult.traceId }}</code></p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
     </div>
     <!-- Monitor Conditions are not evaluated by this runtime -->
     <div v-if="form.type === 'tcp'" class="section-card space-y-3" data-testid="tcp-settings">
@@ -1068,17 +1068,17 @@
     </div>
 
     <div v-if="supportsConditions" class="section-card">
-      <h2 class="section-title">Monitor Conditions</h2>
-      <p class="text-sm text-secondary">Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.</p>
+      <h2 class="section-title">{{ $t('Monitor Conditions') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.') }}</p>
     </div>
 
     <!-- Timing -->
     <div class="section-card">
-      <h2 class="section-title">Timing</h2>
+      <h2 class="section-title">{{ $t('Timing') }}</h2>
       
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">Check Interval (seconds)</label>
+          <label class="input-label">{{ $t('Check Interval (seconds)') }}</label>
           <input 
             v-model.number="form.interval" aria-label="Check interval (seconds)" 
             type="number" 
@@ -1087,7 +1087,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Timeout (seconds)</label>
+          <label class="input-label">{{ $t('Timeout (seconds)') }}</label>
           <input 
             v-model.number="form.timeout" aria-label="Timeout (seconds)" 
             type="number" 
@@ -1096,7 +1096,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Alert if response time exceeds (ms)</label>
+          <label class="input-label">{{ $t('Alert if response time exceeds (ms)') }}</label>
           <input
             v-model.number="form.responseTimeThreshold"
             type="number"
@@ -1106,10 +1106,10 @@
             :disabled="loading"
             placeholder="Off"
           />
-          <p class="text-xs text-secondary mt-1">Optional. Sends one alert per hour when a healthy check is slower than this.</p>
+          <p class="text-xs text-secondary mt-1">{{ $t('Optional. Sends one alert per hour when a healthy check is slower than this.') }}</p>
         </div>
         <div class="form-group">
-          <label class="input-label">Retry Interval (seconds)</label>
+          <label class="input-label">{{ $t('Retry Interval (seconds)') }}</label>
           <input 
             v-model.number="form.retryInterval" aria-label="Retry interval (seconds)" 
             type="number" 
@@ -1118,7 +1118,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="input-label">Max Retries</label>
+          <label class="input-label">{{ $t('Max Retries') }}</label>
           <input 
             v-model.number="form.maxretries" aria-label="Max retries" 
             type="number" 
@@ -1131,7 +1131,7 @@
 
     <!-- Advanced Options -->
     <div class="section-card">
-      <h2 class="section-title">Advanced Options</h2>
+      <h2 class="section-title">{{ $t('Advanced Options') }}</h2>
       
       <label class="flex items-center gap-2 cursor-pointer">
         <input 
@@ -1140,7 +1140,7 @@
           class="checkbox"
           :disabled="loading"
         />
-        <span class="text-gray-700 dark:text-gray-300">Upside Down Mode (alert when UP)</span>
+        <span class="text-gray-700 dark:text-gray-300">{{ $t('Upside Down Mode (alert when UP)') }}</span>
       </label>
 
       <!-- Certificate Expiry Notification (for HTTP monitors) -->
@@ -1151,12 +1151,12 @@
           class="checkbox"
           :disabled="loading"
         />
-        <span class="text-gray-700 dark:text-gray-300">Certificate Expiry Notification</span>
+        <span class="text-gray-700 dark:text-gray-300">{{ $t('Certificate Expiry Notification') }}</span>
       </label>
 
       <!-- Resend Notification Interval -->
       <div class="mt-4">
-        <label class="input-label">Resend Notification After N Minutes Still Down</label>
+        <label class="input-label">{{ $t('Resend Notification After N Minutes Still Down') }}</label>
         <input 
           v-model.number="form.resendInterval" aria-label="Resend notification after N minutes still down" 
           type="number" 
@@ -1164,22 +1164,22 @@
           min="0"
           :disabled="loading"
         />
-        <p class="text-xs text-gray-400 mt-1">Repeats every N minutes while the monitor stays down. Set to 0 to disable reminders (range 0–1440).</p>
+        <p class="text-xs text-gray-400 mt-1">{{ $t('Repeats every N minutes while the monitor stays down. Set to 0 to disable reminders (range 0–1440).') }}</p>
       </div>
     </div>
 
     <!-- Notifications -->
     <div class="section-card">
-      <h2 class="section-title">Notifications</h2>
+      <h2 class="section-title">{{ $t('Notifications') }}</h2>
       
       <p v-if="!notifications || notifications.length === 0" class="text-gray-600 dark:text-gray-400">
-        No notifications configured. 
-        <NuxtLink to="/settings/notifications" class="text-green-400 hover:underline">Setup Notification</NuxtLink>
+        {{ $t('No notifications configured.') }}
+        <NuxtLink to="/settings/notifications" class="text-green-400 hover:underline">{{ $t('Setup Notification') }}</NuxtLink>
       </p>
 
       <p v-if="unconfiguredNotificationCount" role="status" class="text-xs text-amber-500 mb-2">
-        {{ unconfiguredNotificationCount }} {{ unconfiguredNotificationCount === 1 ? 'channel needs' : 'channels need' }} configuration before alerts can be delivered.
-        <NuxtLink to="/settings/notifications" class="underline">Open Settings</NuxtLink>
+        {{ unconfiguredNotificationCount === 1 ? $t('1 channel needs configuration before alerts can be delivered.') : $t('{count} channels need configuration before alerts can be delivered.', { count: unconfiguredNotificationCount }) }}
+        <NuxtLink to="/settings/notifications" class="underline">{{ $t('Open Settings') }}</NuxtLink>
       </p>
 
       <div v-if="notifications && notifications.length" class="space-y-3">
@@ -1196,14 +1196,14 @@
             :disabled="loading"
           />
           <span class="text-gray-300 flex-1">{{ notification.name }}</span>
-          <span v-if="!Object.values((notification as any).configured||{}).some(Boolean)" class="text-xs text-amber-500" :aria-label="`${notification.name} not configured`">Not configured</span>
+          <span v-if="!Object.values((notification as any).configured||{}).some(Boolean)" class="text-xs text-amber-500" :aria-label="`${notification.name} not configured`">{{ $t('Not configured') }}</span>
           <label
             v-if="isNotificationSelected(notification.id)"
             class="flex items-center gap-1 text-xs text-gray-400"
-            :title="'Delay this channel by N minutes after a DOWN state (escalation)'"
+            :title="$t('Delay this channel by N minutes after a DOWN state (escalation)')"
             @click.stop
           >
-            Delay
+            {{ $t('Delay') }}
             <input
               v-model.number="form.notificationDelays[notification.id]"
               type="number"
@@ -1213,9 +1213,9 @@
               :aria-label="`Delay for ${notification.name} in minutes`"
               @change="form.notificationDelays[notification.id] = Math.max(0, Math.min(1440, Number(form.notificationDelays[notification.id]) || 0))"
             />
-            min
+            {{ $t('min') }}
           </label>
-          <span v-if="notification.isDefault" class="px-2 py-0.5 text-xs bg-green-600 rounded">Default</span>
+          <span v-if="notification.isDefault" class="px-2 py-0.5 text-xs bg-green-600 rounded">{{ $t('Default') }}</span>
         </label>
       </div>
 
@@ -1225,18 +1225,18 @@
           class="btn btn-outline text-sm"
         >
           <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-1" />
-          Setup Notification
+          {{ $t('Setup Notification') }}
         </NuxtLink>
       </div>
     </div>
 
     <!-- Tags -->
     <div class="section-card">
-      <h2 class="section-title">Tags</h2>
+      <h2 class="section-title">{{ $t('Tags') }}</h2>
       
       <div v-if="!tags || tags.length === 0" class="text-gray-600 dark:text-gray-400">
-        No tags available. 
-        <NuxtLink to="/settings/tags" class="text-green-400 hover:underline">Create Tags</NuxtLink>
+        {{ $t('No tags available.') }}
+        <NuxtLink to="/settings/tags" class="text-green-400 hover:underline">{{ $t('Create Tags') }}</NuxtLink>
       </div>
 
       <div v-else class="flex flex-wrap gap-2">
@@ -1264,10 +1264,10 @@
 
     <!-- Parent Group -->
     <div class="section-card">
-      <h2 class="section-title">Parent Group</h2>
+      <h2 class="section-title">{{ $t('Parent Group') }}</h2>
       
       <CommonAppNativeSelect v-model="form.parent" aria-label="Parent group" class="select-field" :disabled="loading">
-        <option :value="null">No Parent (Root)</option>
+        <option :value="null">{{ $t('No Parent (Root)') }}</option>
         <option 
           v-for="group in availableGroups" 
           :key="group.id" 
@@ -1276,21 +1276,21 @@
           {{ group.name }}
         </option>
       </CommonAppNativeSelect>
-      <p class="text-xs text-gray-400 mt-1">Assign this monitor to a group</p>
+      <p class="text-xs text-gray-400 mt-1">{{ $t('Assign this monitor to a group') }}</p>
     </div>
 
     <!-- Node Assignment (Cluster Mode) -->
     <div v-if="clusterNodes.length > 0" class="section-card">
-      <h2 class="section-title">Node Assignment</h2>
+      <h2 class="section-title">{{ $t('Node Assignment') }}</h2>
       <p class="text-xs text-amber-500 dark:text-amber-400 mb-3">
-        Compatibility fields only: this deployment schedules checks with a shared work queue, so these values are stored but do not choose the executing node.
+        {{ $t('Compatibility fields only: this deployment schedules checks with a shared work queue, so these values are stored but do not choose the executing node.') }}
       </p>
 
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
-          <label class="input-label">Primary Node</label>
+          <label class="input-label">{{ $t('Primary Node') }}</label>
           <CommonAppNativeSelect v-model="form.nodeId" aria-label="Primary node" class="select-field" :disabled="loading">
-            <option :value="null">Auto (Current Node)</option>
+            <option :value="null">{{ $t('Auto (Current Node)') }}</option>
             <option 
               v-for="node in clusterNodes" 
               :key="node.id" 
@@ -1299,13 +1299,13 @@
               {{ node.name || node.id }}
             </option>
           </CommonAppNativeSelect>
-          <p class="text-xs text-gray-400 mt-1">Stored for compatibility; not used for scheduling</p>
+          <p class="text-xs text-gray-400 mt-1">{{ $t('Stored for compatibility; not used for scheduling') }}</p>
         </div>
 
         <div class="form-group">
-          <label class="input-label">Assigned Node (Override)</label>
+          <label class="input-label">{{ $t('Assigned Node (Override)') }}</label>
           <CommonAppNativeSelect v-model="form.assignedNode" aria-label="Assigned node (override)" class="select-field" :disabled="loading">
-            <option :value="null">Use Primary Node</option>
+            <option :value="null">{{ $t('Use Primary Node') }}</option>
             <option 
               v-for="node in clusterNodes" 
               :key="node.id" 
@@ -1314,14 +1314,14 @@
               {{ node.name || node.id }}
             </option>
           </CommonAppNativeSelect>
-          <p class="text-xs text-gray-400 mt-1">Stored for compatibility; failover is automatic</p>
+          <p class="text-xs text-gray-400 mt-1">{{ $t('Stored for compatibility; failover is automatic') }}</p>
         </div>
       </div>
     </div>
 
     <!-- Description -->
     <div class="section-card">
-      <h2 class="section-title">Description</h2>
+      <h2 class="section-title">{{ $t('Description') }}</h2>
       <textarea 
         v-model="form.description" 
         class="input-field" 
@@ -1339,7 +1339,7 @@
         @click="navigateTo('/monitors')"
         :disabled="loading"
       >
-        Cancel
+        {{ $t('Cancel') }}
       </button>
       <button 
         type="submit" 

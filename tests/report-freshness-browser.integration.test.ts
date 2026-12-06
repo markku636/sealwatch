@@ -9,10 +9,10 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
   try {
     identity = await user('report-freshness-ui')
     scope = await workspace(identity, 'Report freshness UI')
-    const fresh = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Fresh monitor',type:'http',url:'http://127.0.0.1:1/',active:true}))
-    const old = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Old monitor',type:'http',url:'http://127.0.0.1:2/',active:true}))
-    const hourly = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Hourly monitor',type:'http',url:'http://127.0.0.1:3/',active:true,interval:3600}))
-    const overdue = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Overdue monitor',type:'http',url:'http://127.0.0.1:4/',active:true,interval:60}))
+    const fresh = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Fresh monitor',type:'http',url:'http://127.0.0.1:1/',active:false}))
+    const old = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Old monitor',type:'http',url:'http://127.0.0.1:2/',active:false}))
+    const hourly = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Hourly monitor',type:'http',url:'http://127.0.0.1:3/',active:false,interval:3600}))
+    const overdue = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Overdue monitor',type:'http',url:'http://127.0.0.1:4/',active:false,interval:60}))
     const now = Date.now()
     await prisma.monitorState.createMany({data:[
       {monitorId:fresh.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-60000), statusChangedAt:new Date(now-60000)},
@@ -20,6 +20,8 @@ test('browser shows and sorts report last-checked freshness', {timeout:60000}, a
       {monitorId:hourly.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-40*60000), statusChangedAt:new Date(now-40*60000)},
       {monitorId:overdue.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-40*60000), statusChangedAt:new Date(now-40*60000)},
     ]})
+    // 建立時先暫停、寫入狀態後再啟用並把下次檢查排到明天：避免 worker 在測試寫入前搶先產生狀態（全套測試時會撞唯一鍵）
+    await prisma.monitor.updateMany({where:{id:{in:[fresh.data.id, old.data.id, hourly.data.id, overdue.data.id]}}, data:{active:true, nextCheckAt:new Date(now + 86_400_000)}})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}, timezoneId:'Asia/Taipei'})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
