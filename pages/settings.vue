@@ -17,7 +17,7 @@
           <div v-for="group in visibleGroups" :key="group.label" class="settings-group">
             <p class="settings-group-label">{{ $t(group.label) }}</p>
             <nav class="space-y-1">
-              <NuxtLinkLocale
+              <NuxtLink
                 v-for="item in group.items"
                 :key="item.to"
                 :to="item.to"
@@ -26,7 +26,7 @@
               >
                 <UIcon :name="item.icon" class="w-5 h-5 flex-shrink-0" />
                 <span>{{ $t(item.label) }}</span>
-              </NuxtLinkLocale>
+              </NuxtLink>
             </nav>
           </div>
           <p v-if="!visibleGroups.length" class="text-xs text-secondary px-3 py-4">{{ 'No matching settings.' }}</p>
@@ -39,7 +39,7 @@
           <!-- Content Header -->
           <div v-if="currentPageTitle" class="settings-content-header">
             <div class="flex items-center gap-2 text-sm text-secondary">
-              <NuxtLinkLocale to="/settings/general" class="hover:text-primary">Settings</NuxtLinkLocale>
+              <NuxtLink :to="localePath('/settings/general')" class="hover:text-primary">Settings</NuxtLink>
               <span>/</span>
               <span class="text-primary font-medium">{{ currentPageTitle }}</span>
             </div>
@@ -63,6 +63,8 @@ definePageMeta({
 
 const route = useRoute()
 const router = useRouter()
+// template 直接呼叫 localePath，切換語系後的 re-render 會取到正確前綴。
+const localePath = useLocalePath()
 const selectedSettingsPage = computed({get:()=>route.path,set:(value:string)=>{void router.push(value)}})
 
 const navSearch = ref('')

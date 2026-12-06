@@ -1,9 +1,5 @@
 <template>
   <div class="login-page">
-    <!-- 登入頁也能選語系（public layout，無 header） -->
-    <div class="absolute top-4 right-4 z-10 w-44 max-w-[45vw]">
-      <CommonLanguageSelector />
-    </div>
     <div class="w-full max-w-sm">
       <form @submit.prevent="handleLogin" class="space-y-6">
         <!-- Brand -->
@@ -54,6 +50,12 @@
               <UIcon :name="showPassword ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'" class="w-5 h-5" />
             </button>
           </div>
+        </div>
+
+        <!-- Language -->
+        <div class="form-group">
+          <label class="input-label">{{ $t('Language') }}</label>
+          <div class="w-full"><CommonLanguageSelector /></div>
         </div>
 
         <!-- Remember me -->
