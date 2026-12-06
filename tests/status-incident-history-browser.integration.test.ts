@@ -56,6 +56,10 @@ test('status page incident history pages by month', {timeout:120000}, async () =
     await page.goto(`${base}/zh-TW/status/${slug}?incidents=${prev}`)
     await page.getByText('Prev resolved B').waitFor()
     assert.match(await page.getByTestId('incident-history-month').innerText(), /年/)
+    // 置頂事件的相對時間跟著語系（舊版 dayjs fromNow 固定英文 "a few seconds ago"）
+    const pinnedText = await page.locator('body').innerText()
+    assert.doesNotMatch(pinnedText, /seconds ago|minutes ago|a few/)
+    assert.match(pinnedText, /現在|秒|分鐘前/)
     await page.screenshot({path:'.data/validation-logs/status-incident-history.png', fullPage: true})
     assert.deepEqual(errors, [])
   } finally {

@@ -100,10 +100,9 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import { relativeTimeFrom } from '~/utils/relative-time'
 import utc from 'dayjs/plugin/utc'
 
-dayjs.extend(relativeTime)
 dayjs.extend(utc)
 
 interface Incident {
@@ -134,7 +133,7 @@ const emit = defineEmits<{
   (e: 'styleChange', style: string): void
 }>()
 
-const { t } = (useI18n as any)()
+const { t, locale } = (useI18n as any)()
 
 const impactLabel = computed(() => {
   const labels: Record<string, string> = {
@@ -189,8 +188,8 @@ function formatDate(date?: string) {
 }
 
 function dateFromNow(date?: string) {
-  if (!date) return ''
-  return dayjs.utc(date).fromNow()
+  // 跟著目前語系（舊版 dayjs fromNow 固定英文）
+  return relativeTimeFrom(date ? dayjs.utc(date).toDate() : null, locale.value)
 }
 </script>
 
