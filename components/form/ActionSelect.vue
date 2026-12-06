@@ -2,7 +2,7 @@
   <div class="action-select" :class="{ 'opacity-50': disabled }">
     <div class="flex items-center gap-2">
       <div class="flex-1">
-        <USelect
+        <CommonAppSelect
           v-model="modelValue"
           :items="items"
           :value-key="valueKey"

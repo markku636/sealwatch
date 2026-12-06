@@ -38,8 +38,9 @@ const platformOptions = [
     </UFormField>
 
     <UFormField label="Platform" required>
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.gorushPlatform"
+        value-key="value"
         :items="platformOptions"
       />
     </UFormField>

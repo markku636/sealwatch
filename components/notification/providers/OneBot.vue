@@ -46,8 +46,9 @@ const msgTypeOptions = [
     </UFormField>
 
     <UFormField label="Message Type" required>
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.onebotMsgType"
+        value-key="value"
         :items="msgTypeOptions"
       />
     </UFormField>

@@ -60,8 +60,9 @@ const customBodyPlaceholder = `{
 
     <!-- Request Body Type -->
     <UFormField label="Request Body" required>
-      <USelect
+      <CommonAppSelect
         v-model="config.webhookContentType"
+        value-key="value"
         :items="contentTypeOptions"
         required
       />

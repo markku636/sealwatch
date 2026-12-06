@@ -35,8 +35,9 @@ const regionOptions = [
   <div class="space-y-4">
     <!-- Region -->
     <UFormField label="Region" required>
-      <USelect
+      <CommonAppSelect
         v-model="config.opsgenieRegion"
+        value-key="value"
         :items="regionOptions"
         required
       />

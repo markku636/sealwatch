@@ -29,8 +29,9 @@ const targetOptions = [
 <template>
   <div class="space-y-4">
     <UFormField label="Target Type" required>
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.lunaseaTarget"
+        value-key="value"
         :items="targetOptions"
       />
     </UFormField>

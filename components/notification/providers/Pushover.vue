@@ -82,8 +82,9 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
 
     <!-- Priority -->
     <UFormField label="Priority">
-      <USelect
+      <CommonAppSelect
         v-model="config.pushoverpriority"
+        value-key="value"
         :items="priorityOptions"
       />
       <template #help>
@@ -95,16 +96,20 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
 
     <!-- Sound - Down -->
     <UFormField label="Notification Sound - Down">
-      <USelect
+      <CommonAppSelect
         v-model="config.pushoversounds"
+        value-key="value"
+        searchable
         :items="soundItems"
       />
     </UFormField>
 
     <!-- Sound - Up -->
     <UFormField label="Notification Sound - Up">
-      <USelect
+      <CommonAppSelect
         v-model="config.pushoversounds_up"
+        value-key="value"
+        searchable
         :items="soundItems"
       />
     </UFormField>

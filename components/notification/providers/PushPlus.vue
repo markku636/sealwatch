@@ -48,8 +48,9 @@ const channelOptions = [
     </UFormField>
 
     <UFormField label="Template">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.pushplusTemplate"
+        value-key="value"
         :items="templateOptions"
       />
     </UFormField>
@@ -62,8 +63,9 @@ const channelOptions = [
     </UFormField>
 
     <UFormField label="Channel">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.pushplusChannel"
+        value-key="value"
         :items="channelOptions"
       />
     </UFormField>

@@ -55,8 +55,9 @@ const originTypeOptions = [
     </UFormField>
 
     <UFormField label="Originator Type">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.cellsyntOrigintype"
+        value-key="value"
         :items="originTypeOptions"
       />
     </UFormField>

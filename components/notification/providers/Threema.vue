@@ -52,8 +52,9 @@ const recipientTypeOptions = [
     </UFormField>
 
     <UFormField label="Recipient Type" required>
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.threemaRecipientType"
+        value-key="value"
         :items="recipientTypeOptions"
       />
     </UFormField>

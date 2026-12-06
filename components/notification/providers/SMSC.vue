@@ -62,8 +62,9 @@ const charsetOptions = [
     </UFormField>
 
     <UFormField label="Charset">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.smscCharset"
+        value-key="value"
         :items="charsetOptions"
       />
     </UFormField>

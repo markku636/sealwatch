@@ -183,8 +183,9 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     <!-- Template Settings -->
     <template v-if="config.telegramUseTemplate">
       <UFormField label="Message Format" required>
-        <USelect
+        <CommonAppSelect
           v-model="config.telegramTemplateParseMode"
+          value-key="value"
           :items="parseModesOptions"
         />
         <template #help>

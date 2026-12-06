@@ -11,7 +11,7 @@
     <!-- Filter Row -->
     <div class="flex flex-wrap gap-2">
       <!-- Status Filter -->
-      <USelect
+      <CommonAppSelect
         v-model="statusFilter"
         :items="statusOptions"
         value-key="value"
@@ -22,7 +22,7 @@
       />
 
       <!-- Type Filter -->
-      <USelect
+      <CommonAppSelect
         v-model="typeFilter"
         :items="typeOptions"
         value-key="value"
@@ -33,7 +33,7 @@
       />
 
       <!-- Tag Filter -->
-      <USelect
+      <CommonAppSelect
         v-model="tagFilter"
         :items="tagOptions"
         value-key="value"
@@ -44,7 +44,7 @@
       />
 
       <!-- Active Filter -->
-      <USelect
+      <CommonAppSelect
         v-model="activeFilter"
         :items="activeOptions"
         value-key="value"

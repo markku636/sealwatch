@@ -82,8 +82,9 @@ const channelTypeOptions = [
 
     <!-- Message Type -->
     <UFormField label="Select message type">
-      <USelect
+      <CommonAppSelect
         v-model="config.discordChannelType"
+        value-key="value"
         :items="channelTypeOptions"
       />
     </UFormField>

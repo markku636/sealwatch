@@ -52,8 +52,9 @@ const priorityOptions = [
     </UFormField>
 
     <UFormField label="Recipient Type">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.smseagleRecipientType"
+        value-key="value"
         :items="recipientTypeOptions"
       />
     </UFormField>
@@ -67,8 +68,9 @@ const priorityOptions = [
     </UFormField>
 
     <UFormField label="Priority">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.smseaglePriority"
+        value-key="value"
         :items="priorityOptions"
       />
     </UFormField>

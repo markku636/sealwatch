@@ -273,8 +273,9 @@ const previewUrl = computed(() => {
           <h3 class="text-lg font-medium text-gray-900 dark:text-white">Appearance</h3>
           
           <UFormField label="Theme">
-            <USelect
+            <CommonAppSelect
               v-model="form.theme"
+              value-key="value"
               :items="themeOptions.map(t => ({ label: t.label, value: t.value }))"
             />
           </UFormField>

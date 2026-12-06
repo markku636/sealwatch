@@ -46,8 +46,9 @@ const recipientTypeOptions = [
     </UFormField>
 
     <UFormField label="Recipient Type">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.onesenderRecipientType"
+        value-key="value"
         :items="recipientTypeOptions"
       />
     </UFormField>

@@ -160,8 +160,9 @@ function handleSubmit() {
       
       <div class="space-y-4">
         <UFormField label="Theme">
-          <USelect
+          <CommonAppSelect
             v-model="form.theme"
+            value-key="value"
             :items="themeOptions.map(t => ({ label: t.label, value: t.value }))"
           />
         </UFormField>

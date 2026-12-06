@@ -120,8 +120,9 @@ const priorityHelpText = computed(() => {
 
     <!-- Authentication Method -->
     <UFormField label="Authentication Method">
-      <USelect
+      <CommonAppSelect
         v-model="config.ntfyAuthenticationMethod"
+        value-key="value"
         :items="authMethodOptions"
       />
     </UFormField>

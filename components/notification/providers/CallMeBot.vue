@@ -30,8 +30,9 @@ const serviceOptions = [
 <template>
   <div class="space-y-4">
     <UFormField label="Service" required>
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.callmebotService"
+        value-key="value"
         :items="serviceOptions"
       />
     </UFormField>

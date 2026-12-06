@@ -22,6 +22,8 @@ definePageMeta({
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
+import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
+import { buildMonitorOptions, fetchAllMonitors, idsForTag, normalizeSelectedIds, statusDotClass, tagOptions } from '~/utils/status-page-picker'
 
 function incidentContentHtml(item: any) {
   return item?.content ? DOMPurify.sanitize(marked(String(item.content)) as string) : ''
@@ -133,7 +135,9 @@ const activeGroupIndex = computed(() => {
 // Monitor selection state for edit mode
 const allMonitors = ref<any[]>([])
 const selectedGroupForMonitor = ref<number | null>(null)
-const selectedMonitorToAdd = ref<{ label: string; value: number; tags?: any[] } | null>(null)
+// 可一次多選（P9-U4）；值是 monitor id 陣列
+const selectedMonitorIds = ref<number[]>([])
+const selectedTagToAdd = ref<number | null>(null)
 
 // Edit permission is decided by the server for this status page's workspace.
 const canEdit = computed(() => !!statusPage.value?.canEdit)
@@ -198,14 +202,10 @@ const availableMonitors = computed(() => {
   return allMonitors.value.filter(m => !usedMonitorIds.has(m.id))
 })
 
-// Available monitor options for USelectMenu (with label/value format)
-const availableMonitorOptions = computed(() => {
-  return availableMonitors.value.map(m => ({
-    label: m.pathName || m.name,
-    value: m.id,
-    tags: m.tags || []
-  }))
-})
+// 加入監控選擇器的選項：帶狀態、類型、標籤，名稱自然排序（P9-U3）
+const availableMonitorOptions = computed(() => buildMonitorOptions(availableMonitors.value, []))
+const availableTagOptions = computed(() => tagOptions(availableMonitorOptions.value))
+const selectedMonitorCount = computed(() => normalizeSelectedIds(selectedMonitorIds.value).length)
 
 // Page head management — shareable status pages need useful social/OpenGraph metadata
 const siteTitle = computed(() => statusPage.value?.title ? `${statusPage.value.title} - Status` : 'Status')
@@ -241,6 +241,14 @@ onMounted(async () => {
   // Set initial active group after loading (use groupTabs which always has all groups)
   if (groupTabs.value.length > 0 && !activeGroupId.value) {
     activeGroupId.value = groupTabs.value[0].id
+  }
+  // 網址帶 ?group=&page= 時還原到那一頁（P9-U7：重新整理、分享連結不跳回第 1 頁）
+  const initialView = parseStatusPageQuery(route.query as any, groupTabIds())
+  if (initialView.groupId != null && initialView.groupId !== activeGroupId.value) {
+    await handleGroupTabClick(initialView.groupId)
+  }
+  if (initialView.page > 1 && pagination.value && initialView.page <= pagination.value.totalPages) {
+    await handlePageChange(initialView.page)
   }
   // Apply custom CSS if present
   applyCustomCss()
@@ -538,35 +546,34 @@ function handleAddGroup() {
   }
 }
 
-// Add monitor to group handler
-function handleAddMonitorToGroup() {
-  if (!selectedGroupForMonitor.value || !selectedMonitorToAdd.value) return
-
-  // Handle USelectMenu value - it returns the full item object when value-key is set
-  const groupId = Number(selectedGroupForMonitor.value)
-  let monitorId: number
-  
-  // USelectMenu with value-key returns the item, extract the value
-  if (typeof selectedMonitorToAdd.value === 'object' && selectedMonitorToAdd.value !== null) {
-    monitorId = Number((selectedMonitorToAdd.value as any).value)
-  } else {
-    monitorId = Number(selectedMonitorToAdd.value)
-  }
-  
-  console.log('Adding monitor:', { groupId, monitorId, selectedValue: selectedMonitorToAdd.value })
-  
-  if (Number.isNaN(groupId) || Number.isNaN(monitorId)) {
-    console.error('Invalid IDs:', { groupId, monitorId })
-    return
-  }
-  
-  const monitor = allMonitors.value.find(m => Number(m.id) === monitorId)
-  console.log('Found monitor:', monitor)
-  
-  if (monitor) {
+// 把一批 monitor 加進目前選的群組（P9-U4：多選、依標籤、全部加入共用）
+function addMonitorIdsToGroup(ids: number[]): number {
+  const groupId = Number(selectedGroupForMonitor.value ?? displayedGroups.value[0]?.id)
+  if (Number.isNaN(groupId) || !ids.length) return 0
+  let added = 0
+  for (const monitorId of ids) {
+    const monitor = allMonitors.value.find(m => Number(m.id) === monitorId)
+    if (!monitor) continue
     addMonitorToGroup(groupId, monitor)
-    selectedMonitorToAdd.value = null as any
+    added += 1
   }
+  return added
+}
+
+function handleAddMonitorToGroup() {
+  addMonitorIdsToGroup(normalizeSelectedIds(selectedMonitorIds.value))
+  selectedMonitorIds.value = []
+}
+
+function handleAddByTag() {
+  if (selectedTagToAdd.value == null) return
+  addMonitorIdsToGroup(idsForTag(availableMonitorOptions.value, Number(selectedTagToAdd.value)))
+  selectedTagToAdd.value = null
+}
+
+function handleAddAll() {
+  addMonitorIdsToGroup(availableMonitorOptions.value.map(option => option.value))
+  selectedMonitorIds.value = []
 }
 
 // Remove group handler
@@ -606,6 +613,16 @@ function handleReorderMonitors(group: any) {
   unsavedChanges.value = true
 }
 
+function groupTabIds(): number[] {
+  return groupTabs.value.map((group: any) => Number(group.id))
+}
+
+// 把目前的群組／頁碼寫回網址（replace，不塞瀏覽紀錄）
+function syncViewToUrl() {
+  const next = buildStatusPageQuery(route.query as any, { groupId: activeGroupId.value ?? null, page: pagination.value?.currentPage ?? 1 }, groupTabIds())
+  if (!sameQuery(route.query as any, next)) void router.replace({ query: next as any })
+}
+
 // Page change handler for pagination
 async function handlePageChange(newPage: number) {
   if (editMode.value) return
@@ -618,6 +635,7 @@ async function handlePageChange(newPage: number) {
   if (monitorIds.length) {
     await loadHeartbeat(monitorIds)
   }
+  syncViewToUrl()
 }
 
 // Group tab click handler
@@ -636,6 +654,7 @@ async function handleGroupTabClick(groupId: number) {
   if (group?.monitorList?.length) {
     await loadHeartbeat(group.monitorList.map(m => m.id))
   }
+  syncViewToUrl()
 }
 
 // Load data for a specific group with pagination
@@ -658,10 +677,9 @@ async function handleLogoUpload(dataUrl: string) {
 // Load all monitors for the selector
 async function loadAllMonitors() {
   try {
-    const response = await $fetch<any>('/api/v1/monitors')
-    if (response.ok && response.data) {
-      allMonitors.value = response.data
-    }
+    // 依 cursor 取完全部（API 每頁最多 200；舊版只取第一頁 100 筆，之後的監控選不到）
+    allMonitors.value = await fetchAllMonitors(cursor =>
+      $fetch<any>('/api/v1/monitors', { query: { limit: 200, ...(cursor ? { cursor } : {}) } }))
   } catch (e) {
     console.error('Failed to load monitors:', e)
   }
@@ -939,35 +957,71 @@ function formatLastUpdated(date: Date | null) {
               Add a monitor:
             </label>
             <CommonAppSelect
-              v-model="selectedMonitorToAdd"
+              v-model="selectedMonitorIds"
               :items="availableMonitorOptions"
-              placeholder="Search and select a monitor..."
+              placeholder="Search and select monitors..."
               searchable
+              multiple
               class="monitor-select"
               value-key="value"
-              :content="{ side: 'bottom', sideOffset: 6, collisionPadding: 12 }"
               search-placeholder="Search monitors…"
-              :ui="{ base: 'w-full', content: 'z-50 max-h-72 overflow-y-auto w-[var(--reka-select-trigger-width)]', item: 'cursor-pointer' }"
+              :ui="{ content: 'max-h-80' }"
+              data-testid="status-monitor-picker"
             >
               <template #item="{ item }">
-                <div class="flex items-center gap-2 py-1">
-                  <span>{{ item.label }}</span>
-                  <template v-if="item.tags?.length">
-                    <span 
-                      v-for="tag in item.tags" 
-                      :key="tag.name"
+                <div class="flex items-center gap-2 py-1 min-w-0 w-full">
+                  <span class="inline-block w-2 h-2 rounded-full flex-shrink-0" :class="statusDotClass(item.viewStatus)" :title="item.viewStatus" />
+                  <span class="truncate">{{ item.label }}</span>
+                  <span class="ml-auto flex items-center gap-1 flex-shrink-0">
+                    <span
+                      v-for="tag in item.tags"
+                      :key="tag.id"
                       class="inline-block px-1.5 py-0.5 text-xs rounded"
                       :style="{ backgroundColor: tag.color || '#6b7280', color: '#fff' }"
                     >
                       {{ tag.name }}
                     </span>
-                  </template>
+                    <span class="text-xs uppercase text-gray-500 dark:text-gray-400">{{ item.type }}</span>
+                  </span>
                 </div>
               </template>
             </CommonAppSelect>
 
+            <!-- 批次加入：依標籤或全部（參考 UptimeRobot） -->
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <CommonAppSelect
+                v-if="availableTagOptions.length"
+                v-model="selectedTagToAdd"
+                :items="availableTagOptions"
+                value-key="value"
+                placeholder="Add by tag…"
+                class="w-56"
+                data-testid="status-monitor-tag-picker"
+              >
+                <template #item="{ item }">
+                  <span class="flex items-center gap-2 w-full">
+                    <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: item.color || '#6b7280' }" />
+                    <span class="truncate">{{ item.label }}</span>
+                    <span class="ml-auto text-xs text-gray-500">{{ item.count }}</span>
+                  </span>
+                </template>
+              </CommonAppSelect>
+              <button v-if="selectedTagToAdd != null" type="button" class="btn btn-secondary btn-sm" @click="handleAddByTag">
+                Add tag's monitors
+              </button>
+              <button
+                v-if="availableMonitorOptions.length"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-testid="status-add-all-monitors"
+                @click="handleAddAll"
+              >
+                Add all ({{ availableMonitorOptions.length }})
+              </button>
+            </div>
+
             <!-- Add to Group Button Row -->
-            <div v-if="selectedMonitorToAdd" class="flex items-center gap-2 mt-2">
+            <div v-if="selectedMonitorCount" class="flex items-center gap-2 mt-2">
               <span class="text-sm edit-mode-label">Add to:</span>
               <CommonAppNativeSelect
                 v-model="selectedGroupForMonitor"
@@ -984,7 +1038,7 @@ function formatLastUpdated(date: Date | null) {
                 @click="handleAddMonitorToGroup"
               >
                 <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-1" />
-                Add
+                Add {{ selectedMonitorCount }}
               </button>
             </div>
           </div>
@@ -1060,6 +1114,9 @@ function formatLastUpdated(date: Date | null) {
           v-if="!editMode && pagination && pagination.totalPages > 1" 
           class="mt-8 flex flex-col items-center gap-3"
         >
+          <p class="text-sm text-gray-500 dark:text-gray-400" data-testid="status-pagination-range">
+            {{ (pagination.currentPage - 1) * pagination.perPage + 1 }}–{{ Math.min(pagination.currentPage * pagination.perPage, pagination.total) }} / {{ pagination.total }}
+          </p>
           <div class="inline-flex items-center gap-1">
             <!-- First page button -->
             <button

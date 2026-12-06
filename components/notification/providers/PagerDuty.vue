@@ -86,8 +86,9 @@ const autoResolveOptions = [
 
     <!-- Priority -->
     <UFormField label="Priority">
-      <USelect
+      <CommonAppSelect
         v-model="config.pagerdutyPriority"
+        value-key="value"
         :items="priorityOptions"
       />
       <template #help>
@@ -99,8 +100,9 @@ const autoResolveOptions = [
 
     <!-- Auto Resolve -->
     <UFormField label="Auto resolve or acknowledged">
-      <USelect
+      <CommonAppSelect
         v-model="config.pagerdutyAutoResolve"
+        value-key="value"
         :items="autoResolveOptions"
       />
       <template #help>

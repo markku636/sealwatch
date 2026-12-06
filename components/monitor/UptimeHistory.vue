@@ -5,7 +5,7 @@
       <h3 class="font-medium text-gray-900 dark:text-gray-100">
         {{ $t('Uptime History') }}
       </h3>
-      <USelect
+      <CommonAppSelect
         v-model="selectedRange"
         :items="rangeOptions"
         value-key="value"

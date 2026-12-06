@@ -44,8 +44,9 @@ const severityOptions = [
     </UFormField>
 
     <UFormField label="Severity">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.flashdutySeverity"
+        value-key="value"
         :items="severityOptions"
       />
     </UFormField>

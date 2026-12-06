@@ -54,8 +54,9 @@ const severityOptions = [
     </UFormField>
 
     <UFormField label="Severity">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.splunkSeverity"
+        value-key="value"
         :items="severityOptions"
       />
     </UFormField>

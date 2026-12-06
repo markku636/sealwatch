@@ -60,8 +60,9 @@ const mentioningOptions = [
 
     <!-- Mentioning -->
     <UFormField label="Mentioning (提及)" required>
-      <USelect
+      <CommonAppSelect
         v-model="config.mentioning"
+        value-key="value"
         :items="mentioningOptions"
         required
       />

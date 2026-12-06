@@ -49,8 +49,9 @@ const smsTypeOptions = [
     </UFormField>
 
     <UFormField label="SMS Type">
-      <USelect
+      <CommonAppSelect
         v-model="localConfig.promosmsSmsType"
+        value-key="value"
         :items="smsTypeOptions"
       />
     </UFormField>

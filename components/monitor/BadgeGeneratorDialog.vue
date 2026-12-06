@@ -13,7 +13,7 @@
       <div class="space-y-4">
         <!-- Monitor Selection -->
         <UFormField :label="$t('Monitor')">
-          <USelect
+          <CommonAppSelect
             v-model="selectedMonitorId"
             :items="monitorOptions"
             value-key="value"
@@ -24,7 +24,7 @@
 
         <!-- Badge Type -->
         <UFormField :label="$t('Badge Type')">
-          <USelect
+          <CommonAppSelect
             v-model="badgeType"
             :items="badgeTypes"
             value-key="value"
@@ -34,7 +34,7 @@
 
         <!-- Style Options -->
         <UFormField :label="$t('Style')">
-          <USelect
+          <CommonAppSelect
             v-model="badgeStyle"
             :items="badgeStyles"
             value-key="value"

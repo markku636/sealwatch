@@ -73,8 +73,9 @@ const showDkim = ref(false)
 
     <!-- Security -->
     <UFormField label="Security">
-      <USelect
+      <CommonAppSelect
         v-model="config.smtpSecure"
+        value-key="value"
         :items="securityOptions"
       />
     </UFormField>

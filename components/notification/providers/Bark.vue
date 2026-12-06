@@ -44,8 +44,9 @@ const soundOptions = [
   <div class="space-y-4">
     <!-- API Version -->
     <UFormField label="Bark API Version">
-      <USelect
+      <CommonAppSelect
         v-model="config.apiVersion"
+        value-key="value"
         :items="apiVersionOptions"
       />
     </UFormField>
@@ -86,8 +87,9 @@ const soundOptions = [
 
     <!-- Bark Sound -->
     <UFormField label="Bark Sound">
-      <USelect
+      <CommonAppSelect
         v-model="config.barkSound"
+        searchable
         :items="soundOptions"
       />
     </UFormField>
