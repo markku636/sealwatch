@@ -317,8 +317,14 @@ function getMonitorsForGroup(group: Group): Monitor[] {
   color: #9ca3af;
 }
 
+/* 拖曳把手一定要有自己的大小：圖示 CSS 是執行時才從 Iconify 取得，
+   取不到（離線、內網、CSP 擋）時 span 是 0×0，群組就完全拖不動（2026-12-06 實測）。 */
 .group-drag-handle {
   cursor: grab;
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
 }
 
 .group-drag-handle:active {

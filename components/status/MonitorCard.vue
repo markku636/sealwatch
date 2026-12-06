@@ -255,6 +255,11 @@ const certExpiryText = computed(() => {
 .drag-handle {
   cursor: grab;
   opacity: 0.5;
+  /* 同 PublicGroupList：圖示載不到時仍保留可抓的大小 */
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
 }
 
 .drag-handle:hover {
