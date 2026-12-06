@@ -40,6 +40,8 @@ export interface CheckResult {
   assertionResults?: import('../../../shared/types/assertions').AssertionEvaluation
   // Only ever populated for in-page trials with includeTrialResponse; never for scheduled checks.
   response?: { status: number; headers: Record<string, string>; body: string; elapsed: number; truncated?: boolean }
+  // D10：本次檢查帶的 W3C trace id（HTTP 類、設定開啟或使用者自訂 traceparent 時）
+  traceId?: string
   // Optional outbox metadata for response-time / resend notifications
   eventType?: string
   threshold?: number

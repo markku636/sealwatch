@@ -127,6 +127,18 @@
           <p class="text-sm text-gray-500 mt-1">{{ $t('One DNS server per line. Used for DNS monitoring.') }}</p>
         </div>
 
+        <!-- D10 Trace propagation (platform admins only; applies to all workspaces) -->
+        <div v-if="platformAdmin" data-testid="trace-settings">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input v-model="form.tracePropagation" type="checkbox" class="text-green-500" data-testid="trace-propagation" />
+            <span class="text-sm text-gray-700 dark:text-gray-200">{{ $t('Send a W3C traceparent header with HTTP checks') }}</span>
+          </label>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Lets your APM (Tempo, Jaeger, Datadog, Elastic) link each check to the backend trace. A traceparent header set on a monitor is never replaced.') }}</p>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mt-3 mb-2" for="trace-url-template">{{ $t('Trace URL template') }}</label>
+          <input id="trace-url-template" v-model="form.traceUrlTemplate" type="url" class="input-field" placeholder="https://tempo.example.com/trace/{traceId}" data-testid="trace-url-template" />
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Use {placeholder} where the trace id goes. Test results then link straight to the trace.', { placeholder: '{traceId}' }) }}</p>
+        </div>
+
         <!-- Submit -->
         <div class="pt-4">
           <button type="submit" class="btn btn-primary" :disabled="loading">
@@ -157,8 +169,11 @@ const form = reactive({
   statusPageSlug: '',
   showRuntimeHints: true,
   autoIncidentOnDown: false,
-  usageMode: 'personal'
+  usageMode: 'personal',
+  tracePropagation: false,
+  traceUrlTemplate: ''
 })
+const platformAdmin = ref(false)
 
 const loading = ref(false)
 const statusPages = ref<any[]>([])
@@ -220,7 +235,8 @@ const saveSettings = async () => {
         statusPageSlug: form.entryPage === 'status' ? form.statusPageSlug : undefined,
         showRuntimeHints: form.showRuntimeHints,
         autoIncidentOnDown: form.autoIncidentOnDown,
-        usageMode: form.usageMode
+        usageMode: form.usageMode,
+        ...(platformAdmin.value ? { tracePropagation: form.tracePropagation, traceUrlTemplate: form.traceUrlTemplate.trim() } : {})
       }
     })
     // Reflect the new values immediately instead of waiting for a reload.
@@ -253,7 +269,10 @@ onMounted(async () => {
       form.statusPageSlug = settings.statusPageSlug || ''
       form.autoIncidentOnDown = settings.autoIncidentOnDown ?? false
       form.usageMode = settings.usageMode || 'personal'
+      form.tracePropagation = settings.tracePropagation ?? false
+      form.traceUrlTemplate = settings.traceUrlTemplate || ''
     }
+    platformAdmin.value = !!(await $fetch<{ data?: { platformAdmin?: boolean } }>('/api/auth/session')).data?.platformAdmin
     const pages = await $fetch<any>('/api/v1/status-pages')
     statusPages.value = pages?.data || []
   } catch (error) {

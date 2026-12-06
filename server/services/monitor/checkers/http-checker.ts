@@ -2,6 +2,8 @@ import type { CheckResult } from '../checker'
 import type { TLSInfo } from './tls-checker'
 import { executeHttpRequest, HttpCheckError } from './http-request'
 import { resolveMonitorConfig } from '../../../utils/monitor-config'
+import { traceSettings } from '../../../utils/trace-settings'
+import { applyTraceContext } from '../../../../shared/trace-context'
 import { assertionsSchema, evaluateAssertions } from '../../../utils/assertions'
 import type { AssertionEvaluation } from '../../../../shared/types/assertions'
 export interface HttpCheckResult extends CheckResult { tlsInfo?:TLSInfo|null }
@@ -24,13 +26,18 @@ export async function checkHttp(monitor:any,startTime:number,externalSignal?:Abo
   if(!Number.isFinite(timeout)||timeout<0.05||timeout>120)return {status:0,ping:0,msg:messages.CONFIG_ERROR!,code:'CONFIG_ERROR'}
   const deadline=AbortSignal.timeout(Math.max(1,Math.ceil(startTime+timeout*1000-Date.now())))
   const signal=externalSignal?AbortSignal.any([deadline,externalSignal]):deadline
+  let traceId:string|undefined
   try{
     const config=await resolveMonitorConfig(monitor,signal)
     const parsed=assertionsSchema.safeParse(config.assertions??empty)
     if(!parsed.success)throw new HttpCheckError('CONFIG_ERROR')
+    // D10：帶 W3C traceparent（設定開啟時；使用者自訂的不覆寫）
+    const trace=applyTraceContext(config.headers||{},(await traceSettings()).enabled)
+    config.headers=trace.headers
+    traceId=trace.traceId??undefined
     const response=await executeHttpRequest(config,startTime,signal)
     let evaluation=evaluateAssertions(parsed.data,response)
-    if(evaluation.error)return {status:0,ping:Date.now()-startTime,msg:messages[evaluation.error]!,code:evaluation.error,assertionResults:evaluation}
+    if(evaluation.error)return {status:0,ping:Date.now()-startTime,msg:messages[evaluation.error]!,code:evaluation.error,assertionResults:evaluation,traceId}
     let passed=evaluation.passed,code=passed?'CHECK_OK':'ASSERTIONS_FAILED'
     if(!parsed.data.rules.some(rule=>rule.source==='status')&&!acceptedStatus(response.status,config.acceptedStatuscodes)){passed=false;code='HTTP_STATUS'}
     if(config.type==='keyword'&&!config.keyword)throw new HttpCheckError('CONFIG_ERROR')
@@ -40,16 +47,16 @@ export async function checkHttp(monitor:any,startTime:number,externalSignal?:Abo
       const legacy=evaluateAssertions({version:1,mode:'all',rules:[{id:'json-query',source:'json',path:config.jsonPath,
         operator:expected===undefined||expected===null||expected===''?'exists':config.invertKeyword?'notEquals':'equals',
         ...(expected!==undefined&&expected!==null&&expected!==''?{expected:legacyExpected(String(expected))}:{})}]},response)
-      if(legacy.error)return {status:0,ping:Date.now()-startTime,msg:messages[legacy.error]!,code:legacy.error,assertionResults:legacy}
+      if(legacy.error)return {status:0,ping:Date.now()-startTime,msg:messages[legacy.error]!,code:legacy.error,assertionResults:legacy,traceId}
       evaluation={passed:evaluation.passed&&legacy.passed,rules:[...evaluation.rules,...legacy.rules.map(rule=>({...rule,ruleId:'legacy:'+rule.ruleId}))]}
       if(!legacy.passed){passed=false;code='JSON_QUERY_MISMATCH'}
     }
     const up=config.upsideDown?!passed:passed
     return {status:up?1:0,ping:Date.now()-startTime,msg:up?(config.upsideDown?'Check passed (inverted)':'Check passed'):messages[code]||'Check failed',
-      code:up?'CHECK_OK':code,assertionResults:evaluation,tlsInfo:response.tlsInfo}
+      code:up?'CHECK_OK':code,assertionResults:evaluation,tlsInfo:response.tlsInfo,traceId}
   }catch(error){
     const code=signal.aborted?'TIMEOUT':error instanceof HttpCheckError?error.code:'CONFIG_ERROR'
-    return {status:0,ping:Date.now()-startTime,msg:messages[code]||'Check failed',code}
+    return {status:0,ping:Date.now()-startTime,msg:messages[code]||'Check failed',code,traceId}
   }
 }
 export async function checkKeyword(monitor:any,start:number,signal?:AbortSignal){return checkHttp({...monitor,type:'keyword'},start,signal)}

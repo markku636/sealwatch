@@ -1044,7 +1044,7 @@
       <MonitorAssertionEditor v-model="assertions" :disabled="loading || !canEdit" @validity="assertionsValid=$event" />
       <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !assertionsValid" @click="handleSubmit(true)">{{ trialLoading ? 'Checking…' : 'Test request and assertions' }}</button>
       <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-      <div v-if="trialResult"><p>{{ trialResult.status===1?'Check passed':'Check failed' }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
+      <div v-if="trialResult"><p>{{ trialResult.status===1?'Check passed':'Check failed' }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><p v-if="trialResult.traceId" class="text-xs text-secondary" data-testid="trial-trace">{{ $t('Trace ID') }}: <a v-if="trialResult.traceUrl" :href="trialResult.traceUrl" target="_blank" rel="noopener noreferrer" class="font-mono text-green-400 hover:underline">{{ trialResult.traceId }}</a><code v-else class="font-mono">{{ trialResult.traceId }}</code></p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
     </div>
     <!-- Monitor Conditions are not evaluated by this runtime -->
     <div v-if="supportsConditions" class="section-card">

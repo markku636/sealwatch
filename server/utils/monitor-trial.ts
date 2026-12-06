@@ -1,4 +1,6 @@
 import { checkMonitor } from '../services/monitor/checker'
+import { traceSettings } from './trace-settings'
+import { traceUrl } from '../../shared/trace-context'
 const active=new Set<number>(), windows=new Map<number,{time:number,count:number}>()
 let total=0
 /** Trials share the actual checker, but never write history or dispatch notifications.
@@ -19,6 +21,7 @@ export async function trialMonitor(userId:number,monitor:any,checker:typeof chec
       ...(String(result.code||'').startsWith('FLOW')||String(result.code||'').startsWith('SCAN')?{detail:result.msg}:{}),
       assertionResults:result.assertionResults,
       ...(result.flowSteps?{flowSteps:result.flowSteps}:{}),
-      ...(result.response?{response:result.response}:{})}}
+      ...(result.response?{response:result.response}:{}),
+      ...(result.traceId?{traceId:result.traceId,traceUrl:traceUrl((await traceSettings()).template,result.traceId)}:{})}}
   }finally{active.delete(userId);total--}
 }

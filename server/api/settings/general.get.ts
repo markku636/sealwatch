@@ -26,7 +26,9 @@ export default defineEventHandler(async (event) => {
           'alertDelayMinutes',
           'statusPageSlug',
           'autoIncidentOnDown',
-          'usageMode'
+          'usageMode',
+          'tracePropagation',
+          'traceUrlTemplate'
         ]
       }
     }
@@ -51,7 +53,9 @@ export default defineEventHandler(async (event) => {
     alertDelayMinutes: 0,
     statusPageSlug: '',
     autoIncidentOnDown: false,
-    usageMode: 'personal'
+    usageMode: 'personal',
+    tracePropagation: false,
+    traceUrlTemplate: ''
   }
 
   settings.forEach(setting => {

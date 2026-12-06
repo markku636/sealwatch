@@ -2033,5 +2033,10 @@
   "Layout differs from the baseline": "Layout differs from the baseline",
   "A layout rule failed": "A layout rule failed",
   "The baseline is out of date and needs review": "The baseline is out of date and needs review",
-  "Combined monitors did not meet the rule": "Combined monitors did not meet the rule"
+  "Combined monitors did not meet the rule": "Combined monitors did not meet the rule",
+  "Send a W3C traceparent header with HTTP checks": "Send a W3C traceparent header with HTTP checks",
+  "Lets your APM (Tempo, Jaeger, Datadog, Elastic) link each check to the backend trace. A traceparent header set on a monitor is never replaced.": "Lets your APM (Tempo, Jaeger, Datadog, Elastic) link each check to the backend trace. A traceparent header set on a monitor is never replaced.",
+  "Trace URL template": "Trace URL template",
+  "Use {placeholder} where the trace id goes. Test results then link straight to the trace.": "Use {placeholder} where the trace id goes. Test results then link straight to the trace.",
+  "Trace ID": "Trace ID"
 }
