@@ -1,29 +1,26 @@
 import { z } from 'zod'
+import { Prisma } from '@prisma/client'
 import { requireRequestSession } from '../../../utils/request-session'
+import { certificateCounts, certificateRow, filterCertificates } from '../../../../shared/certificate-overview'
 
-const querySchema = z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) }).strict()
+// TLS 憑證總覽：只回整理過的欄位（不回整個 tlsInfo），限目前 workspace／environment。
+const querySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  filter: z.enum(['all', 'soon', 'expired']).default('all'),
+}).strict()
 
 export default defineEventHandler(async event => {
   const scope = await requireRequestSession(event)
   const query = querySchema.safeParse(getQuery(event))
   if (!query.success) throw createError({ statusCode: 400, message: 'Invalid query' })
 
-  const rows = await prisma.monitor.findMany({
-    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId },
-    select: { id: true, name: true, url: true, tlsInfo: true },
+  const monitors = await prisma.monitor.findMany({
+    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId, tlsInfo: { not: Prisma.DbNull } },
+    select: { id: true, name: true, active: true, tlsInfo: true, configVersion: true, interval: true, timeout: true },
     orderBy: { id: 'asc' },
-    take: 500,
+    take: 2000,
   })
-  const certificates = rows.flatMap(monitor => {
-    const info: any = monitor.tlsInfo
-    if (!info || typeof info !== 'object' || Array.isArray(info) || !Number.isFinite(Number(info.daysRemaining))) return []
-    return [{
-      id: monitor.id, name: monitor.name,
-      host: (() => { try { return new URL(monitor.url || '').hostname } catch { return '' } })(),
-      daysRemaining: Number(info.daysRemaining),
-      issuer: typeof info.issuer === 'string' ? info.issuer.slice(0, 200) : '',
-      valid: info.valid === true,
-    }]
-  }).sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, query.data.limit)
-  return { ok: true, data: certificates }
+  const now = new Date()
+  const rows = monitors.flatMap(monitor => { const row = certificateRow(monitor, now); return row ? [row] : [] })
+  return { ok: true, data: filterCertificates(rows, query.data.filter).slice(0, query.data.limit), counts: certificateCounts(rows) }
 })

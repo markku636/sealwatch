@@ -8,6 +8,10 @@
       <div class="flex gap-2 shrink-0">
         <button class="btn btn-secondary" aria-label="Compact monitor list" :class="density === 'compact' ? 'ring-2 ring-primary' : ''" @click="setDensity('compact')">{{ $t('Compact') }}</button>
         <button class="btn btn-secondary" aria-label="Comfortable monitor list" :class="density === 'comfortable' ? 'ring-2 ring-primary' : ''" @click="setDensity('comfortable')">{{ $t('Comfortable') }}</button>
+        <NuxtLink to="/monitors/certificates" class="btn btn-secondary">
+          <UIcon name="i-heroicons-lock-closed" class="w-4 h-4 mr-2" />
+          {{ $t('Certificates') }}
+        </NuxtLink>
         <NuxtLink to="/monitors/groups" class="btn btn-secondary">
           <UIcon name="i-heroicons-folder" class="w-4 h-4 mr-2" />
           Groups

@@ -61,7 +61,7 @@
     <div v-if="expiringCerts.length" class="card card-body mb-6">
       <div class="flex items-center justify-between gap-3 mb-2">
         <h2 class="section-title !mb-0">{{ $t('dashCertificateExpiry') }}</h2>
-        <span class="text-sm text-secondary">{{ expiringCerts.length }} with certificate data</span>
+        <span class="flex items-center gap-3 text-sm text-secondary">{{ expiringCerts.length }} with certificate data<NuxtLink to="/monitors/certificates" class="link" data-testid="cert-view-all">{{ $t('View all') }}</NuxtLink></span>
       </div>
       <div class="overflow-x-auto">
         <table class="table">
