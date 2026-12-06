@@ -212,6 +212,19 @@
               </p>
             </template>
           </div>
+          <!-- 分類問題清單與上一份比較：新出現／已解決的問題、分類分數升降 -->
+          <div v-if="insightChanges(index) && !diffIsEmpty(insightChanges(index))" class="mt-2 text-xs report-diff" data-testid="audit-insight-diff">
+            <p v-if="insightChanges(index)!.scores.length">
+              {{ $t('Category scores') }}:
+              <span v-for="(change, i) in insightChanges(index)!.scores" :key="change.category" :class="change.to >= change.from ? 'text-emerald-500' : 'text-red-500'">{{ i ? $t(', ') : '' }}{{ $t(insightCategoryLabel(change.category)) }} {{ change.from }} → {{ change.to }}</span>
+            </p>
+            <p v-if="insightChanges(index)!.added.length" class="text-red-500">
+              ▼ {{ $t('New issues') }}: <span v-for="(issue, i) in insightChanges(index)!.added" :key="issue.id">{{ i ? $t(', ') : '' }}{{ $t(issue.title) }}</span>
+            </p>
+            <p v-if="insightChanges(index)!.resolved.length" class="text-emerald-500">
+              ▲ {{ $t('Resolved') }}: <span v-for="(issue, i) in insightChanges(index)!.resolved" :key="issue.id">{{ i ? $t(', ') : '' }}{{ $t(issue.title) }}</span>
+            </p>
+          </div>
           <!-- 最新一份展開分類分數＋問題清單；較舊的只放分數卡 -->
           <SiteAuditInsights v-if="item.report?.insights" :insights="item.report.insights" :compact="index > 0" class="mt-3" />
           <details class="mt-2">
@@ -794,7 +807,7 @@
 </template>
 
 <script setup lang="ts">
-import { diffAuditChecks, diffFindings, diffIsEmpty } from '~/utils/report-diff'
+import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
@@ -931,6 +944,10 @@ async function loadAuditReports() {
 function auditChanges(index: number) {
   return diffAuditChecks(auditReports.value[index]?.report, auditReports.value[index + 1]?.report)
 }
+function insightChanges(index: number) {
+  return diffInsights(auditReports.value[index]?.report, auditReports.value[index + 1]?.report)
+}
+const insightCategoryLabel = (category: string) => ({ performance: 'Performance', seo: 'SEO', security: 'Security', bestPractices: 'Best practices' } as Record<string, string>)[category] || category
 function securityChanges(index: number) {
   return diffFindings(securityReports.value[index]?.report, securityReports.value[index + 1]?.report)
 }

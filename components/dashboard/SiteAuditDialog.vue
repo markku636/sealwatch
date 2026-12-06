@@ -37,6 +37,7 @@
           <input v-model.number="minScore" type="number" min="0" max="100" aria-label="Minimum score"
             class="input-field mt-1 w-40" />
         </label>
+        <p class="text-xs text-tertiary" data-testid="threshold-note">{{ $t('The threshold uses the overall score. Category scores (performance, SEO, security, best practices) are shown for guidance and do not decide UP or DOWN.') }}</p>
         <p v-if="error" role="alert" class="text-sm text-red-400">{{ error }}</p>
         <div class="flex flex-wrap justify-end gap-2">
           <button type="button" class="btn btn-secondary" @click="close">Close</button>

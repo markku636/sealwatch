@@ -36,3 +36,16 @@ test('安全：以規則＋位置辨識；新增、修好、嚴重度升降，�
   assert.equal(diffIsEmpty(diffFindings({ findings: [] }, { findings: [] })), true)
   assert.equal(diffIsEmpty(null), true)
 })
+
+test('insight diff lists new and resolved issues and category score changes', async () => {
+  const {diffInsights, diffIsEmpty} = await import('../utils/report-diff')
+  const issue = (id: string, severity: string) => ({id, title:id, severity, category:'seo'})
+  const before = {insights:{categories:{performance:{score:80}, seo:{score:60}}, issues:[issue('h1-missing', 'warning'), issue('csp', 'warning'), issue('lang-missing', 'notice')]}}
+  const after = {insights:{categories:{performance:{score:80}, seo:{score:70}}, issues:[issue('lang-missing', 'notice'), issue('noindex', 'error'), issue('favicon', 'notice')]}}
+  const diff = diffInsights(after, before)!
+  assert.deepEqual(diff.added.map(i => i.id), ['noindex', 'favicon'], 'errors first')
+  assert.deepEqual(diff.resolved.map(i => i.id), ['csp', 'h1-missing'])
+  assert.deepEqual(diff.scores, [{category:'seo', from:60, to:70}])
+  assert.equal(diffInsights(after, {}), null, 'older reports without insights are not compared')
+  assert.equal(diffIsEmpty(diffInsights(after, after)), true)
+})

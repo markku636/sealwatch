@@ -2387,5 +2387,8 @@
   "Worst": "最差",
   "Copy combined summary": "複製合併摘要",
   "Open security scan →": "開啟安全掃描 →",
-  "No combined run yet. Paste URLs above, then run both checks.": "尚未執行合併檢查。請在上方貼上網址，然後執行兩項檢查。"
+  "No combined run yet. Paste URLs above, then run both checks.": "尚未執行合併檢查。請在上方貼上網址，然後執行兩項檢查。",
+  "Category scores": "分類分數",
+  "New issues": "新問題",
+  "The threshold uses the overall score. Category scores (performance, SEO, security, best practices) are shown for guidance and do not decide UP or DOWN.": "門檻使用總分。分類分數（效能、SEO、安全性、最佳實務）僅供參考，不會決定 UP 或 DOWN。"
 }

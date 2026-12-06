@@ -2345,5 +2345,8 @@
   "Worst": "Worst",
   "Copy combined summary": "Copy combined summary",
   "Open security scan →": "Open security scan →",
-  "No combined run yet. Paste URLs above, then run both checks.": "No combined run yet. Paste URLs above, then run both checks."
+  "No combined run yet. Paste URLs above, then run both checks.": "No combined run yet. Paste URLs above, then run both checks.",
+  "Category scores": "Category scores",
+  "New issues": "New issues",
+  "The threshold uses the overall score. Category scores (performance, SEO, security, best practices) are shown for guidance and do not decide UP or DOWN.": "The threshold uses the overall score. Category scores (performance, SEO, security, best practices) are shown for guidance and do not decide UP or DOWN."
 }

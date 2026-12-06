@@ -56,7 +56,30 @@ export function diffFindings(current: { findings?: FindingLike[] } | null | unde
   return diff
 }
 
-export function diffIsEmpty(diff: AuditDiff | FindingDiff | null): boolean {
+export function diffIsEmpty(diff: AuditDiff | FindingDiff | InsightDiff | null): boolean {
   if (!diff) return true
   return Object.values(diff).every(list => list.length === 0)
+}
+
+/** 網站健檢分類問題清單（report.insights）的差異：以問題 id 比對新出現／已解決，另列分類分數升降。 */
+export interface InsightIssueLike { id: string; title: string; severity: string; category: string }
+export interface InsightsLike { categories: Record<string, { score: number }>; issues: InsightIssueLike[] }
+export interface ScoreChange { category: string; from: number; to: number }
+export interface InsightDiff { added: InsightIssueLike[]; resolved: InsightIssueLike[]; scores: ScoreChange[] }
+
+const insightRank: Record<string, number> = { error: 0, warning: 1, notice: 2 }
+
+export function diffInsights(current: { insights?: InsightsLike } | null | undefined, previous: { insights?: InsightsLike } | null | undefined): InsightDiff | null {
+  const now = current?.insights, before = previous?.insights
+  if (!now || !before) return null
+  const beforeIds = new Set(before.issues.map(issue => issue.id)), nowIds = new Set(now.issues.map(issue => issue.id))
+  const bySeverity = (a: InsightIssueLike, b: InsightIssueLike) => (insightRank[a.severity] ?? 3) - (insightRank[b.severity] ?? 3) || a.id.localeCompare(b.id)
+  const scores = Object.keys(now.categories)
+    .filter(category => before.categories[category] && before.categories[category]!.score !== now.categories[category]!.score)
+    .map(category => ({ category, from: before.categories[category]!.score, to: now.categories[category]!.score }))
+  return {
+    added: now.issues.filter(issue => !beforeIds.has(issue.id)).sort(bySeverity),
+    resolved: before.issues.filter(issue => !nowIds.has(issue.id)).sort(bySeverity),
+    scores,
+  }
 }
