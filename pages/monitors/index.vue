@@ -100,8 +100,8 @@
           </div>
           <template v-if="density !== 'compact'">
             <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ getMonitorTypeMeta(monitor.type).label }}</div>
-            <div v-if="monitor.url" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate">
-              {{ monitor.url }}
+            <div v-if="monitor.target" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate font-mono" data-testid="monitor-list-target">
+              {{ monitor.target }}
             </div>
           </template>
           <div class="mt-1 ml-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
