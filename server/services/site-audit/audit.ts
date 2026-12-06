@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parseSeo, type SeoSummary } from './seo'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
@@ -21,6 +22,8 @@ export interface AuditReport {
   grade: 'A' | 'B' | 'C' | 'D' | 'F'
   checks: AuditCheck[]
   redirectChain?: string[]
+  /** HTML 頁面的 SEO 摘要（P8-C6，選填；只在 meta 檢查啟用且是 HTML 時存在）。 */
+  seo?: SeoSummary
 }
 export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword'
 export const auditChecksSchema = z.object({
@@ -276,8 +279,10 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     : skipped('headers', 'Security headers'))
 
   const contentType = String(page?.headers['content-type'] || '').toLowerCase()
+  let seo: SeoSummary | undefined
   if (!enabled('meta')) checks.push(skipped('meta', 'Page metadata'))
   else if (page && /html/.test(contentType)) {
+    seo = parseSeo(page.body)
     const meta = parsePageMeta(page.body)
     const missing = [
       ...(meta.title ? [] : ['title']),
@@ -330,5 +335,6 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     url: input.url, finalUrl: page?.finalUrl || input.url, checkedAt: new Date().toISOString(),
     durationMs: Date.now() - started, score, grade, checks,
     redirectChain: page?.redirectChain || [],
+    ...(seo ? { seo } : {}),
   }
 }

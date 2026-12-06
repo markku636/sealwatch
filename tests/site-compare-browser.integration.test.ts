@@ -6,7 +6,10 @@ import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/ht
 // P8-C1／C3／C7：3 站比較、基準站、最佳／落後標示、安全類別、技術堆疊、單站錯誤隔離。
 // 健檢與安全掃描 API 以固定報告攔截（實際 API 會擋私有網段，測試環境也沒有外網）。
 const audit = (score: number, grade: string, headers: string) => ({ok:true, data:{url:'', finalUrl:'', checkedAt:new Date().toISOString(), durationMs: 1000 - score * 5, score, grade, redirectChain:[''],
-  checks:[{id:'tls',label:'TLS certificate',status:'pass',summary:'valid'},{id:'headers',label:'Security headers',status:headers,summary:headers === 'pass' ? '6/6' : '3/6'}]}})
+  checks:[{id:'tls',label:'TLS certificate',status:'pass',summary:'valid'},{id:'headers',label:'Security headers',status:headers,summary:headers === 'pass' ? '6/6' : '3/6'}],
+  seo:{titleLength: headers === 'pass' ? 52 : 12, descriptionLength: headers === 'pass' ? 120 : null, canonical: headers === 'pass' ? 'https://rival.example/' : null,
+    openGraph:{title:true, description: headers === 'pass', image: headers === 'pass'}, twitterCard:null, jsonLdTypes: headers === 'pass' ? ['Organization'] : [],
+    h1Count:1, hreflangCount:0, imagesMissingAlt: headers === 'pass' ? 0 : 4, imageCount:6, robots:{noindex:false, nofollow:false}}}})
 const scan = (score: number, grade: string, findings: Array<{category:string;severity:string}>, tech: string[]) => ({ok:true, data:{url:'', score, grade, riskLevel: findings.length ? 'high' : 'none', findings, fingerprint:{status:200,title:null,server:'nginx',technologies:tech,finalUrl:'',redirects:0}, warnings:[]}})
 
 test('site compare: 3 sites, baseline, best/behind marks, security and technology rows', {timeout:120000}, async () => {
@@ -60,6 +63,12 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await auditRow.locator('.compare-dot').count(), 1, 'only the rival differs from the baseline (broken site shows "error")' )
     assert.match(await table.locator('tr', {hasText:'Cookies'}).innerText(), /1\s+0/)
     assert.match(await table.locator('tr', {hasText:'Technologies'}).innerText(), /Nuxt[\s\S]*Next\.js, React/)
+    // P8-C6：SEO 區塊
+    assert.equal(await table.getByRole('rowheader', {name:'SEO'}).or(table.locator('tr.compare-section', {hasText:'SEO'})).count() >= 1, true)
+    const canonical = table.locator('tr', {hasText:'Canonical URL'})
+    assert.match(await canonical.innerText(), /missing[\s\S]*yes/)
+    assert.equal(await canonical.locator('td.compare-best').count(), 1)
+    assert.match(await table.locator('tr', {hasText:'Open Graph'}).innerText(), /1\/3[\s\S]*3\/3/)
 
     // 換基準站：第 2 站成為基準，標記跟著變
     await compare.getByRole('radio', {name:/site 2 as baseline/i}).check()

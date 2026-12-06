@@ -25,6 +25,7 @@ const wins = computed(() => winsPerSite(rows.value, sites.value.length))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
   { id: 'audit', title: t('Website audit checks') },
+  { id: 'seo', title: 'SEO' },
   { id: 'security', title: t('Security findings by category') },
   { id: 'technology', title: t('Technology') },
 ] as const).map(section => ({ ...section, rows: rows.value.filter(row => row.section === section.id) })).filter(section => section.rows.length))

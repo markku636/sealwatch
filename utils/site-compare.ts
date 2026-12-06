@@ -15,6 +15,22 @@ export interface CompareAudit {
   finalUrl?: string
   redirectChain?: string[]
   checks: Array<{ id: string; label: string; status: CheckStatus; summary: string }>
+  seo?: CompareSeo
+}
+
+/** 與 server/services/site-audit/seo.ts 的 SeoSummary 同形（前端只讀）。 */
+export interface CompareSeo {
+  titleLength: number | null
+  descriptionLength: number | null
+  canonical: string | null
+  openGraph: { title: boolean; description: boolean; image: boolean }
+  twitterCard: string | null
+  jsonLdTypes: string[]
+  h1Count: number
+  hreflangCount: number
+  imagesMissingAlt: number
+  imageCount: number
+  robots: { noindex: boolean; nofollow: boolean }
 }
 
 export interface CompareSecurity {
@@ -37,7 +53,7 @@ export interface CompareSite {
 export type CompareDirection = 'higher' | 'lower' | 'status' | 'none'
 
 export interface CompareCell { text: string; value: number | null; isBest: boolean; isWorst: boolean; differsFromBaseline: boolean }
-export interface CompareRow { id: string; section: 'summary' | 'audit' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
+export interface CompareRow { id: string; section: 'summary' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
 
 const STATUS_RANK: Record<string, number> = { pass: 3, warn: 2, skip: 1, fail: 0 }
 const SEVERE = new Set(['high', 'critical'])
@@ -115,6 +131,26 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
       const check = site.audit?.checks.find(c => c.id === id)
       return check ? { text: `${check.status} · ${check.summary}`, value: STATUS_RANK[check.status] ?? null } : { text: '—', value: null }
     }), baseline))
+  }
+
+  // SEO（P8-C6）：值用於排名，文字給人看；標題 30–60、描述 70–160 字元視為合適（常見 SEO 工具建議）
+  if (sites.some(s => s.audit?.seo)) {
+    const seoRow = (id: string, label: string, direction: CompareDirection, pick: (seo: CompareSeo) => { text: string; value: number | null }) =>
+      rows.push(makeRow(`seo-${id}`, 'seo', label, direction, sites.map(site => site.audit?.seo ? pick(site.audit.seo) : { text: site.auditError ? 'error' : '—', value: null }), baseline))
+    const inRange = (length: number | null, min: number, max: number) => length == null ? { text: 'missing', value: 0 } : { text: `${length} chars`, value: length >= min && length <= max ? 2 : 1 }
+    seoRow('title', 'Title length', 'higher', seo => inRange(seo.titleLength, 30, 60))
+    seoRow('description', 'Meta description', 'higher', seo => inRange(seo.descriptionLength, 70, 160))
+    seoRow('canonical', 'Canonical URL', 'higher', seo => seo.canonical ? { text: 'yes', value: 1 } : { text: 'missing', value: 0 })
+    seoRow('robots', 'Indexable (robots)', 'higher', seo => seo.robots.noindex ? { text: 'noindex', value: 0 } : { text: seo.robots.nofollow ? 'index, nofollow' : 'index', value: 1 })
+    seoRow('og', 'Open Graph (title/description/image)', 'higher', seo => {
+      const count = Number(seo.openGraph.title) + Number(seo.openGraph.description) + Number(seo.openGraph.image)
+      return { text: `${count}/3`, value: count }
+    })
+    seoRow('twitter', 'Twitter card', 'higher', seo => seo.twitterCard ? { text: seo.twitterCard, value: 1 } : { text: 'missing', value: 0 })
+    seoRow('jsonld', 'Structured data (JSON-LD)', 'higher', seo => seo.jsonLdTypes.length ? { text: seo.jsonLdTypes.join(', '), value: seo.jsonLdTypes.length } : { text: 'none', value: 0 })
+    seoRow('h1', 'H1 headings', 'higher', seo => ({ text: String(seo.h1Count), value: seo.h1Count === 1 ? 1 : 0 }))
+    seoRow('hreflang', 'hreflang alternates', 'none', seo => ({ text: String(seo.hreflangCount), value: null }))
+    seoRow('alt', 'Images missing alt', 'lower', seo => ({ text: `${seo.imagesMissingAlt}/${seo.imageCount}`, value: seo.imagesMissingAlt }))
   }
 
   const categories = Object.keys(SECURITY_CATEGORY_LABELS).filter(category => sites.some(s => s.security?.findings.some(f => f.category === category)))
