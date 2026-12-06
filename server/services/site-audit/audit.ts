@@ -3,7 +3,7 @@ import { parseSeo, type SeoSummary } from './seo'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
-import { executeHttpRequest, isForbiddenAddress, HttpCheckError } from '../monitor/checkers/http-request'
+import { executeHttpRequest, isForbiddenAddress, HttpCheckError, type HttpTiming } from '../monitor/checkers/http-request'
 
 export type AuditStatus = 'pass' | 'warn' | 'fail' | 'skip'
 export interface AuditCheck {
@@ -24,6 +24,8 @@ export interface AuditReport {
   redirectChain?: string[]
   /** HTML 頁面的 SEO 摘要（P8-C6，選填；只在 meta 檢查啟用且是 HTML 時存在）。 */
   seo?: SeoSummary
+  /** D5：最後一跳的請求時間分段（毫秒，選填；舊報告沒有）。 */
+  timing?: HttpTiming
 }
 export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword'
 export const auditChecksSchema = z.object({
@@ -47,6 +49,7 @@ export interface AuditFetchResult {
   finalUrl: string
   tlsInfo?: TLSInfo | null
   redirectChain?: string[]
+  timing?: HttpTiming
 }
 export type AuditFetcher = (url: string, method: 'GET' | 'HEAD') => Promise<AuditFetchResult>
 export interface AuditDeps { fetcher?: AuditFetcher; lookupFn?: typeof lookup }
@@ -336,5 +339,6 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     durationMs: Date.now() - started, score, grade, checks,
     redirectChain: page?.redirectChain || [],
     ...(seo ? { seo } : {}),
+    ...(page?.timing ? { timing: page.timing } : {}),
   }
 }

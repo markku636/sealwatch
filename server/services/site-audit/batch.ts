@@ -19,6 +19,8 @@ export interface BatchAuditRow {
   grade: string | null
   finalUrl: string | null
   durationMs: number
+  /** D5：首位元組時間（毫秒，選填） */
+  ttfbMs?: number | null
   failedChecks: string[]
   error: string | null
   /** Non-passing checks, ready to group by severity/category in the UI. Additive only. */
@@ -50,7 +52,7 @@ export function toFindings(report: AuditReport): BatchFinding[] {
 export function rowFromReport(url: string, report: AuditReport): BatchAuditRow {
   return {
     url, status: 'ok', score: report.score, grade: report.grade,
-    finalUrl: report.finalUrl, durationMs: report.durationMs,
+    finalUrl: report.finalUrl, durationMs: report.durationMs, ttfbMs: report.timing?.ttfb ?? null,
     failedChecks: report.checks.filter(check => check.status === 'fail').map(check => check.id),
     error: null,
     findings: toFindings(report),

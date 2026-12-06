@@ -151,7 +151,7 @@
                 </span>
                 <span v-else class="text-emerald-400">No findings</span>
               </td>
-              <td class="text-sm text-tertiary">{{ row.durationMs }} ms</td>
+              <td class="text-sm text-tertiary">{{ row.durationMs }} ms<span v-if="row.ttfbMs != null" class="block text-xs" :title="$t('Time to first byte')" data-testid="batch-ttfb">TTFB {{ row.ttfbMs }} ms</span></td>
             </tr>
             <tr v-if="expandedUrls.has(row.url)">
               <td colspan="6" class="finding-cell">
@@ -315,6 +315,7 @@ interface BatchRow {
   grade: string | null
   finalUrl: string | null
   durationMs: number
+  ttfbMs?: number | null
   failedChecks: string[]
   error: string | null
   findings?: BatchFinding[]
@@ -753,11 +754,11 @@ function csvCell(value: unknown): string {
 function downloadCsv(): void {
   if (!result.value) return
   const lines = [
-    ['url', 'status', 'score', 'grade', 'findings', 'durationMs', 'failCount', 'warnCount', 'references'].join(','),
+    ['url', 'status', 'score', 'grade', 'findings', 'durationMs', 'ttfbMs', 'failCount', 'warnCount', 'references'].join(','),
     ...result.value.results.map(row => [
       csvCell(row.url), csvCell(row.status), csvCell(row.score), csvCell(row.grade),
       csvCell(row.error || findingsOf(row).map(finding => `${finding.severity}:${finding.id}`).join(' ') || row.failedChecks.join(' ')),
-      csvCell(row.durationMs),
+      csvCell(row.durationMs), csvCell(row.ttfbMs ?? ''),
       csvCell(findingsOf(row).filter(finding => finding.severity === 'fail').length),
       csvCell(findingsOf(row).filter(finding => finding.severity === 'warn').length),
       csvCell(findingsOf(row).map(finding => finding.reference?.url).filter(Boolean).join(' ')),

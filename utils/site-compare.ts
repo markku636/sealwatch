@@ -16,6 +16,8 @@ export interface CompareAudit {
   redirectChain?: string[]
   checks: Array<{ id: string; label: string; status: CheckStatus; summary: string }>
   seo?: CompareSeo
+  /** D5：請求時間分段（毫秒）；connect／tls 為 null 表示連線重用 */
+  timing?: { dns: number; connect: number | null; tls: number | null; ttfb: number; download: number }
 }
 
 /** 與 server/services/site-audit/seo.ts 的 SeoSummary 同形（前端只讀）。 */
@@ -126,6 +128,14 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
   rows.push(makeRow('response-ms', 'summary', 'Audit duration', 'lower', sites.map(s => numberCell(s.audit?.durationMs, ' ms')), baseline))
   rows.push(makeRow('severe-findings', 'summary', 'High / critical findings', 'lower', sites.map(s => s.security ? numberCell(s.security.findings.filter(f => SEVERE.has(f.severity)).length) : { text: '—', value: null }), baseline))
   rows.push(makeRow('redirects', 'summary', 'Redirect hops', 'lower', sites.map(s => s.audit ? numberCell(Math.max(0, (s.audit.redirectChain?.length || 1) - 1)) : { text: '—', value: null }), baseline))
+  // D5：時間分段（WebPageTest 式）。只有新報告有；沒有的站顯示 —、不排名
+  if (sites.some(s => s.audit?.timing)) {
+    const ms = (value: number | null | undefined) => value == null ? { text: '—', value: null } : { text: `${value} ms`, value }
+    rows.push(makeRow('ttfb', 'summary', 'Time to first byte', 'lower', sites.map(s => ms(s.audit?.timing?.ttfb)), baseline))
+    rows.push(makeRow('timing-dns', 'summary', 'DNS lookup', 'lower', sites.map(s => ms(s.audit?.timing?.dns)), baseline))
+    rows.push(makeRow('timing-connect', 'summary', 'TCP connect', 'lower', sites.map(s => ms(s.audit?.timing?.connect)), baseline))
+    rows.push(makeRow('timing-tls', 'summary', 'TLS handshake', 'lower', sites.map(s => ms(s.audit?.timing?.tls)), baseline))
+  }
 
   const checkIds: Array<{ id: string; label: string }> = []
   for (const site of sites) for (const check of site.audit?.checks || []) if (!checkIds.some(c => c.id === check.id)) checkIds.push({ id: check.id, label: check.label })

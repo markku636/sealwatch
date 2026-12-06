@@ -84,3 +84,13 @@ test('P8-C7：每項技術一列，標出共同／獨有；未掃描的站顯示
   assert.deepEqual(rows[1]!.cells.map(c => c.text), ['✓', '✓', '✗', '—'], '大小寫不同視為同一項；未掃描的站是 —')
   assert.ok(rows.every(r => r.direction === 'none'), '技術不參與勝負')
 })
+
+test('D5：時間分段列，低者最佳；沒有 timing 的站顯示 —', () => {
+  const t = (ttfb: number, tls: number | null) => ({ score: 90, grade: 'A', durationMs: 1, checks: [], timing: { dns: 5, connect: 10, tls, ttfb, download: 3 } })
+  const rows = buildCompareMatrix([{ url: 'https://a', audit: t(120, 30) }, { url: 'https://b', audit: t(300, null) }, { url: 'https://c', audit: { score: 90, grade: 'A', durationMs: 1, checks: [] } }])
+  const ttfb = rows.find(r => r.id === 'ttfb')!
+  assert.deepEqual(ttfb.cells.map(c => c.text), ['120 ms', '300 ms', '—'])
+  assert.equal(ttfb.cells[0]!.isBest, true)
+  assert.equal(rows.find(r => r.id === 'timing-tls')!.cells[1]!.text, '—', '連線重用時沒有 TLS 時間')
+  assert.equal(buildCompareMatrix([{ url: 'https://c', audit: { score: 1, grade: 'F', durationMs: 1, checks: [] } }]).some(r => r.id === 'ttfb'), false)
+})

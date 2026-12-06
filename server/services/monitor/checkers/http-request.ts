@@ -48,7 +48,9 @@ export async function resolveDestination(url:URL,signal:AbortSignal,allowPrivate
   if(!addresses.length||addresses.some(({address})=>isForbiddenAddress(address,allowPrivate)))throw new HttpCheckError('DESTINATION_DENIED')
   return addresses[0]!
 }
-export interface HttpRequestResult { status:number; headers:Record<string,string>; body:string; elapsed:number; tlsInfo?:TLSInfo|null }
+/** D5：請求時間分段（毫秒）。連線重用時沒有 connect／tls（null）。 */
+export interface HttpTiming { dns:number; connect:number|null; tls:number|null; ttfb:number; download:number }
+export interface HttpRequestResult { status:number; headers:Record<string,string>; body:string; elapsed:number; tlsInfo?:TLSInfo|null; timing?:HttpTiming }
 function certificate(response:IncomingMessage):TLSInfo|null{
   const socket=response.socket as TLSSocket
   if(typeof socket.getPeerCertificate!=='function')return null
@@ -73,8 +75,11 @@ function normalizeHeaders(input:unknown):Record<string,string>{
   return headers
 }
 async function rawSingleRequest(url:URL,method:string,headers:Record<string,string>,body:string|undefined,ignoreTls:boolean,signal:AbortSignal,start:number,allowPrivate?:boolean):Promise<HttpRequestResult & {location?:string}>{
+  const lookupStart=Date.now()
   const destination=await resolveDestination(url,signal,allowPrivate)
+  const lookupEnd=Date.now()
   if(signal.aborted)throw new HttpCheckError('TIMEOUT')
+  let connectAt:number|null=null,tlsAt:number|null=null,firstByteAt=0
   return new Promise((resolve,reject)=>{
     let complete=false;const streams:Readable[]=[]
     const finish=(error?:Error,result?:HttpRequestResult & {location?:string})=>{
@@ -87,6 +92,7 @@ async function rawSingleRequest(url:URL,method:string,headers:Record<string,stri
       lookup:((_host:any,options:any,callback:any)=>options?.all?callback(null,[destination]):callback(null,destination.address,destination.family)) as any,
       maxHeaderSize:32768,
     },response=>{
+      firstByteAt=Date.now()
       streams.push(response)
       const responseHeaders=Object.fromEntries(Object.entries(response.headers).filter(([,value])=>value!==undefined).map(([key,value])=>[key,Array.isArray(value)?value.join(', '):String(value)]))
       const tlsInfo=certificate(response),status=response.statusCode||0
@@ -101,7 +107,17 @@ async function rawSingleRequest(url:URL,method:string,headers:Record<string,stri
       response.once('aborted',()=>finish(new HttpCheckError('NETWORK_ERROR')))
       for(const source of streams)source.once('error',()=>finish(new HttpCheckError('INVALID_RESPONSE')))
       stream.on('data',(chunk:Buffer)=>{length+=chunk.length;if(length>MAX_RESPONSE_BYTES){finish(new HttpCheckError('RESPONSE_TOO_LARGE'));return}chunks.push(chunk)})
-      stream.once('end',()=>finish(undefined,{status,headers:responseHeaders,body:Buffer.concat(chunks,length).toString('utf8'),elapsed:Date.now()-start,tlsInfo,...(location?{location}:{})}))
+      stream.once('end',()=>{
+        const endAt=Date.now(),connected=connectAt??lookupEnd
+        const timing:HttpTiming={dns:lookupEnd-lookupStart,connect:connectAt===null?null:connectAt-lookupEnd,tls:tlsAt===null?null:tlsAt-connected,ttfb:firstByteAt-(tlsAt??connected),download:endAt-firstByteAt}
+        finish(undefined,{status,headers:responseHeaders,body:Buffer.concat(chunks,length).toString('utf8'),elapsed:endAt-start,tlsInfo,timing,...(location?{location}:{})})
+      })
+    })
+    // D5：新連線才有 connect／secureConnect；keep-alive 重用的 socket 兩者都是 null
+    request.once('socket',socket=>{
+      if(!(socket as any).connecting)return
+      socket.once('connect',()=>{connectAt=Date.now()})
+      if(url.protocol==='https:')socket.once('secureConnect',()=>{tlsAt=Date.now()})
     })
     const abort=()=>finish(new HttpCheckError('TIMEOUT'))
     signal.addEventListener('abort',abort,{once:true})

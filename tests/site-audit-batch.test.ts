@@ -78,3 +78,10 @@ test('batch audit exposes grouped, bounded findings with references', async () =
   // Summary counts must keep their original meaning after adding findings.
   assert.deepEqual([result.passed, result.failed, result.errors], [0, 1, 0])
 })
+
+test('D5：批次列帶首位元組時間；舊報告沒有 timing 時是 null', async () => {
+  const { rowFromReport } = await import('../server/services/site-audit/batch')
+  const report: any = { url: 'https://a', finalUrl: 'https://a/', checkedAt: '', durationMs: 50, score: 90, grade: 'A', checks: [] }
+  assert.equal(rowFromReport('https://a', { ...report, timing: { dns: 1, connect: 2, tls: 3, ttfb: 42, download: 1 } }).ttfbMs, 42)
+  assert.equal(rowFromReport('https://a', report).ttfbMs, null)
+})

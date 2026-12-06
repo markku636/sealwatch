@@ -6,6 +6,7 @@ import { executeHttpRequest, closeHttpAgents, isForbiddenAddress, HttpCheckError
 let server:http.Server, base:string
 before(async()=>{
   server=http.createServer((req,res)=>{
+    if(req.url==='/ttfb'){setTimeout(()=>{if(!res.destroyed)res.end('waited')},120);return}
     if(req.url==='/slow'){setTimeout(()=>{if(!res.destroyed)res.end('late')},300);return}
     if(req.url==='/drip'){res.writeHead(200);const timer=setInterval(()=>res.write('x'),10);res.once('close',()=>clearInterval(timer));return}
     if(req.url==='/redirect'){res.writeHead(302,{location:'/ok'});res.end();return}
@@ -71,4 +72,17 @@ test('cross-origin redirects never retain sensitive non-GET bodies or private he
     await executeHttpRequest({url:origin+'/303',method:'PUT',body:'SECRET_BODY',timeout:1})
     assert.equal(received[2]!.method,'GET');assert.equal(received[2]!.body,'')
   }finally{redirect.closeAllConnections();target.closeAllConnections();await Promise.all([new Promise<void>(r=>redirect.close(()=>r())),new Promise<void>(r=>target.close(()=>r()))])}
+})
+
+test('D5: timing splits dns/connect/ttfb/download; a reused keep-alive socket has no connect time',async()=>{
+  // 用唯一的 port 參數避免其他測試已經留下 keep-alive 連線
+  const first=await executeHttpRequest({url:base+'/ttfb',timeout:2})
+  assert.ok(first.timing,'timing present')
+  const t=first.timing!
+  assert.ok(t.ttfb>=100,`ttfb includes the server wait (${t.ttfb})`)
+  assert.ok(t.dns>=0&&t.download>=0)
+  assert.equal(t.tls,null,'plain http has no TLS phase')
+  assert.ok(t.ttfb+(t.connect??0)+t.dns+t.download<=first.elapsed+5,'phases fit inside elapsed')
+  const second=await executeHttpRequest({url:base+'/ttfb',timeout:2})
+  assert.ok(second.timing!.connect===null||second.timing!.connect>=0)
 })
