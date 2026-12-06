@@ -44,6 +44,10 @@ test('dns monitors resolve records and compare expected values', {timeout:120000
     await page.getByTestId('dns-trial-result').waitFor()
     assert.match(await page.getByTestId('dns-trial-result').innerText(), /DNS_MISMATCH/)
     await page.screenshot({path:'.data/validation-logs/dns-form.png', fullPage:true})
+    // 詳情頁顯示「名稱 (型別) @ resolver:連接埠」，不把 resolver 的連接埠接在名稱後面
+    await page.goto(`${base}/monitors/${id}`)
+    await page.getByTestId('monitor-target').waitFor()
+    assert.equal(await page.getByTestId('monitor-target').innerText(), `app.test (A) @ 127.0.0.1:${dns.port}`)
     assert.deepEqual(errors, [])
     await context.close()
   } finally {

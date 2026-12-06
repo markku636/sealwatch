@@ -30,10 +30,10 @@
             <div class="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400">
               <span class="uppercase font-medium text-gray-700 dark:text-gray-300">{{ monitor.type }}</span>
               <span>|</span>
-              <a v-if="monitor.url" :href="monitor.url" target="_blank" class="link truncate max-w-md">
-                {{ monitor.url }}
+              <a v-if="target?.href" :href="target.href" target="_blank" rel="noopener noreferrer" class="link truncate max-w-md">
+                {{ target.text }}
               </a>
-              <span v-else-if="monitor.hostname">{{ monitor.hostname }}{{ monitor.port ? `:${monitor.port}` : '' }}</span>
+              <span v-else-if="target" class="font-mono truncate max-w-md" data-testid="monitor-target">{{ target.text }}</span>
             </div>
             <div v-if="monitor.groupId || monitor.bruno" class="flex items-center gap-2 mt-2 text-sm flex-wrap">
               <NuxtLink v-if="monitor.groupId" to="/monitors/groups" class="origin-chip" :title="$t('Group: {path}', { path: pathOf(monitor.groupId) })">
@@ -791,6 +791,7 @@ import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
 import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
 import { summarizeCadence } from '~/utils/heartbeat-cadence'
+import { monitorTarget } from '~/utils/monitor-target'
 import { describeHeartbeat, heartbeatEventQuery } from '~/utils/heartbeat-inspector'
 const { canEdit, canManage } = useWorkspace()
 const { pathOf, load: loadGroups } = useMonitorGroups()
@@ -811,6 +812,7 @@ const { $socket } = useNuxtApp()
 
 const monitorId = computed(() => Number(route.params.id))
 const monitor = ref<any>(null)
+const target = computed(() => monitor.value ? monitorTarget(monitor.value) : null)
 const compositeCard = ref<{ load: () => Promise<void> } | null>(null)
 const exportingBruno = ref(false)
 

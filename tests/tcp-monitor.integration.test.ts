@@ -32,6 +32,8 @@ test('tcp monitors connect, schedule and test from the form', {timeout:120000}, 
       }
       throw new Error('no state')
     }
+    // 新監控首次檢查會錯開（全套測試時佇列也忙）；立即檢查讓結果可預期
+    await data(await request(`/api/v1/monitors/${id}/check-now`, 'POST', identity, scope))
     const up = await freshState(null)
     assert.equal(up.status, 1); assert.equal(up.checkCode, 'CHECK_OK')
 
