@@ -150,7 +150,8 @@ test('browser closes a drilled day with Escape and restores focus', {timeout:600
     assert.equal(await page.getByText(`${day} (UTC)`).count(), 0)
     assert.equal(await page.evaluate(expected => document.activeElement?.getAttribute('title')?.startsWith(expected), day), true, 'focus returns to the original day')
     assert.equal(await cell.getAttribute('aria-pressed'), 'false')
-    assert.equal(await page.locator('.uptime-history button[tabindex="0"]').count(), 1, 'still a single tab stop')
+    // 只算日期格（aria-pressed）：同區的範圍下拉（AppSelect 觸發鈕）本來就該在 tab 順序裡
+    assert.equal(await page.locator('.uptime-history button[aria-pressed][tabindex="0"]').count(), 1, 'still a single tab stop')
 
     await cell.click()
     await page.getByText(`${day} (UTC)`).first().waitFor()
@@ -182,9 +183,9 @@ test('browser navigates heatmap days with arrow keys', {timeout:60000}, async ()
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/monitors/${monitor.data.id}`)
     await page.locator('.uptime-history [title^="20"]').first().waitFor()
-    assert.equal(await page.locator('.uptime-history button[tabindex="0"]').count(), 1, 'only one day is in the tab order')
+    assert.equal(await page.locator('.uptime-history button[aria-pressed][tabindex="0"]').count(), 1, 'only one day is in the tab order')
 
-    const start = page.locator('.uptime-history button[tabindex="0"]')
+    const start = page.locator('.uptime-history button[aria-pressed][tabindex="0"]')
     const startTitle = await start.getAttribute('title')
     await start.focus()
     await page.keyboard.press('ArrowLeft')
