@@ -725,8 +725,9 @@ function formatLastUpdated(date: Date | null) {
         'status-page-auto'
       ]"
     >
-      <!-- Loading State -->
-      <div v-if="loading" class="flex items-center justify-center min-h-screen">
+      <!-- Loading State：只在第一次載入顯示全頁轉圈。之後切群組、換頁、搜尋、只看異常都會重新載入，
+           若每次都換成全頁轉圈，整頁會被卸載：搜尋框每打一個字就失焦、捲動位置跳回頂端、摘要卡重播淡入動畫。 -->
+      <div v-if="loading && !statusPage" class="flex items-center justify-center min-h-screen">
         <div class="text-center">
           <div class="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p class="text-gray-500 dark:text-gray-400">Loading status page...</p>
@@ -769,7 +770,7 @@ function formatLastUpdated(date: Date | null) {
       </div>
 
       <!-- Main Status Page Content -->
-      <div v-else class="status-page-content">
+      <div v-else class="status-page-content" :aria-busy="loading" data-testid="status-page-content">
       <!-- Edit Mode Toggle (for authenticated users) -->
       <div 
         v-if="canEdit" 

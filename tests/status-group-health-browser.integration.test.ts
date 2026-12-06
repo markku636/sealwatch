@@ -48,6 +48,18 @@ test('status page group tabs show down and maintenance counts', {timeout:120000}
     const problems = await data(await request(`/api/v1/status-pages/${slug}/monitors?page=1&problems=1`))
     const problemTabs = (problems.data.groupTabs as Array<{name: string, count: number, total: number}>).map(t => [t.name, t.count, t.total]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
     assert.deepEqual(problemTabs, [['API', 3, 3], ['Web', 0, 2]])
+    // 重新載入資料時不卸載整頁：搜尋框打字不失焦、內容節點保持同一個
+    await page.evaluate(() => { (window as any).__content = document.querySelector('[data-testid=status-page-content]') })
+    const searchBox = page.getByRole('searchbox', {name: 'Search monitors'})
+    await searchBox.click()
+    await page.keyboard.type('Health', {delay: 80})
+    await page.waitForTimeout(800)
+    assert.equal(await searchBox.inputValue(), 'Health')
+    assert.ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Search monitors'), 'search box keeps focus while results reload')
+    assert.ok(await page.evaluate(() => (window as any).__content === document.querySelector('[data-testid=status-page-content]')), 'page content is not torn down by reloads')
+    await searchBox.fill('')
+    await page.waitForTimeout(500)
+
     const toggle = page.getByTestId('problems-only-toggle')
     await toggle.click()
     await page.waitForFunction(() => location.search.includes('problems=1'))

@@ -708,8 +708,18 @@ html.dark .badge.bg-gray-700.text-gray-400 {
   }
 }
 
+/* 摘要卡數字：原本沒有字級／字重，等於 16px 一般字，和標籤分不出主次（2026-12-06 量到）。
+   淡色只出現在 count-up 動畫的前 0.5 秒；尊重「減少動態效果」。 */
 .stat-value {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   animation: count-up 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-value { animation: none; }
 }
 
 /* Stat label styles */
