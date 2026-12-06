@@ -72,8 +72,13 @@ export function useKeyboardShortcuts() {
     shortcuts.value = [...defaultShortcuts]
     
     const handleKeydown = (event: KeyboardEvent) => {
-      // Skip if typing in an input
       const target = event.target as HTMLElement
+      // Escape 在選單、彈窗、對話框裡要交給那個元件自己關閉。全域處理器先 preventDefault 的話，
+      // reka-ui 的 DismissableLayer 會以為已經處理過而不關閉（2026-12-06：AppSelect 按 Escape 只失焦、選單不關）。
+      if (event.key === 'Escape' && (event.defaultPrevented
+        || target?.closest?.('[data-dismissable-layer],[role=dialog],[role=listbox],[role=menu]')
+        || document.querySelector('[data-dismissable-layer][data-state=open]'))) return
+      // Skip if typing in an input
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
         // Only allow Escape in inputs
         if (event.key !== 'Escape') return

@@ -68,9 +68,10 @@ test('composite monitor combines child states and is created from the form', {ti
     for (const name of ['Web', 'API']) await page.locator('[role=listbox] [role=option]', {hasText: new RegExp(`^\\s*${name}\\s*$`)}).click()
     assert.equal(await page.locator('[role=listbox] [role=option]', {hasText:'DB'}).count(), 1, 'children are offered')
     assert.equal(await page.locator('[role=listbox] [role=option]', {hasText:'Combined'}).count(), 0, 'other composites are not offered')
-    // 關閉選單（點選單外的標題）；選單開著時第一下外部點擊只會關選單
-    await page.getByTestId('composite-settings').locator('h2').click()
+    // Escape 關閉選單、焦點回到觸發鈕（全域快捷鍵不再搶先 preventDefault）
+    await page.keyboard.press('Escape')
     await page.locator('[role=listbox]').waitFor({state:'detached'})
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-haspopup')), 'listbox', 'focus returns to the trigger')
     await page.getByTestId('composite-rule').selectOption('any')
     await page.screenshot({path:'.data/validation-logs/composite-form.png', fullPage:true})
     await page.getByRole('button', {name:'Create Monitor', exact:true}).click()
