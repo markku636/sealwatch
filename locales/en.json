@@ -1982,5 +1982,6 @@
   "Site A / Site B / minScore; UP only when both sites meet the threshold": "Site A / Site B / minScore; UP only when both sites meet the threshold",
   "minScore + categories (optional)": "minScore + categories (optional)",
   "Add at least one viewport; labels must be unique and width/height must not be empty.": "Add at least one viewport; labels must be unique and width/height must not be empty.",
-  "Diff threshold must be between 0 and 1.": "Diff threshold must be between 0 and 1."
+  "Diff threshold must be between 0 and 1.": "Diff threshold must be between 0 and 1.",
+  "minScore + categories, failOn and ignoreRules (optional)": "minScore + categories, failOn and ignoreRules (optional)"
 }

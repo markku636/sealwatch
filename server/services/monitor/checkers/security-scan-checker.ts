@@ -7,7 +7,8 @@ import { Prisma } from '@prisma/client'
 import type { CheckResult } from '../checker'
 import { runSecurityScan } from '../../security-scan/scan'
 import type { SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
-import { SECURITY_SCAN_CATEGORIES } from '../../../../shared/types/security-scan'
+import { SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
+import { evaluateGate } from '../../../../shared/security-gate'
 import { workerPrisma } from '../../../utils/worker-prisma'
 
 const categorySchema = z.object(Object.fromEntries(
@@ -18,6 +19,10 @@ export const securityScanConfigSchema = z.object({
   url: z.string().url().max(8192).optional(),
   minScore: z.number().int().min(0).max(100).default(60),
   categories: categorySchema.optional(),
+  // P7-S2／S7：嚴重度門檻與已接受風險。設了 failOn，就只有「門檻以上、未列在 ignoreRules」的發現會讓監控 DOWN
+  // （分數門檻 minScore 仍同時生效）。用法同手動掃描 API 的 CI 閘門。
+  failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
+  ignoreRules: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
 }).strict()
 
 export interface SecurityScanCheckDeps {
@@ -85,14 +90,19 @@ export async function checkSecurityScan(
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {
       try { await deps.saveReport(monitor.id, report) } catch { /* 報告保存失敗不影響判定 */ }
     }
-    const up = report.score >= config.minScore
-    const top = report.findings[0]
+    const scoreOk = report.score >= config.minScore
+    const gate = config.failOn ? evaluateGate(report.findings, { failOn: config.failOn, ignoreRules: config.ignoreRules }) : null
+    const up = scoreOk && (!gate || gate.passed)
+    const ignored = new Set(config.ignoreRules || [])
+    // 訊息裡的「top」挑沒被接受的發現，否則已接受的風險會一直佔住最顯眼的位置
+    const top = report.findings.find(finding => !ignored.has(finding.rule)) || report.findings[0]
+    const blocking = gate && !gate.passed ? ` · ${gate.blockingKeys.length} blocking ≥ ${gate.failOn}` : ''
     return {
       status: up ? 1 : 0,
       // ping 在 security-scan 代表分數（0–100），不是毫秒。
       ping: report.score,
-      code: up ? 'SCAN_OK' : 'SCAN_LOW',
-      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${top ? ` · top: ${top.title}` : ''}`,
+      code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : 'SCAN_BLOCKING_FINDINGS',
+      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'SCAN_ERROR', msg: String(error?.message || error).slice(0, 200) }

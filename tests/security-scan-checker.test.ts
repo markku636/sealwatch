@@ -71,3 +71,25 @@ test('bad config and missing URL return CONFIG_ERROR', async () => {
   const missing = await checkSecurityScan({}, Date.now(), undefined, { scan: async () => report(90) })
   assert.equal(missing.code, 'CONFIG_ERROR')
 })
+
+test('P7-S2/S7: failOn blocks only unaccepted findings at or above the threshold', async () => {
+  const withHigh = () => {
+    const base = report(80)
+    base.findings.push({ ...base.findings[0]!, key: 'tls.legacy|', rule: 'tls.legacy', category: 'tls', severity: 'high', title: 'Legacy TLS' })
+    return base
+  }
+  const run = (config: object) => checkSecurityScan({ url: 'https://example.com', body: JSON.stringify(config) }, Date.now(), undefined, { scan: async () => withHigh() })
+  const blocked = await run({ minScore: 60, failOn: 'high' })
+  assert.equal(blocked.status, 0)
+  assert.equal(blocked.code, 'SCAN_BLOCKING_FINDINGS')
+  assert.match(blocked.msg, /1 blocking ≥ high/)
+  const accepted = await run({ minScore: 60, failOn: 'high', ignoreRules: ['tls.legacy'] })
+  assert.equal(accepted.status, 1)
+  assert.match(accepted.msg, /1 accepted · top: 缺少 CSP/, 'top skips the accepted finding')
+  assert.equal((await run({ minScore: 60, failOn: 'critical' })).status, 1)
+  assert.equal((await run({ minScore: 60 })).status, 1, 'no failOn: score only, as before')
+  const lowScore = await checkSecurityScan({ url: 'https://example.com', body: JSON.stringify({ minScore: 90, failOn: 'critical' }) }, Date.now(), undefined, { scan: async () => withHigh() })
+  assert.equal(lowScore.code, 'SCAN_LOW', 'score threshold still applies')
+  const bad = await run({ failOn: 'severe' })
+  assert.equal(bad.code, 'CONFIG_ERROR')
+})

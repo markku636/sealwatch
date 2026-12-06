@@ -2024,5 +2024,6 @@
   "Site A / Site B / minScore; UP only when both sites meet the threshold": "Site A / Site B / minScore；兩站都達門檻才算 UP",
   "minScore + categories (optional)": "minScore + categories（可選）",
   "Add at least one viewport; labels must be unique and width/height must not be empty.": "請至少填一個 viewport，label 不可重複，寬高不可為空。",
-  "Diff threshold must be between 0 and 1.": "差異閾值必須在 0 到 1 之間。"
+  "Diff threshold must be between 0 and 1.": "差異閾值必須在 0 到 1 之間。",
+  "minScore + categories, failOn and ignoreRules (optional)": "minScore＋categories、failOn 與 ignoreRules（選填）"
 }
