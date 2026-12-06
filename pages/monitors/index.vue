@@ -104,7 +104,7 @@
             <span :class="uptimeTone(uptimeValue(monitor))">24h: {{ uptimeLabel(monitor.id) }}</span>
             <span v-if="latestPing(monitor)">Response: {{ latestPing(monitor) }}ms</span>
             <span :title="monitor.heartbeats?.[0]?.time ? String(monitor.heartbeats[0].time) : ''">Last check: {{ lastCheck(monitor) }}</span>
-            <span v-if="checkCode(monitor)" class="text-red-400">{{ checkCode(monitor) }}</span>
+            <span v-if="checkCode(monitor)" class="text-red-400"><CommonCheckCode :code="checkCode(monitor)" :show-description="false" /></span>
           </div>
         </NuxtLink>
       </div>

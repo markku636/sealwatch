@@ -99,6 +99,10 @@ test('composite monitor combines child states and is created from the form', {ti
     assert.equal(await card.getByTestId('composite-child').count(), 3)
     assert.match(await card.getByTestId('composite-child').nth(1).innerText(), /API[\s\S]*down/i)
     await card.screenshot({path:'.data/validation-logs/composite-children.png'})
+    // 檢查碼有白話說明（心跳只存碼）
+    const codes = page.getByTestId('check-code').filter({hasText:'COMPOSITE_RULE_FAILED'})
+    await codes.first().waitFor()
+    assert.equal(await codes.first().getAttribute('title'), 'Combined monitors did not meet the rule')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -313,7 +313,7 @@
                 <span class="text-secondary">{{ inspected.timeUtc }} (UTC)</span>
                 <span class="text-secondary">{{ inspected.ping }}</span>
               </div>
-              <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: {{ inspected.checkCode }}</div>
+              <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: <CommonCheckCode :code="inspected.checkCode" /></div>
               <div class="flex items-center gap-2">
                 <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
                 <button type="button" class="btn btn-secondary text-xs" @click="closeInspectorAndFocus">{{ $t('Close') }}</button>
@@ -368,7 +368,7 @@
                 <td class="text-secondary">{{ episode.start || '—' }}</td>
                 <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
                 <td class="text-red-400">{{ episode.checks }}</td>
-                <td class="text-secondary">{{ episode.checkCode || '—' }}</td>
+                <td class="text-secondary"><CommonCheckCode :code="episode.checkCode" :show-description="false" /></td>
               </tr>
             </tbody>
           </table>
@@ -460,7 +460,7 @@
                 <td><span class="badge" :class="getStatusBadgeClass(beat.status)">{{ getStatusText(beat.status) }}</span></td>
                 <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
                 <td class="text-secondary">{{ beat.msg || '—' }}</td>
-                <td class="text-secondary">{{ beat.checkCode || '—' }}</td>
+                <td class="text-secondary"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
               </tr>
             </tbody>
           </table>
@@ -684,7 +684,7 @@
                 <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
                 <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
-                <td class="text-gray-600 dark:text-gray-400">{{ beat.checkCode || '—' }}</td>
+                <td class="text-gray-600 dark:text-gray-400"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
               </tr>
               <tr v-if="initialHistoryLoading"><td colspan="5" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
               <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
@@ -754,7 +754,7 @@
           <div class="grid gap-3 md:grid-cols-3 mt-4 text-sm">
             <div class="card card-body !p-3">
               <div class="text-xs text-tertiary">{{ $t('Latest') }}</div>
-              <div class="font-medium text-highlighted">{{ investigation.latest?.checkCode || '—' }}</div>
+              <div class="font-medium text-highlighted"><CommonCheckCode :code="investigation.latest?.checkCode" /></div>
               <div class="text-xs text-toned">{{ investigation.latest?.time || '' }}</div>
             </div>
             <div class="card card-body !p-3">

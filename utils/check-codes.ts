@@ -1,0 +1,65 @@
+/**
+ * 檢查碼的白話說明。心跳只存固定訊息＋檢查碼（不存 checker 的自由文字，避免外洩），
+ * 所以畫面要靠這張表把 `SCAN_NEW_SEVERE` 之類的碼翻成人話。說明是英文 i18n 鍵，zh-TW 在 locales。
+ */
+export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  // 一般
+  CHECK_OK: 'Check passed',
+  CHECK_COMPLETE: 'Check completed',
+  CHECK_ERROR: 'The check could not run',
+  CONFIG_ERROR: 'Invalid or unsupported monitor configuration',
+  TIMEOUT: 'Request deadline exceeded',
+  ABORTED: 'Check was cancelled',
+  RUN_DEADLINE: 'Check ran past its time limit',
+  SHUTDOWN: 'Check stopped because the worker was shutting down',
+  LEASE_LOST: 'Another worker took over this check',
+  LEASE_EXPIRED: 'The worker lease expired before the check finished',
+  LEASE_EXPIRED_DURING_COMPLETION: 'The worker lease expired while saving the result',
+  CONFIG_CHANGED: 'Settings changed while the check was running',
+  MAINTENANCE: 'In a maintenance window',
+  PUSH_MISSED: 'No push received in time',
+  STILL_DOWN: 'Still down (reminder)',
+  SLOW_RESPONSE: 'Response time above the alert threshold',
+  TLS_EXPIRY: 'TLS certificate expires soon',
+  // HTTP
+  HTTP_STATUS: 'HTTP status was not accepted',
+  NETWORK_ERROR: 'Network request failed',
+  DESTINATION_DENIED: 'Destination is not permitted',
+  REDIRECT_LIMIT: 'Redirect limit exceeded',
+  RESPONSE_TOO_LARGE: 'Response exceeds the byte limit',
+  REQUEST_TOO_LARGE: 'Request exceeds the byte limit',
+  INVALID_RESPONSE: 'Invalid HTTP response',
+  INVALID_JSON: 'Response is not valid bounded JSON',
+  AUTH_ERROR: 'Authentication request failed',
+  ASSERTIONS_FAILED: 'Response assertions failed',
+  KEYWORD_MISMATCH: 'Keyword condition failed',
+  JSON_QUERY_MISMATCH: 'JSON query condition failed',
+  // 健檢／比較／掃描
+  AUDIT_OK: 'Audit score at or above the minimum',
+  AUDIT_LOW: 'Audit score below the minimum',
+  AUDIT_ERROR: 'Audit could not run',
+  COMPARE_OK: 'Both sites reached the minimum score',
+  COMPARE_LOW: 'A compared site scored below the minimum',
+  COMPARE_ERROR: 'Comparison could not run',
+  COMPARE_CONFIG: 'Invalid comparison settings',
+  SCAN_OK: 'Security scan passed',
+  SCAN_LOW: 'Security score below the minimum',
+  SCAN_ERROR: 'Security scan could not run',
+  SCAN_BLOCKING_FINDINGS: 'Findings at or above the severity threshold',
+  SCAN_NEW_SEVERE: 'New high or critical finding since the previous scan',
+  // 瀏覽器流程／視覺
+  FLOW_OK: 'Browser flow passed',
+  FLOW_ERROR: 'Browser flow could not run',
+  FLOW_STEP_FAILED: 'A browser flow step failed',
+  VISUAL_OK: 'Layout matches the baseline',
+  VISUAL_DIFF: 'Layout differs from the baseline',
+  LAYOUT_RULE: 'A layout rule failed',
+  BASELINE_STALE: 'The baseline is out of date and needs review',
+  // 組合
+  COMPOSITE_RULE_FAILED: 'Combined monitors did not meet the rule',
+}
+
+export function describeCheckCode(code: string | null | undefined): string | null {
+  if (!code) return null
+  return CHECK_CODE_DESCRIPTIONS[code] ?? null
+}
