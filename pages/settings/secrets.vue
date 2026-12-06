@@ -288,4 +288,6 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
 </template>
 <style scoped>
 .field { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: .5rem; background: transparent; padding: .6rem .8rem; }
+/* 下拉選單維持全站一致外觀（P9-U1）：只套到 input／textarea，不套到 select.app-select */
+select.app-select.field { border-color: var(--border-color); border-radius: .375rem; background-color: var(--bg-secondary); padding: .25rem .75rem; height: 2.375rem; }
 </style>
