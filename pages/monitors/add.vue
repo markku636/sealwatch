@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { CREATABLE_MONITOR_TYPES } from '#shared/monitor-types'
 definePageMeta({middleware:['auth']})
 // Only fully implemented, individually creatable types may be preselected from ?type=.
-const creatableTypes=['http','keyword','json-query','elk','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push']
+// 型別清單的唯一來源：shared/monitor-types.ts
+const creatableTypes:readonly string[]=CREATABLE_MONITOR_TYPES
 const route=useRoute()
 const requestedType=typeof route.query.type==='string'?route.query.type:''
 const initialTypeProps=computed(()=>creatableTypes.includes(requestedType)?{initialType:requestedType}:{})

@@ -1,5 +1,6 @@
 import {Prisma} from '@prisma/client'
 import {prisma} from '../../utils/prisma'
+import {SCHEDULED_MONITOR_TYPES} from '../../../shared/monitor-types'
 export interface MonitorLease {id:number;workspaceId:number;environmentId:number;runId:string;leaseOwner:string;leaseToken:bigint;leaseUntil:Date;claimedConfigVersion:number;configVersion:number;scheduledFor:Date;[key:string]:any}
 export async function claimMonitors(owner:string,limit:number,leaseMs:number,db:any=prisma,excludeIds:number[]=[],excludeOrigins:string[]=[],originCapacity?:{limit:number;remaining:Record<string,number>}):Promise<MonitorLease[]>{
   if(!owner||!Number.isSafeInteger(limit)||limit<1||limit>256||!Number.isSafeInteger(leaseMs)||leaseMs<100||leaseMs>120000)throw new Error('Invalid claim options')
@@ -7,7 +8,7 @@ export async function claimMonitors(owner:string,limit:number,leaseMs:number,db:
     const ids=await tx.$queryRaw(Prisma.sql`
       WITH due AS MATERIALIZED (
         SELECT id,origin_hint,next_check_at FROM monitors
-        WHERE active AND type IN ('http','keyword','json-query','elk','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan')
+        WHERE active AND type IN (${Prisma.join([...SCHEDULED_MONITOR_TYPES])})
           ${excludeIds.length?Prisma.sql`AND id NOT IN (${Prisma.join(excludeIds)})`:Prisma.empty}
           ${excludeOrigins.length?Prisma.sql`AND (origin_hint IS NULL OR origin_hint NOT IN (${Prisma.join(excludeOrigins)}))`:Prisma.empty}
           AND next_check_at<=statement_timestamp()

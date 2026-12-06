@@ -14,10 +14,10 @@
           <label class="input-label">Monitor Type <span class="text-red-400">*</span></label>
           <CommonAppNativeSelect v-model="form.type" aria-label="Monitor type" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
-              {{ type.label }}{{ ['http','keyword','json-query','elk','push','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'].includes(type.value) ? '' : ' (unsupported)' }}
+              {{ type.label }}{{ RUNTIME_SUPPORTED.includes(type.value) ? '' : ' (unsupported)' }}
             </option>
           </CommonAppNativeSelect>
-          <p v-if="!['http','keyword','json-query','elk','push','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan'].includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
+          <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">首次檢查會建立基準並顯示正常；之後每個 viewport 都會比對版面規則與截圖差異。基準失效時需到監控詳情頁接受新基準。</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.</p>
@@ -1298,12 +1298,15 @@
 
 <script setup lang="ts">
 import type { AssertionSet } from '../../shared/types/assertions'
+import { CREATABLE_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES } from '#shared/monitor-types'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
 // Local whitelist: the shared R1 type list also holds legacy/group/manual entries
 // that cannot be created from this form.
-const creatableTypes = ['http','keyword','json-query','elk','bruno','browser-flow','site-audit','site-compare','security-scan','visual-diff','push'] as const
+// 型別清單的唯一來源：shared/monitor-types.ts（P4 型別註冊表）
+const creatableTypes = CREATABLE_MONITOR_TYPES
+const RUNTIME_SUPPORTED: readonly string[] = RUNTIME_SUPPORTED_MONITOR_TYPES
 const bodyUrlTypes = ['browser-flow','site-audit','security-scan','visual-diff'] as const
 interface Props {
   initialData?: any

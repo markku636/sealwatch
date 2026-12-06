@@ -11,7 +11,9 @@ test('visual-diff 是 worker 可認領的排程型別', async () => {
   const tx: any = {
     $queryRaw: async (first: any) => {
       sql = typeof first === 'string' ? first : String(first?.strings?.join('?') ?? '')
-      return sql.includes("'visual-diff'") ? [{ id: 1 }] : []
+      // 型別白名單改由 shared/monitor-types.ts 產生、以參數帶入（P4 型別註冊表）
+      const values: unknown[] = Array.isArray(first?.values) ? first.values : []
+      return sql.includes("'visual-diff'") || values.includes('visual-diff') ? [{ id: 1 }] : []
     },
     monitor: {
       findMany: async () => [

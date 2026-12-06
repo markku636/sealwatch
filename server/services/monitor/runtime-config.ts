@@ -1,6 +1,8 @@
 import {randomUUID} from 'node:crypto'
+import {SCHEDULED_MONITOR_TYPES} from '../../../shared/monitor-types'
 export const workerInstanceId=randomUUID()
-export const supportedScheduledTypes=['http','keyword','json-query','elk','bruno','visual-diff','browser-flow','site-audit','site-compare','security-scan']
+// 由 shared/monitor-types.ts 產生（P4 型別註冊表）；不要在這裡手改清單
+export const supportedScheduledTypes:string[]=[...SCHEDULED_MONITOR_TYPES]
 export function positiveSetting(name:string,fallback:number,min:number,max:number){
   const input=process.env[name],value=input===undefined?fallback:Number(input)
   if(!Number.isSafeInteger(value)||value<min||value>max)throw new Error(`Invalid ${name}`)
