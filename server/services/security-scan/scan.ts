@@ -16,6 +16,7 @@ import type { AuditFetchResult, AuditFetcher } from '../site-audit/audit'
 import { defaultAuditFetcher } from '../site-audit/audit'
 import { defaultTlsProber, type TlsProber } from './tls-probe'
 import { gradeTls } from './tls-grade'
+import { mixedContentFindings } from './mixed-content'
 import { cveIdsOf, isKnownExploited, kevSeverity, knownExploitedCves, MAX_SCAN_RULES } from './rules'
 import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
 import { dnsFindings } from './dns'
@@ -426,6 +427,11 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   if (enabled('headers')) findings.push(...headerFindings(page.headers, page.finalUrl.startsWith('https:'), target.href))
   if (enabled('cookies')) findings.push(...cookieFindings(page.headers['set-cookie'], page.finalUrl.startsWith('https:'), target.href))
   if (enabled('tls')) findings.push(...tlsFindings(page, target, target.href))
+  // P7-S1（單頁）：mixed content，只看已抓的 HTML
+  if (enabled('tls')) {
+    const csp = Object.entries(page.headers || {}).find(([key]) => key.toLowerCase() === 'content-security-policy')?.[1] ?? null
+    findings.push(...mixedContentFindings(String(page.body || ''), page.finalUrl.startsWith('https:'), target.href, csp))
+  }
   let tlsSummary: SecurityTlsSummary | undefined
   if (enabled('tls') && target.protocol === 'https:') {
     try {
