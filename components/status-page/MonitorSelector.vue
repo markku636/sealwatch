@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div v-if="modelValue.length" class="flex flex-wrap gap-3 items-center text-sm py-2"><span>{{modelValue.length}} selected</span><template v-if="modelValue.length>50"><button type="button" :disabled="selectedPage===0" aria-label="Previous selected monitors" @click="selectedPage--">Previous selected</button><button type="button" :disabled="(selectedPage+1)*50>=modelValue.length" aria-label="Next selected monitors" @click="selectedPage++">Next selected</button></template></div>
+    <div v-if="modelValue.length" class="flex flex-wrap gap-3 items-center text-sm py-2"><span>{{ $t('{count} selected', { count: modelValue.length }) }}</span><template v-if="modelValue.length>50"><button type="button" :disabled="selectedPage===0" :aria-label="$t('Previous selected monitors')" @click="selectedPage--">{{ $t('Previous selected') }}</button><button type="button" :disabled="(selectedPage+1)*50>=modelValue.length" :aria-label="$t('Next selected monitors')" @click="selectedPage++">{{ $t('Next selected') }}</button></template></div>
 
     <!-- Dropdown -->
     <div class="dropdown-wrapper" ref="dropdownRef">
@@ -26,7 +26,7 @@
           v-model="searchQuery"
           type="text"
           class="search-input"
-          :placeholder="placeholder"
+          :placeholder="placeholder || $t('Search monitors...')"
           @focus="isOpen = true"
         />
       </div>
@@ -47,11 +47,11 @@
         </div>
       </div>
 
-      <div v-if="isOpen" class="flex justify-between gap-2 py-2"><button type="button" :disabled="!picker.canBack.value||picker.pending.value" @click="picker.back">Previous results</button><span>{{ picker.summary.value.total }} monitors</span><button type="button" :disabled="!picker.page.value?.hasMore||picker.pending.value" @click="picker.next">Next results</button></div>
-      <p v-if="picker.error.value" role="alert">Unable to load monitors.</p>
+      <div v-if="isOpen" class="flex justify-between gap-2 py-2"><button type="button" :disabled="!picker.canBack.value||picker.pending.value" @click="picker.back">{{ $t('Previous results') }}</button><span>{{ $t('{count} monitors', { count: picker.summary.value.total }) }}</span><button type="button" :disabled="!picker.page.value?.hasMore||picker.pending.value" @click="picker.next">{{ $t('Next results') }}</button></div>
+      <p v-if="picker.error.value" role="alert">{{ $t('Unable to load monitors.') }}</p>
       <!-- Empty State -->
       <div v-if="isOpen && searchQuery && filteredMonitors.length === 0" class="dropdown-empty">
-        No monitors found
+        {{ $t('No monitors found') }}
       </div>
     </div>
   </div>
@@ -75,7 +75,6 @@ const props = withDefaults(defineProps<{
   multiple?: boolean
 }>(), {
   label: '',
-  placeholder: 'Search monitors...',
   multiple: true
 })
 

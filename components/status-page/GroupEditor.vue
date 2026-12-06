@@ -2,13 +2,13 @@
   <div class="space-y-4">
     <!-- Header -->
     <div class="flex items-center justify-between">
-      <h3 class="text-lg font-medium">Status Page Groups</h3>
+      <h3 class="text-lg font-medium">{{ $t('Status Page Groups') }}</h3>
       <UButton 
         icon="i-heroicons-plus" 
         size="sm"
         @click="addGroup"
       >
-        Add Group
+        {{ $t('Add Group') }}
       </UButton>
     </div>
 
@@ -32,7 +32,7 @@
           
           <UInput 
             v-model="group.name" 
-            placeholder="Group name"
+            :placeholder="$t('Group name')"
             class="flex-1"
             @blur="emitUpdate"
           />
@@ -72,7 +72,7 @@
             </div>
           </div>
           <div v-else class="text-center text-gray-400 py-2">
-            Drag monitors here
+            {{ $t('Drag monitors here') }}
           </div>
         </div>
 
@@ -83,7 +83,7 @@
             :items="availableMonitors(groupIndex)"
             value-key="id"
             label-key="name"
-            placeholder="Add monitor..."
+            :placeholder="$t('Add monitor...')"
             @update:model-value="(monitor) => addMonitorToGroup(groupIndex, monitor)"
           />
         </div>
@@ -93,13 +93,15 @@
     <!-- Empty State -->
     <div v-if="localGroups.length === 0" class="text-center py-8 text-gray-500">
       <UIcon name="i-heroicons-squares-2x2" class="w-12 h-12 mx-auto mb-3" />
-      <p>No groups yet</p>
-      <p class="text-sm">Click "Add Group" to create your first group</p>
+      <p>{{ $t('No groups yet') }}</p>
+      <p class="text-sm">{{ $t('Click "Add Group" to create your first group') }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+const { t } = (useI18n as any)()
+
 interface Monitor {
   id: number
   name: string
@@ -157,7 +159,7 @@ function removeGroup(index: number) {
 
 function getMonitorName(monitorId: number): string {
   const monitor = props.monitors.find(m => m.id === monitorId)
-  return monitor?.name || `Monitor #${monitorId}`
+  return monitor?.name || t('Monitor #{id}', { id: monitorId })
 }
 
 function availableMonitors(groupIndex: number): Monitor[] {

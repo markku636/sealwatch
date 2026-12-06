@@ -165,21 +165,21 @@ async function subscribe(): Promise<void> {
       method: 'POST', body: { email: subscribeEmail.value, website: subscribeWebsite.value },
     })
     subscribeMessage.value = result?.data?.alreadySubscribed
-      ? 'This email is already subscribed.'
+      ? t('This email is already subscribed.')
       : result?.data?.mail === 'unavailable'
-        ? 'Subscription saved. Email delivery is not configured; ask the operator to confirm it.'
-        : 'Check your inbox to confirm the subscription.'
+        ? t('Subscription saved. Email delivery is not configured; ask the operator to confirm it.')
+        : t('Check your inbox to confirm the subscription.')
     subscribeEmail.value = ''
   } catch (error: any) {
-    subscribeMessage.value = error?.data?.message || error?.message || 'Could not subscribe.'
+    subscribeMessage.value = error?.data?.message || error?.message || t('Could not subscribe.')
   } finally {
     subscribing.value = false
   }
 }
 onMounted(() => {
   const query = useRoute().query
-  if (query.subscribed === '1') subscribeMessage.value = 'Subscription confirmed. You will receive incident updates.'
-  else if (query.unsubscribed === '1') subscribeMessage.value = 'You have been unsubscribed from updates.'
+  if (query.subscribed === '1') subscribeMessage.value = t('Subscription confirmed. You will receive incident updates.')
+  else if (query.unsubscribed === '1') subscribeMessage.value = t('You have been unsubscribed from updates.')
 })
 
 // Markdown rendering for description and footer
@@ -460,7 +460,7 @@ async function toggleEditMode() {
 function exitEditMode() {
   if (unsavedChanges.value) {
     // Prompt to save or discard
-    if (confirm('You have unsaved changes. Discard them?')) {
+    if (confirm(t('You have unsaved changes. Discard them?'))) {
       disableEditMode()
       showEditSidebar.value = false
       // Reload data with pagination
@@ -495,7 +495,7 @@ async function saveStatusPage(config?: any) {
     }
   } else {
     console.error('Failed to save status page:', result.error)
-    alert('Failed to save: ' + (result.error || 'Unknown error'))
+    alert(t('Failed to save: {error}', { error: result.error || t('Unknown error') }))
   }
 }
 
@@ -790,7 +790,7 @@ function formatLastUpdated(date: Date | null) {
             to="/" 
             class="inline-flex items-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
           >
-            Go Home
+            {{ $t('Go Home') }}
           </NuxtLink>
         </div>
       </div>
@@ -805,7 +805,7 @@ function formatLastUpdated(date: Date | null) {
             type="password"
             autocomplete="current-password"
             :aria-label="$t('Status page password')"
-            placeholder="Password"
+            :placeholder="$t('Password')"
             required
             class="w-full rounded border border-gray-300 dark:border-gray-600 bg-transparent px-3 py-2 text-gray-900 dark:text-white mb-3"
           />
@@ -828,7 +828,7 @@ function formatLastUpdated(date: Date | null) {
           @click="exitEditMode"
           class="px-4 py-2 bg-gray-500 text-white rounded-lg shadow-lg hover:bg-gray-600 transition-colors flex items-center gap-2"
         >
-          <span>✕ Exit Edit</span>
+          <span>✕ {{ $t('Exit Edit') }}</span>
         </button>
         <button
           @click="toggleEditMode"
@@ -858,7 +858,7 @@ function formatLastUpdated(date: Date | null) {
             @crop-success="handleLogoUpload"
           />
           <h1 class="text-4xl font-bold mb-3 status-page-title">
-            {{ statusPage?.title || 'Status' }}
+            {{ statusPage?.title || $t('Status') }}
           </h1>
           <!-- Description with Markdown support -->
           <div 
@@ -1026,24 +1026,24 @@ function formatLastUpdated(date: Date | null) {
               @click="handleAddGroup"
             >
               <UIcon name="i-heroicons-plus-circle" class="w-5 h-5" />
-              <span>Add Group</span>
+              <span>{{ $t('Add Group') }}</span>
             </button>
           </div>
 
           <!-- Add Monitor Selector - Full Width Below -->
           <div v-if="allMonitors.length > 0" class="add-monitor-section mt-4">
             <label class="block text-sm font-medium mb-2 edit-mode-label">
-              Add a monitor:
+              {{ $t('Add a monitor:') }}
             </label>
             <CommonAppSelect
               v-model="selectedMonitorIds"
               :items="availableMonitorOptions"
-              placeholder="Search and select monitors..."
+              :placeholder="$t('Search and select monitors...')"
               searchable
               multiple
               class="monitor-select"
               value-key="value"
-              search-placeholder="Search monitors…"
+              :search-placeholder="$t('Search monitors…')"
               :ui="{ content: 'max-h-80' }"
               :virtualize="pickerShouldVirtualize(availableMonitorOptions.length) ? { estimateSize: 36, overscan: 8 } : false"
               data-testid="status-monitor-picker"
@@ -1074,7 +1074,7 @@ function formatLastUpdated(date: Date | null) {
                 v-model="selectedTagToAdd"
                 :items="availableTagOptions"
                 value-key="value"
-                placeholder="Add by tag…"
+                :placeholder="$t('Add by tag…')"
                 class="w-56"
                 data-testid="status-monitor-tag-picker"
               >
@@ -1087,7 +1087,7 @@ function formatLastUpdated(date: Date | null) {
                 </template>
               </CommonAppSelect>
               <button v-if="selectedTagToAdd != null" type="button" class="btn btn-secondary btn-sm" @click="handleAddByTag">
-                Add tag's monitors
+                {{ $t("Add tag's monitors") }}
               </button>
               <button
                 v-if="availableMonitorOptions.length"
@@ -1096,13 +1096,13 @@ function formatLastUpdated(date: Date | null) {
                 data-testid="status-add-all-monitors"
                 @click="handleAddAll"
               >
-                Add all ({{ availableMonitorOptions.length }})
+                {{ $t('Add all ({count})', { count: availableMonitorOptions.length }) }}
               </button>
             </div>
 
             <!-- Add to Group Button Row -->
             <div v-if="selectedMonitorCount" class="flex items-center gap-2 mt-2">
-              <span class="text-sm edit-mode-label">Add to:</span>
+              <span class="text-sm edit-mode-label">{{ $t('Add to:') }}</span>
               <CommonAppNativeSelect
                 v-model="selectedGroupForMonitor"
                 class="form-select flex-shrink-0"
@@ -1118,15 +1118,15 @@ function formatLastUpdated(date: Date | null) {
                 @click="handleAddMonitorToGroup"
               >
                 <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-1" />
-                Add {{ selectedMonitorCount }}
+                {{ $t('Add {count}', { count: selectedMonitorCount }) }}
               </button>
             </div>
           </div>
 
           <!-- No monitors available message -->
           <div v-if="allMonitors.length === 0" class="mt-4 text-center text-gray-500 dark:text-gray-400">
-            No monitors available. 
-            <NuxtLink to="/monitors/add" class="text-primary-500 hover:underline">Add one</NuxtLink>
+            {{ $t('No monitors available.') }}
+            <NuxtLink to="/monitors/add" class="text-primary-500 hover:underline">{{ $t('Add one') }}</NuxtLink>
           </div>
         </div>
 
@@ -1192,7 +1192,7 @@ function formatLastUpdated(date: Date | null) {
               <span
                 class="mr-1.5 inline-block w-2 h-2 rounded-full align-middle"
                 :class="tab.status === 'down' ? 'bg-red-500' : tab.status === 'maintenance' ? 'bg-blue-500' : tab.status === 'up' ? 'bg-emerald-500' : tab.status === 'pending' ? 'bg-amber-500' : 'bg-gray-400'"
-                :title="`Group status: ${tab.status || 'unknown'}`"
+                :title="$t('Group status: {status}', { status: tab.status || $t('unknown') })"
               ></span>
               {{ tab.name }}
               <span class="ml-2 text-xs text-gray-400">
@@ -1294,7 +1294,7 @@ function formatLastUpdated(date: Date | null) {
         >
           <div class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-            <span>Auto refresh in {{ countdown }}</span>
+            <span>{{ $t('Auto refresh in {countdown}', { countdown }) }}</span>
           </div>
         </div>
 
@@ -1377,8 +1377,8 @@ function formatLastUpdated(date: Date | null) {
     <UModal 
       :open="showDeleteConfirm"
       @update:open="showDeleteConfirm = $event"
-      title="Delete Status Page"
-      description="Are you sure you want to delete this status page? This action cannot be undone."
+      :title="$t('Delete Status Page')"
+      :description="$t('Are you sure you want to delete this status page? This action cannot be undone.')"
       :ui="{ footer: 'justify-end' }"
     >
       <template #default>
@@ -1387,10 +1387,10 @@ function formatLastUpdated(date: Date | null) {
       
       <template #footer="{ close }">
         <UButton variant="ghost" @click="close">
-          Cancel
+          {{ $t('Cancel') }}
         </UButton>
         <UButton color="error" @click="handleDelete">
-          Delete
+          {{ $t('Delete') }}
         </UButton>
       </template>
     </UModal>

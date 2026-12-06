@@ -29,7 +29,7 @@
           v-model="localConfig.title"
           type="text"
           class="form-control"
-          placeholder="My Status Page"
+          :placeholder="$t('My Status Page')"
         />
       </div>
 

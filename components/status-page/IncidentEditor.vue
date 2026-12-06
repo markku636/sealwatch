@@ -13,14 +13,14 @@
       <StatusIncidentUpdates v-if="incident.updates?.length" :updates="incident.updates" />
 
       <div v-if="editMode && incident.id" class="incident-update-form">
-        <label class="form-label">Add progress update</label>
+        <label class="form-label">{{ $t('Add progress update') }}</label>
         <div class="update-row">
-          <CommonAppNativeSelect v-model="updateStatus" class="form-control update-status" aria-label="Update status">
+          <CommonAppNativeSelect v-model="updateStatus" class="form-control update-status" :aria-label="$t('Update status')">
             <option v-for="option in updateStatuses" :key="option.value" :value="option.value">{{ option.label }}</option>
           </CommonAppNativeSelect>
-          <input v-model="updateMessage" class="form-control" maxlength="5000" placeholder="What changed?" aria-label="Update message" @keyup.enter="submitUpdate" />
+          <input v-model="updateMessage" class="form-control" maxlength="5000" :placeholder="$t('What changed?')" :aria-label="$t('Update message')" @keyup.enter="submitUpdate" />
           <button class="btn btn-light" :disabled="sendingUpdate || !updateMessage.trim()" @click="submitUpdate">
-            {{ sendingUpdate ? 'Posting…' : 'Post update' }}
+            {{ sendingUpdate ? $t('Posting…') : $t('Post update') }}
           </button>
         </div>
         <p v-if="updateError" role="status" class="update-error">{{ updateError }}</p>
@@ -39,11 +39,11 @@
       <div v-if="editMode" class="incident-actions">
         <button class="btn btn-light" @click="startEdit">
           <UIcon name="i-heroicons-pencil" class="me-1" />
-          Edit
+          {{ $t('Edit') }}
         </button>
         <button class="btn btn-light" @click="emit('unpin')">
           <UIcon name="i-heroicons-link-slash" class="me-1" />
-          Delete
+          {{ $t('Delete') }}
         </button>
       </div>
     </div>
@@ -55,39 +55,39 @@
       :class="[`incident-${localIncident.style}`]"
     >
       <div class="form-group">
-        <label class="form-label">Title</label>
+        <label class="form-label">{{ $t('Title') }}</label>
         <input
           v-model="localIncident.title"
           type="text"
           class="form-control"
-          placeholder="Incident title..."
+          :placeholder="$t('Incident title...')"
         />
       </div>
 
       <div class="form-group">
-        <label class="form-label">Content</label>
+        <label class="form-label">{{ $t('Content') }}</label>
         <textarea
           v-model="localIncident.content"
           class="form-control"
           rows="4"
-          placeholder="Describe the incident..."
+          :placeholder="$t('Describe the incident...')"
         ></textarea>
-        <div class="form-text">Markdown supported</div>
+        <div class="form-text">{{ $t('Markdown supported') }}</div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Impact on overall status</label>
+        <label class="form-label">{{ $t('Impact on overall status') }}</label>
         <CommonAppNativeSelect v-model="localIncident.impact" class="form-control">
-          <option value="major">Major outage</option>
-          <option value="partial">Partial outage</option>
-          <option value="degraded">Degraded performance</option>
-          <option value="maintenance">Under maintenance</option>
-          <option value="none">None (informational)</option>
+          <option value="major">{{ $t('Major outage') }}</option>
+          <option value="partial">{{ $t('Partial outage') }}</option>
+          <option value="degraded">{{ $t('Degraded performance') }}</option>
+          <option value="maintenance">{{ $t('Under maintenance') }}</option>
+          <option value="none">{{ $t('None (informational)') }}</option>
         </CommonAppNativeSelect>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Style</label>
+        <label class="form-label">{{ $t('Style') }}</label>
         <div class="style-selector">
           <button
             v-for="style in styles"
@@ -104,11 +104,11 @@
       <div class="incident-actions">
         <button class="btn btn-primary" @click="saveIncident">
           <UIcon name="i-heroicons-megaphone" class="me-1" />
-          Post
+          {{ $t('Post') }}
         </button>
         <button class="btn btn-outline" @click="cancelEdit">
           <UIcon name="i-heroicons-x-mark" class="me-1" />
-          Cancel
+          {{ $t('Cancel') }}
         </button>
       </div>
     </div>
@@ -120,7 +120,7 @@
       @click="createIncident"
     >
       <UIcon name="i-heroicons-megaphone" class="me-1" />
-      Create Incident
+      {{ $t('Create Incident') }}
     </button>
   </div>
 </template>
@@ -129,9 +129,10 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import { relativeTimeFrom } from '~/utils/relative-time'
 
-dayjs.extend(relativeTime)
+const { locale, t } = (useI18n as any)()
+
 
 interface Incident {
   id?: number
@@ -168,13 +169,13 @@ const updateStatus = ref('update')
 const updateMessage = ref('')
 const sendingUpdate = ref(false)
 const updateError = ref('')
-const updateStatuses = [
-  { value: 'update', label: 'Update' },
-  { value: 'investigating', label: 'Investigating' },
-  { value: 'identified', label: 'Identified' },
-  { value: 'monitoring', label: 'Monitoring' },
-  { value: 'resolved', label: 'Resolved' },
-]
+const updateStatuses = computed(() => [
+  { value: 'update', label: t('Update') },
+  { value: 'investigating', label: t('Investigating') },
+  { value: 'identified', label: t('Identified') },
+  { value: 'monitoring', label: t('Monitoring') },
+  { value: 'resolved', label: t('Resolved') },
+])
 
 async function submitUpdate() {
   const message = updateMessage.value.trim()
@@ -186,7 +187,7 @@ async function submitUpdate() {
       ? await props.submitUpdate({ status: updateStatus.value, message })
       : true
     if (!ok) {
-      updateError.value = 'Could not post update. Please try again.'
+      updateError.value = t('Could not post update. Please try again.')
       return
     }
     updateMessage.value = ''
@@ -202,14 +203,14 @@ const localIncident = ref<Incident>({
   impact: 'major'
 })
 
-const styles = [
-  { value: 'info', label: 'Info' },
-  { value: 'warning', label: 'Warning' },
-  { value: 'danger', label: 'Danger' },
-  { value: 'primary', label: 'Primary' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' }
-] as const
+const styles = computed(() => [
+  { value: 'info', label: t('Info') },
+  { value: 'warning', label: t('Warning') },
+  { value: 'danger', label: t('Danger') },
+  { value: 'primary', label: t('Primary') },
+  { value: 'light', label: t('Light') },
+  { value: 'dark', label: t('Dark') }
+] as const)
 
 // Computed
 const contentHtml = computed(() => {
@@ -269,7 +270,8 @@ function formatDate(date: string) {
 }
 
 function dateFromNow(date: string) {
-  return dayjs(date).fromNow()
+  // 跟著目前語系（舊版 dayjs fromNow 固定英文）
+  return relativeTimeFrom(date, locale.value)
 }
 </script>
 

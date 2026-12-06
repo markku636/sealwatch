@@ -161,15 +161,15 @@
             <div class="grid gap-3 md:grid-cols-3">
               <figure v-if="item.baseline?.image">
                 <figcaption class="text-xs text-secondary mb-1">{{ $t('detailBaseline') }}</figcaption>
-                <img :src="`data:image/png;base64,${item.baseline.image}`" class="w-full border rounded" alt="baseline" />
+                <img :src="`data:image/png;base64,${item.baseline.image}`" class="w-full border rounded" :alt="$t('baseline')" />
               </figure>
               <figure v-if="item.currentImage">
                 <figcaption class="text-xs text-secondary mb-1">{{ $t('detailCurrentImage') }}</figcaption>
-                <img :src="`data:image/png;base64,${item.currentImage}`" class="w-full border rounded" alt="current" />
+                <img :src="`data:image/png;base64,${item.currentImage}`" class="w-full border rounded" :alt="$t('current')" />
               </figure>
               <figure v-if="item.diffImage">
                 <figcaption class="text-xs text-secondary mb-1">{{ $t('detailDiff') }}</figcaption>
-                <img :src="`data:image/png;base64,${item.diffImage}`" class="w-full border rounded" alt="diff" />
+                <img :src="`data:image/png;base64,${item.diffImage}`" class="w-full border rounded" :alt="$t('diff')" />
               </figure>
             </div>
           </div>
@@ -307,7 +307,7 @@
               ></button>
             </div>
             <p class="text-xs text-gray-500 mt-2">{{ $t('Check every {seconds} seconds', { seconds: monitor.interval }) }}</p>
-            <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" aria-label="Heartbeat inspector">
+            <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" :aria-label="$t('Heartbeat inspector')">
               <div class="flex flex-wrap items-center gap-2">
                 <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
                 <span class="text-secondary">{{ inspected.timeUtc }} (UTC)</span>
@@ -321,7 +321,7 @@
               </div>
             </div>
             <p v-if="initialHistoryLoading" class="mt-3 text-xs text-secondary">{{ $t('Loading…') }}</p>
-            <div v-else-if="!initialHistoryError" class="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-label="Heartbeat window summary">
+            <div v-else-if="!initialHistoryError" class="mt-3 flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Heartbeat window summary')">
               <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
               <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
               <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
@@ -351,7 +351,7 @@
       </div>
 
       <!-- Outage episodes -->
-      <div class="card card-body mb-6" aria-label="Outage episodes">
+      <div class="card card-body mb-6" :aria-label="$t('Outage episodes')">
         <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
         <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs">
           <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
@@ -424,9 +424,9 @@
             <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
             <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
           </div>
-          <button type="button" class="btn btn-secondary" aria-label="Close day details" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
+          <button type="button" class="btn btn-secondary" :aria-label="$t('Close day details')" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
         </div>
-        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" aria-label="Day heartbeat summary">
+        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" :aria-label="$t('Day heartbeat summary')">
           <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
           <span class="badge badge-danger">{{ $t('Down') }}: {{ daySummary.down }}</span>
           <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ daySummary.maintenance }}</span>
@@ -434,11 +434,11 @@
           <span class="text-secondary">{{ $t('Longest outage') }}: {{ daySummary.longestDownStreak }}</span>
         </div>
         <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3">
-          <CommonAppNativeSelect v-model="dayFilter" aria-label="Filter day heartbeats" class="select-field w-36">
+          <CommonAppNativeSelect v-model="dayFilter" :aria-label="$t('Filter day heartbeats')" class="select-field w-36">
             <option value="all">{{ $t('All statuses') }}</option><option value="down">{{ $t('Down') }}</option>
             <option value="up">{{ $t('Up') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option>
           </CommonAppNativeSelect>
-          <input v-model="dayQuery" type="search" class="input-field max-w-xs" aria-label="Search day heartbeats" :placeholder="$t('Search message or code')">
+          <input v-model="dayQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search day heartbeats')" :placeholder="$t('Search message or code')">
           <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
         </div>
         <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
@@ -452,7 +452,7 @@
           <button type="button" class="link ml-2" @click="resetDayFilters()">{{ $t('Reset filters') }}</button>
         </p>
         <div v-else class="overflow-x-auto">
-          <table class="table" aria-label="Day heartbeats">
+          <table class="table" :aria-label="$t('Day heartbeats')">
             <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
             <tbody>
               <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
@@ -494,7 +494,7 @@
           {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
         </p>
         <div v-else-if="chartPoints" class="relative pl-14">
-          <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="w-full h-48 overflow-visible" role="img" aria-label="Response time chart">
+          <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="w-full h-48 overflow-visible" role="img" :aria-label="$t('Response time chart')">
             <defs>
               <linearGradient id="responseTimeFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#5cdd8b" stop-opacity="0.35" />
@@ -521,7 +521,7 @@
           <span>{{ chartPoints.startLabel }}</span>
           <span>{{ chartPoints.endLabel }}</span>
         </div>
-        <div v-if="chartPoints" class="flex flex-wrap gap-2 mt-3 text-xs" aria-label="Response time distribution">
+        <div v-if="chartPoints" class="flex flex-wrap gap-2 mt-3 text-xs" :aria-label="$t('Response time distribution')">
           <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
@@ -530,10 +530,10 @@
           <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
           <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
         </div>
-        <details v-if="chartPoints" class="mt-3" aria-label="Response details">
+        <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
           <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
           <div class="overflow-x-auto mt-2">
-            <table class="table" aria-label="Response data table">
+            <table class="table" :aria-label="$t('Response data table')">
               <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
               <tbody>
                 <tr v-for="(point, i) in pagedPingSeries" :key="i">
@@ -550,10 +550,10 @@
               </tbody>
             </table>
           </div>
-          <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" aria-label="Response data pagination">
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" aria-label="Previous page" @click="setResponsePage(responsePage - 1)">{{ $t('Previous page') }}</button>
+          <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" :aria-label="$t('Response data pagination')">
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" :aria-label="$t('Previous page')" @click="setResponsePage(responsePage - 1)">{{ $t('Previous page') }}</button>
             <span class="text-secondary">{{ $t('responsePageIndicator', { current: responsePage, total: responsePageCount }) }} · {{ pingSeries.length }} {{ $t('Checks') }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" aria-label="Next page" @click="setResponsePage(responsePage + 1)">{{ $t('Next page') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" :aria-label="$t('Next page')" @click="setResponsePage(responsePage + 1)">{{ $t('Next page') }}</button>
           </div>
         </details>
       </div>
@@ -647,24 +647,24 @@
       <div class="card mb-6">
         <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
-          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Event summary">
+          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Event summary')">
             <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
             <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
             <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
           </div>
           <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2">
-            <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter events by status" class="select-field w-40">
+            <CommonAppNativeSelect v-model="eventFilter" :aria-label="$t('Filter events by status')" class="select-field w-40">
               <option value="all">{{ $t('All statuses') }}</option>
               <option value="down">{{ $t('Down') }}</option>
               <option value="maintenance">{{ $t('Maintenance') }}</option>
               <option value="up">{{ $t('Up') }}</option>
             </CommonAppNativeSelect>
-            <input v-model="eventQuery" type="search" class="input-field max-w-xs" aria-label="Search events" :placeholder="$t('Search message or code')">
+            <input v-model="eventQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search events')" :placeholder="$t('Search message or code')">
             <span class="text-sm text-gray-400">{{ filteredHeartbeats.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="table" aria-label="Important events table">
+          <table class="table" :aria-label="$t('Important events table')">
             <thead>
               <tr>
                 <th>{{ $t('Status') }}</th>
@@ -746,7 +746,7 @@
             <h2 class="text-lg font-semibold text-highlighted">{{ $t('Investigation bundle') }}</h2>
             <p class="text-sm text-toned mt-1">{{ $t('Evidence from heartbeats, TLS, audit reports and alert delivery. No secrets included.') }}</p>
           </div>
-          <button class="text-toned hover:text-highlighted text-xl leading-none" aria-label="Close" @click="investigationOpen = false">&times;</button>
+          <button class="text-toned hover:text-highlighted text-xl leading-none" :aria-label="$t('Close')" @click="investigationOpen = false">&times;</button>
         </div>
         <p v-if="investigationError" role="alert" class="text-sm text-red-400">{{ investigationError }}</p>
         <template v-if="investigation">
@@ -1300,17 +1300,17 @@ watch(() => lastHeartbeat.value?.ping, (newPing) => {
 }, { immediate: true })
 
 const statusText = computed(() => {
-  if (!monitor.value?.active) return 'PAUSED'
+  if (!monitor.value?.active) return t('PAUSED')
   if (initialHistoryStarted.value && !lastHeartbeat.value) {
-    if (initialHistoryLoading.value) return 'LOADING…'
-    if (initialHistoryError.value) return 'UNKNOWN'
+    if (initialHistoryLoading.value) return t('LOADING…')
+    if (initialHistoryError.value) return t('UNKNOWN')
   }
-  if (!lastHeartbeat.value) return 'PENDING'
+  if (!lastHeartbeat.value) return t('PENDING')
   switch (lastHeartbeat.value.status) {
-    case 1: return 'UP'
-    case 0: return 'DOWN'
-    case 3: return 'MAINTENANCE'
-    default: return 'UNKNOWN'
+    case 1: return t('UP')
+    case 0: return t('DOWN')
+    case 3: return t('MAINTENANCE')
+    default: return t('UNKNOWN')
   }
 })
 
@@ -1417,7 +1417,7 @@ function showBeatInEvents() {
   eventFilter.value = 'all'
   eventQuery.value = heartbeatEventQuery(inspectedBeat.value)
   currentPage.value = 1
-  nextTick(() => document.querySelector('table[aria-label="Important events table"]')?.scrollIntoView({behavior:'smooth', block:'center'}))
+  nextTick(() => document.querySelector(`table[aria-label="${t('Important events table')}"]`)?.scrollIntoView({behavior:'smooth', block:'center'}))
 }
 const displayHeartbeats = computed(() => {
   const result = []
@@ -1590,10 +1590,10 @@ const getStatusBadgeClass = (status: number) => {
 
 const getStatusText = (status: number) => {
   switch (status) {
-    case 1: return 'UP'
-    case 0: return 'DOWN'
-    case 3: return 'MAINTENANCE'
-    default: return 'UNKNOWN'
+    case 1: return t('UP')
+    case 0: return t('DOWN')
+    case 3: return t('MAINTENANCE')
+    default: return t('UNKNOWN')
   }
 }
 

@@ -9,7 +9,7 @@
       <img
         v-if="logoUrl"
         :src="logoUrl"
-        alt="Logo"
+        :alt="$t('Logo')"
         class="logo-image"
       />
       <div v-else class="logo-placeholder">
@@ -19,7 +19,7 @@
       <!-- Upload overlay in edit mode -->
       <div v-if="editMode" class="upload-overlay">
         <UIcon name="i-heroicons-arrow-up-tray" />
-        <span>Upload</span>
+        <span>{{ $t('Upload') }}</span>
       </div>
     </div>
 
@@ -35,7 +35,7 @@
     <!-- Crop Modal -->
     <UModal 
       v-model:open="showCropModal"
-      title="Crop Image"
+      :title="$t('Crop Image')"
       :ui="{ footer: 'justify-end' }"
     >
       <template #body>
@@ -43,7 +43,7 @@
           <img
             ref="cropImage"
             :src="previewImage"
-            alt="Crop preview"
+            :alt="$t('Crop preview')"
             class="crop-image"
           />
         </div>
@@ -51,11 +51,11 @@
 
       <template #footer="{ close }">
         <UButton variant="ghost" @click="close">
-          Cancel
+          {{ $t('Cancel') }}
         </UButton>
         <UButton color="primary" @click="confirmCrop">
           <UIcon name="i-heroicons-check" class="me-1" />
-          Apply
+          {{ $t('Apply') }}
         </UButton>
       </template>
     </UModal>

@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    :title="isEdit ? 'Edit Incident' : 'Post Incident'" 
+    :title="isEdit ? $t('Edit Incident') : $t('Post Incident')" 
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -11,27 +11,27 @@
     
     <template #body>
       <form id="incident-form" @submit.prevent="handleSubmit" class="space-y-4">
-        <UFormField label="Title" required>
+        <UFormField :label="$t('Title')" required>
           <UInput 
             v-model="formData.title" 
-            placeholder="Brief description of the incident"
+            :placeholder="$t('Brief description of the incident')"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField label="Content" required>
+        <UFormField :label="$t('Content')" required>
           <UTextarea 
             v-model="formData.content" 
-            placeholder="Detailed information about the incident..."
+            :placeholder="$t('Detailed information about the incident...')"
             :rows="5"
             class="w-full"
           />
           <template #hint>
-            Markdown is supported
+            {{ $t('Markdown is supported') }}
           </template>
         </UFormField>
 
-        <UFormField label="Style">
+        <UFormField :label="$t('Style')">
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="style in styles"
@@ -54,10 +54,10 @@
         <UFormField>
           <UCheckbox 
             v-model="formData.pin" 
-            label="Pin this incident"
+            :label="$t('Pin this incident')"
           />
           <template #hint>
-            Pinned incidents appear at the top of the status page
+            {{ $t('Pinned incidents appear at the top of the status page') }}
           </template>
         </UFormField>
       </form>
@@ -65,16 +65,18 @@
     
     <template #footer="{ close }">
       <UButton variant="ghost" @click="close">
-        Cancel
+        {{ $t('Cancel') }}
       </UButton>
       <UButton type="submit" form="incident-form" color="primary" :loading="loading">
-        {{ isEdit ? 'Update' : 'Post' }} Incident
+        {{ isEdit ? $t('Update Incident') : $t('Post Incident') }}
       </UButton>
     </template>
   </UModal>
 </template>
 
 <script setup lang="ts">
+const { t } = (useI18n as any)()
+
 interface Incident {
   id?: number
   title: string
@@ -104,12 +106,12 @@ const loading = ref(false)
 
 const isEdit = computed(() => !!props.incident?.id)
 
-const styles = [
-  { value: 'info', label: 'Info', icon: 'i-heroicons-information-circle', color: 'text-blue-500' },
-  { value: 'warning', label: 'Warning', icon: 'i-heroicons-exclamation-triangle', color: 'text-yellow-500' },
-  { value: 'danger', label: 'Danger', icon: 'i-heroicons-x-circle', color: 'text-red-500' },
-  { value: 'primary', label: 'Primary', icon: 'i-heroicons-check-circle', color: 'text-primary-500' }
-]
+const styles = computed(() => [
+  { value: 'info', label: t('Info'), icon: 'i-heroicons-information-circle', color: 'text-blue-500' },
+  { value: 'warning', label: t('Warning'), icon: 'i-heroicons-exclamation-triangle', color: 'text-yellow-500' },
+  { value: 'danger', label: t('Danger'), icon: 'i-heroicons-x-circle', color: 'text-red-500' },
+  { value: 'primary', label: t('Primary'), icon: 'i-heroicons-check-circle', color: 'text-primary-500' }
+])
 
 const defaultFormData = {
   title: '',
@@ -144,8 +146,8 @@ watch(isOpen, (newVal) => {
 async function handleSubmit() {
   if (!formData.value.title.trim()) {
     toast.add({
-      title: 'Validation Error',
-      description: 'Title is required',
+      title: t('Validation Error'),
+      description: t('Title is required'),
       color: 'error'
     })
     return
@@ -153,8 +155,8 @@ async function handleSubmit() {
 
   if (!formData.value.content.trim()) {
     toast.add({
-      title: 'Validation Error',
-      description: 'Content is required',
+      title: t('Validation Error'),
+      description: t('Content is required'),
       color: 'error'
     })
     return
@@ -169,8 +171,8 @@ async function handleSubmit() {
         body: formData.value
       })
       toast.add({
-        title: 'Success',
-        description: 'Incident updated successfully',
+        title: t('Success'),
+        description: t('Incident updated successfully'),
         color: 'success'
       })
     } else {
@@ -179,8 +181,8 @@ async function handleSubmit() {
         body: formData.value
       })
       toast.add({
-        title: 'Success',
-        description: 'Incident posted successfully',
+        title: t('Success'),
+        description: t('Incident posted successfully'),
         color: 'success'
       })
     }
@@ -189,8 +191,8 @@ async function handleSubmit() {
     close()
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.message || 'Failed to save incident',
+      title: t('Error'),
+      description: error.message || t('Failed to save incident'),
       color: 'error'
     })
   } finally {
