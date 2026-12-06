@@ -1834,5 +1834,9 @@
   "All must be up": "All must be up",
   "At least one up": "At least one up",
   "At least N up": "At least N up",
-  "Composite (combine monitors)": "Composite (combine monitors)"
+  "Composite (combine monitors)": "Composite (combine monitors)",
+  "Move {name} to group": "Move {name} to group",
+  "Move to…": "Move to…",
+  "Untitled group": "Untitled group",
+  "drag monitors here": "drag monitors here"
 }

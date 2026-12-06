@@ -1876,5 +1876,9 @@
   "All must be up": "全部正常",
   "At least one up": "至少一個正常",
   "At least N up": "至少 N 個正常",
-  "Composite (combine monitors)": "組合監控"
+  "Composite (combine monitors)": "組合監控",
+  "Move {name} to group": "把 {name} 移到群組",
+  "Move to…": "移到…",
+  "Untitled group": "未命名群組",
+  "drag monitors here": "把監控拖到這裡"
 }

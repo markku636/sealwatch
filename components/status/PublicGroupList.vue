@@ -35,31 +35,46 @@
           </div>
           
           <div class="monitor-list-container shadow-box">
-            <!-- Empty state for this group -->
-            <div v-if="!group.monitorList?.length" class="empty-state text-center py-4 text-gray-500">
-              No Monitors
-            </div>
-            
-            <!-- Monitor List with Draggable -->
+            <!-- 監控清單（P9-U6）：空群組也渲染 Draggable，才能把監控拖進來（舊版空群組只有文字，拖不進去） -->
             <Draggable
-              v-else
               :list="group.monitorList"
               item-key="id"
               :animation="100"
               group="monitors"
+              class="monitor-drop-zone"
+              :data-testid="`group-drop-${index}`"
               @change="emit('reorderMonitors', group)"
             >
               <template #item="{ element: monitor, index: monitorIndex }">
-                <StatusMonitorCard
-                  :key="monitor.id"
-                  :monitor="monitor"
-                  :edit-mode="true"
-                  :show-tags="showTags"
-                  :show-certificate-expiry="showCertificateExpiry"
-                  @remove="emit('removeMonitor', index, monitorIndex)"
-                  @settings="emit('monitorSettings', group, monitor)"
-                  @update:sendUrl="(value: boolean) => { monitor.sendUrl = value; emit('monitorSettings', group, monitor) }"
-                />
+                <div class="edit-monitor-row">
+                  <StatusMonitorCard
+                    :key="monitor.id"
+                    :monitor="monitor"
+                    :edit-mode="true"
+                    :show-tags="showTags"
+                    :show-certificate-expiry="showCertificateExpiry"
+                    class="flex-1 min-w-0"
+                    @remove="emit('removeMonitor', index, monitorIndex)"
+                    @settings="emit('monitorSettings', group, monitor)"
+                    @update:sendUrl="(value: boolean) => { monitor.sendUrl = value; emit('monitorSettings', group, monitor) }"
+                  />
+                  <!-- 鍵盤與觸控也能跨群組搬移（拖曳的替代方式） -->
+                  <select
+                    v-if="localGroups.length >= 2"
+                    class="move-to-group"
+                    :aria-label="$t('Move {name} to group', { name: monitor.name })"
+                    data-testid="move-to-group"
+                    @change="(e) => moveMonitor(index, monitorIndex, Number((e.target as HTMLSelectElement).value), e.target as HTMLSelectElement)"
+                  >
+                    <option value="" selected>{{ $t('Move to…') }}</option>
+                    <option v-for="(target, targetIndex) in localGroups" v-show="targetIndex !== index" :key="target.id" :value="targetIndex" :disabled="targetIndex === index">{{ target.name || $t('Untitled group') }}</option>
+                  </select>
+                </div>
+              </template>
+              <template #footer>
+                <div v-if="!group.monitorList?.length" class="empty-state text-center py-4 text-gray-500">
+                  {{ $t('No Monitors') }} · {{ $t('drag monitors here') }}
+                </div>
               </template>
             </Draggable>
           </div>
@@ -187,6 +202,19 @@ const collapsedGroups = ref<Set<number>>(new Set())
 onMounted(() => {
   if (props.storageKey) collapsedGroups.value = new Set(readCollapsed(props.storageKey))
 })
+// P9-U6：把監控搬到另一個群組（拖曳之外的鍵盤／觸控方式）。兩個群組都通知父層有未儲存變更。
+function moveMonitor(fromGroup: number, monitorIndex: number, toGroup: number, select?: HTMLSelectElement) {
+  if (select) select.value = ''
+  const groups = localGroups.value
+  const source = groups[fromGroup], target = groups[toGroup]
+  if (!source || !target || fromGroup === toGroup) return
+  const [monitor] = source.monitorList.splice(monitorIndex, 1)
+  if (!monitor) return
+  target.monitorList = target.monitorList || []
+  target.monitorList.push(monitor)
+  emit('reorderMonitors', source)
+  emit('reorderMonitors', target)
+}
 function isGroupCollapsed(id: number) { return collapsedGroups.value.has(id) }
 function toggleGroup(id: number) {
   const next = new Set(collapsedGroups.value)
@@ -319,6 +347,10 @@ function getMonitorsForGroup(group: Group): Monitor[] {
 
 /* 拖曳把手一定要有自己的大小：圖示 CSS 是執行時才從 Iconify 取得，
    取不到（離線、內網、CSP 擋）時 span 是 0×0，群組就完全拖不動（2026-12-06 實測）。 */
+.edit-monitor-row { display: flex; align-items: center; gap: 0.5rem; }
+.move-to-group { flex-shrink: 0; margin-right: 0.75rem; max-width: 10rem; font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid var(--border-color, #d1d5db); background: var(--bg-secondary, transparent); color: inherit; }
+.monitor-drop-zone { min-height: 3rem; }
+
 .group-drag-handle {
   cursor: grab;
   display: inline-block;
