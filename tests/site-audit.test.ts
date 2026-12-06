@@ -120,3 +120,17 @@ test('site audit skips TLS for plain HTTP', async () => {
   const report = await runSiteAudit({ url: 'http://example.com/' }, { fetcher, lookupFn: fakeLookup })
   assert.equal(report.checks.find(check => check.id === 'tls')?.status, 'skip')
 })
+
+test('site audit adds category insights from the same page without changing the score', async () => {
+  const report = await runSiteAudit({ url: 'https://example.com/', keyword: 'Welcome' }, { fetcher: fakeFetcher(), lookupFn: fakeLookup })
+  assert.ok(report.insights, 'insights are attached to HTML reports')
+  assert.equal(report.score, scoreChecks(report.checks).score, 'overall score still comes from the original checks only')
+  const ids = report.insights!.issues.map(issue => issue.id)
+  // 範例頁：沒有 doctype／charset／H1／canonical／OG／結構化資料、title 太短（7）
+  for (const id of ['doctype', 'charset', 'h1-missing', 'canonical-missing', 'title-length', 'open-graph', 'structured-data']) assert.ok(ids.includes(id), id)
+  for (const category of ['performance', 'seo', 'security', 'bestPractices'] as const) assert.equal(typeof report.insights!.categories[category].score, 'number')
+  const json = await runSiteAudit({ url: 'https://example.com/api' }, { fetcher: fakeFetcher({ headers: { 'content-type': 'application/json', ...secureHeaders }, body: '{"ok":true}' }), lookupFn: fakeLookup })
+  assert.equal(json.insights!.issues.some(issue => issue.category === 'seo'), false, 'no SEO rules for non-HTML responses')
+  const failed = await runSiteAudit({ url: 'https://example.com/' }, { fetcher: async () => { throw new Error('boom') }, lookupFn: fakeLookup })
+  assert.equal(failed.insights, undefined, 'no page, no insights')
+})

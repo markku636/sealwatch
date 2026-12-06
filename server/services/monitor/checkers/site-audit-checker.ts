@@ -90,6 +90,7 @@ export function redactAuditReport(report: AuditReport): AuditReport {
     ...(report.redirectChain ? { redirectChain: report.redirectChain.map(clean) } : {}),
     // SEO 摘要的 canonical 也是網址，同樣去掉 query／fragment
     ...(report.seo ? { seo: { ...report.seo, canonical: report.seo.canonical ? clean(report.seo.canonical) : null } } : {}),
+    ...(report.insights ? { insights: { ...report.insights, issues: report.insights.issues.map(issue => issue.value ? { ...issue, value: clean(issue.value) } : issue) } } : {}),
   }
 }
 

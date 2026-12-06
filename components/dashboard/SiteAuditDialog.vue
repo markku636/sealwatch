@@ -61,6 +61,7 @@
             <div>{{ report.durationMs }} ms · {{ formatTime(report.checkedAt) }}</div>
           </div>
         </div>
+        <SiteAuditInsights v-if="report.insights" :insights="report.insights" class="mb-4" />
         <div class="space-y-2">
           <div v-for="check in report.checks" :key="check.id" class="card card-body !p-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -90,6 +91,7 @@ interface AuditReportView {
   score: number
   grade: string
   checks: AuditCheckView[]
+  insights?: import('#shared/audit-insights').AuditInsights
 }
 
 const props = defineProps<{ open: boolean }>()

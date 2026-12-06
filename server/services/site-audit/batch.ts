@@ -25,6 +25,8 @@ export interface BatchAuditRow {
   error: string | null
   /** Non-passing checks, ready to group by severity/category in the UI. Additive only. */
   findings: BatchFinding[]
+  /** 分類分數＋問題清單（效能／SEO／安全／最佳實務；選填）。 */
+  insights?: import('../../../shared/audit-insights').AuditInsights
 }
 export interface BatchAuditResult { results: BatchAuditRow[]; passed: number; failed: number; errors: number }
 
@@ -56,6 +58,7 @@ export function rowFromReport(url: string, report: AuditReport): BatchAuditRow {
     failedChecks: report.checks.filter(check => check.status === 'fail').map(check => check.id),
     error: null,
     findings: toFindings(report),
+    ...(report.insights ? { insights: report.insights } : {}),
   }
 }
 

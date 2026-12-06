@@ -158,6 +158,7 @@
                 <div class="finding-panel">
                   <div v-if="row.status === 'error'" class="text-sm text-red-400">The audit could not complete: {{ row.error }}</div>
                   <template v-else>
+                    <SiteAuditInsights v-if="row.insights" :insights="row.insights" class="mb-4" />
                     <div v-for="group in findingGroups(row)" :key="group.severity" class="mb-3">
                       <h4 class="text-sm font-semibold mb-1" :class="group.severity === 'fail' ? 'text-red-400' : 'text-amber-500'">
                         {{ group.label }} ({{ group.count }})
@@ -319,6 +320,7 @@ interface BatchRow {
   failedChecks: string[]
   error: string | null
   findings?: BatchFinding[]
+  insights?: import('#shared/audit-insights').AuditInsights
 }
 interface BatchResult { results: BatchRow[]; passed: number; failed: number; errors: number }
 interface UrlEntry { value: string; valid: boolean; reason: string }

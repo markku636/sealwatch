@@ -212,6 +212,8 @@
               </p>
             </template>
           </div>
+          <!-- 最新一份展開分類分數＋問題清單；較舊的只放分數卡 -->
+          <SiteAuditInsights v-if="item.report?.insights" :insights="item.report.insights" :compact="index > 0" class="mt-3" />
           <details class="mt-2">
             <summary class="cursor-pointer text-secondary">{{ $t('Checks ({count})', { count: item.report?.checks?.length || 0 }) }}</summary>
             <ul class="mt-2 space-y-1">
