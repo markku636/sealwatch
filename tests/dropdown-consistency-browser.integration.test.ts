@@ -27,7 +27,9 @@ test('every single-line dropdown on the main pages shares one look', {timeout:42
     for (const theme of ['light', 'dark'] as const) for (const path of [...PAGES, `/monitors/${monitor.data.id}`]) {
       await page.goto(base + path, {waitUntil:'networkidle'})
       await page.evaluate(t => { document.documentElement.classList.toggle('dark', t === 'dark'); document.documentElement.classList.toggle('light', t === 'light') }, theme)
-      await page.waitForTimeout(300)
+      // 換主題會觸發顏色 transition；固定等 300ms 在負載高時會量到過渡中的顏色（全量跑偶發失敗的原因）。
+      // 改成等所有 CSS transition 跑完（不算轉圈之類的無限 animation）。
+      await page.waitForFunction(() => document.getAnimations().every(a => !(a instanceof CSSTransition) || a.playState === 'finished'), undefined, {timeout: 10000})
       rows.push(...await page.evaluate((path) => {
         const out: Array<Record<string, string>> = []
         const nodes = [...document.querySelectorAll('select:not([multiple]):not([size]), .app-select-trigger')] as HTMLElement[]

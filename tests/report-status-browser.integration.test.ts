@@ -9,16 +9,19 @@ test('browser triages the availability report by current status', {timeout:60000
   try {
     identity = await user('report-status-ui')
     scope = await workspace(identity, 'Report status UI')
-    const up = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status up',type:'http',url:'http://127.0.0.1:1/',active:true,interval:60}))
-    const down = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status down',type:'http',url:'http://127.0.0.1:2/',active:true,interval:60}))
-    const stale = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status stale',type:'http',url:'http://127.0.0.1:3/',active:true,interval:60}))
-    const pending = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status pending',type:'http',url:'http://127.0.0.1:4/',active:true,interval:86400}))
+    const up = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status up',type:'http',url:'http://127.0.0.1:1/',active:false,interval:60}))
+    const down = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status down',type:'http',url:'http://127.0.0.1:2/',active:false,interval:60}))
+    const stale = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status stale',type:'http',url:'http://127.0.0.1:3/',active:false,interval:60}))
+    const pending = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Status pending',type:'http',url:'http://127.0.0.1:4/',active:false,interval:86400}))
     const now = Date.now()
     await prisma.monitorState.createMany({data:[
       {monitorId:up.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now), statusChangedAt:new Date(now)},
       {monitorId:down.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:0, ping:5, checkCode:'TIMEOUT', checkedAt:new Date(now), statusChangedAt:new Date(now)},
       {monitorId:stale.data.id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:1, ping:5, checkCode:'OK', checkedAt:new Date(now-24*3600_000), statusChangedAt:new Date(now-24*3600_000)},
     ]})
+    // 建立時先停用、寫好狀態後再啟用並把下次檢查排到明天：否則 worker 會同時檢查這些監控、寫同一批 monitor_states，
+    // 全量跑時偶發 PostgreSQL deadlock（40P01），也可能把測試寫的狀態覆蓋掉。
+    await prisma.monitor.updateMany({where:{id:{in:[up.data.id, down.data.id, stale.data.id, pending.data.id]}}, data:{active:true, nextCheckAt:new Date(now + 86400_000)}})
 
     const context = await browser.newContext({viewport:{width:1280,height:900}})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),

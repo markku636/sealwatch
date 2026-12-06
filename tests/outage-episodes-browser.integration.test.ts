@@ -39,7 +39,10 @@ test('browser marks an ongoing outage without changing completed MTTR', {timeout
     ]})
     await page.reload()
     await page.getByText('Ongoing outage target').first().waitFor()
-    await panel.getByText(/No outage episodes|目前沒有停機事件/).waitFor({state:'hidden'})
+    // 等到重新載入後的資料真的畫出來（進行中標記＋MTTR）。原本等「沒有停機事件」消失，
+    // 載入中那一刻也成立，負載高時會在 MTTR 出現前就讀文字（全量跑偶發失敗的原因）。
+    await panel.getByText(/Ongoing|進行中/).first().waitFor()
+    await panel.getByText('MTTR').waitFor()
     const after = (await panel.innerText()).match(/MTTR:\s*(\S+)/)?.[1]
     assert.equal(after, before, 'an ongoing outage does not change completed MTTR')
     assert.equal(await panel.getByText(/Ongoing|進行中/).count() >= 1, true, 'the open episode is marked as ongoing')
