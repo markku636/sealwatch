@@ -73,7 +73,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 16)
+  assert.equal(tools.length, 19)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -112,7 +112,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -231,4 +231,30 @@ test('monitor_overview and list_status_pages stay within the caller scope', asyn
   const pages = await content(await mcp(owner.key, 'tools/call', { name: 'list_status_pages', arguments: { limit: 5 } }))
   assert.equal(pages.ok, true)
   assert.equal(pages.data.every((page: any) => page.passwordHash === undefined), true)
+})
+
+test('certificate, latency baseline and composite tools stay within the caller scope', async () => {
+  const monitor = await prisma.monitor.findUniqueOrThrow({ where: { id: monitorId }, select: { configVersion: true } })
+  await prisma.monitor.update({ where: { id: monitorId }, data: { tlsInfo: { validTo: new Date(Date.now() + 5 * 86_400_000).toISOString(), checkedAt: new Date().toISOString(),
+    configVersion: monitor.configVersion, valid: true, issuer: 'CN=Test CA', subject: 'CN=mcp.example.com', fingerprint: 'AA:BB', daysRemaining: 99 } } })
+  const call = async (key: string, name: string, args: unknown) => {
+    const response = await mcp(key, 'tools/call', { name, arguments: args })
+    assert.equal(response.status, 200, await response.clone().text())
+    return (await response.json()).result
+  }
+  const certs = JSON.parse((await call(owner.key, 'list_certificates', { filter: 'soon' })).content[0].text)
+  assert.equal(certs.data.length, 1)
+  assert.equal(certs.data[0].id, monitorId); assert.equal(certs.data[0].commonName, 'mcp.example.com')
+  assert.ok(certs.data[0].daysRemaining <= 5, 'recomputed from validTo')
+  assert.equal(JSON.stringify(certs).includes('AA:BB'), false, 'no raw fingerprint')
+  assert.equal(JSON.parse((await call(stranger.key, 'list_certificates', {})).content[0].text).data.length, 0)
+
+  const baseline = JSON.parse((await call(owner.key, 'get_latency_baseline', { id: monitorId })).content[0].text)
+  assert.equal(baseline.data.status, 'insufficient')
+  assert.equal((await call(stranger.key, 'get_latency_baseline', { id: monitorId })).isError, true)
+
+  const composite = await call(owner.key, 'get_composite_children', { id: monitorId })
+  assert.equal(composite.isError, true)
+  assert.match(composite.content[0].text, /composite/i)
+  assert.equal((await call(stranger.key, 'get_composite_children', { id: monitorId })).isError, true)
 })

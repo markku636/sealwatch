@@ -10,6 +10,9 @@ import { calculateUptime, calculateUptimeByPeriod, getDailyUptimeHistory, period
 import { resourceDTO } from './resource-secrets'
 import { deliveryErrorInfo } from '../../utils/notification-error'
 import type { McpTool } from './mcp-protocol'
+import { certificateOverview } from './certificate-overview'
+import { latencyBaseline } from './latency-baseline'
+import { compositeChildren } from './composite-children'
 
 const boundedText = z.string().trim().max(200)
 const boundedLimit = (maximum: number, fallback: number) => z.number().int().min(1).max(maximum).default(fallback)
@@ -395,6 +398,27 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
           },
         }
       },
+    },
+    {
+      name: 'list_certificates',
+      description: '列出 HTTPS 檢查看到的 TLS 憑證，最快到期的在前（剩餘天數以到期日即時計算）。問「哪些憑證快到期／已過期」時用；filter=soon 為 30 天內、expired 為已過期。不含指紋等原始資料。',
+      schema: z.object({ filter: z.enum(['all', 'soon', 'expired']).default('all'), limit: boundedLimit(100, 25) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => certificateOverview(scope, args.filter, args.limit),
+    },
+    {
+      name: 'get_latency_baseline',
+      description: '某監控最近 1 小時的延遲中位數，對照過去 7 天相同 UTC 時段的平常值（robust z-score）。問「現在是不是比平常慢」時用；status 為 normal／elevated／insufficient。',
+      schema: z.object({ id: monitorId }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => latencyBaseline(scope, args.id),
+    },
+    {
+      name: 'get_composite_children',
+      description: '組合監控（composite）的規則與每個子監控目前狀態，以及依規則即時算出的結果。調查組合監控為何 DOWN 時用；非組合監控回錯誤。',
+      schema: z.object({ id: monitorId }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => compositeChildren(scope, args.id),
     },
     {
       name: 'search',
