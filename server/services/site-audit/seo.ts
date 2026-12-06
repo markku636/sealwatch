@@ -14,6 +14,12 @@ export interface SeoSummary {
   imagesMissingAlt: number
   imageCount: number
   robots: { noindex: boolean; nofollow: boolean }
+  /** `<html lang>`；行動版與搜尋語言判斷用。 */
+  lang?: string | null
+  /** 有 `<meta name="viewport">`（行動友善）。 */
+  viewport?: boolean
+  /** 有 `<link rel="icon">`／`shortcut icon`／`apple-touch-icon`。 */
+  favicon?: boolean
 }
 
 const LIMIT = 262144
@@ -72,5 +78,8 @@ export function parseSeo(rawHtml: string): SeoSummary {
     imagesMissingAlt: images.filter(tag => !/\balt\s*=\s*["'][^"']*\S[^"']*["']/i.test(tag) && !/\brole=["']presentation["']/i.test(tag) && !/\baria-hidden=["']true["']/i.test(tag)).length,
     imageCount: images.length,
     robots: { noindex: robots.includes('noindex'), nofollow: robots.includes('nofollow') },
+    lang: /<html\b[^>]{0,500}?\blang=["']([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3})["']/i.exec(html)?.[1] ?? null,
+    viewport: !!metaContent(html, 'name', 'viewport'),
+    favicon: /<link[^>]{0,300}?rel=["'](?:shortcut )?icon["']|<link[^>]{0,300}?rel=["']apple-touch-icon(?:-precomposed)?["']/i.test(html),
   }
 }

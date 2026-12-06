@@ -71,3 +71,16 @@ test('TLS 等級列：A+ > A > B，沒有 TLS 摘要時不出現', () => {
   assert.equal(row.cells[1].isBest, true)
   assert.ok(!buildCompareMatrix(sites, 0).some(r => r.id === 'tls-grade'))
 })
+
+test('P8-C7：每項技術一列，標出共同／獨有；未掃描的站顯示 —', () => {
+  const stack: CompareSite[] = [
+    { url: 'https://a.example', security: { score: 90, grade: 'A', riskLevel: 'low', findings: [], fingerprint: { technologies: ['Nuxt', 'Vue.js', 'Cloudflare'] } } },
+    { url: 'https://b.example', security: { score: 90, grade: 'A', riskLevel: 'low', findings: [], fingerprint: { technologies: ['vue.js', 'Cloudflare', 'Nuxt'] } } },
+    { url: 'https://c.example', security: { score: 90, grade: 'A', riskLevel: 'low', findings: [], fingerprint: { technologies: ['WordPress', 'Cloudflare'] } } },
+    { url: 'https://d.example', securityError: 'timeout' },
+  ]
+  const rows = buildCompareMatrix(stack).filter(r => r.id.startsWith('tech-'))
+  assert.deepEqual(rows.map(r => r.label), ['Cloudflare (shared)', 'Nuxt (2/3)', 'Vue.js (2/3)', 'WordPress (unique)'])
+  assert.deepEqual(rows[1]!.cells.map(c => c.text), ['✓', '✓', '✗', '—'], '大小寫不同視為同一項；未掃描的站是 —')
+  assert.ok(rows.every(r => r.direction === 'none'), '技術不參與勝負')
+})

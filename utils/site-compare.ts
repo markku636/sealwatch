@@ -31,6 +31,9 @@ export interface CompareSeo {
   imagesMissingAlt: number
   imageCount: number
   robots: { noindex: boolean; nofollow: boolean }
+  lang?: string | null
+  viewport?: boolean
+  favicon?: boolean
 }
 
 export interface CompareSecurity {
@@ -151,6 +154,11 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     seoRow('h1', 'H1 headings', 'higher', seo => ({ text: String(seo.h1Count), value: seo.h1Count === 1 ? 1 : 0 }))
     seoRow('hreflang', 'hreflang alternates', 'none', seo => ({ text: String(seo.hreflangCount), value: null }))
     seoRow('alt', 'Images missing alt', 'lower', seo => ({ text: `${seo.imagesMissingAlt}/${seo.imageCount}`, value: seo.imagesMissingAlt }))
+    // 舊報告沒有這三欄（undefined）時顯示 —，不參與排名
+    const optional = (value: boolean | undefined, yes: string) => value === undefined ? { text: '—', value: null } : value ? { text: yes, value: 1 } : { text: 'missing', value: 0 }
+    seoRow('lang', 'Language (html lang)', 'higher', seo => seo.lang === undefined ? { text: '—', value: null } : seo.lang ? { text: seo.lang, value: 1 } : { text: 'missing', value: 0 })
+    seoRow('viewport', 'Mobile viewport', 'higher', seo => optional(seo.viewport, 'yes'))
+    seoRow('favicon', 'Favicon', 'higher', seo => optional(seo.favicon, 'yes'))
   }
 
   const categories = Object.keys(SECURITY_CATEGORY_LABELS).filter(category => sites.some(s => s.security?.findings.some(f => f.category === category)))
@@ -163,8 +171,30 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
   if (sites.some(s => s.security?.fingerprint)) {
     rows.push(makeRow('server', 'technology', 'Server', 'none', sites.map(s => ({ text: s.security?.fingerprint?.server || '—', value: null })), baseline))
     rows.push(makeRow('technologies', 'technology', 'Technologies', 'none', sites.map(s => ({ text: (s.security?.fingerprint?.technologies || []).join(', ') || '—', value: null })), baseline))
+    // P8-C7：每項技術一列（參考 Wappalyzer／BuiltWith 並排）：✓／—，標出共同或獨有
+    for (const tech of technologyUnion(sites)) {
+      const has = sites.map(s => !!s.security?.fingerprint && (s.security.fingerprint.technologies || []).some(t => t.toLowerCase() === tech.toLowerCase()))
+      const scanned = sites.filter(s => s.security?.fingerprint).length
+      const count = has.filter(Boolean).length
+      const scope = count === scanned && scanned > 1 ? 'shared' : count === 1 ? 'unique' : `${count}/${scanned}`
+      rows.push(makeRow(`tech-${tech.toLowerCase()}`, 'technology', `${tech} (${scope})`, 'none', sites.map((s, i) => ({ text: !s.security?.fingerprint ? '—' : has[i] ? '✓' : '✗', value: null })), baseline))
+    }
   }
   return rows
+}
+
+/** 所有站偵測到的技術（不分大小寫去重；先出現的寫法為準），共同的排前面。 */
+export function technologyUnion(sites: CompareSite[]): string[] {
+  const seen = new Map<string, { name: string; count: number; order: number }>()
+  for (const site of sites) {
+    for (const tech of new Set(site.security?.fingerprint?.technologies || [])) {
+      const key = tech.toLowerCase()
+      const entry = seen.get(key)
+      if (entry) entry.count++
+      else seen.set(key, { name: tech, count: 1, order: seen.size })
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.count - a.count || a.order - b.order).slice(0, 40).map(entry => entry.name)
 }
 
 /** 每站領先列數（用於分數卡「勝出 N 項」）。 */

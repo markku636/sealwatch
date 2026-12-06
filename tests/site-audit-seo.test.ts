@@ -56,3 +56,23 @@ test('網站比較的 SEO 列：合適的標題長度、可索引、單一 H1 �
   assert.equal(byId['seo-alt']!.cells[1]!.isWorst, true)
   assert.ok(!buildCompareMatrix([{ url: 'a', audit: base }, { url: 'b', audit: base }], 0).some(r => r.section === 'seo'), '沒有 seo 資料時不顯示')
 })
+
+test('P8-C6：lang、viewport、favicon；舊報告沒有這些欄位時不參與排名', () => {
+  const html = `<html class="x" lang="zh-Hant-TW"><head><meta name="viewport" content="width=device-width"><link rel="shortcut icon" href="/f.ico"></head></html>`
+  const seo = parseSeo(html)
+  assert.equal(seo.lang, 'zh-Hant-TW')
+  assert.equal(seo.viewport, true)
+  assert.equal(seo.favicon, true)
+  const bare = parseSeo('<html><head></head></html>')
+  assert.deepEqual([bare.lang, bare.viewport, bare.favicon], [null, false, false])
+  assert.equal(parseSeo('<link rel="apple-touch-icon" href="/a.png">').favicon, true)
+  const old = { ...parseSeo(html) } as any
+  delete old.lang; delete old.viewport; delete old.favicon
+  const rows = buildCompareMatrix([
+    { url: 'https://new.example', audit: { score: 90, grade: 'A', durationMs: 1, checks: [], seo: seo } as any },
+    { url: 'https://old.example', audit: { score: 90, grade: 'A', durationMs: 1, checks: [], seo: old } as any },
+  ])
+  const viewport = rows.find(r => r.id === 'seo-viewport')!
+  assert.deepEqual(viewport.cells.map(c => [c.text, c.value]), [['yes', 1], ['—', null]])
+  assert.equal(rows.find(r => r.id === 'seo-lang')!.cells[0]!.text, 'zh-Hant-TW')
+})
