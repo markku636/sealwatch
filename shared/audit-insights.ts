@@ -155,3 +155,59 @@ export function buildAuditInsights(input: InsightInput): AuditInsights {
   issues.sort((a, b) => order[a.severity] - order[b.severity] || INSIGHT_CATEGORIES.indexOf(a.category) - INSIGHT_CATEGORIES.indexOf(b.category))
   return { categories, issues }
 }
+
+/**
+ * C5（精簡版 Page X-ray，參考 sitespeed.io／GTmetrix 的資源組成）：只從已抓的 HTML 數資源與第三方網域，
+ * 不下載任何資源，所以沒有各資源大小。
+ */
+export interface PageComposition {
+  htmlBytes: number
+  scripts: number
+  inlineScripts: number
+  stylesheets: number
+  images: number
+  iframes: number
+  fonts: number
+  renderBlocking: number
+  thirdPartyHosts: string[]
+}
+
+const COMPOSITION_SCAN = 524288
+
+function siteOf(host: string): string {
+  // 粗略的可註冊網域：取最後兩段（co.uk 這類二級公共字尾取三段）
+  const parts = host.toLowerCase().replace(/\.$/, '').split('.')
+  const two = parts.slice(-2).join('.')
+  return /^(?:co|com|net|org|gov|edu|ac|or|ne|go)\.[a-z]{2}$/.test(two) && parts.length >= 3 ? parts.slice(-3).join('.') : two
+}
+
+export function pageComposition(html: string, finalUrl: string, bytes: number): PageComposition {
+  const slice = html.slice(0, COMPOSITION_SCAN)
+  let own = ''
+  try { own = siteOf(new URL(finalUrl).hostname) } catch { /* 無效網址：全部視為第三方 */ }
+  const hosts = new Set<string>()
+  const noteHost = (value: string | undefined) => {
+    if (!value) return
+    try {
+      const url = new URL(value.replace(/&amp;/g, '&'), finalUrl)
+      if ((url.protocol === 'http:' || url.protocol === 'https:') && siteOf(url.hostname) !== own) hosts.add(url.hostname.toLowerCase())
+    } catch { /* 略過無效網址 */ }
+  }
+  const attr = (tag: string, name: string) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find(v => v !== undefined)
+  const scriptTags = slice.match(/<script\b[^>]{0,2000}>/gi) || []
+  const scripts = scriptTags.filter(tag => /\bsrc\s*=/i.test(tag))
+  scripts.forEach(tag => noteHost(attr(tag, 'src')))
+  const links = slice.match(/<link\b[^>]{0,2000}>/gi) || []
+  const stylesheets = links.filter(tag => /\brel\s*=\s*["']?[^"'>]*\bstylesheet\b/i.test(tag))
+  stylesheets.forEach(tag => noteHost(attr(tag, 'href')))
+  const fonts = links.filter(tag => /\bas\s*=\s*["']?font\b/i.test(tag) || /\.(?:woff2?|ttf|otf)(?:[?#]|["'\s>])/i.test(tag)).length
+  const images = slice.match(/<img\b[^>]{0,2000}>/gi) || []
+  images.forEach(tag => noteHost(attr(tag, 'src')))
+  const iframes = slice.match(/<iframe\b[^>]{0,2000}>/gi) || []
+  iframes.forEach(tag => noteHost(attr(tag, 'src')))
+  return {
+    htmlBytes: bytes, scripts: scripts.length, inlineScripts: scriptTags.length - scripts.length,
+    stylesheets: stylesheets.length, images: images.length, iframes: iframes.length, fonts,
+    renderBlocking: renderBlockingScripts(html), thirdPartyHosts: [...hosts].sort().slice(0, 50),
+  }
+}

@@ -10,7 +10,7 @@ import {
 } from '~/utils/site-compare'
 
 const urls = defineModel<string[]>('urls', { default: () => ['', ''] })
-const { t } = (useI18n as any)()
+const { t, te } = (useI18n as any)()
 
 const baselineIndex = ref(0)
 const includeSecurity = ref(true)
@@ -24,6 +24,8 @@ const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baseli
 const wins = computed(() => winsPerSite(rows.value, sites.value.length))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
+  { id: 'categories', title: t('Category scores') },
+  { id: 'composition', title: t('Page composition') },
   { id: 'audit', title: t('Website audit checks') },
   { id: 'seo', title: 'SEO' },
   { id: 'security', title: t('Security findings by category') },
@@ -187,10 +189,10 @@ function downloadCsv(): void {
           <tbody v-for="section in sections" :key="section.id">
             <tr class="compare-section"><th :colspan="sites.length + 1">{{ section.title }}</th></tr>
             <tr v-for="row in section.rows" :key="row.id">
-              <td class="compare-sticky font-medium">{{ row.label }}</td>
+              <td class="compare-sticky font-medium">{{ te(row.label) ? $t(row.label) : row.label }}</td>
               <td v-for="(cell, index) in row.cells" :key="index" :class="cellClass(cell)">
                 <span v-if="cell.differsFromBaseline" class="compare-dot" :title="$t('Differs from baseline')" aria-hidden="true" />
-                <span class="break-words">{{ cell.text }}</span>
+                <span class="break-words">{{ te(cell.text) ? $t(cell.text) : cell.text }}</span>
               </td>
             </tr>
           </tbody>

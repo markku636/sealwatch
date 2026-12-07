@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { parseSeo, type SeoSummary } from './seo'
-import { buildAuditInsights, type AuditInsights } from '../../../shared/audit-insights'
+import { buildAuditInsights, pageComposition, type AuditInsights, type PageComposition } from '../../../shared/audit-insights'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
@@ -29,6 +29,8 @@ export interface AuditReport {
   timing?: HttpTiming
   /** 分類分數＋問題清單（效能／SEO／安全／最佳實務；選填，舊報告沒有）。不影響 score。 */
   insights?: AuditInsights
+  /** C5：資源組成（只數 HTML 裡的標籤，不下載資源；選填）。 */
+  composition?: PageComposition
 }
 export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword'
 export const auditChecksSchema = z.object({
@@ -352,5 +354,6 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     ...(seo ? { seo } : {}),
     ...(page?.timing ? { timing: page.timing } : {}),
     ...(insights ? { insights } : {}),
+    ...(page && isHtml ? { composition: pageComposition(page.body || '', page.finalUrl, Buffer.byteLength(page.body || '')) } : {}),
   }
 }

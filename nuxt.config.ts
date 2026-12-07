@@ -14,6 +14,13 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
   ],
 
+  // 自架監控常跑在內網／離線環境：圖示全部打包進來，不在執行時向 api.iconify.design 取資料。
+  icon: {
+    serverBundle: { collections: ['heroicons', 'lucide', 'simple-icons'] },
+    clientBundle: { scan: true, sizeLimitKb: 512 },
+    fallbackToApi: false,
+  },
+
   i18n: {
     vueI18n: './i18n.config.ts',
     locales: [

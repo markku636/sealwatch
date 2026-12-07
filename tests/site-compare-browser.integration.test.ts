@@ -9,7 +9,10 @@ const audit = (score: number, grade: string, headers: string) => ({ok:true, data
   checks:[{id:'tls',label:'TLS certificate',status:'pass',summary:'valid'},{id:'headers',label:'Security headers',status:headers,summary:headers === 'pass' ? '6/6' : '3/6'}],
   seo:{titleLength: headers === 'pass' ? 52 : 12, descriptionLength: headers === 'pass' ? 120 : null, canonical: headers === 'pass' ? 'https://rival.example/' : null,
     openGraph:{title:true, description: headers === 'pass', image: headers === 'pass'}, twitterCard:null, jsonLdTypes: headers === 'pass' ? ['Organization'] : [],
-    h1Count:1, hreflangCount:0, imagesMissingAlt: headers === 'pass' ? 0 : 4, imageCount:6, robots:{noindex:false, nofollow:false}}}})
+    h1Count:1, hreflangCount:0, imagesMissingAlt: headers === 'pass' ? 0 : 4, imageCount:6, robots:{noindex:false, nofollow:false}},
+  insights:{categories:{performance:{score: headers === 'pass' ? 92 : 58}, seo:{score:80}, security:{score:70}, bestPractices:{score:100}}, issues:[]},
+  composition:{htmlBytes:20480, scripts: headers === 'pass' ? 4 : 11, inlineScripts:2, stylesheets:2, images:6, iframes:0, fonts:1, renderBlocking: headers === 'pass' ? 0 : 3,
+    thirdPartyHosts: headers === 'pass' ? ['cdn.rival-cdn.net'] : ['www.googletagmanager.com', 'connect.facebook.net', 'static.hotjar.com']}}})
 const scan = (score: number, grade: string, findings: Array<{category:string;severity:string}>, tech: string[]) => ({ok:true, data:{url:'', score, grade, riskLevel: findings.length ? 'high' : 'none', findings, fingerprint:{status:200,title:null,server:'nginx',technologies:tech,finalUrl:'',redirects:0}, warnings:[]}})
 
 test('site compare: 3 sites, baseline, best/behind marks, security and technology rows', {timeout:120000}, async () => {
@@ -70,6 +73,11 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await canonical.locator('td.compare-best').count(), 1)
     assert.match(await table.locator('tr', {hasText:'Open Graph'}).innerText(), /1\/3[\s\S]*3\/3/)
 
+    // C5：Lighthouse 式分類分數與頁面組成（sitespeed.io 式資源數）
+    const perf = table.locator('tr', {hasText:'Performance'}).first()
+    assert.match(await perf.locator('td.compare-best').innerText(), /92/)
+    assert.match(await table.locator('tr', {hasText:'Render-blocking scripts'}).locator('td.compare-worst').innerText(), /3/)
+    assert.match(await table.locator('tr', {hasText:'Third-party hosts'}).innerText(), /googletagmanager/)
     // 換基準站：第 2 站成為基準，標記跟著變
     await compare.getByRole('radio', {name:/site 2 as baseline/i}).check()
     assert.match(await cards.innerText(), /rival\.example[\s\S]*Baseline/)

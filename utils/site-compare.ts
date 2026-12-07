@@ -18,6 +18,10 @@ export interface CompareAudit {
   seo?: CompareSeo
   /** D5：請求時間分段（毫秒）；connect／tls 為 null 表示連線重用 */
   timing?: { dns: number; connect: number | null; tls: number | null; ttfb: number; download: number }
+  /** 分類分數（shared/audit-insights.ts；舊報告沒有）。 */
+  insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
+  /** C5：資源組成（只數 HTML 標籤）。 */
+  composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }
 
 /** 與 server/services/site-audit/seo.ts 的 SeoSummary 同形（前端只讀）。 */
@@ -58,7 +62,7 @@ export interface CompareSite {
 export type CompareDirection = 'higher' | 'lower' | 'status' | 'none'
 
 export interface CompareCell { text: string; value: number | null; isBest: boolean; isWorst: boolean; differsFromBaseline: boolean }
-export interface CompareRow { id: string; section: 'summary' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
+export interface CompareRow { id: string; section: 'summary' | 'categories' | 'composition' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
 
 const STATUS_RANK: Record<string, number> = { pass: 3, warn: 2, skip: 1, fail: 0 }
 const SEVERE = new Set(['high', 'critical'])
@@ -135,6 +139,29 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     rows.push(makeRow('timing-dns', 'summary', 'DNS lookup', 'lower', sites.map(s => ms(s.audit?.timing?.dns)), baseline))
     rows.push(makeRow('timing-connect', 'summary', 'TCP connect', 'lower', sites.map(s => ms(s.audit?.timing?.connect)), baseline))
     rows.push(makeRow('timing-tls', 'summary', 'TLS handshake', 'lower', sites.map(s => ms(s.audit?.timing?.tls)), baseline))
+  }
+
+  // 分類分數（Lighthouse 式）：只有新報告有
+  if (sites.some(s => s.audit?.insights)) {
+    const categoryRow = (id: 'performance' | 'seo' | 'security' | 'bestPractices', label: string) => rows.push(makeRow(`category-${id}`, 'categories', label, 'higher',
+      sites.map(s => s.audit?.insights ? numberCell(s.audit.insights.categories[id].score) : { text: s.auditError ? 'error' : '—', value: null }), baseline))
+    categoryRow('performance', 'Performance'); categoryRow('seo', 'SEO'); categoryRow('security', 'Security'); categoryRow('bestPractices', 'Best practices')
+    rows.push(makeRow('issue-errors', 'categories', 'Audit errors', 'lower', sites.map(s => s.audit?.insights ? numberCell(s.audit.insights.issues.filter(i => i.severity === 'error').length) : { text: '—', value: null }), baseline))
+    rows.push(makeRow('issue-warnings', 'categories', 'Audit warnings', 'lower', sites.map(s => s.audit?.insights ? numberCell(s.audit.insights.issues.filter(i => i.severity === 'warning').length) : { text: '—', value: null }), baseline))
+  }
+  // C5：頁面組成（參考 sitespeed.io Page X-ray）：數 HTML 裡的資源標籤與第三方網域
+  if (sites.some(s => s.audit?.composition)) {
+    const comp = (id: string, label: string, pick: (c: NonNullable<CompareAudit['composition']>) => { text: string; value: number | null }, direction: CompareDirection = 'lower') =>
+      rows.push(makeRow(`comp-${id}`, 'composition', label, direction, sites.map(s => s.audit?.composition ? pick(s.audit.composition) : { text: s.auditError ? 'error' : '—', value: null }), baseline))
+    comp('html', 'HTML size', c => ({ text: `${Math.round(c.htmlBytes / 1024)} KB`, value: c.htmlBytes }))
+    comp('scripts', 'External scripts', c => numberCell(c.scripts))
+    comp('inline-scripts', 'Inline scripts', c => numberCell(c.inlineScripts))
+    comp('render-blocking', 'Render-blocking scripts', c => numberCell(c.renderBlocking))
+    comp('stylesheets', 'Stylesheets', c => numberCell(c.stylesheets))
+    comp('images', 'Images', c => numberCell(c.images), 'none')
+    comp('iframes', 'Iframes', c => numberCell(c.iframes))
+    comp('third-party', 'Third-party domains', c => numberCell(c.thirdPartyHosts.length))
+    comp('third-party-list', 'Third-party hosts', c => ({ text: c.thirdPartyHosts.slice(0, 8).join(', ') + (c.thirdPartyHosts.length > 8 ? ` +${c.thirdPartyHosts.length - 8}` : '') || '—', value: null }), 'none')
   }
 
   const checkIds: Array<{ id: string; label: string }> = []

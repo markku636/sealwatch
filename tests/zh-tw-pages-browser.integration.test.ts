@@ -23,6 +23,10 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
     const page = await context.newPage(), errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
+    // 圖示已打包：不應向 iconify API 取圖示，也不應出現載入失敗的警告
+    const iconRequests: string[] = [], iconWarnings: string[] = []
+    page.on('request', req => { if (/iconify/.test(new URL(req.url()).hostname)) iconRequests.push(req.url()) })
+    page.on('console', msg => { if (/\[Icon\]|failed to load icon/i.test(msg.text())) iconWarnings.push(msg.text()) })
     const visit = async (path: string, shot: string, expected: string[], forbidden: string[], prepare?: () => Promise<void>) => {
       await page.goto(`${base}/zh-TW${path}`)
       await page.waitForLoadState('networkidle')
@@ -48,6 +52,8 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await visit('/dashboard', 'dashboard', ['剩餘天數'], ['Days left', 'with certificate data'])
     await visit('/site-audit', 'site-audit', ['健檢'], ['Bulk website audit', 'Load examples', 'Clear list'])
     await visit('/settings/general', 'settings-general', ['Trace 網址範本'], ['Trace URL template', 'Send a W3C traceparent header'])
+    assert.deepEqual(iconRequests, [], 'icons are bundled, no runtime iconify requests')
+    assert.deepEqual(iconWarnings, [], 'no icon load warnings')
     // 側欄導覽是「監控」，不是報表計數用的「監控數」
     assert.ok(await page.locator('aside, nav').getByText('監控', {exact:true}).first().isVisible())
     // 設定內頁：點左側選單不會跳回英文；沒帶前綴的站內連結也會被補回 /zh-TW

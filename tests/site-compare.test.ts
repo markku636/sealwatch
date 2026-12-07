@@ -94,3 +94,31 @@ test('D5：時間分段列，低者最佳；沒有 timing 的站顯示 —', () 
   assert.equal(rows.find(r => r.id === 'timing-tls')!.cells[1]!.text, '—', '連線重用時沒有 TLS 時間')
   assert.equal(buildCompareMatrix([{ url: 'https://c', audit: { score: 1, grade: 'F', durationMs: 1, checks: [] } }]).some(r => r.id === 'ttfb'), false)
 })
+
+test('分類分數與頁面組成列：高分最佳、資源少者最佳；舊報告顯示 —', async () => {
+  const { pageComposition } = await import('../shared/audit-insights')
+  const composition = pageComposition(`<html><head><script src="/a.js"></script><script src="https://www.googletagmanager.com/gtm.js"></script><script>x()</script>
+    <link rel="stylesheet" href="/s.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2"><link rel="preload" as="font" href="/f.woff2"></head>
+    <body><img src="https://cdn.shop.example.com/a.png"><img src="https://img.other-cdn.net/b.png"><iframe src="https://www.youtube.com/embed/x"></iframe>
+    <script src="https://static.shop.example.com/b.js" defer></script></body></html>`, 'https://www.shop.example.com/', 4096)
+  assert.deepEqual({ ...composition, thirdPartyHosts: composition.thirdPartyHosts }, { htmlBytes: 4096, scripts: 3, inlineScripts: 1, stylesheets: 2, images: 2, iframes: 1, fonts: 1, renderBlocking: 2,
+    thirdPartyHosts: ['fonts.googleapis.com', 'img.other-cdn.net', 'www.googletagmanager.com', 'www.youtube.com'] }, 'subdomains of the same site are first-party')
+  const insights = (perf: number, errors: number) => ({ categories: { performance: { score: perf }, seo: { score: 80 }, security: { score: 70 }, bestPractices: { score: 100 } },
+    issues: Array.from({ length: errors }, () => ({ severity: 'error' })) })
+  const audit = (extra: Record<string, unknown>) => ({ score: 80, grade: 'B', durationMs: 100, checks: [], ...extra })
+  const rows = buildCompareMatrix([
+    { url: 'https://a.example', audit: audit({ insights: insights(90, 0), composition: { ...composition, scripts: 2, thirdPartyHosts: ['x.com'] } }) },
+    { url: 'https://b.example', audit: audit({ insights: insights(60, 2), composition }) },
+    { url: 'https://c.example', audit: audit({}) },
+  ] as any, 0)
+  const perf = rows.find(r => r.id === 'category-performance')!
+  assert.equal(perf.section, 'categories')
+  assert.deepEqual(perf.cells.map(c => c.text), ['90', '60', '—'])
+  assert.equal(perf.cells[0]!.isBest, true); assert.equal(perf.cells[1]!.isWorst, true)
+  assert.deepEqual(rows.find(r => r.id === 'issue-errors')!.cells.map(c => c.text), ['0', '2', '—'])
+  const third = rows.find(r => r.id === 'comp-third-party')!
+  assert.deepEqual(third.cells.map(c => c.text), ['1', '4', '—'])
+  assert.equal(third.cells[0]!.isBest, true)
+  assert.match(rows.find(r => r.id === 'comp-third-party-list')!.cells[1]!.text, /www\.googletagmanager\.com/)
+  assert.equal(rows.find(r => r.id === 'comp-html')!.cells[0]!.text, '4 KB')
+})
