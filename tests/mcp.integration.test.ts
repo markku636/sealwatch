@@ -73,7 +73,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 21)
+  assert.equal(tools.length, 22)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -112,7 +112,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'list_security_findings', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'list_security_findings', 'get_compare_trend', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -300,5 +300,30 @@ test('list_security_findings is scoped and filters by state and severity', async
     assert.equal(foreign.total, 0, 'other workspaces see nothing')
   } finally {
     await prisma.securityFindingState.deleteMany({ where: { key: { startsWith: 'mcp|' } } })
+  }
+})
+
+test('get_compare_trend parses only scores, is scoped, and rejects other monitor types', async () => {
+  const base = await prisma.monitor.findUniqueOrThrow({ where: { id: monitorId }, select: { userId: true, workspaceId: true, environmentId: true } })
+  const compare = await prisma.monitor.create({ data: { userId: base.userId, workspaceId: base.workspaceId, environmentId: base.environmentId, name: 'MCP compare', type: 'site-compare', active: false, interval: 3600 } })
+  const now = Date.now()
+  await prisma.heartbeat.createMany({ data: [
+    { monitorId: compare.id, status: 1, time: new Date(now - 3 * 3600_000), ping: 90, msg: 'Compare A 90/B 80 · Δ10 (min 60)' },
+    { monitorId: compare.id, status: 0, time: new Date(now - 2 * 3600_000), ping: 70, msg: 'Compare A 70/B 95 · Δ25 (min 60)' },
+    { monitorId: compare.id, status: 0, time: new Date(now - 3600_000), ping: 0, msg: 'Compare failed: secret-token-in-error' },
+  ] })
+  try {
+    const trend = await content(await mcp(owner.key, 'tools/call', { name: 'get_compare_trend', arguments: { monitorId: compare.id } }))
+    assert.equal(trend.runs, 2)
+    assert.equal(trend.aLed, 1)
+    assert.deepEqual(trend.latest && [trend.latest.a, trend.latest.b, trend.latest.gap], [70, 95, -25])
+    assert.equal(trend.overtakes.length, 1)
+    assert.ok(!JSON.stringify(trend).includes('secret-token'), 'raw heartbeat messages are never returned')
+    const wrongType = await content(await mcp(owner.key, 'tools/call', { name: 'get_compare_trend', arguments: { monitorId } }))
+    assert.equal(wrongType.ok, false)
+    const foreign = await content(await mcp(stranger.key, 'tools/call', { name: 'get_compare_trend', arguments: { monitorId: compare.id } }))
+    assert.equal(foreign.ok, false, 'other workspaces cannot read it')
+  } finally {
+    await prisma.monitor.delete({ where: { id: compare.id } })
   }
 })

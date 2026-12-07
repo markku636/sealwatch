@@ -65,6 +65,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
 | `get_status_page` | 單一狀態頁設定＋收錄監控＋最近事件 | `slug` |
 | `list_security_findings` | 排程安全掃描的發現生命週期（首次／最後出現、次數、已解決／重新開啟、接受風險／誤報與到期），依嚴重度與存在天數排序 | `monitorId`、`state`（open／resolved／triaged／all）、`minSeverity`、`limit`（≤100） |
+| `get_compare_trend` | 排程兩站比較（`site-compare`）的競品基準趨勢：各次兩站分數、A 領先次數、最新差距、B 超越 A 的時間點（只回解析出的分數，不回心跳原文） | `monitorId`、`limit`（≤200） |
 | `search` | 整合搜尋：跨上述資源（含 `events`，管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
 
 ## 給 AI 的下指令範例
@@ -73,6 +74,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 - 「查 Demo · HTTP 200 最近 24 小時的可用率與 DOWN 次數」→ `search_monitors {query:"Demo · HTTP 200", limit:5}` 找 id → `monitor_uptime {id, period:"24h"}` → `monitor_heartbeats {id, importantOnly:true, limit:50}`。
 - 「最近有沒有事件或維護窗口影響狀態頁？」→ `list_incidents {limit:20}` 與 `list_maintenance {activeOnly:true, limit:20}`，或 `search {query:"api", kinds:["incidents","maintenance","status_pages"]}`。
 - 「 Discord 通知最近有沒有投遞失敗？」→ `delivery_log {status:"dead", search:"Discord", limit:25}`（需平台管理員 session）或 `delivery_health`。
+- 「我們跟競品最近比起來怎樣？對手什麼時候超過我們？」→ `get_compare_trend {monitorId}`。
 - 「有哪些高風險還沒修？放多久了？」→ `list_security_findings {minSeverity:"high"}`（`daysOpen` 是首次出現到現在的天數）。
 - 「找名字含 esim 的所有東西」→ `search {query:"esim", kinds:["monitors","events","incidents","status_pages","notifications"], limitPerKind:10}`。
 - 「比較監控 1、2、4 最近 7 天的可用率」→ `uptime_batch {ids:[1,2,4], period:"7d"}`（先 `search_monitors` 查 ID）。

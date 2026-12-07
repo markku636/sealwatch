@@ -15,6 +15,7 @@ import { latencyBaseline } from './latency-baseline'
 import { compositeChildren } from './composite-children'
 import { schedulerQueue } from './scheduler-queue'
 import { triageActive } from '../services/security-scan/finding-lifecycle'
+import { parseCompareTrend } from '../../shared/compare-trend'
 
 const boundedText = z.string().trim().max(200)
 const boundedLimit = (maximum: number, fallback: number) => z.number().int().min(1).max(maximum).default(fallback)
@@ -475,6 +476,24 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
         }).filter(item => (args.state === 'all' || item.state === args.state) && (rank[item.severity] ?? 0) >= rank[args.minSeverity]!)
           .sort((a, b) => (rank[b.severity] ?? 0) - (rank[a.severity] ?? 0) || b.daysOpen - a.daysOpen)
         return { ok: true, total: items.length, data: items.slice(0, args.limit) }
+      },
+    },
+    {
+      name: 'get_compare_trend',
+      description: '排程兩站比較（site-compare 監控）的競品基準趨勢：最近幾次兩站健檢分數、A 領先次數、最新差距與 B 超越 A 的時間點。問「我們跟競品比起來最近怎樣」「對手什麼時候超過我們」時用。',
+      schema: z.object({ monitorId, limit: boundedLimit(200, 50) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const monitor = await prisma.monitor.findFirst({ where: { id: args.monitorId, workspaceId: scope.workspaceId, environmentId: scope.environmentId }, select: { id: true, name: true, type: true } })
+        if (!monitor) return { ok: false, error: 'Monitor not found' }
+        if (monitor.type !== 'site-compare') return { ok: false, error: 'Not a site-compare monitor' }
+        // 心跳原文不外流：只回解析出的分數
+        const beats = await prisma.heartbeat.findMany({ where: { monitorId: monitor.id }, orderBy: [{ time: 'desc' }, { id: 'desc' }], take: args.limit, select: { time: true, msg: true } })
+        const points = parseCompareTrend(beats.map(beat => ({ time: beat.time.toISOString(), msg: beat.msg })))
+        const overtakes = points.filter((point, index) => index > 0 && point.b > point.a && points[index - 1]!.a >= points[index - 1]!.b).map(point => point.time)
+        const last = points.at(-1)
+        return { ok: true, monitor: { id: monitor.id, name: monitor.name }, runs: points.length, aLed: points.filter(point => point.a >= point.b).length,
+          latest: last ? { time: last.time, a: last.a, b: last.b, gap: last.a - last.b } : null, overtakes, data: points }
       },
     },
     {
