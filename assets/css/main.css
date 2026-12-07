@@ -53,6 +53,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
   --border-color: #d6deea;
   --shadow-color: rgba(15, 23, 42, 0.08);
   --hover-bg: rgba(15, 23, 42, 0.04);
+  /* Nuxt UI 主題變數的退路：main.css 沒有 @import "@nuxt/ui"（見 AppSelect.vue 註解），
+     --ui-border 等中性色沒有被定義，元件裡用到時整條 border 宣告失效（2026-12-07 filmstrip 外框消失）。
+     這裡對應到本站自己的語意色；深色模式跟著 --border-color 等變數一起切換。 */
+  --ui-border: var(--border-color);
+  --ui-text-muted: var(--text-muted);
+  --ui-text-toned: var(--text-secondary);
+  --ui-bg-elevated: var(--bg-tertiary);
 }
 
 /* Dark mode colors - matching old project vars.scss */

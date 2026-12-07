@@ -874,3 +874,7 @@ C5 ✅ 請求 waterfall（參考 WebPageTest／GTmetrix）
   - 量測時從 Resource Timing 取每個請求的開始／結束、類型、傳輸量，第一筆是文件本身（navigation responseEnd）；網址只留 origin＋path、依開始時間排序、最多 60 筆，標第三方。
   - `components/site-audit/Waterfall.vue`：橫條時間軸＋FCP／LCP／Load 直線、第一方／第三方配色；單站指標卡與比對頁（收合、各站一張）都可展開。
   - 驗證：unit（排序、去 query、第三方、略過無時間與 data:、上限）、真 Chromium（第一筆是 document）、比對頁瀏覽器測試（列數、大小、第三方配色）。
+
+修 ✅ Nuxt UI 中性色變數未定義（`--ui-border`、`--ui-text-muted`、`--ui-text-toned`、`--ui-bg-elevated`）
+  - 用真量測資料做畫面檢查時發現 filmstrip 外框不見：`main.css` 沒有 `@import "@nuxt/ui"`，這幾個變數不存在，`border: 2px solid var(--ui-border)` 整條宣告失效。順帶影響既有的指標卡、健檢 insight 卡、發現生命週期分頁、比對「落後處」框。
+  - `main.css` `:root` 補上退路，對應本站語意色（`--border-color` 等），深色模式一起切換；不改全域 Nuxt UI import。
