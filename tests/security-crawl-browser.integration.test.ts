@@ -106,11 +106,11 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     await page.getByRole('button', {name:'Schedule', exact:true}).click()
     let saved: any = null
     for (let attempt = 0; attempt < 20 && !saved; attempt++) {
-      saved = await prisma.monitor.findFirst({where:{workspaceId:scope.workspaceId, type:'security-scan'}})
+      saved = await prisma.monitor.findFirst({where:{workspaceId:scope.workspaceId, type:'website-security-audit'}})
       if (!saved) await page.waitForTimeout(250)
     }
     assert.ok(saved, 'schedule created a monitor')
-    assert.deepEqual(JSON.parse(hydrateMonitor(saved).body).crawl, {maxPages:5})
+    assert.deepEqual(JSON.parse(hydrateMonitor(saved).body).security.crawl, {maxPages:5})
     // 沒勾就不送 crawl
     await page.getByTestId('crawl-enabled').uncheck()
     await page.locator('button.btn-primary[title="Ctrl/Cmd + Enter"]').click()

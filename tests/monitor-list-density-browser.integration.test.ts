@@ -47,7 +47,7 @@ test('browser switches monitor list density and shows last check', {timeout:6000
     // The type filter dropdown shares its option values with the list's type metadata.
     const filterValues = await page.locator('select[aria-label="Monitor type"] option').evaluateAll(options =>
       options.map(option => (option as HTMLOptionElement).value))
-    for (const value of ['all','http','keyword','json-query','visual-diff','bruno','browser-flow','site-audit','site-compare','security-scan','push','tcp','group','manual','real-browser']) {
+    for (const value of ['all','http','keyword','json-query','visual-diff','bruno','browser-flow','website-security-audit','site-compare','push','tcp','group','manual','real-browser']) {
       assert.ok(filterValues.includes(value), `type filter should offer ${value}`)
     }
 
@@ -69,7 +69,7 @@ test('browser switches monitor list density and shows last check', {timeout:6000
 
     // Known type uses its own icon; unknown type degrades to the fallback icon and raw label.
     const auditIcon = page.locator(`a[href="/monitors/${audit.data.id}"] [title^="Monitor type:"]`)
-    assert.match(await auditIcon.getAttribute('title') || '', /Website audit/)
+    assert.match(await auditIcon.getAttribute('title') || '', /Website Security audit/)
     const legacyIcon = page.locator(`a[href="/monitors/${legacy.data.id}"] [title^="Monitor type:"]`)
     assert.match(await legacyIcon.getAttribute('title') || '', /legacy-custom/)
     assert.match(String(await legacyIcon.locator('.sr-only').textContent()), /legacy-custom/)

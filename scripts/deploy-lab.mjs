@@ -12,7 +12,8 @@
 //
 // 環境變數：VTERM_DIR（v-terminal repo，預設 ~/projects/vibe-coding-terminal）、ARTIFACT_HOST（loader 抓檔用的 LAN IP，
 // 預設自動偵測第一個非內部 IPv4）、ARTIFACT_TTL_SECONDS（短命檔案伺服器的硬期限，預設 300）。
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir, networkInterfaces } from 'node:os'
@@ -35,52 +36,59 @@ const TTL = Math.min(600, Math.max(60, Number(process.env.ARTIFACT_TTL_SECONDS) 
 
 const log = (...parts) => console.info(`[deploy ${new Date().toISOString().slice(11, 19)}]`, ...parts)
 function fail(message) { console.error(`\n✗ ${message}\n  舊版本仍在運行（application.artifactSha 未改）。`); process.exit(1) }
+// 全部用非同步的子程序：同一個程序裡還開著 artifact 檔案伺服器，
+// 用 execFileSync／spawnSync 會卡住 event loop，loader 連上來也等不到回應（2026-12-08 第一次部署就是這樣逾時）。
+const execFileAsync = promisify(execFile)
 function run(command, argv, options = {}) {
-  const result = spawnSync(command, argv, { stdio: 'inherit', ...options, env: { ...process.env, ...(options.env || {}) } })
-  if (result.status !== 0) fail(`${command} ${argv.join(' ')} 失敗（exit ${result.status}）`)
+  return new Promise(resolve => {
+    const child = spawn(command, argv, { stdio: 'inherit', ...options, env: { ...process.env, ...(options.env || {}) } })
+    child.on('exit', code => { if (code !== 0) fail(`${command} ${argv.join(' ')} 失敗（exit ${code}）`); resolve() })
+    child.on('error', error => fail(`${command} 無法執行：${error.message}`))
+  })
 }
-function capture(command, argv) { return execFileSync(command, argv, { encoding: 'utf8' }).trim() }
+async function capture(command, argv) { return (await execFileAsync(command, argv, { encoding: 'utf8' })).stdout.trim() }
 
 /** 呼叫 v-terminal MCP 工具，回傳工具輸出裡的 JSON */
-function mcp(tool, input) {
+async function mcp(tool, input) {
   let out
   try {
-    out = execFileSync('node', [MCP, tool, JSON.stringify(input)], { encoding: 'utf8', env: { ...process.env, MCP_CALL_TIMEOUT_MS: '180000' }, maxBuffer: 32 * 1024 * 1024 })
+    out = (await execFileAsync('node', [MCP, tool, JSON.stringify(input)], { encoding: 'utf8', env: { ...process.env, MCP_CALL_TIMEOUT_MS: '180000' }, maxBuffer: 32 * 1024 * 1024 })).stdout
   } catch (error) { fail(`MCP ${tool} 失敗：${String(error.stdout || '') + String(error.stderr || error.message)}`.slice(0, 1500)) }
   const start = out.indexOf('{'), end = out.lastIndexOf('}')
   if (start < 0) fail(`MCP ${tool} 沒有回傳 JSON：${out.slice(0, 500)}`)
   return JSON.parse(out.slice(start, end + 1))
 }
 
-function readValues() {
-  const result = mcp('deploy_read_chart_file', { chartPath: CHART, relPath: VALUES })
+async function readValues() {
+  const result = await mcp('deploy_read_chart_file', { chartPath: CHART, relPath: VALUES })
   if (typeof result.content !== 'string') fail(`讀不到 ${CHART}/${VALUES}`)
   return parseDocument(result.content)
 }
 
 /** 改 values-lab.yaml → commit＋push（只帶這個 chart）→ 同步 → 等同步結束 */
-function applyValues(stage, mutate) {
-  const doc = readValues()
+async function applyValues(stage, mutate) {
+  const doc = await readValues()
   mutate(doc)
-  const content = doc.toString()
+  // lineWidth 0：長網址不要被摺成多行（YAML 合法但難讀）
+  const content = doc.toString({ lineWidth: 0 })
   if (dryRun) { log(`(dry-run) ${stage} 要寫的 ${VALUES}：\n${content}`); return }
-  mcp('deploy_write_chart_file', { chartPath: CHART, relPath: VALUES, content })
-  mcp('deploy_commit_push', { message: `chore(${RELEASE}): ${stage}`, paths: [CHART] })
-  const started = mcp('deploy_sync_release', { name: RELEASE, namespace: NAMESPACE, chartPath: CHART, environment: ENVIRONMENT })
+  await mcp('deploy_write_chart_file', { chartPath: CHART, relPath: VALUES, content })
+  await mcp('deploy_commit_push', { message: `chore(${RELEASE}): ${stage}`, paths: [CHART] })
+  const started = await mcp('deploy_sync_release', { name: RELEASE, namespace: NAMESPACE, chartPath: CHART, environment: ENVIRONMENT })
   const jobId = started.jobId || started.statusRef?.args?.jobId || started.job?.jobId
   if (!jobId) fail(`${stage}：同步沒有回 jobId：${JSON.stringify(started).slice(0, 500)}`)
   for (let attempt = 0; attempt < 40; attempt++) {
-    const status = mcp('deploy_sync_status', { jobId, waitSec: 45 })
+    const status = await mcp('deploy_sync_status', { jobId, waitSec: 45 })
     if (status.status === 'success') { log(`${stage}：同步完成`); return }
     if (status.status === 'failed') fail(`${stage}：同步失敗：${JSON.stringify(status).slice(0, 1500)}`)
   }
   fail(`${stage}：同步 30 分鐘仍未結束（jobId ${jobId}）`)
 }
 
-function waitJob(name, seconds) {
+async function waitJob(name, seconds) {
   if (dryRun) return
   log(`等 Job ${name} 完成（最多 ${seconds} 秒）`)
-  run('kubectl', ['wait', '-n', NAMESPACE, '--for=condition=complete', `job/${name}`, `--timeout=${seconds}s`])
+  await run('kubectl', ['wait', '-n', NAMESPACE, '--for=condition=complete', `job/${name}`, `--timeout=${seconds}s`])
 }
 
 function lanAddress() {
@@ -112,25 +120,25 @@ function serveArtifact(file, sha) {
 async function main() {
   if (!existsSync('package.json') || !existsSync('scripts/package-runtime-artifact.mjs')) fail('請在 SealWatch repo 根目錄執行')
   if (!existsSync(MCP)) fail(`找不到 ${MCP}（用 VTERM_DIR 指定 v-terminal repo）`)
-  const commit = capture('git', ['rev-parse', '--short', 'HEAD'])
-  const dirty = capture('git', ['status', '--porcelain', '--untracked-files=no'])
+  const commit = await capture('git', ['rev-parse', '--short', 'HEAD'])
+  const dirty = await capture('git', ['status', '--porcelain', '--untracked-files=no'])
   if (dirty) fail(`工作副本有未 commit 的改動，artifact 必須對應一個 commit：\n${dirty}`)
   if (Number(process.versions.node.split('.')[0]) !== 24) log(`⚠️ 目前 Node ${process.version}；執行環境是 Node 24（artifactImage node:24），native 模組可能不相容`)
   log(`部署 commit ${commit} → ${ENVIRONMENT} ${CHART}${dryRun ? '（dry-run）' : ''}`)
 
   // 1. build＋打包（單一、乾淨的 build；並行 build 會讓 .output chunk 不一致）
   if (!skipBuild && !dryRun) {
-    run('npx', ['prisma', 'generate'])
-    run('npx', ['nuxi', 'build'], { env: { NODE_OPTIONS: '--max-old-space-size=8192' } })
+    await run('npx', ['prisma', 'generate'])
+    await run('npx', ['nuxi', 'build'], { env: { NODE_OPTIONS: '--max-old-space-size=8192' } })
   }
   let artifact = { sha256: 'DRY_RUN_SHA256', bytes: 0, archive: '' }
   if (!dryRun) {
-    run('node', ['scripts/package-runtime-artifact.mjs'])
+    await run('node', ['scripts/package-runtime-artifact.mjs'])
     artifact = JSON.parse(readFileSync('.data/artifacts/artifact.json', 'utf8'))
   }
   const sha = artifact.sha256
   log(`artifact ${sha}（${artifact.bytes} bytes）`)
-  const current = readValues()
+  const current = await readValues()
   const next = (key) => (Number(current.getIn(key)) || 0) + 1
   const loadAttempt = next(['artifact', 'load', 'attempt'])
   const migrationAttempt = next(['migration', 'attempt'])
@@ -138,7 +146,7 @@ async function main() {
   // 2. Stage B：短命檔案伺服器 → loader Job 把 artifact 放進 PVC（驗 SHA 與大小）
   const served = dryRun ? { url: 'http://<lan-ip>:<port>/<sha>.tgz', close: () => {} } : await serveArtifact(artifact.archive, sha)
   try {
-    applyValues(`load artifact ${sha.slice(0, 12)}`, doc => {
+    await applyValues(`load artifact ${sha.slice(0, 12)}`, doc => {
       doc.setIn(['artifact', 'enabled'], true)
       doc.setIn(['artifact', 'sha256'], sha)
       doc.setIn(['artifact', 'sizeBytes'], String(artifact.bytes))
@@ -146,30 +154,30 @@ async function main() {
       doc.setIn(['artifact', 'load', 'enabled'], true)
       doc.setIn(['artifact', 'load', 'attempt'], loadAttempt)
     })
-    waitJob(`uptime-artifact-${sha.slice(0, 12)}-${loadAttempt}`, 300)
+    await waitJob(`uptime-artifact-${sha.slice(0, 12)}-${loadAttempt}`, 300)
   } finally { served.close() }
   log('artifact 已載入，檔案伺服器已關閉')
 
   // 3. Stage C：關掉 loader、清掉下載網址，從 PVC 跑 migration
-  applyValues(`migrate ${sha.slice(0, 12)}`, doc => {
+  await applyValues(`migrate ${sha.slice(0, 12)}`, doc => {
     doc.setIn(['artifact', 'load', 'enabled'], false)
     doc.setIn(['artifact', 'sourceUrl'], '')
     doc.setIn(['migration', 'enabled'], true)
     doc.setIn(['migration', 'artifactSha'], sha)
     doc.setIn(['migration', 'attempt'], migrationAttempt)
   })
-  waitJob(`uptime-migrate-${sha.slice(0, 12)}-${migrationAttempt}`, 300)
+  await waitJob(`uptime-migrate-${sha.slice(0, 12)}-${migrationAttempt}`, 300)
 
   // 4. Stage D：應用程式換成新 artifact（API 與 worker 各 2 個 Pod 滾動更新）
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(4, 12)
-  applyValues(`release ${commit} (${sha.slice(0, 12)})`, doc => {
+  await applyValues(`release ${commit} (${sha.slice(0, 12)})`, doc => {
     doc.setIn(['migration', 'enabled'], false)
     doc.setIn(['application', 'enabled'], true)
     doc.setIn(['application', 'artifactSha'], sha)
     doc.setIn(['application', 'migratedSha'], sha)
     doc.setIn(['application', 'restartToken'], `${commit}-${stamp}`)
   })
-  if (!dryRun) for (const role of ['api', 'worker']) run('kubectl', ['rollout', 'status', '-n', NAMESPACE, `deploy/uptime-${role}`, '--timeout=300s'])
+  if (!dryRun) for (const role of ['api', 'worker']) await run('kubectl', ['rollout', 'status', '-n', NAMESPACE, `deploy/uptime-${role}`, '--timeout=300s'])
 
   // 5. 驗證兩個網域
   if (!dryRun) {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {GroupNode} from '~/composables/useBruno'
+import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 
 definePageMeta({middleware: ['auth']})
 
@@ -233,7 +234,7 @@ if (import.meta.client) useEventListener(document, 'click', event => {
                 <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="$t('Select {name}', { name: monitor.name })" @change="toggleMonitor(monitor.id)">
                 <span class="dot" :class="statusClass(monitor.viewStatus)" :title="monitor.viewStatus" />
                 <NuxtLink :to="`/monitors/${monitor.id}`" class="monitor-name">{{ monitor.name }}</NuxtLink>
-                <span class="monitor-type">{{ monitor.type }}</span>
+                <span class="monitor-type">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
               </div>
             </template>
             <p v-else-if="!group.children.length" class="hint">{{ $t('No monitors in {environment}.', { environment: environment?.name }) }}</p>
@@ -257,7 +258,7 @@ if (import.meta.client) useEventListener(document, 'click', event => {
                 <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="$t('Select {name}', { name: monitor.name })" @change="toggleMonitor(monitor.id)">
                 <span class="dot" :class="statusClass(monitor.viewStatus)" :title="monitor.viewStatus" />
                 <NuxtLink :to="`/monitors/${monitor.id}`" class="monitor-name">{{ monitor.name }}</NuxtLink>
-                <span class="monitor-type">{{ monitor.type }}</span>
+                <span class="monitor-type">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
               </div>
             </template>
           </div>

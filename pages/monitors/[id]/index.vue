@@ -14,11 +14,11 @@
           {{ backTarget.startsWith('/reports') ? $t('Back to report') : $t('Back to Dashboard') }}
         </NuxtLink>
         
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <!-- min-w：短的中文名稱不會被按鈕列擠成一個字一行 -->
-          <div class="min-w-[14rem] md:flex-1">
+        <!-- 標題一整列、操作按鈕在下一列：按鈕有 7 個，放同一列時長名稱會被擠成好幾行、還會和按鈕重疊 -->
+        <div class="flex flex-col gap-4">
+          <div class="min-w-0">
             <div class="flex items-center gap-3 flex-wrap">
-              <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words" data-testid="monitor-title">{{ monitor.name }}</h1>
+              <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words [overflow-wrap:anywhere]" data-testid="monitor-title">{{ monitor.name }}</h1>
               <span class="text-gray-500 text-sm">#{{ monitor.id }}</span>
               <span 
                 :class="[statusBadgeClass, latestStatus === 1 ? 'status-up' : latestStatus === 0 ? 'status-down' : '']" 
@@ -29,8 +29,8 @@
             </div>
             <p v-if="monitor.description" class="text-gray-600 dark:text-gray-400 mt-1">{{ monitor.description }}</p>
             <div class="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400">
-              <span class="uppercase font-medium text-gray-700 dark:text-gray-300">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
-              <span>|</span>
+              <span class="font-medium text-gray-700 dark:text-gray-300">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
+              <span v-if="target" aria-hidden="true">·</span>
               <a v-if="target?.href" :href="target.href" target="_blank" rel="noopener noreferrer" class="link truncate max-w-md">
                 {{ target.text }}
               </a>
@@ -180,9 +180,9 @@
 
       <!-- Site audit：最近 20 次去敏感健檢報告 -->
       <div v-if="showAuditReports" class="section-card space-y-3">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h3 class="section-title">{{ $t('Website audit reports') }}</h3>
-          <div class="flex gap-3">
+          <div class="flex gap-3 whitespace-nowrap">
             <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? $t('Running…') : $t('Run audit now') }}</button>
             <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">{{ $t('Refresh') }}</button>
           </div>
@@ -244,9 +244,9 @@
 
       <!-- Security scan：最近 20 次去敏感弱點報告 -->
       <div v-if="showSecurityReports" class="section-card space-y-3">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
-          <div class="flex gap-3">
+          <div class="flex gap-3 whitespace-nowrap">
             <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? $t('Running…') : $t('Run scan now') }}</button>
             <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
           </div>
@@ -828,7 +828,17 @@ const { $socket } = useNuxtApp()
 
 const monitorId = computed(() => Number(route.params.id))
 const monitor = ref<any>(null)
-const target = computed(() => monitor.value ? monitorTarget(monitor.value) : null)
+// 健檢／比較／瀏覽器流程的網址存在 JSON 設定裡（編輯 DTO 不回 url），沒有 url 時從設定取
+const target = computed(() => {
+  if (!monitor.value) return null
+  const direct = monitorTarget(monitor.value)
+  if (direct) return direct
+  try {
+    const config = JSON.parse(monitor.value.body || '{}') || {}
+    const url = config.url || config.urlA || config.startUrl
+    return typeof url === 'string' && url ? monitorTarget({ url }) : null
+  } catch { return null }
+})
 const compositeCard = ref<{ load: () => Promise<void> } | null>(null)
 const exportingBruno = ref(false)
 

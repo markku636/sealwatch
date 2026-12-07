@@ -440,7 +440,7 @@ test('browser ignores stale responses and supports cancelling and retrying a loa
       return !!row && row.textContent?.includes('1 / 3')
     })
     assert.notEqual(await timestamp.innerText(), before, 'refresh moves the snapshot time')
-    assert.equal(await page.locator('button.ring-2').filter({hasText:/Last 30 days|最近 30 天/}).count(), 1, 'refresh keeps the selected period')
+    assert.equal(await page.locator('button[aria-pressed="true"]').filter({hasText:/Last 30 days|最近 30 天/}).count(), 1, 'refresh keeps the selected period')
 
     await page.getByRole('button', {name:/Last 24 hours|最近 24 小時/}).click()
     await page.getByLabel('Report loading progress').waitFor({state:'hidden'})

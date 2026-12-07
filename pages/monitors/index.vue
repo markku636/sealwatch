@@ -1,11 +1,11 @@
 <template>
   <div class="page-container">
-    <div class="flex justify-between items-center mb-6">
-      <div>
+    <div class="flex flex-wrap justify-between items-start gap-3 mb-6">
+      <div class="min-w-0">
         <div class="flex items-center gap-2"><h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ $t('navMonitors') }}</h1><CommonRuntimeHint /></div>
         <p class="text-gray-600 dark:text-gray-400">{{ $t('Manage your monitors') }}</p>
       </div>
-      <div class="flex gap-2 shrink-0">
+      <div class="flex flex-wrap gap-2">
         <button class="btn btn-secondary" :aria-label="$t('Compact monitor list')" :class="density === 'compact' ? 'ring-2 ring-primary' : ''" @click="setDensity('compact')">{{ $t('Compact') }}</button>
         <button class="btn btn-secondary" :aria-label="$t('Comfortable monitor list')" :class="density === 'comfortable' ? 'ring-2 ring-primary' : ''" @click="setDensity('comfortable')">{{ $t('Comfortable') }}</button>
         <NuxtLink to="/monitors/certificates" class="btn btn-secondary">

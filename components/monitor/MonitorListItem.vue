@@ -20,7 +20,7 @@
         
         <!-- Monitor Type Badge -->
         <UBadge v-if="showType" variant="subtle" size="xs">
-          {{ monitor.type }}
+          {{ $t(getMonitorTypeMeta(monitor.type).label) }}
         </UBadge>
         
         <!-- Paused Badge -->
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 interface MonitorTag {
   id: number
   name: string

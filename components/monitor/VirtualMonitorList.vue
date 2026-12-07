@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useVirtualList } from '@vueuse/core'
 import type { Monitor } from '~/types'
+import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 
 const { t } = (useI18n as any)()
 
@@ -134,7 +135,7 @@ defineExpose({
             <div class="flex-1 min-w-0">
               <p class="font-medium truncate text-primary">{{ monitor.name }}</p>
               <p class="text-xs text-tertiary truncate">
-                <span class="uppercase font-medium mr-2">{{ monitor.type }}</span>
+                <span class="font-medium mr-2">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
                 {{ monitor.url || monitor.hostname || monitor.keyword }}
               </p>
             </div>

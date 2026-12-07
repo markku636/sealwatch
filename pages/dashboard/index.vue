@@ -90,8 +90,8 @@
             :placeholder="$t('dashSearchMonitors')" :aria-label="$t('dashSearchMonitors')" data-search-input maxlength="200"
           />
         </div>
-        <div class="flex gap-2">
-          <CommonAppNativeSelect v-model="statusFilter" class="select-field">
+        <div class="grid grid-cols-2 gap-2 sm:flex">
+          <CommonAppNativeSelect v-model="statusFilter" class="select-field" :aria-label="$t('Status filter')">
             <option value="all">{{ $t('dashAllStatus') }}</option>
             <option value="up">{{ $t('Up') }}</option>
             <option value="down">{{ $t('Down') }}</option>
@@ -104,7 +104,7 @@
             <option v-for="group in groups" :key="group.id" :value="String(group.id)">{{ group.name }}</option>
           </CommonAppNativeSelect>
           <!-- 類型清單與 /monitors 共用（utils/monitor-type-meta），不寫死 -->
-          <CommonAppNativeSelect v-model="typeFilter" class="select-field" :aria-label="$t('Monitor type')" data-testid="dashboard-type-filter">
+          <CommonAppNativeSelect v-model="typeFilter" class="select-field col-span-2 sm:col-span-1" :aria-label="$t('Monitor type')" data-testid="dashboard-type-filter">
             <option value="all">{{ $t('dashAllTypes') }}</option>
             <option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </CommonAppNativeSelect>
@@ -165,7 +165,7 @@
           </span>
         </div>
         <div class="text-sm text-secondary mb-1">
-          <span class="uppercase font-medium">{{ monitor.type }}</span>
+          <span class="font-medium">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
           <span v-if="monitor.url" class="ml-2 truncate block">{{ monitor.url }}</span>
           <span v-else-if="monitor.hostname" class="ml-2">{{ monitor.hostname }}{{ monitor.port ? `:${monitor.port}` : '' }}</span>
         </div>
@@ -235,7 +235,7 @@
                 {{ monitor.name }}
               </NuxtLink>
             </td>
-            <td class="text-secondary uppercase text-sm">{{ monitor.type }}</td>
+            <td class="text-secondary text-sm whitespace-nowrap">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</td>
             <td class="text-secondary text-sm max-w-xs truncate">
               {{ monitor.url || monitor.hostname || '-' }}
             </td>
@@ -382,7 +382,7 @@
 </template>
 
 <script setup lang="ts">
-import { MONITOR_FILTER_TYPES } from '~/utils/monitor-type-meta'
+import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 const { t } = (useI18n as any)()

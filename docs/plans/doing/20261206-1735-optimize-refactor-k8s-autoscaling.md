@@ -969,3 +969,11 @@ Website Security audit ✅ Website audit＋Security scan 合併成一個監控�
   - 表單：類型選單一項；健檢與安全掃描兩張設定卡（各有啟用開關，至少留一個）；範例一鍵帶入 esim（健檢＋掃描、failOn high、新發現告警）。
   - 範例網站：`scripts/create-wsa-examples.mjs`（esim、226network.com、ai-gen、uptime 自家站含安全掃描；airalo 只健檢），依名稱冪等。
   - 測試：unit（合併判定、ping、關半邊、轉換）、整合（API 轉換、加密資料轉換、表單、詳情頁、篩選、範例設定）。
+部署 第一次（使用者 04:42 在主機執行）❌ 停在 Stage B：loader 連得到檔案伺服器但讀回應逾時（兩次 BackoffLimitExceeded）。
+  - 原因：腳本用 execFileSync／spawnSync 等同步，檔案伺服器在同一個程序，event loop 被卡住不會回應。舊版本未受影響（application.artifactSha 沒改，rev 981）。
+  - 修：全部改非同步子程序；YAML 輸出 lineWidth 0（長網址不摺行）。重跑時 load.attempt 自動 +1。
+巡檢 ✅ 桌機＋手機 13 頁截圖，無水平溢出；修：詳情頁標題與 7 個按鈕擠成一列（改上下排、去掉多餘「|」、顯示設定裡的網址）；
+  Monitors 頁首手機版按鈕被推出畫面（可換行）；Dashboard 篩選手機版截字（兩欄格線）；報告區「Run audit now」擠成三行；
+  Reports 表頭字級不一、期間按鈕手機版 2×2；各處類型顯示內部代碼（WEBSITE-SECURITY-AUDIT、SITE-COMPARE）改顯示類型名稱；
+  有表單欄位的類型（安全健檢、健檢、比較）JSON 編輯器收進「進階」摺疊（JSON 錯誤時自動展開）。
+  - 測試：8 項舊測試改成新介面（類型合併、期間按鈕 aria-pressed、計數）；相關瀏覽器測試 16/16。

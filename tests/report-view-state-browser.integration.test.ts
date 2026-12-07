@@ -110,7 +110,7 @@ test('browser copies the current report view and restores it in a new tab', {tim
     const shared = await context.newPage()
     await shared.goto(copied)
     await shared.getByText('Copy target').first().waitFor()
-    assert.equal(await shared.locator('button.ring-2').filter({hasText:/Last 24 hours|最近 24 小時/}).count(), 1, 'shared link restores the period')
+    assert.equal(await shared.locator('button[aria-pressed="true"]').filter({hasText:/Last 24 hours|最近 24 小時/}).count(), 1, 'shared link restores the period')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

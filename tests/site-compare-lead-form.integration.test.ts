@@ -56,19 +56,21 @@ test('site-audit form fills the esim example and syncs the settings form with th
     await page.getByTestId('audit-example-fill').click()
     const json = page.getByLabel('Checker JSON configuration')
     await page.waitForFunction(() => (document.querySelector('[aria-label="Checker JSON configuration"]') as HTMLTextAreaElement)?.value.includes('"crawl"'))
-    assert.deepEqual(JSON.parse(await json.inputValue()), {minScore:60, checks:{tls:true, dns:true, headers:true, meta:true, links:true, crawl:true}})
+    // site-audit 已合併成 Website Security audit：建立時轉換，範例帶健檢＋安全掃描兩半
+    assert.deepEqual(JSON.parse(await json.inputValue()), {audit:{minScore:60, checks:{tls:true, dns:true, headers:true, meta:true, links:true, crawl:true}}, security:{minScore:60, failOn:'high', alertOnNew:true}})
     // 表單改分數、關掉 DNS → JSON 跟著變
     await page.getByTestId('site-audit-min-score').fill('75')
     await page.getByTestId('site-audit-min-score').blur()
     await page.getByTestId('site-audit-check-dns').uncheck()
     const config = JSON.parse(await json.inputValue())
-    assert.equal(config.minScore, 75)
-    assert.equal(config.checks.dns, false)
+    assert.equal(config.audit.minScore, 75)
+    assert.equal(config.audit.checks.dns, false)
     await page.locator('form button[type="submit"]').click()
     await page.waitForURL(url => !url.pathname.endsWith('/edit'), {timeout:15000})
     const saved = (await data(await request(`/api/v1/monitors/${created.data.id}`, 'GET', identity, scope))).data
     assert.equal(saved.interval, 86400)
-    assert.equal(JSON.parse(saved.body).checks.dns, false)
+    assert.equal(saved.type, 'website-security-audit')
+    assert.equal(JSON.parse(saved.body).audit.checks.dns, false)
   } finally {
     await browser.close()
     await cleanup(identity ? [identity] : [], scope ? [scope] : [])

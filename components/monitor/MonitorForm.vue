@@ -120,8 +120,8 @@
     </div>
 
     <!-- Website Security audit（合併類型）：同一個網址跑網站健檢＋被動安全掃描，兩半都可關掉其中一個 -->
-    <div v-if="isWsa" class="section-card space-y-2" data-testid="wsa-settings">
-      <h2 class="section-title">{{ $t('Website Security audit settings') }}</h2>
+    <div v-if="isWsa" class="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 space-y-1" data-testid="wsa-settings">
+      <h2 class="text-sm font-semibold text-primary">{{ $t('Website Security audit settings') }}</h2>
       <p class="text-sm text-secondary">{{ $t('Each run audits the website (HTTP, TLS, headers, SEO, links) and passively scans it for security issues. The monitor is UP only when every enabled part passes; the heartbeat records the lower score.') }}</p>
     </div>
 
@@ -205,19 +205,22 @@
     </div>
 
     <!-- Declarative scored checkers: browser flow / site audit / security scan -->
-    <div v-if="showAdvancedConfig" class="section-card space-y-3">
-      <h2 class="section-title">{{ $t('Checker settings (JSON)') }}</h2>
-      <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">{{ $t('Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).') }}</p>
-      <p v-else class="text-sm text-secondary">{{ $t('This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.') }}</p>
-      <label class="block text-sm">{{ $t('Configuration') }}
-        <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" :aria-label="$t('Checker JSON configuration')"></textarea>
-      </label>
-      <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">{{ $t('Load example') }}</button>
-        <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
+    <!-- 有表單欄位的類型（健檢、安全健檢、兩站比較）JSON 只是進階選項，預設收起；其他類型照舊攤開 -->
+    <details v-if="showAdvancedConfig" class="section-card" :open="!advancedConfigCollapsed || !!advancedConfigError" data-testid="advanced-config">
+      <summary class="section-title cursor-pointer select-none" :class="advancedConfigCollapsed ? '!mb-0' : ''">{{ advancedConfigCollapsed ? $t('Advanced: configuration JSON') : $t('Checker settings (JSON)') }}</summary>
+      <div class="space-y-3">
+        <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">{{ $t('Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).') }}</p>
+        <p v-else class="text-sm text-secondary">{{ $t('This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.') }}</p>
+        <label class="block text-sm">{{ $t('Configuration') }}
+          <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" :aria-label="$t('Checker JSON configuration')"></textarea>
+        </label>
+        <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">{{ $t('Load example') }}</button>
+          <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
+        </div>
       </div>
-    </div>
+    </details>
 
     <!-- Compare two sites: Site A is the URL field above; Site B + minScore here. -->
     <div v-if="form.type === 'site-compare'" class="section-card space-y-3">
@@ -1933,6 +1936,7 @@ const supportsConditions = computed(() =>
 
 const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
+const advancedConfigCollapsed = computed(() => ['website-security-audit', 'site-audit', 'site-compare'].includes(form.type))
 const advancedConfigError = ref('')
 const advancedExamples = computed<Record<string, string>>(() => ({
   'browser-flow': t('Declarative steps: goto → click → assertVisible'),

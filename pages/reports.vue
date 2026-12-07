@@ -7,6 +7,7 @@ import { filterReportStatus, reportStatusCounts, statusBadgeTone, type ReportSta
 import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
 import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
 import { parseReportColumns, serializeReportColumns, toggleReportColumn, normalizeReportColumns, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
+import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 const selectedColumns = ref<ReportColumn[]>([])
 const visibleColumns = computed(() => REPORT_COLUMNS.filter(key =>
   selectedColumns.value.includes(key) && (key !== 'compare' && key !== 'pingDelta' || comparePeriod.value !== 'none')))
@@ -431,7 +432,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <label class="report-field report-search">
         <span class="report-label">
           {{ $t('Search') }}
-          <span v-if="rows.length" class="font-normal" :aria-label="$t('Report rows count')" role="status" aria-live="polite" aria-atomic="true">· {{ focusedRows.length }} / {{ rows.length }}</span>
+          <template v-if="rows.length"> · <span class="font-normal" :aria-label="$t('Report rows count')" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span></template>
         </span>
         <input v-model="searchInput" type="search" class="input-field w-full" :placeholder="$t('Search loaded report rows')" :aria-label="$t('Search monitors')" />
       </label>
@@ -492,10 +493,11 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <thead>
           <tr>
             <th v-for="key in visibleColumns" :key="key" :aria-sort="columnMeta(key).sort ? ariaSort(columnMeta(key).sort) : undefined">
-              <button v-if="columnMeta(key).sort" class="link text-xs" @click="toggleSort(columnMeta(key).sort!)">
+              <!-- 可排序與不可排序的欄名同一個字級（原本不可排序的是大字、可排序的是小字，看起來像跑版） -->
+              <button v-if="columnMeta(key).sort" class="report-th link" @click="toggleSort(columnMeta(key).sort!)">
                 {{ $t(columnMeta(key).label) }} {{ sortKey === columnMeta(key).sort ? (sortDir === 'asc' ? '↑' : '↓') : '' }}
               </button>
-              <span v-else>{{ $t(columnMeta(key).label) }}</span>
+              <span v-else class="report-th text-secondary">{{ $t(columnMeta(key).label) }}</span>
             </th>
           </tr>
         </thead>
@@ -510,7 +512,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           </tr>
           <template v-for="row in group.rows" :key="`${group.key}-${row.id}`">
           <tr v-if="!collapsedGroups.has(group.key)" class="hover-row">
-            <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'ping' || key === 'downtime' || key === 'checks' || key === 'coverage', 'uppercase text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
+            <td v-for="key in visibleColumns" :key="key" :class="{'text-secondary': key === 'type' || key === 'ping' || key === 'downtime' || key === 'checks' || key === 'coverage',  'text-sm': key === 'type', 'font-medium': key === 'uptime' || key === 'compare'}">
               <template v-if="key === 'name'">
                 <NuxtLink :to="{path:`/monitors/${row.id}`, query:{from:route.fullPath, period}}" class="link font-medium">{{ row.name }}</NuxtLink>
                 <span v-if="!row.active" class="text-xs text-secondary ml-2">{{$t('paused')}}</span>
@@ -528,6 +530,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
                 {{ cellText(row, key) || '—' }}
                 <span class="text-xs text-secondary">{{ $t('vs') }} {{ row.compareUptimeValue == null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</span>
               </span>
+              <span v-else-if="key === 'type'" class="whitespace-nowrap">{{ $t(getMonitorTypeMeta(String(row.type)).label) }}</span>
               <span v-else-if="key === 'ping'">{{ cellText(row, key) || '—' }}{{ row.avgPing == null ? '' : pingSuffix(row) }}</span>
               <span v-else-if="key === 'pingDelta'" :class="pingDeltaClass(row.pingDelta ?? null)" :title="$t('Comparison') + ': ' + comparePeriod">
                 {{ cellText(row, key) || '—' }}{{ row.pingDelta == null ? '' : pingSuffix(row) }}
@@ -549,6 +552,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
 </template>
 
 <style scoped>
+.report-th { font-size: 0.75rem; font-weight: 600; text-align: left; line-height: 1.2; }
 .report-filters {
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem;
   padding: 1rem; border: 1px solid var(--border-color); border-radius: 0.75rem; background: var(--bg-secondary);
@@ -564,6 +568,10 @@ watch([period, limit, comparePeriod, groupFilter], () => {
 .report-period-active, .report-period-active:hover { background: var(--uk-primary); color: var(--uk-on-primary, #fff); }
 @media (max-width: 640px) {
   .report-field, .report-periods { width: 100%; }
+  .report-periods { display: grid; grid-template-columns: 1fr 1fr; }
+  .report-period + .report-period { border-left: 0; }
+  .report-period:nth-child(even) { border-left: 1px solid var(--border-color); }
+  .report-period:nth-child(n+3) { border-top: 1px solid var(--border-color); }
   .report-field :deep(select), .report-field select { width: 100%; }
   .report-period { flex: 1 1 auto; text-align: center; }
   .report-reset { margin-left: 0; width: 100%; }

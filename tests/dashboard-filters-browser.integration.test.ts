@@ -23,7 +23,8 @@ test('dashboard type list shows every monitor type and the group filter covers a
     await page.getByText('Plain 00').first().waitFor()
     const types = await page.getByTestId('dashboard-type-filter').locator('option').allInnerTexts()
     assert.ok(types.length > 30, `every type is listed (${types.length})`)
-    assert.ok(types.includes('Website audit') && types.includes('Security scan') && types.includes('TCP Port'))
+    assert.ok(types.includes('Website Security audit') && types.includes('TCP Port'))
+    assert.ok(!types.includes('Website audit') && !types.includes('Security scan'), 'merged types are not listed separately')
     assert.equal(await page.getByText('Zz grouped audit').count(), 0, 'the grouped monitor is on a later page (24 per page)')
     assert.ok(!(await page.getByTestId('dashboard-group-filter').innerText()).includes('this page'))
     await page.getByTestId('monitor-pagination').first().scrollIntoViewIfNeeded()
@@ -32,7 +33,7 @@ test('dashboard type list shows every monitor type and the group filter covers a
     await page.getByText('Zz grouped audit').first().waitFor()
     assert.match(await page.getByTestId('monitor-pagination').first().innerText(), /Page 1 of 1 · 1 monitors/)
     await page.getByTestId('dashboard-group-filter').selectOption('')
-    await page.getByTestId('dashboard-type-filter').selectOption('site-audit')
+    await page.getByTestId('dashboard-type-filter').selectOption('website-security-audit')
     await page.getByText('Zz grouped audit').first().waitFor()
     assert.equal(await page.getByText('Plain 00').count(), 0)
   } finally {
