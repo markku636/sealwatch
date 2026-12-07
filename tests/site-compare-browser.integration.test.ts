@@ -88,6 +88,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site, on mobile with 3 runs')
     assert.match(await table.locator('tr', {hasText:'Measured on'}).innerText(), /Mobile, median of 3 runs[\s\S]*Mobile, median of 3 runs/)
     assert.equal(await page.getByTestId('compare-screenshot').count(), 1, 'only sites with a thumbnail show one')
+    assert.deepEqual((await page.getByTestId('compare-card-lab').allInnerTexts()).map(text => text.replace(/\s+/g, ' ').trim()), ['38· LCP 3.9 s', '96· LCP 1.6 s'], 'cards show the lab score and LCP')
     // C4：並排 filmstrip：只有帶 frame 的網站一列；0–1.5 s 共 4 格，第一格與 1.5 s（1.2 s 的新畫面）加框
     const strip = page.getByTestId('filmstrip')
     assert.equal(await strip.getByTestId('filmstrip-row').count(), 1)

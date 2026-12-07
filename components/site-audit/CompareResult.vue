@@ -34,6 +34,8 @@ function cellClass(cell: CompareRow['cells'][number]): string {
 
 function cellText(row: CompareRow, text: string): string { return localizeCompareCell(row.section, text, t, te) }
 function hostOf(url: string): string { try { return new URL(url).host } catch { return url } }
+const formatMs = (value: number | null | undefined) => value == null ? '—' : value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${value} ms`
+const labScoreClass = (score: number | null | undefined) => score == null ? '' : score >= 90 ? 'lab-good' : score >= 50 ? 'lab-mid' : 'lab-poor'
 </script>
 
 <template>
@@ -50,6 +52,11 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
           <dl class="grid grid-cols-2 gap-x-2 gap-y-1 mt-2 text-sm">
             <dt class="text-toned">{{ $t('Audit') }}</dt><dd>{{ site.audit ? `${site.audit.score} · ${site.audit.grade}` : (site.auditError ? $t('Error') : '—') }}</dd>
             <dt class="text-toned">{{ $t('Security') }}</dt><dd>{{ site.security ? `${site.security.score} · ${site.security.grade}` : (site.securityError ? $t('Error') : '—') }}</dd>
+            <template v-if="site.audit?.lab">
+              <dt class="text-toned">{{ $t('Performance') }}</dt>
+              <dd data-testid="compare-card-lab"><span class="compare-lab-score" :class="labScoreClass(site.audit.lab.score)">{{ site.audit.lab.score ?? '—' }}</span>
+                <span class="text-xs text-tertiary ms-1">· LCP {{ formatMs(site.audit.lab.lcpMs) }}</span></dd>
+            </template>
             <dt class="text-toned">{{ $t('Leads in') }}</dt><dd>{{ $t('{n} rows', { n: wins[index] }) }}</dd>
           </dl>
           <p v-if="site.auditError || site.securityError" class="text-xs text-red-500 mt-1 break-words">{{ site.auditError || site.securityError }}</p>
@@ -110,6 +117,10 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
 </template>
 
 <style scoped>
+.compare-lab-score { display: inline-block; min-width: 2rem; text-align: center; border: 2px solid currentColor; border-radius: 999px; padding: 0 0.35rem; font-size: 0.75rem; font-weight: 600; }
+.compare-lab-score.lab-good { color: #059669; }
+.compare-lab-score.lab-mid { color: #d97706; }
+.compare-lab-score.lab-poor { color: #dc2626; }
 .compare-shot { display: block; width: 100%; aspect-ratio: 1350 / 940; object-fit: cover; object-position: top; border-radius: 0.375rem; border: 1px solid var(--border-color); margin-bottom: 0.5rem; }
 .compare-gaps { border: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-error) 6%, transparent); }
 .compare-card { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.75rem; background: var(--bg-secondary); min-width: 0; }
