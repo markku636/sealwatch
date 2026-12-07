@@ -892,3 +892,8 @@ C3+ ✅ 網站比對：安全標頭逐項並排（參考 securityheaders.com）
 S7+ ✅ DNS 郵件傳輸安全：MTA-STS 與 TLS-RPT（參考 Hardenize、MXToolbox）
   - 有 MX 的網域才查：`_mta-sts` 沒有 `v=STSv1` TXT → `dns.mta_sts.missing`（info，CWE-319，RFC 8461）；`_smtp._tls` 沒有 `v=TLSRPTv1` → `dns.tls_rpt.missing`（info，RFC 8460）。只查 TXT，不抓 mta-sts 子網域的政策檔（另一個主機，被動掃描不額外送請求）。英文規則文字同步；修正 DMARC 建議裡的簡體字「启」。
   - 驗證：unit（缺少／版本標記錯誤／都有／沒有 MX 不查）。
+
+C11+ ✅ 網站比對列印／PDF＋文件
+  - 抽出 `composables/usePrintReport.ts`（安全報告與比對共用）；CSS 改用 `:has(.print-report-root)` 判斷要保留的祖先，`.print-scope` 內只留結果與標題。比對結果旁加「列印／PDF」，只印比較結果、展開收合的 waterfall。
+  - 新文件 `docs/SITE_COMPARE.md`：比較內容、真瀏覽器量測（裝置、次數、filmstrip、waterfall）、匯出分享、排程比較與競品趨勢。
+  - 全量整合 256／257（唯一失敗是測試改完未重建，重建後綠）。

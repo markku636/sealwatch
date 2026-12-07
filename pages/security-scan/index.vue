@@ -1359,17 +1359,10 @@ function formatCheckedAt(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
-// S10：列印／存成 PDF（參考商用掃描器的 PDF 報告）。只印報告本身：隱藏導覽與表單、展開所有發現，印完復原。
+// S10：列印／存成 PDF（參考商用掃描器的 PDF 報告）
 const reportRoot = ref<HTMLElement | null>(null)
-function printReport(): void {
-  const root = document.documentElement
-  const opened: HTMLDetailsElement[] = []
-  reportRoot.value?.querySelectorAll('details').forEach(element => { if (!element.open) { element.open = true; opened.push(element) } })
-  root.classList.add('print-report')
-  const restore = (): void => { root.classList.remove('print-report'); opened.forEach(element => { element.open = false }); window.removeEventListener('afterprint', restore) }
-  window.addEventListener('afterprint', restore)
-  window.print()
-}
+const { printReport: printRoot } = usePrintReport()
+function printReport(): void { printRoot(reportRoot.value) }
 // S11：工單整合
 const ISSUE_REPO_KEY = 'sealwatch.issueRepo'
 const issueRepo = ref('')

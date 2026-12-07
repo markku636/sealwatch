@@ -15,6 +15,9 @@ const { t, te } = (useI18n as any)()
 const baselineIndex = ref(0)
 const includeSecurity = ref(true)
 const includeLab = ref(false)
+// C11：列印／存成 PDF
+const compareRoot = ref<HTMLElement | null>(null)
+const { printReport } = usePrintReport()
 // C2：手機／桌機、1 次或 3 次取中位數（參考 PageSpeed Insights、WebPageTest）
 const labDevice = ref<'desktop' | 'mobile'>('desktop')
 const labRuns = ref<1 | 3>(1)
@@ -158,8 +161,8 @@ function downloadCsv(): void {
 </script>
 
 <template>
-  <div class="card card-body mb-6" data-testid="site-compare">
-    <h2 class="section-title">{{ $t('Compare sites') }}</h2>
+  <div class="card card-body mb-6 print-scope" data-testid="site-compare">
+    <h2 class="section-title print-keep">{{ $t('Compare sites') }}</h2>
     <p class="text-sm text-toned mb-3">{{ $t('Compare up to 5 sites side by side. Mark your own site as the baseline to see where competitors are ahead.') }}</p>
 
     <div class="space-y-2">
@@ -204,6 +207,7 @@ function downloadCsv(): void {
       <template v-if="sites.length && !running">
         <button type="button" class="btn btn-secondary" @click="copyComparison">{{ copied ? $t('Copied') : $t('Copy comparison') }}</button>
         <button type="button" class="btn btn-secondary" @click="downloadCsv">{{ $t('Download CSV') }}</button>
+        <button type="button" class="btn btn-secondary" data-testid="compare-print" :title="$t('Print the comparison or save it as PDF from the print dialog')" @click="printReport(compareRoot)">{{ $t('Print / PDF') }}</button>
         <CommonAppNativeSelect v-model.number="shareTtl" class="select-field w-auto" :aria-label="$t('Link expires after')">
           <option v-for="days in [1, 7, 30, 90]" :key="days" :value="days">{{ $t('{days} days', { days }) }}</option>
         </CommonAppNativeSelect>
@@ -231,9 +235,9 @@ function downloadCsv(): void {
       <li v-for="error in inputErrors" :key="error">{{ error }}</li>
     </ul>
 
-    <template v-if="sites.length && !running">
+    <div v-if="sites.length && !running" ref="compareRoot" class="print-report-root">
       <SiteAuditCompareResult :sites="sites" :baseline-index="baselineIndex" />
-    </template>
+    </div>
     <p v-else-if="!running" class="text-sm text-tertiary mt-4">{{ $t('Enter at least two URLs to compare them side by side.') }}</p>
   </div>
 </template>

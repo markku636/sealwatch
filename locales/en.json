@@ -4653,5 +4653,6 @@
   "X-Frame-Options header": "X-Frame-Options header",
   "Referrer-Policy header": "Referrer-Policy header",
   "Permissions-Policy header": "Permissions-Policy header",
-  "First seen {first}; last seen {last}; seen {count} times.": "First seen {first}; last seen {last}; seen {count} times."
+  "First seen {first}; last seen {last}; seen {count} times.": "First seen {first}; last seen {last}; seen {count} times.",
+  "Print the comparison or save it as PDF from the print dialog": "Print the comparison or save it as PDF from the print dialog"
 }

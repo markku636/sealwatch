@@ -102,6 +102,20 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await waterfalls.locator('.wf-third').count() >= 2, true, 'third-party bar and legend use the third-party colour')
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
+    // C11：列印／PDF——只印比較結果：網址欄、批次健檢表單與按鈕隱藏，收合的 waterfall 展開
+    await page.evaluate(() => { window.print = () => { (window as any).__printed = true } })
+    await page.getByTestId('compare-waterfalls').locator('summary').click()  // 上面打開過，先收合
+    await compare.getByTestId('compare-print').click()
+    assert.equal(await page.evaluate(() => (window as any).__printed), true)
+    assert.equal(await page.locator('[data-testid=compare-waterfalls]').evaluate(el => (el as HTMLDetailsElement).open), true)
+    await page.emulateMedia({media:'print'})
+    assert.equal(await table.isVisible(), true, 'comparison table is printed')
+    assert.equal(await compare.getByRole('textbox', {name:/site 1/i}).isVisible(), false, 'URL inputs are hidden in print')
+    assert.equal(await page.getByTestId('site-compare-run').isVisible(), false, 'buttons are hidden in print')
+    assert.equal(await page.locator('textarea').first().isVisible(), false, 'the batch audit form is hidden in print')
+    await page.emulateMedia({media:'screen'})
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+    assert.equal(await page.locator('[data-testid=compare-waterfalls]').evaluate(el => (el as HTMLDetailsElement).open), false, 'collapsed sections are restored')
     // C8：基準站落後處
     const gapsBox = page.getByTestId('compare-gaps')
     assert.match(await gapsBox.innerText(), /Where mine\.example is behind/)
