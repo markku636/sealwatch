@@ -984,3 +984,10 @@ Website Security audit ✅ 詳情頁兩半各自的分數摘要卡（最新報�
 狀態頁 ✅ 頁面上的監控全部暫停時，頁首狀態顯示「監控已暫停」（原本是「等待第一次檢查」，會讓訪客以為馬上有資料）；進行中的事件仍會把狀態往上提；嵌入版同步。
 API 文件 ✅ OpenAPI 的監控類型說明改成合併後的清單與 website-security-audit 設定格式。
 中文巡檢 ✅ ZH_TOUR：剩餘英文只有品牌／時區／技術名詞與 API 文件內容。
+D6 SLO 與錯誤預算 ✅（Datadog SLO、Google SRE Workbook 多視窗燒速）
+  - ⚠️ 資料庫異動：migration `20261208010000_monitor_slo` —— monitors 新增 `slo_target`（DOUBLE PRECISION）、`slo_window_days`（INTEGER），可為 NULL、無預設值（只改 catalog），加 CHECK（50 ≤ 目標 < 100；視窗 7／28／30／90）。
+  - `shared/slo.ts`：預算＝整個視窗允許的停機；燒速＝實際錯誤率÷允許錯誤率；狀態 healthy／fast-burn（1h ≥ 14.4× 且 6h ≥ 6×）／exhausted／no-data。
+  - API：monitor 收 `sloTarget`／`sloWindowDays`（只給目標預設 30 天、清目標一併清視窗）；`/uptime?slo=true` 回摘要（不新增路由，避開 TS2589）。
+  - 告警：worker 每 5 分鐘掃有 SLO 的啟用監控，`slo` 事件走 outbox＋dedupe（燒太快每 6 小時一次、用完每視窗一次）；通知標題「burning its error budget fast」／「used its whole error budget」。
+  - 介面：表單「SLO 與錯誤預算」（預算即時換算）、詳情頁 SLO 卡（剩餘預算條、達成率、用掉的停機、1／6 小時燒速、狀態徽章）。
+  - 測試：unit 3（預算、燒速雙視窗、用完優先、格式）；整合 1（API 驗證與預設、兩種狀態、告警只發一次、卡片、表單、清除）。

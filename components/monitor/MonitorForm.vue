@@ -1235,6 +1235,26 @@
       </div>
     </div>
 
+    <!-- D6：SLO 與錯誤預算（push 沒有可用率以外的意義也適用；只有 composite 不算） -->
+    <div v-if="form.type !== 'composite'" class="section-card space-y-3" data-testid="slo-settings">
+      <h2 class="section-title">{{ $t('SLO and error budget') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Set an availability target to track how much downtime is left in the window. You get one alert when the budget burns too fast and one when it runs out.') }}</p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="form-group">
+          <label class="input-label">{{ $t('SLO target (%)') }}</label>
+          <input v-model="form.sloTarget" type="number" min="50" max="99.999" step="0.001" inputmode="decimal" class="input-field" :placeholder="$t('Off')" :aria-label="$t('SLO target (%)')" data-testid="slo-target" :disabled="loading" />
+        </div>
+        <div class="form-group">
+          <label class="input-label">{{ $t('SLO window') }}</label>
+          <CommonAppNativeSelect v-model="form.sloWindowDays" class="select-field" :aria-label="$t('SLO window')" data-testid="slo-window" :disabled="loading || !sloTargetValue">
+            <option v-for="days in SLO_WINDOW_DAYS" :key="days" :value="days">{{ $t('{count} days', { count: days }) }}</option>
+          </CommonAppNativeSelect>
+        </div>
+      </div>
+      <p v-if="sloTargetValue" class="text-xs text-secondary" data-testid="slo-budget-preview">{{ $t('Error budget: {budget} of downtime per {days} days', { budget: formatBudget((1 - sloTargetValue / 100) * Number(form.sloWindowDays) * 86400000), days: form.sloWindowDays }) }}</p>
+      <p v-else-if="form.sloTarget !== '' && form.sloTarget !== null" role="alert" class="text-xs text-red-400">{{ $t('Enter a target between 50 and 99.999.') }}</p>
+    </div>
+
     <!-- Advanced Options -->
     <div class="section-card">
       <h2 class="section-title">{{ $t('Advanced Options') }}</h2>
@@ -1463,6 +1483,7 @@
 import type { AssertionSet } from '../../shared/types/assertions'
 import { CREATABLE_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES } from '#shared/monitor-types'
 import { parseCompositeConfig } from '#shared/composite-monitor'
+import { SLO_WINDOW_DAYS, formatBudget, isValidSloTarget } from '#shared/slo'
 import { fetchAllMonitors } from '~/utils/status-page-picker'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
@@ -1596,6 +1617,8 @@ const form = reactive({
   interval: Number(props.initialData?.interval) || defaultIntervalFor(presetType || props.initialData?.type || 'http'),
   timeout: props.initialData?.timeout || 48,
   responseTimeThreshold: props.initialData?.responseTimeThreshold || null,
+  sloTarget: props.initialData?.sloTarget ?? '' as number | string | null,
+  sloWindowDays: Number(props.initialData?.sloWindowDays) || 30,
   retryInterval: props.initialData?.retryInterval || 60,
   maxretries: props.initialData?.maxretries || 0,
   description: props.initialData?.description || '',
@@ -1934,6 +1957,12 @@ const supportsConditions = computed(() =>
   ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
 )
 
+// D6：SLO 目標（空白＝關閉）
+const sloTargetValue = computed<number | null>(() => {
+  if (form.sloTarget === '' || form.sloTarget === null || form.sloTarget === undefined) return null
+  const value = Number(form.sloTarget)
+  return isValidSloTarget(value) ? value : null
+})
 const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
 const advancedConfigCollapsed = computed(() => ['website-security-audit', 'site-audit', 'site-compare'].includes(form.type))
@@ -2035,6 +2064,8 @@ const clusterNodes = computed(() => {
 
 const handleSubmit = async (trial=false) => {
   if (!canEdit.value || !assertionsValid.value) return
+  // SLO 目標填了但不合法：不送出（錯誤訊息已在 SLO 區塊顯示）
+  if (form.sloTarget !== '' && form.sloTarget !== null && form.sloTarget !== undefined && !sloTargetValue.value && form.type !== 'composite') return
   // UI-mode edits only live in the child component until serialized back to .bru.
   if (form.type === 'bruno' && brunoEditor.value?.sync) {
     try { await brunoEditor.value.sync() }
@@ -2046,6 +2077,9 @@ const handleSubmit = async (trial=false) => {
     interval: form.interval,
     timeout: form.timeout,
     responseTimeThreshold: form.responseTimeThreshold && form.responseTimeThreshold > 0 ? Number(form.responseTimeThreshold) : null,
+    // 空白＝不追蹤 SLO；不合法的值在畫面上就擋（下面 submit 檢查）
+    sloTarget: form.type === 'composite' ? null : sloTargetValue.value,
+    sloWindowDays: form.type !== 'composite' && sloTargetValue.value ? Number(form.sloWindowDays) : null,
     retryInterval: form.retryInterval,
     maxretries: form.maxretries,
     description: form.description || null,

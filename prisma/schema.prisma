@@ -84,6 +84,9 @@ model Monitor {
   maxretries      Int       @default(0)
   timeout         Int       @default(48)
   responseTimeThreshold Int? @map("response_time_threshold")
+  /// D6：SLO 目標（%，例如 99.9）與視窗（天）；NULL＝不追蹤 SLO
+  sloTarget             Float?    @map("slo_target")
+  sloWindowDays         Int?      @map("slo_window_days")
   resendInterval  Int       @default(0) @map("resend_interval")
   type            String    // http, tcp, ping, dns, push, docker, keyword, json-query, grpc-keyword, etc.
   url             String?

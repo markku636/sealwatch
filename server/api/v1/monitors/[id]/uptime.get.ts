@@ -1,11 +1,14 @@
 // server/api/v1/monitors/[id]/uptime.get.ts
 import { z } from 'zod'
 import { calculateUptimeByPeriod, calculateUptime,periodHours, getDailyUptimeHistory } from '../../../../services/uptime/calculator'
+import { monitorSlo } from '../../../../services/uptime/slo'
 
 const querySchema = z.object({
   period: z.enum(['24h', '7d', '30d', '1y', 'all']).optional().default('all'),
   history: z.enum(['true', 'false']).optional().default('false'),
-  historyDays: z.coerce.number().min(1).max(365).optional().default(90)
+  historyDays: z.coerce.number().min(1).max(365).optional().default(90),
+  // D6：一併回傳 SLO 摘要（監控沒設 SLO 時 slo 是 null）
+  slo: z.enum(['true', 'false']).optional().default('false'),
 })
 
 export default defineEventHandler(async (event) => {
@@ -30,7 +33,7 @@ export default defineEventHandler(async (event) => {
   // Verify monitor belongs to user
   const monitor = await prisma.monitor.findFirst({
     where: { id: monitorId, workspaceId: session.workspaceId, environmentId: session.environmentId },
-    select: { id: true, name: true }
+    select: { id: true, name: true, sloTarget: true, sloWindowDays: true }
   })
 
   if (!monitor) {
@@ -50,7 +53,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { period, history, historyDays } = params.data
+  const { period, history, historyDays, slo } = params.data
 
   // Get uptime by period
   const uptimeByPeriod = period==='all'?await calculateUptimeByPeriod(monitorId):null
@@ -65,6 +68,8 @@ export default defineEventHandler(async (event) => {
   } else {
     result.uptime = await calculateUptime(monitorId,new Date(Date.now()-periodHours[period]*3600000))
   }
+
+  if (slo === 'true') result.slo = await monitorSlo(monitor)
 
   // Include daily history if requested
   if (history === 'true') {

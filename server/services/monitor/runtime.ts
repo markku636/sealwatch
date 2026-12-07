@@ -9,13 +9,14 @@ import {PushWatchdog} from './push-watchdog'
 import {HistoryMaintenance} from '../uptime/background'
 import {cleanupRuntime} from './cleanup'
 import {migrateLegacyAuditMonitors} from './legacy-audit-types'
+import {evaluateSloAlerts} from './slo-alerts'
 import {runtimeOptions,workerInstanceId} from './runtime-config'
 // Pod/node identity shown on Settings → Nodes; HOSTNAME is the Pod name in Kubernetes, NODE_NAME comes from the downward API.
 const identity={host:hostname(),node:process.env.NODE_NAME||null,release:process.env.RELEASE_SHA?.slice(0,12)||null}
 export const runtimeState={ready:false,draining:false,startedAt:new Date(),databaseHealthy:false,initializationFailures:0,drainPhase:'idle'}
 let bridge:StateBridge|undefined,dispatcher:NotificationDispatcher|undefined,worker:MonitorWorker|undefined,pushWatchdog:PushWatchdog|undefined,subscriberDispatcher:SubscriberOutboxDispatcher|undefined
 let history:HistoryMaintenance|undefined
-let heartbeat:NodeJS.Timeout|undefined,retry:NodeJS.Timeout|undefined,cleanup:NodeJS.Timeout|undefined,starting:Promise<void>|undefined,draining:Promise<void>|undefined,retryMs=1000
+let heartbeat:NodeJS.Timeout|undefined,retry:NodeJS.Timeout|undefined,cleanup:NodeJS.Timeout|undefined,sloTimer:NodeJS.Timeout|undefined,starting:Promise<void>|undefined,draining:Promise<void>|undefined,retryMs=1000
 export function runtimeWorker(){return worker}
 export function runtimeDispatcher(){return dispatcher}
 export function runtimeBridge(){return bridge}
@@ -31,6 +32,8 @@ export function initializeRuntime(){
       history=new HistoryMaintenance();history.start()
       worker=new MonitorWorker(options);worker.start();pushWatchdog=new PushWatchdog();pushWatchdog.start();dispatcher=new NotificationDispatcher(options);dispatcher.start();subscriberDispatcher=new SubscriberOutboxDispatcher({pollMs:5000,maxAttempts:5,backoffMs:30000});subscriberDispatcher.start()
       let cleaning=false;cleanup=setInterval(async()=>{if(cleaning||runtimeState.draining)return;cleaning=true;try{await cleanupRuntime()}catch{}finally{cleaning=false}},60000);cleanup.unref()
+      // D6：每 5 分鐘檢查 SLO 燒速／預算用完（通知走 outbox＋dedupe，多個 worker 也只發一次）
+      let sloRunning=false;sloTimer=setInterval(async()=>{if(sloRunning||runtimeState.draining)return;sloRunning=true;try{await evaluateSloAlerts()}catch(error){console.error('[Runtime] SLO alert evaluation failed',error)}finally{sloRunning=false}},300000);sloTimer.unref()
     }
     if(options.role!=='worker'){bridge=new StateBridge();bridge.start()}
     runtimeState.databaseHealthy=true;runtimeState.ready=true;retryMs=1000
@@ -54,7 +57,7 @@ export function initializeRuntime(){
 export function drainRuntime(){
   if(draining)return draining
   runtimeState.draining=true;runtimeState.ready=false
-  if(heartbeat)clearInterval(heartbeat);if(retry)clearTimeout(retry);if(cleanup)clearInterval(cleanup)
+  if(heartbeat)clearInterval(heartbeat);if(retry)clearTimeout(retry);if(cleanup)clearInterval(cleanup);if(sloTimer)clearInterval(sloTimer)
   pushWatchdog?.stop()
   return draining=(async()=>{
     runtimeState.drainPhase='stopping'

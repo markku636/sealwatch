@@ -12,6 +12,9 @@ export const createMonitorSchema = z.object({
   interval: z.number().int().min(10).max(86400).default(60),
   timeout: z.number().int().min(1).max(120).default(48),
   responseTimeThreshold: z.number().int().min(1).max(300000).optional().nullable(),
+  // D6：SLO 目標（50–99.999%）與視窗；只設目標時視窗預設 30 天（在寫入時補）
+  sloTarget: z.number().min(50).max(99.999).optional().nullable(),
+  sloWindowDays: z.union([z.literal(7), z.literal(28), z.literal(30), z.literal(90)]).optional().nullable(),
   resendInterval: z.number().int().min(0).max(1440).default(0),
   retryInterval: z.number().int().min(1).max(3600).default(60),
   maxretries: z.number().int().min(0).max(5).default(0),

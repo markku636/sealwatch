@@ -58,6 +58,11 @@ export default defineEventHandler(async (event) => {
   const monitor = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM monitors WHERE id=${id} FOR UPDATE`
     const current=await tx.monitor.findFirstOrThrow({where:{id,workspaceId:session.workspaceId,environmentId:session.environmentId}})
+    // SLO：清掉目標時一併清掉視窗；設了目標但從來沒有視窗時預設 30 天（沒送視窗就保留原本的）
+    if (Object.hasOwn(monitorData, 'sloTarget')) {
+      if (monitorData.sloTarget == null) monitorData.sloWindowDays = null
+      else if (monitorData.sloWindowDays == null && (Object.hasOwn(monitorData, 'sloWindowDays') || current.sloWindowDays == null)) monitorData.sloWindowDays = 30
+    }
     // 舊的 site-audit／security-scan 轉成合併類型（只改型別時，用目前的設定轉）
     if (monitorData.type === 'site-audit' || monitorData.type === 'security-scan') {
       const converted = toWebsiteSecurityAudit({ type: monitorData.type, body: Object.hasOwn(monitorData, 'body') ? monitorData.body : hydrateMonitor(current).body })

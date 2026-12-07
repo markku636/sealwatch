@@ -36,6 +36,8 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   安全標頭逐項、技術堆疊、監控可用率；可列印／PDF、唯讀分享連結、一鍵建立每日競品基準監控與趨勢圖），
   見 [網站比較文件](docs/SITE_COMPARE.md)。走 `POST /api/v1/site-audit`，
   強制 deny private/metadata 目的地，不寫歷史、不發通知。排程請用 **Website Security audit** 監控（見下）。
+- **SLO 與錯誤預算**：每個監控可設可用率目標（例如 99.9%）與視窗（7／28／30／90 天）。詳情頁顯示剩餘預算、達成率與 1／6 小時燒速；
+  燒太快（Google SRE 多視窗：1 小時 ≥ 14.4 倍且 6 小時 ≥ 6 倍）與預算用完各發一次通知（走既有通知佇列與去重）。
 - **Website Security audit（網站安全健檢監控）**：原本的 Website audit 與 Security scan 兩個監控類型已合併
   （`website-security-audit`）。同一個網址每次依序跑網站健檢與被動安全掃描，兩邊都達門檻才 UP，心跳記較低的分數；
   任一半可在表單關掉。舊的 `site-audit`／`security-scan` 監控在啟動時自動轉換（加密設定解開、搬到對應的一半、

@@ -4756,5 +4756,22 @@
   "Not included in this monitor": "Not included in this monitor",
   "Minimum {score}": "Minimum {score}",
   "No reports yet.": "No reports yet.",
-  "Monitoring paused": "Monitoring paused"
+  "Monitoring paused": "Monitoring paused",
+  "A burn rate of 1× uses the budget exactly by the end of the window. An alert is sent when the last hour burns at least 14.4× and the last 6 hours at least 6×, and again when the budget runs out.": "A burn rate of 1× uses the budget exactly by the end of the window. An alert is sent when the last hour burns at least 14.4× and the last 6 hours at least 6×, and again when the budget runs out.",
+  "Achieved": "Achieved",
+  "Burn rate (1 hour)": "Burn rate (1 hour)",
+  "Burn rate (6 hours)": "Burn rate (6 hours)",
+  "Downtime used": "Downtime used",
+  "Enter a target between 50 and 99.999.": "Enter a target between 50 and 99.999.",
+  "Error budget left": "Error budget left",
+  "Error budget: {budget} of downtime per {days} days": "Error budget: {budget} of downtime per {days} days",
+  "SLO and error budget": "SLO and error budget",
+  "SLO target (%)": "SLO target (%)",
+  "SLO window": "SLO window",
+  "SLO {target}% · {days} days": "SLO {target}% · {days} days",
+  "Set an availability target to track how much downtime is left in the window. You get one alert when the budget burns too fast and one when it runs out.": "Set an availability target to track how much downtime is left in the window. You get one alert when the budget burns too fast and one when it runs out.",
+  "Budget exhausted": "Budget exhausted",
+  "Burning fast": "Burning fast",
+  "No data yet": "No data yet",
+  "On track": "On track"
 }

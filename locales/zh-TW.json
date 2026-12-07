@@ -4798,5 +4798,22 @@
   "Not included in this monitor": "此監控未包含",
   "Minimum {score}": "最低 {score} 分",
   "No reports yet.": "尚無報告。",
-  "Monitoring paused": "監控已暫停"
+  "Monitoring paused": "監控已暫停",
+  "A burn rate of 1× uses the budget exactly by the end of the window. An alert is sent when the last hour burns at least 14.4× and the last 6 hours at least 6×, and again when the budget runs out.": "消耗速度為 1× 時，錯誤預算會剛好在視窗結束時用完。當最近 1 小時的消耗速度達到 14.4× 以上且最近 6 小時達到 6× 以上時會發送告警，預算用完時會再發送一次。",
+  "Achieved": "實際達成",
+  "Burn rate (1 hour)": "消耗速度（1 小時）",
+  "Burn rate (6 hours)": "消耗速度（6 小時）",
+  "Downtime used": "已用停機時間",
+  "Enter a target between 50 and 99.999.": "請輸入介於 50 到 99.999 之間的目標值。",
+  "Error budget left": "剩餘錯誤預算",
+  "Error budget: {budget} of downtime per {days} days": "錯誤預算：每 {days} 天允許 {budget} 的停機時間",
+  "SLO and error budget": "SLO 與錯誤預算",
+  "SLO target (%)": "SLO 目標（%）",
+  "SLO window": "SLO 視窗",
+  "SLO {target}% · {days} days": "SLO {target}% · {days} 天",
+  "Set an availability target to track how much downtime is left in the window. You get one alert when the budget burns too fast and one when it runs out.": "設定可用性目標，即可追蹤視窗內剩餘的停機額度。預算消耗過快時會收到一次告警，預算用完時再收到一次。",
+  "Budget exhausted": "預算已用完",
+  "Burning fast": "消耗過快",
+  "No data yet": "尚無資料",
+  "On track": "正常"
 }
