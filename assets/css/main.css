@@ -940,3 +940,17 @@ select.app-select.h-8:not([multiple]):not([size]) { height: 2rem; }
   min-width: 0.75rem;
   min-height: 0.75rem;
 }
+
+
+/* S10：安全掃描報告列印／存成 PDF（只在按「列印／PDF」時生效，不影響一般列印） */
+@media print {
+  html.print-report aside, html.print-report header.header-main, html.print-report .print-hide,
+  html.print-report .page-container > :not(.print-report-root):not(:first-child),
+  html.print-report .page-container > :first-child .btn,
+  html.print-report .print-report-root button, html.print-report .print-report-root input, html.print-report .print-report-root select { display: none !important; }
+  html.print-report .layout-root { padding-left: 0 !important; }
+  html.print-report main { max-width: none !important; padding: 0 !important; }
+  html.print-report body { background: #fff !important; color: #000 !important; }
+  html.print-report .print-report-root { border: 0 !important; box-shadow: none !important; }
+  html.print-report .print-report-root details { break-inside: avoid; }
+}

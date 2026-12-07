@@ -484,7 +484,7 @@
 
     <SecurityScanTemplatesPanel />
 
-    <div v-if="report" class="card card-body">
+    <div v-if="report" ref="reportRoot" class="card card-body print-report-root">
       <div class="flex flex-wrap items-center gap-4 mb-4">
         <div class="gauge" :style="{ '--gauge-value': `${report.score * 3.6}deg`, '--gauge-color': gradeColor(report.grade) }"
           role="img" :aria-label="$t('Security score {score} out of 100, grade {grade}', { score: report.score, grade: report.grade })">
@@ -514,6 +514,7 @@
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadJson">JSON</button>
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadFindingsCsv">CSV</button>
           <button type="button" class="btn btn-secondary btn-sm" title="SARIF 2.1.0 (GitHub code scanning, CI)" data-testid="download-sarif" @click="downloadSarif">SARIF</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-testid="print-report" :title="$t('Print the report or save it as PDF from the print dialog')" @click="printReport">{{ $t('Print / PDF') }}</button>
           <button type="button" class="btn btn-secondary btn-sm" :disabled="sharingReport" data-testid="share-report" @click="shareReport">{{ sharingReport ? $t('Creating link…') : $t('Share read-only link') }}</button>
         </div>
         <div v-if="reportShareUrl" class="w-full flex flex-wrap items-center gap-2 text-sm" data-testid="report-share-link">
@@ -673,7 +674,7 @@
       </div>
 
       <!-- S11：工單整合（只存在這個瀏覽器，不保存任何 token） -->
-      <details class="mb-3 text-sm" data-testid="issue-tracker-settings" :open="issueSettingsOpen" @toggle="issueSettingsOpen = ($event.target as HTMLDetailsElement).open">
+      <details class="mb-3 text-sm print-hide" data-testid="issue-tracker-settings" :open="issueSettingsOpen" @toggle="issueSettingsOpen = ($event.target as HTMLDetailsElement).open">
         <summary class="cursor-pointer text-toned">{{ issueRepo ? $t('Issue tracker: {repo}', { repo: issueRepo }) : $t('Issue tracker (GitHub or GitLab)') }}</summary>
         <div class="flex flex-wrap items-center gap-2 mt-2">
           <input ref="issueRepoInput" v-model="issueRepoDraft" class="input-field flex-1 min-w-64 font-mono text-xs" data-testid="issue-repo"
@@ -1355,6 +1356,17 @@ function gradeColor(grade: string): string {
 function formatCheckedAt(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+// S10：列印／存成 PDF（參考商用掃描器的 PDF 報告）。只印報告本身：隱藏導覽與表單、展開所有發現，印完復原。
+const reportRoot = ref<HTMLElement | null>(null)
+function printReport(): void {
+  const root = document.documentElement
+  const opened: HTMLDetailsElement[] = []
+  reportRoot.value?.querySelectorAll('details').forEach(element => { if (!element.open) { element.open = true; opened.push(element) } })
+  root.classList.add('print-report')
+  const restore = (): void => { root.classList.remove('print-report'); opened.forEach(element => { element.open = false }); window.removeEventListener('afterprint', restore) }
+  window.addEventListener('afterprint', restore)
+  window.print()
 }
 // S11：工單整合
 const ISSUE_REPO_KEY = 'sealwatch.issueRepo'

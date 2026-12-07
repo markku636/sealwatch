@@ -4668,5 +4668,7 @@
   "Benchmark trend": "基準比較趨勢",
   "The trend appears after two scheduled comparisons.": "完成兩次排程比較後即會顯示趨勢。",
   "B overtook A at {time}": "B 於 {time} 超越 A",
-  "B overtook A ({count}×)": "B 超越 A（{count} 次）"
+  "B overtook A ({count}×)": "B 超越 A（{count} 次）",
+  "Print / PDF": "列印 / PDF",
+  "Print the report or save it as PDF from the print dialog": "從列印對話框列印報告或另存為 PDF"
 }

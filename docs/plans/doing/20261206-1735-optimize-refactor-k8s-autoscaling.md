@@ -865,3 +865,7 @@ C8 ✅ 競品基準趨勢圖（參考 DebugBear competitor benchmark）
   - 排程兩站比較的心跳訊息本來就是「Compare A x/B y …」；`GET /api/v1/monitors/:id/ping-series?series=compare` 在伺服器端取最近 200 筆解析成 `{time,a,b}`（心跳原文不出 API；非 site-compare 回空陣列）。併進既有路由以免再觸發 TS2589。
   - 監控詳細頁「網站比較」區塊新增 `MonitorCompareTrend`：兩條分數線、B 超越 A 的時間點（紅點＋tooltip）、「A 在 N 次中領先 M 次、最新差距」摘要。不需要新資料表。
   - 驗證：unit（解析、排序、略過錯誤心跳與越界值）、整合（API 只回分數、詳細頁摘要與超越點數）。
+
+S10 ✅ 安全報告列印／PDF（參考商用掃描器的 PDF 報告）
+  - 報告上方「列印／PDF」：`html.print-report` + `@media print` 只印報告（隱藏側欄、工作區列、掃描表單、按鈕與輸入框），列印前展開所有 `<details>`，`afterprint` 時復原；不影響一般 Ctrl+P。文件 `docs/SECURITY_SCAN.md`「列印與 PDF」。
+  - 全量整合 255／257：一個是測試改完未重建（重建後綠）、一個 `fetch failed` 暫時性（單獨重跑綠）。

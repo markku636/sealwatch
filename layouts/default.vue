@@ -256,7 +256,7 @@
       </div>
     </header>
 
-    <div class="border-b border-default bg-[var(--bg-secondary)]"><div class="w-full max-w-[1600px] mr-auto px-4 sm:px-6 lg:px-8 py-3"><ClientOnly><LayoutWorkspaceSelector /></ClientOnly></div></div>
+    <div class="border-b border-default bg-[var(--bg-secondary)] print-hide"><div class="w-full max-w-[1600px] mr-auto px-4 sm:px-6 lg:px-8 py-3"><ClientOnly><LayoutWorkspaceSelector /></ClientOnly></div></div>
     <!-- Main content -->
     <main class="w-full max-w-[1600px] mr-auto px-4 sm:px-6 lg:px-8 py-8">
       <slot />
