@@ -216,8 +216,9 @@ test('browser searches important events and shows outage summary', {timeout:6000
 
     const table = page.getByLabel('Important events table')
     const headers = (await table.locator('thead th').allInnerTexts()).map(text => text.trim())
-    assert.equal(headers.length, 5, 'a Check code column is present')
+    assert.equal(headers.length, 6, 'Check code and Trace columns are present')
     assert.match(headers[4]!, /Check code|檢查代碼/)
+    assert.match(headers[5]!, /Trace|追蹤/)
     const rows = table.locator('tbody tr')
     assert.equal(await rows.count(), 3)
     const codes = await rows.evaluateAll(nodes => nodes.map(node => node.querySelectorAll('td')[4]?.textContent?.trim() || ''))

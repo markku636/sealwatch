@@ -53,7 +53,7 @@ export async function checkHttp(monitor:any,startTime:number,externalSignal?:Abo
     }
     const up=config.upsideDown?!passed:passed
     return {status:up?1:0,ping:Date.now()-startTime,msg:up?(config.upsideDown?'Check passed (inverted)':'Check passed'):messages[code]||'Check failed',
-      code:up?'CHECK_OK':code,assertionResults:evaluation,tlsInfo:response.tlsInfo,traceId}
+      code:up?'CHECK_OK':code,assertionResults:evaluation,tlsInfo:response.tlsInfo,traceId,...(response.timing?{timing:response.timing}:{})}
   }catch(error){
     const code=signal.aborted?'TIMEOUT':error instanceof HttpCheckError?error.code:'CONFIG_ERROR'
     return {status:0,ping:Date.now()-startTime,msg:messages[code]||'Check failed',code,traceId}

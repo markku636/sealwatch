@@ -8,7 +8,7 @@
           :class="{ active: selectMode }" 
           @click="selectMode = !selectMode"
         >
-          Select
+          {{ $t('Select') }}
         </button>
         
         <div class="search-wrapper">
@@ -16,7 +16,7 @@
           <input
             v-model="searchText"
             class="search-input"
-            placeholder="Search..." data-search-input
+            :placeholder="$t('Search...')" data-search-input
           />
           <button v-if="searchText" class="clear-btn" @click="searchText = ''">
             <UIcon name="i-heroicons-x-mark" />
@@ -32,13 +32,13 @@
           class="form-check-input"
         />
         <button class="btn btn-outline btn-sm" @click="pauseSelected">
-          <UIcon name="i-heroicons-pause" /> Pause
+          <UIcon name="i-heroicons-pause" /> {{ $t('Pause') }}
         </button>
         <button class="btn btn-outline btn-sm" @click="resumeSelected">
-          <UIcon name="i-heroicons-play" /> Resume
+          <UIcon name="i-heroicons-play" /> {{ $t('Resume') }}
         </button>
         <span v-if="selectedCount > 0" class="selected-count">
-          {{ selectedCount }} selected
+          {{ $t('{count} selected', { count: selectedCount }) }}
         </span>
       </div>
     </div>
@@ -46,7 +46,7 @@
     <!-- Monitor List -->
     <div class="monitor-list" :class="{ scrollbar: true }">
       <div v-if="filteredMonitors.length === 0" class="empty-state">
-        No Monitors, please <NuxtLink to="/monitors/add">add one</NuxtLink>
+        {{ $t('No Monitors, please') }} <NuxtLink to="/monitors/add">{{ $t('add one') }}</NuxtLink>
       </div>
 
       <MonitorListItemSimple

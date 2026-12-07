@@ -22,19 +22,19 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.pushyAPIKey"
         type="password"
-        placeholder="Your Pushy Secret API Key"
+        :placeholder="$t('Your Pushy Secret API Key')"
         required
       />
     </UFormField>
 
-    <UFormField label="Device Token" required>
+    <UFormField :label="$t('Device Token')" required>
       <UInput
         v-model="localConfig.pushyToken"
-        placeholder="Device token from Pushy"
+        :placeholder="$t('Device token from Pushy')"
         required
       />
     </UFormField>

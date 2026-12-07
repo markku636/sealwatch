@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    :title="isEdit ? 'Edit Tag' : 'Add Tag'" 
+    :title="isEdit ? $t('Edit Tag') : $t('Add Tag')" 
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -11,15 +11,15 @@
     
     <template #body>
       <form @submit.prevent="handleSubmit" class="space-y-4">
-        <UFormField label="Tag Name" required>
+        <UFormField :label="$t('Tag Name')" required>
           <UInput 
             v-model="formData.name" 
-            placeholder="Enter tag name"
+            :placeholder="$t('Enter tag name')"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField label="Color">
+        <UFormField :label="$t('Color')">
           <div class="flex items-center gap-3">
             <input 
               type="color" 
@@ -35,7 +35,7 @@
         </UFormField>
 
         <div class="flex items-center gap-3">
-          <span class="text-sm text-gray-500">Preview:</span>
+          <span class="text-sm text-gray-500">{{ $t('Preview:') }}</span>
           <Tag :tag="{ ...formData, id: 0 }" />
         </div>
       </form>
@@ -43,10 +43,10 @@
     
     <template #footer="{ close }">
       <UButton variant="ghost" @click="close">
-        Cancel
+        {{ $t('Cancel') }}
       </UButton>
       <UButton @click="handleSubmit" color="primary" :loading="loading">
-        {{ isEdit ? 'Save' : 'Create' }}
+        {{ isEdit ? $t('Save') : $t('Create') }}
       </UButton>
     </template>
   </UModal>
@@ -70,6 +70,7 @@ const emit = defineEmits<{
 
 const isOpen = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { t } = (useI18n as any)()
 const { createTag, updateTag } = useTags()
 const loading = ref(false)
 
@@ -104,8 +105,8 @@ watch(isOpen, (newVal) => {
 async function handleSubmit() {
   if (!formData.value.name.trim()) {
     toast.add({
-      title: 'Validation Error',
-      description: 'Tag name is required',
+      title: t('Validation Error'),
+      description: t('Tag name is required'),
       color: 'error'
     })
     return
@@ -117,15 +118,15 @@ async function handleSubmit() {
     if (isEdit.value && props.tag?.id) {
       result = await updateTag(props.tag.id, formData.value)
       toast.add({
-        title: 'Success',
-        description: 'Tag updated successfully',
+        title: t('Success'),
+        description: t('Tag updated successfully'),
         color: 'success'
       })
     } else {
       result = await createTag(formData.value)
       toast.add({
-        title: 'Success',
-        description: 'Tag created successfully',
+        title: t('Success'),
+        description: t('Tag created successfully'),
         color: 'success'
       })
     }
@@ -134,8 +135,8 @@ async function handleSubmit() {
     close()
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.message || 'Failed to save tag',
+      title: t('Error'),
+      description: error.message || t('Failed to save tag'),
       color: 'error'
     })
   } finally {

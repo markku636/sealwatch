@@ -22,19 +22,19 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Bot Token" required>
+    <UFormField :label="$t('Bot Token')" required>
       <UInput
         v-model="localConfig.kookBotToken"
         type="password"
-        placeholder="Your Kook bot token"
+        :placeholder="$t('Your Kook bot token')"
         required
       />
     </UFormField>
 
-    <UFormField label="Guild/Channel ID" required>
+    <UFormField :label="$t('Guild/Channel ID')" required>
       <UInput
         v-model="localConfig.kookGuildID"
-        placeholder="Target channel ID"
+        :placeholder="$t('Target channel ID')"
         required
       />
     </UFormField>

@@ -10,6 +10,8 @@ interface Config {
   splunkSeverity?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -22,9 +24,9 @@ const localConfig = computed({
 })
 
 const severityOptions = [
-  { label: 'Info', value: 'info' },
-  { label: 'Warning', value: 'warning' },
-  { label: 'Critical', value: 'critical' }
+  { label: t('Info'), value: 'info' },
+  { label: t('Warning'), value: 'warning' },
+  { label: t('Critical'), value: 'critical' }
 ]
 </script>
 
@@ -46,14 +48,14 @@ const severityOptions = [
       />
     </UFormField>
 
-    <UFormField label="Channel (optional)">
+    <UFormField :label="$t('Channel (optional)')">
       <UInput
         v-model="localConfig.splunkChannel"
-        placeholder="Channel GUID"
+        :placeholder="$t('Channel GUID')"
       />
     </UFormField>
 
-    <UFormField label="Severity">
+    <UFormField :label="$t('Severity')">
       <CommonAppSelect
         v-model="localConfig.splunkSeverity"
         value-key="value"

@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -19,11 +21,11 @@ const config = computed({
 })
 
 const priorityOptions = [
-  { label: '-2 (Lowest - No notification)', value: '-2' },
-  { label: '-1 (Low - No sound/vibration)', value: '-1' },
-  { label: '0 (Normal)', value: '0' },
-  { label: '1 (High)', value: '1' },
-  { label: '2 (Emergency - Requires confirmation)', value: '2' }
+  { label: t('-2 (Lowest - No notification)'), value: '-2' },
+  { label: t('-1 (Low - No sound/vibration)'), value: '-1' },
+  { label: t('0 (Normal)'), value: '0' },
+  { label: t('1 (High)'), value: '1' },
+  { label: t('2 (Emergency - Requires confirmation)'), value: '2' }
 ]
 
 const soundOptions = [
@@ -40,30 +42,30 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
 <template>
   <div class="space-y-4">
     <!-- User Key -->
-    <UFormField label="User Key" required>
+    <UFormField :label="$t('User Key')" required>
       <UInput
         v-model="config.pushoveruserkey"
         type="password"
-        placeholder="Your Pushover User Key"
+        :placeholder="$t('Your Pushover User Key')"
         required
       />
     </UFormField>
 
     <!-- Application Token -->
-    <UFormField label="Application Token" required>
+    <UFormField :label="$t('Application Token')" required>
       <UInput
         v-model="config.pushoverapptoken"
         type="password"
-        placeholder="Your Application API Token"
+        :placeholder="$t('Your Application API Token')"
         required
       />
     </UFormField>
 
     <!-- Device -->
-    <UFormField label="Device">
+    <UFormField :label="$t('Device')">
       <UInput
         v-model="config.pushoverdevice"
-        placeholder="Leave empty for all devices"
+        :placeholder="$t('Leave empty for all devices')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -73,15 +75,15 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
     </UFormField>
 
     <!-- Message Title -->
-    <UFormField label="Message Title">
+    <UFormField :label="$t('Message Title')">
       <UInput
         v-model="config.pushovertitle"
-        placeholder="SealWatch Alert"
+        :placeholder="$t('SealWatch Alert')"
       />
     </UFormField>
 
     <!-- Priority -->
-    <UFormField label="Priority">
+    <UFormField :label="$t('Priority')">
       <CommonAppSelect
         v-model="config.pushoverpriority"
         value-key="value"
@@ -95,7 +97,7 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
     </UFormField>
 
     <!-- Sound - Down -->
-    <UFormField label="Notification Sound - Down">
+    <UFormField :label="$t('Notification Sound - Down')">
       <CommonAppSelect
         v-model="config.pushoversounds"
         value-key="value"
@@ -105,7 +107,7 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
     </UFormField>
 
     <!-- Sound - Up -->
-    <UFormField label="Notification Sound - Up">
+    <UFormField :label="$t('Notification Sound - Up')">
       <CommonAppSelect
         v-model="config.pushoversounds_up"
         value-key="value"
@@ -115,7 +117,7 @@ const soundItems = soundOptions.map(s => ({ label: s, value: s }))
     </UFormField>
 
     <!-- TTL -->
-    <UFormField label="Message TTL (seconds)">
+    <UFormField :label="$t('Message TTL (seconds)')">
       <UInput
         v-model.number="config.pushoverttl"
         type="number"

@@ -6,6 +6,7 @@ definePageMeta({middleware: ['auth']})
 interface GroupMonitor {id: number; name: string; type: string; active: boolean; viewStatus: string; groupId: number | null}
 type GroupKey = number | 'none'
 
+const { t } = (useI18n as any)()
 const toast = useToast()
 const {current, environment, canEdit, canManage, load: loadWorkspaces} = useWorkspace()
 const {tree, flat, ungrouped, loading, load, pathOf} = useMonitorGroups()
@@ -36,7 +37,7 @@ async function loadMonitors(key: GroupKey) {
     const response = await $fetch<{data: GroupMonitor[]}>('/api/v1/monitors', {query: {groupId: key, limit: 200}})
     monitorsByGroup.value = new Map(monitorsByGroup.value).set(key, response.data)
   } catch (error) {
-    toast.add({title: 'Could not load monitors', description: errorText(error, ''), color: 'error'})
+    toast.add({title: t('Could not load monitors'), description: errorText(error, ''), color: 'error'})
   } finally {
     const next = new Set(loadingGroup.value); next.delete(key); loadingGroup.value = next
   }
@@ -99,7 +100,7 @@ async function saveGroup() {
     if (body.parentId !== null) expanded.value = new Set(expanded.value).add(body.parentId)
     await refresh()
   } catch (error) {
-    toast.add({title: 'Could not save group', description: errorText(error, ''), color: 'error'})
+    toast.add({title: t('Could not save group'), description: errorText(error, ''), color: 'error'})
   } finally {
     busy.value = false
   }
@@ -115,7 +116,7 @@ async function confirmRemove() {
     selected.value = new Set()
     await refresh()
   } catch (error) {
-    toast.add({title: 'Could not delete group', description: errorText(error, ''), color: 'error'})
+    toast.add({title: t('Could not delete group'), description: errorText(error, ''), color: 'error'})
   } finally {
     busy.value = false
   }
@@ -127,12 +128,12 @@ async function moveSelected() {
   try {
     const groupId = moveTarget.value === 'none' ? null : Number(moveTarget.value)
     await $fetch('/api/v1/groups/move', {method: 'POST', body: {monitorIds: [...selected.value], groupId}})
-    toast.add({title: `Moved ${selected.value.size} monitor${selected.value.size === 1 ? '' : 's'}`, color: 'success'})
+    toast.add({title: t('Moved {count} monitor(s)', { count: selected.value.size }), color: 'success'})
     selected.value = new Set()
     moveTarget.value = ''
     await refresh()
   } catch (error) {
-    toast.add({title: 'Could not move monitors', description: errorText(error, ''), color: 'error'})
+    toast.add({title: t('Could not move monitors'), description: errorText(error, ''), color: 'error'})
   } finally {
     busy.value = false
   }
@@ -143,11 +144,11 @@ async function exportBruno(query: Record<string, string | number>) {
   busy.value = true
   try {
     const result = await downloadBruno(query)
-    const notes = [result.skipped ? `${result.skipped} monitor(s) cannot be expressed in Bruno and were left out.` : '',
-      result.secretNames.length ? `Set these secrets in Bruno: ${result.secretNames.join(', ')}.` : ''].filter(Boolean)
-    toast.add({title: `Downloaded ${result.name}`, description: notes.join(' ') || undefined, color: result.skipped ? 'warning' : 'success'})
+    const notes = [result.skipped ? t('{count} monitor(s) cannot be expressed in Bruno and were left out.', { count: result.skipped }) : '',
+      result.secretNames.length ? t('Set these secrets in Bruno: {names}.', { names: result.secretNames.join(', ') }) : ''].filter(Boolean)
+    toast.add({title: t('Downloaded {name}', { name: result.name }), description: notes.join(' ') || undefined, color: result.skipped ? 'warning' : 'success'})
   } catch (error) {
-    toast.add({title: 'Export failed', description: errorText(error, ''), color: 'error'})
+    toast.add({title: t('Export failed'), description: errorText(error, ''), color: 'error'})
   } finally {
     busy.value = false
   }
@@ -173,88 +174,87 @@ if (import.meta.client) useEventListener(document, 'click', event => {
   <div class="page-container groups-page">
     <div class="page-head">
       <div>
-        <h1 class="text-2xl font-bold text-primary">Groups</h1>
+        <h1 class="text-2xl font-bold text-primary">{{ $t('Groups') }}</h1>
         <p class="text-secondary mt-1">
-          Organise monitors like Bruno collections and folders. Groups are shared by every environment of
-          <strong>{{ current?.name }}</strong>; counts show <strong>{{ environment?.name }}</strong>.
+          {{ $t('Organise monitors like Bruno collections and folders. Groups are shared by every environment of {workspace}; counts show {environment}.', { workspace: current?.name, environment: environment?.name }) }}
         </p>
       </div>
       <div class="head-actions">
         <NuxtLink v-if="canEdit" to="/settings/bruno" class="btn btn-secondary">
-          <UIcon name="i-heroicons-arrow-down-tray" class="w-4 h-4 mr-2" />Import from Bruno
+          <UIcon name="i-heroicons-arrow-down-tray" class="w-4 h-4 mr-2" />{{ $t('Import from Bruno') }}
         </NuxtLink>
         <button v-if="canManage" class="btn btn-secondary" :disabled="busy" @click="exportBruno({all: 1})">
-          <UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4 mr-2" />Export environment
+          <UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4 mr-2" />{{ $t('Export environment') }}
         </button>
         <button v-if="canEdit" class="btn btn-primary" @click="openCreate()">
-          <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-2" />New group
+          <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-2" />{{ $t('New group') }}
         </button>
       </div>
     </div>
 
     <div class="card groups-card">
-      <p v-if="loading && !tree.length" class="empty">Loading groups…</p>
+      <p v-if="loading && !tree.length" class="empty">{{ $t('Loading groups…') }}</p>
       <div v-else-if="!tree.length && !ungrouped" class="empty">
-        <p>No groups or monitors yet.</p>
-        <p class="text-sm mt-1">Import a Bruno collection to create groups from its folders, or create a group yourself.</p>
+        <p>{{ $t('No groups or monitors yet.') }}</p>
+        <p class="text-sm mt-1">{{ $t('Import a Bruno collection to create groups from its folders, or create a group yourself.') }}</p>
       </div>
 
-      <ul class="group-list" role="tree" aria-label="Monitor groups">
+      <ul class="group-list" role="tree" :aria-label="$t('Monitor groups')">
         <li v-for="group in visibleRows" :key="group.id" role="treeitem" :aria-expanded="expanded.has(group.id)">
           <div class="group-row" :style="{paddingLeft: `${0.75 + group.depth * 1.5}rem`}">
-            <button class="toggle" :aria-label="`${expanded.has(group.id) ? 'Collapse' : 'Expand'} ${group.name}`" @click="toggle(group.id)">
+            <button class="toggle" :aria-label="expanded.has(group.id) ? $t('Collapse {name}', { name: group.name }) : $t('Expand {name}', { name: group.name })" @click="toggle(group.id)">
               <UIcon :name="expanded.has(group.id) ? 'i-heroicons-chevron-down' : 'i-heroicons-chevron-right'" class="w-4 h-4" />
             </button>
             <UIcon :name="expanded.has(group.id) ? 'i-heroicons-folder-open' : 'i-heroicons-folder'" class="w-5 h-5 folder-icon" />
             <button class="group-name" @click="toggle(group.id)">{{ group.name }}</button>
             <span v-if="group.sourceKind === 'bruno'" class="source-tag" :title="`Bruno collection ${group.collectionId}${group.sourcePath ? ' / ' + group.sourcePath : ''}`">Bruno</span>
-            <span class="count" :title="`${group.monitorCount} directly in this group, ${group.total} including subgroups`">{{ group.total }}</span>
+            <span class="count" :title="$t('{direct} directly in this group, {total} including subgroups', { direct: group.monitorCount, total: group.total })">{{ group.total }}</span>
             <div class="row-actions group-menu">
-              <button v-if="canManage" class="icon-btn" :disabled="busy || !group.total" :title="`Export ${group.name} to Bruno`" :aria-label="`Export ${group.name} to Bruno`" @click="exportBruno({groupId: group.id})">
+              <button v-if="canManage" class="icon-btn" :disabled="busy || !group.total" :title="$t('Export {name} to Bruno', { name: group.name })" :aria-label="$t('Export {name} to Bruno', { name: group.name })" @click="exportBruno({groupId: group.id})">
                 <UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4" />
               </button>
-              <button v-if="canEdit" class="icon-btn" :aria-label="`More actions for ${group.name}`" :aria-expanded="menuFor === group.id" @click.stop="menuFor = menuFor === group.id ? null : group.id">
+              <button v-if="canEdit" class="icon-btn" :aria-label="$t('More actions for {name}', { name: group.name })" :aria-expanded="menuFor === group.id" @click.stop="menuFor = menuFor === group.id ? null : group.id">
                 <UIcon name="i-heroicons-ellipsis-horizontal" class="w-4 h-4" />
               </button>
               <div v-if="menuFor === group.id" class="menu" role="menu">
-                <button role="menuitem" @click="openCreate(group.id)">New subgroup</button>
-                <button role="menuitem" @click="openEdit(group)">Rename or move</button>
-                <NuxtLink role="menuitem" :to="`/settings/bruno?targetGroup=${group.id}`">Import Bruno files here</NuxtLink>
-                <button role="menuitem" class="danger" @click="menuFor = null; removal = {group, monitors: 'keep'}">Delete group</button>
+                <button role="menuitem" @click="openCreate(group.id)">{{ $t('New subgroup') }}</button>
+                <button role="menuitem" @click="openEdit(group)">{{ $t('Rename or move') }}</button>
+                <NuxtLink role="menuitem" :to="`/settings/bruno?targetGroup=${group.id}`">{{ $t('Import Bruno files here') }}</NuxtLink>
+                <button role="menuitem" class="danger" @click="menuFor = null; removal = {group, monitors: 'keep'}">{{ $t('Delete group') }}</button>
               </div>
             </div>
           </div>
 
           <div v-if="expanded.has(group.id)" class="monitors" :style="{paddingLeft: `${2.75 + group.depth * 1.5}rem`}">
-            <p v-if="loadingGroup.has(group.id) && !monitorsByGroup.get(group.id)" class="hint">Loading…</p>
+            <p v-if="loadingGroup.has(group.id) && !monitorsByGroup.get(group.id)" class="hint">{{ $t('Loading…') }}</p>
             <template v-else-if="monitorsByGroup.get(group.id)?.length">
-              <label v-if="canEdit" class="select-all"><input type="checkbox" class="checkbox" :checked="monitorsByGroup.get(group.id)!.every(m => selected.has(m.id))" @change="toggleAllIn(group.id)"> Select all {{ monitorsByGroup.get(group.id)!.length }}</label>
+              <label v-if="canEdit" class="select-all"><input type="checkbox" class="checkbox" :checked="monitorsByGroup.get(group.id)!.every(m => selected.has(m.id))" @change="toggleAllIn(group.id)"> {{ $t('Select all {count}', { count: monitorsByGroup.get(group.id)!.length }) }}</label>
               <div v-for="monitor in monitorsByGroup.get(group.id)" :key="monitor.id" class="monitor-row">
-                <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="`Select ${monitor.name}`" @change="toggleMonitor(monitor.id)">
+                <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="$t('Select {name}', { name: monitor.name })" @change="toggleMonitor(monitor.id)">
                 <span class="dot" :class="statusClass(monitor.viewStatus)" :title="monitor.viewStatus" />
                 <NuxtLink :to="`/monitors/${monitor.id}`" class="monitor-name">{{ monitor.name }}</NuxtLink>
                 <span class="monitor-type">{{ monitor.type }}</span>
               </div>
             </template>
-            <p v-else-if="!group.children.length" class="hint">No monitors in {{ environment?.name }}.</p>
+            <p v-else-if="!group.children.length" class="hint">{{ $t('No monitors in {environment}.', { environment: environment?.name }) }}</p>
           </div>
         </li>
 
         <li v-if="ungrouped" role="treeitem" :aria-expanded="expanded.has('none')">
           <div class="group-row" style="padding-left: 0.75rem">
-            <button class="toggle" :aria-label="`${expanded.has('none') ? 'Collapse' : 'Expand'} ungrouped monitors`" @click="toggle('none')">
+            <button class="toggle" :aria-label="expanded.has('none') ? $t('Collapse ungrouped monitors') : $t('Expand ungrouped monitors')" @click="toggle('none')">
               <UIcon :name="expanded.has('none') ? 'i-heroicons-chevron-down' : 'i-heroicons-chevron-right'" class="w-4 h-4" />
             </button>
             <UIcon name="i-heroicons-inbox" class="w-5 h-5 folder-icon" />
-            <button class="group-name muted" @click="toggle('none')">Ungrouped</button>
+            <button class="group-name muted" @click="toggle('none')">{{ $t('Ungrouped') }}</button>
             <span class="count">{{ ungrouped }}</span>
           </div>
           <div v-if="expanded.has('none')" class="monitors" style="padding-left: 2.75rem">
-            <p v-if="loadingGroup.has('none') && !monitorsByGroup.get('none')" class="hint">Loading…</p>
+            <p v-if="loadingGroup.has('none') && !monitorsByGroup.get('none')" class="hint">{{ $t('Loading…') }}</p>
             <template v-else>
-              <label v-if="canEdit && monitorsByGroup.get('none')?.length" class="select-all"><input type="checkbox" class="checkbox" :checked="monitorsByGroup.get('none')!.every(m => selected.has(m.id))" @change="toggleAllIn('none')"> Select all {{ monitorsByGroup.get('none')!.length }}</label>
+              <label v-if="canEdit && monitorsByGroup.get('none')?.length" class="select-all"><input type="checkbox" class="checkbox" :checked="monitorsByGroup.get('none')!.every(m => selected.has(m.id))" @change="toggleAllIn('none')"> {{ $t('Select all {count}', { count: monitorsByGroup.get('none')!.length }) }}</label>
               <div v-for="monitor in monitorsByGroup.get('none')" :key="monitor.id" class="monitor-row">
-                <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="`Select ${monitor.name}`" @change="toggleMonitor(monitor.id)">
+                <input v-if="canEdit" type="checkbox" class="checkbox" :checked="selected.has(monitor.id)" :aria-label="$t('Select {name}', { name: monitor.name })" @change="toggleMonitor(monitor.id)">
                 <span class="dot" :class="statusClass(monitor.viewStatus)" :title="monitor.viewStatus" />
                 <NuxtLink :to="`/monitors/${monitor.id}`" class="monitor-name">{{ monitor.name }}</NuxtLink>
                 <span class="monitor-type">{{ monitor.type }}</span>
@@ -265,52 +265,52 @@ if (import.meta.client) useEventListener(document, 'click', event => {
       </ul>
     </div>
 
-    <div v-if="selected.size" class="selection-bar" role="region" aria-label="Selected monitors">
-      <strong>{{ selected.size }} selected</strong>
+    <div v-if="selected.size" class="selection-bar" role="region" :aria-label="$t('Selected monitors')">
+      <strong>{{ $t('{count} selected', { count: selected.size }) }}</strong>
       <template v-if="canEdit">
-        <CommonAppNativeSelect v-model="moveTarget" class="select-field move-select" aria-label="Move selected monitors to">
-          <option value="" disabled>Move to…</option>
-          <option value="none">Ungrouped</option>
+        <CommonAppNativeSelect v-model="moveTarget" class="select-field move-select" :aria-label="$t('Move selected monitors to')">
+          <option value="" disabled>{{ $t('Move to…') }}</option>
+          <option value="none">{{ $t('Ungrouped') }}</option>
           <option v-for="group in flat" :key="group.id" :value="String(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
         </CommonAppNativeSelect>
-        <button class="btn btn-secondary" :disabled="busy || moveTarget === ''" @click="moveSelected">Move</button>
+        <button class="btn btn-secondary" :disabled="busy || moveTarget === ''" @click="moveSelected">{{ $t('Move') }}</button>
       </template>
       <button v-if="canManage" class="btn btn-primary" :disabled="busy" @click="exportBruno({ids: [...selected].join(',')})">
-        Export {{ selected.size === 1 ? '.bru' : 'to Bruno (.zip)' }}
+        {{ selected.size === 1 ? $t('Export .bru') : $t('Export to Bruno (.zip)') }}
       </button>
-      <button class="btn btn-outline" @click="selected = new Set()">Clear</button>
+      <button class="btn btn-outline" @click="selected = new Set()">{{ $t('Clear') }}</button>
     </div>
 
     <div v-if="form.open" class="modal-backdrop" @click.self="form.open = false">
       <form class="modal" role="dialog" aria-modal="true" aria-labelledby="group-form-title" @submit.prevent="saveGroup">
-        <h3 id="group-form-title" class="modal-title">{{ form.id === null ? 'New group' : 'Rename or move group' }}</h3>
-        <label class="input-label" for="group-name">Name</label>
+        <h3 id="group-form-title" class="modal-title">{{ form.id === null ? $t('New group') : $t('Rename or move group') }}</h3>
+        <label class="input-label" for="group-name">{{ $t('Name') }}</label>
         <input id="group-name" v-model="form.name" class="input-field" maxlength="150" required autofocus>
-        <label class="input-label mt-4" for="group-parent">Inside</label>
+        <label class="input-label mt-4" for="group-parent">{{ $t('Inside') }}</label>
         <CommonAppNativeSelect id="group-parent" v-model="form.parentId" class="select-field">
-          <option :value="null">Top level</option>
+          <option :value="null">{{ $t('Top level') }}</option>
           <option v-for="group in flat" :key="group.id" :value="group.id" :disabled="blockedParents(form.id).has(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
         </CommonAppNativeSelect>
         <p v-if="form.id !== null && flat.find(g => g.id === form.id)?.sourceKind === 'bruno'" class="hint mt-3">
-          Renaming or moving does not affect re-imports: Bruno files are matched by their folder path, not by the group name.
+          {{ $t('Renaming or moving does not affect re-imports: Bruno files are matched by their folder path, not by the group name.') }}
         </p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" @click="form.open = false">Cancel</button>
-          <button type="submit" class="btn btn-primary" :disabled="busy || !form.name.trim()">{{ form.id === null ? 'Create' : 'Save' }}</button>
+          <button type="button" class="btn btn-secondary" @click="form.open = false">{{ $t('Cancel') }}</button>
+          <button type="submit" class="btn btn-primary" :disabled="busy || !form.name.trim()">{{ form.id === null ? $t('Create') : $t('Save') }}</button>
         </div>
       </form>
     </div>
 
     <div v-if="removal.group" class="modal-backdrop" @click.self="removal.group = null">
       <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="group-delete-title">
-        <h3 id="group-delete-title" class="modal-title">Delete “{{ removal.group.name }}”?</h3>
-        <p class="text-secondary">Its subgroups are deleted too ({{ removal.group.total }} monitor{{ removal.group.total === 1 ? '' : 's' }} in {{ environment?.name }}).</p>
-        <label class="radio"><input v-model="removal.monitors" type="radio" value="keep"> Keep the monitors — move them to {{ removal.group.parentId ? pathOf(removal.group.parentId) : 'Ungrouped' }}</label>
-        <label class="radio"><input v-model="removal.monitors" type="radio" value="delete"> Delete the monitors in {{ environment?.name }} as well (cannot be undone)</label>
-        <p class="hint">Monitors of other environments are never deleted here; they move up a level.</p>
+        <h3 id="group-delete-title" class="modal-title">{{ $t('Delete “{name}”?', { name: removal.group.name }) }}</h3>
+        <p class="text-secondary">{{ $t('Its subgroups are deleted too ({count} monitor(s) in {environment}).', { count: removal.group.total, environment: environment?.name }) }}</p>
+        <label class="radio"><input v-model="removal.monitors" type="radio" value="keep"> {{ $t('Keep the monitors — move them to {target}', { target: removal.group.parentId ? pathOf(removal.group.parentId) : $t('Ungrouped') }) }}</label>
+        <label class="radio"><input v-model="removal.monitors" type="radio" value="delete"> {{ $t('Delete the monitors in {environment} as well (cannot be undone)', { environment: environment?.name }) }}</label>
+        <p class="hint">{{ $t('Monitors of other environments are never deleted here; they move up a level.') }}</p>
         <div class="modal-actions">
-          <button class="btn btn-secondary" @click="removal.group = null">Cancel</button>
-          <button class="btn btn-danger" :disabled="busy" @click="confirmRemove">{{ removal.monitors === 'delete' ? 'Delete group and monitors' : 'Delete group' }}</button>
+          <button class="btn btn-secondary" @click="removal.group = null">{{ $t('Cancel') }}</button>
+          <button class="btn btn-danger" :disabled="busy" @click="confirmRemove">{{ removal.monitors === 'delete' ? $t('Delete group and monitors') : $t('Delete group') }}</button>
         </div>
       </div>
     </div>

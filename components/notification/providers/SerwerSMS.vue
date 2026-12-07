@@ -24,14 +24,14 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Username" required>
+    <UFormField :label="$t('Username')" required>
       <UInput
         v-model="localConfig.serwersmsUsername"
         required
       />
     </UFormField>
 
-    <UFormField label="Password" required>
+    <UFormField :label="$t('Password')" required>
       <UInput
         v-model="localConfig.serwersmsPassword"
         type="password"
@@ -39,7 +39,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Phone Number" required>
+    <UFormField :label="$t('Phone Number')" required>
       <UInput
         v-model="localConfig.serwersmsPhoneNumber"
         placeholder="48123456789"
@@ -47,10 +47,10 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Sender Name">
+    <UFormField :label="$t('Sender Name')">
       <UInput
         v-model="localConfig.serwersmsSenderName"
-        placeholder="Your registered sender name"
+        :placeholder="$t('Your registered sender name')"
       />
     </UFormField>
   </div>

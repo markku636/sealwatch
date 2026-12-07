@@ -52,6 +52,20 @@ export interface SecurityTlsSummary {
   hstsMaxAge: number | null
 }
 
+/** S5：攻擊面摘要（只用已抓到的頁面與憑證，不多送請求）。 */
+export type SurfaceUse = 'script' | 'style' | 'frame' | 'form' | 'link' | 'media' | 'csp'
+
+export interface AttackSurface {
+  pagesAnalyzed: number
+  /** 同一網站（可註冊網域相同）的其他主機名稱。 */
+  sameSiteHosts: string[]
+  /** 憑證 SAN 裡、但頁面沒提到的名稱（常是被遺忘的子網域）。 */
+  certificateOnlyNames: string[]
+  thirdParty: Array<{ host: string; uses: SurfaceUse[] }>
+  forms: Array<{ page: string; action: string; method: string; password: boolean; fileUpload: boolean; crossSite: boolean }>
+  scripts: { external: number; crossOrigin: number; withoutIntegrity: string[] }
+}
+
 export interface SecurityScanReport {
   url: string
   finalUrl: string
@@ -75,6 +89,8 @@ export interface SecurityScanReport {
     skipped: { robots: number; error: number; nonHtml: number }
     pages: Array<{ url: string; depth: number; status: number; findings: number | null }>
   }
+  /** S5：攻擊面摘要（舊報告沒有）。 */
+  surface?: AttackSurface
 }
 
 export interface SecurityScanInput {

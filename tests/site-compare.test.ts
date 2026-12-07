@@ -122,3 +122,18 @@ test('分類分數與頁面組成列：高分最佳、資源少者最佳；舊�
   assert.match(rows.find(r => r.id === 'comp-third-party-list')!.cells[1]!.text, /www\.googletagmanager\.com/)
   assert.equal(rows.find(r => r.id === 'comp-html')!.cells[0]!.text, '4 KB')
 })
+
+test('C10：有監控的站帶 30 天可用率；沒有監控的站顯示「not monitored」、不排名', () => {
+  const rows = buildCompareMatrix([
+    { url: 'https://a.example', uptime: { monitorName: 'A 首頁', uptime: 99.95, avgPing: 180, downtimeMs: 1_296_000, coverage: 1 } },
+    { url: 'https://b.example', uptime: { monitorName: 'B competitor', uptime: 99.5, avgPing: 420, downtimeMs: 12_960_000, coverage: 1 } },
+    { url: 'https://c.example', uptime: null },
+  ], 0)
+  const uptime = rows.find(r => r.id === 'uptime-30d')!
+  assert.equal(uptime.section, 'uptime')
+  assert.deepEqual(uptime.cells.map(c => c.text), ['99.95%', '99.5%', '—'])
+  assert.equal(uptime.cells[0]!.isBest, true); assert.equal(uptime.cells[1]!.isWorst, true)
+  assert.deepEqual(rows.find(r => r.id === 'uptime-downtime')!.cells.map(c => c.text), ['22 min', '3.6 h', '—'])
+  assert.deepEqual(rows.find(r => r.id === 'uptime-monitor')!.cells.map(c => c.text), ['A 首頁', 'B competitor', 'not monitored'])
+  assert.equal(buildCompareMatrix([{ url: 'https://x.example' }, { url: 'https://y.example' }], 0).some(r => r.section === 'uptime'), false, 'no section when nothing is monitored')
+})

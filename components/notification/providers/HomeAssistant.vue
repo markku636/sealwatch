@@ -31,7 +31,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Long-Lived Access Token" required>
+    <UFormField :label="$t('Long-Lived Access Token')" required>
       <UInput
         v-model="localConfig.homeAssistantLongLivedAccessToken"
         type="password"
@@ -44,7 +44,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Notification Service">
+    <UFormField :label="$t('Notification Service')">
       <UInput
         v-model="localConfig.homeAssistantNotifyTarget"
         placeholder="notify.mobile_app_phone"

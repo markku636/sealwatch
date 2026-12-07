@@ -40,7 +40,7 @@
                 <UIcon name="i-heroicons-folder" class="w-4 h-4" />{{ pathOf(monitor.groupId) || $t('Group') }}
               </NuxtLink>
               <span v-if="monitor.bruno" class="origin-chip" :title="$t('Imported from Bruno collection {id}', { id: monitor.bruno.collectionId })">
-                <UIcon name="i-heroicons-arrow-path-rounded-square" class="w-4 h-4" />Bruno · {{ monitor.bruno.path }}
+                <UIcon name="i-heroicons-arrow-path-rounded-square" class="w-4 h-4" />{{ $t('Bruno · {path}', { path: monitor.bruno.path }) }}
               </span>
               <span v-if="monitor.bruno?.ignoredBlocks?.length" class="origin-chip warning" role="note">
                 <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />{{ $t('Not executed: {blocks}', { blocks: monitor.bruno.ignoredBlocks.join(', ') }) }}
@@ -130,7 +130,7 @@
                 {{ compareReport.status === 1 ? $t('Normal') : $t('Abnormal') }}
               </span>
             </div>
-            <p class="text-sm">A {{ compareReport.metrics?.scoreA ?? '—' }}/B {{ compareReport.metrics?.scoreB ?? '—' }} · Δ{{ compareReport.metrics?.scoreDelta ?? '—' }} (min {{ compareReport.metrics?.minScore ?? '—' }})</p>
+            <p class="text-sm">{{ $t('A {a}/B {b} · Δ{delta} (min {min})', { a: compareReport.metrics?.scoreA ?? '—', b: compareReport.metrics?.scoreB ?? '—', delta: compareReport.metrics?.scoreDelta ?? '—', min: compareReport.metrics?.minScore ?? '—' }) }}</p>
             <p class="text-xs text-secondary">{{ $t('Differing checks: {count}', { count: compareDiffCount }) }}</p>
           </div>
           <p v-else class="text-sm text-secondary">{{ $t('detailNoResults') }}</p>
@@ -250,6 +250,7 @@
           </div>
         </div>
         <p v-if="securityTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: securityTrial }) }}</p>
+        <MonitorSecurityFindingLifecycle :monitor-id="monitorId" :can-edit="canEdit" :refresh-key="String(securityReports[0]?.id || '')" />
         <p v-if="loadingSecurityReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
         <p v-else-if="!securityReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
         <div v-for="(item, index) in securityReports" :key="item.id" class="border rounded-lg p-3 text-sm">
@@ -325,7 +326,7 @@
             <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" :aria-label="$t('Heartbeat inspector')">
               <div class="flex flex-wrap items-center gap-2">
                 <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
-                <span class="text-secondary">{{ inspected.timeUtc }} (UTC)</span>
+                <span class="text-secondary">{{ $t('{time} (UTC)', { time: inspected.timeUtc }) }}</span>
                 <span class="text-secondary">{{ inspected.ping }}</span>
               </div>
               <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: <CommonCheckCode :code="inspected.checkCode" /></div>
@@ -345,7 +346,7 @@
               <span v-if="heartbeatWindow.empty" class="badge badge-secondary">{{ $t('Unknown') }}: {{ heartbeatWindow.empty }}</span>
               <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
               <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
-              <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ heartbeatWindow.windowStart }} → {{ heartbeatWindow.windowEnd }} (UTC)</span>
+              <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ $t('{start} → {end} (UTC)', { start: heartbeatWindow.windowStart, end: heartbeatWindow.windowEnd }) }}</span>
               <span class="text-secondary" :title="monitor?.interval ? `${$t('Configured interval')}: ${monitor.interval}s` : ''">{{ $t('Observed interval') }}: {{ cadence.intervalSec }}s</span>
               <span class="text-secondary">{{ $t('Last check age') }}: {{ cadence.ageText }}</span>
               <span v-if="cadence.delayed" class="badge badge-danger">{{ $t('Delayed checks') }}</span>
@@ -436,7 +437,7 @@
       <div v-if="selectedDay" class="card card-body mb-6">
         <div class="flex items-center justify-between gap-3 mb-3">
           <div>
-            <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ selectedDay }} (UTC)</h3>
+            <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ $t('{time} (UTC)', { time: selectedDay }) }}</h3>
             <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
           </div>
           <button type="button" class="btn btn-secondary" :aria-label="$t('Close day details')" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
@@ -694,6 +695,7 @@
                 <th>{{ $t('Response') }}</th>
                 <th>{{ $t('Message') }}</th>
                 <th>{{ $t('Check code') }}</th>
+                <th>{{ $t('Trace') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -704,13 +706,18 @@
                   </span>
                 </td>
                 <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
-                <td class="text-gray-600 dark:text-gray-400">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
+                <td class="text-gray-600 dark:text-gray-400" :title="timingTitle(beat.timing)" :data-testid="beat.timing ? 'event-timing' : undefined">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
                 <td class="text-gray-600 dark:text-gray-400"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
+                <td class="text-gray-600 dark:text-gray-400" data-testid="event-trace">
+                  <a v-if="beat.traceUrl" :href="String(beat.traceUrl)" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-green-400 hover:underline" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</a>
+                  <code v-else-if="beat.traceId" class="font-mono text-xs" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</code>
+                  <span v-else>-</span>
+                </td>
               </tr>
-              <tr v-if="initialHistoryLoading"><td colspan="5" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
+              <tr v-if="initialHistoryLoading"><td colspan="6" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
               <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
-                <td colspan="5" class="text-center text-gray-500 py-8">
+                <td colspan="6" class="text-center text-gray-500 py-8">
                   <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
                   <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
                   <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
@@ -830,6 +837,12 @@ const backTarget = computed(() => {
 const router = useRouter()
 const toast = useToast()
 const { t } = (useI18n as any)()
+// 心跳的請求時間分段 → 滑鼠提示（例：DNS 3 ms · Connect 12 ms · TLS 25 ms · TTFB 80 ms · Download 4 ms）
+function timingTitle(timing: any): string | undefined {
+  if (!timing) return undefined
+  const part = (label: string, value: unknown) => typeof value === 'number' ? `${label} ${value} ms` : null
+  return [part('DNS', timing.dns), part(t('Connect'), timing.connect), part('TLS', timing.tls), part('TTFB', timing.ttfb), part(t('Download'), timing.download)].filter(Boolean).join(' · ')
+}
 const { $socket } = useNuxtApp()
 
 const monitorId = computed(() => Number(route.params.id))

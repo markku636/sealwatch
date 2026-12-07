@@ -22,11 +22,11 @@ const config = computed({
 <template>
   <div class="space-y-4">
     <!-- Channel Access Token -->
-    <UFormField label="Channel Access Token (Long-lived)" required>
+    <UFormField :label="$t('Channel Access Token (Long-lived)')" required>
       <UInput
         v-model="config.lineChannelAccessToken"
         type="password"
-        placeholder="Your LINE Channel Access Token"
+        :placeholder="$t('Your LINE Channel Access Token')"
         required
       />
       <template #help>
@@ -37,7 +37,7 @@ const config = computed({
     </UFormField>
 
     <!-- User ID -->
-    <UFormField label="Your User ID" required>
+    <UFormField :label="$t('Your User ID')" required>
       <UInput
         v-model="config.lineUserID"
         placeholder="U1234567890abcdef..."

@@ -1,5 +1,5 @@
 // 排程版弱點檢查：分數寫進心跳（ping=score），去敏感報告寫入既有 visualCheckArtifact，
-// 不新增資料表、不發額外通知（沿用既有 DOWN／UP 通知）。
+// 不發額外通知（沿用既有 DOWN／UP 通知）。S2：每份報告與 security_finding_states 對帳（生命週期＋分流）。
 // 排程永遠用 passive：active_light 需要擁有權 token 與即得驗證，不適合沒有人員在場的背景工作。
 import { z } from 'zod'
 import { loadWorkspaceRules } from '../../security-scan/rules'
@@ -11,6 +11,7 @@ import { SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../../
 import { evaluateGate } from '../../../../shared/security-gate'
 import { diffFindings } from '../../../../utils/report-diff'
 import { workerPrisma } from '../../../utils/worker-prisma'
+import { loadTriagedKeys, stateKey, syncFindingStates } from '../../security-scan/finding-lifecycle'
 
 const categorySchema = z.object(Object.fromEntries(
   SECURITY_SCAN_CATEGORIES.map(id => [id, z.boolean().optional()]),
@@ -34,6 +35,10 @@ export interface SecurityScanCheckDeps {
   saveReport?: (monitorId: number, report: SecurityScanReport) => Promise<void>
   /** 上一份已保存的報告（比對新發現用）；沒有就 null。 */
   loadPrevious?: (monitorId: number) => Promise<Pick<SecurityScanReport, 'findings'> | null>
+  /** S2：仍有效的分流 key（接受風險／誤報）。 */
+  loadTriaged?: (monitorId: number) => Promise<Set<string>>
+  /** S2：報告與發現生命週期對帳。 */
+  syncFindings?: (monitor: { id: number; workspaceId: number; environmentId: number }, report: SecurityScanReport) => Promise<unknown>
 }
 
 const URL_PATTERN = /https?:\/\/[^\s)）"'，,]+/gi
@@ -89,7 +94,11 @@ export async function checkSecurityScan(
   monitor: any,
   startTime: number,
   signal?: AbortSignal,
-  deps: SecurityScanCheckDeps = { scan: (input, options) => runSecurityScan(input, options || {}), saveReport: defaultSaveReport, loadPrevious: defaultLoadPrevious },
+  deps: SecurityScanCheckDeps = {
+    scan: (input, options) => runSecurityScan(input, options || {}), saveReport: defaultSaveReport, loadPrevious: defaultLoadPrevious,
+    loadTriaged: monitorId => loadTriagedKeys(workerPrisma, monitorId),
+    syncFindings: (monitor, report) => syncFindingStates(workerPrisma, monitor, report),
+  },
 ): Promise<CheckResult> {
   let config: z.infer<typeof securityScanConfigSchema>
   try { config = securityScanConfigSchema.parse(typeof monitor.body === 'string' ? JSON.parse(monitor.body) : monitor.body || {}) }
@@ -103,12 +112,17 @@ export async function checkSecurityScan(
     const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
     const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}) }, { rules })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
+    const scheduled = !monitor.includeTrialResponse && !!monitor.id
+    let triaged = new Set<string>()
+    if (scheduled && deps.loadTriaged) { try { triaged = await deps.loadTriaged(monitor.id) } catch { /* 讀不到分流就當沒有 */ } }
+    const triagedKeys = triaged.size ? report.findings.filter(finding => triaged.has(stateKey(finding))).map(finding => finding.key) : []
+    const triagedSet = new Set(triagedKeys)
     // 先讀上一份再保存這一份（保存後最新一筆就是自己了）
     let newSevere: Array<{ rule: string; title: string; severity: string }> = []
     if (config.alertOnNew && monitor.id && deps.loadPrevious) {
       try {
         const previous = await deps.loadPrevious(monitor.id)
-        const diff = previous ? diffFindings(report, previous) : null
+        const diff = previous ? diffFindings({ findings: report.findings.filter(finding => !triagedSet.has(finding.key)) }, previous) : null
         const ignoredRules = new Set(config.ignoreRules || [])
         newSevere = diff ? [...diff.added, ...diff.escalated].filter(item => SEVERE.has(item.severity) && !ignoredRules.has(item.rule)) : []
       } catch { newSevere = [] /* 讀不到上一份就不判斷新發現 */ }
@@ -116,12 +130,15 @@ export async function checkSecurityScan(
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {
       try { await deps.saveReport(monitor.id, report) } catch { /* 報告保存失敗不影響判定 */ }
     }
+    if (scheduled && deps.syncFindings && monitor.workspaceId && monitor.environmentId) {
+      try { await deps.syncFindings({ id: monitor.id, workspaceId: monitor.workspaceId, environmentId: monitor.environmentId }, report) } catch { /* 生命週期對帳失敗不影響判定 */ }
+    }
     const scoreOk = report.score >= config.minScore
-    const gate = config.failOn ? evaluateGate(report.findings, { failOn: config.failOn, ignoreRules: config.ignoreRules }) : null
+    const gate = config.failOn ? evaluateGate(report.findings, { failOn: config.failOn, ignoreRules: config.ignoreRules, ignoreKeys: triagedKeys }) : null
     const up = scoreOk && (!gate || gate.passed) && newSevere.length === 0
     const ignored = new Set(config.ignoreRules || [])
     // 訊息裡的「top」挑沒被接受的發現，否則已接受的風險會一直佔住最顯眼的位置
-    const top = report.findings.find(finding => !ignored.has(finding.rule)) || report.findings[0]
+    const top = report.findings.find(finding => !ignored.has(finding.rule) && !triagedSet.has(finding.key)) || report.findings[0]
     const blocking = gate && !gate.passed ? ` · ${gate.blockingKeys.length} blocking ≥ ${gate.failOn}` : ''
     return {
       status: up ? 1 : 0,

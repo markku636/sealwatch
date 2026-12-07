@@ -35,11 +35,12 @@ const emit = defineEmits<{
 }>()
 
 // Theme options
-const themeOptions = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'auto', label: 'Auto (System)' }
-]
+const { t } = (useI18n as any)()
+const themeOptions = computed(() => [
+  { value: 'light', label: t('Light') },
+  { value: 'dark', label: t('Dark') },
+  { value: 'auto', label: t('Auto (System)') }
+])
 
 // Fetch available monitors
 
@@ -108,18 +109,18 @@ function handleSubmit() {
   <form class="space-y-6" @submit.prevent="handleSubmit">
     <!-- Basic Info -->
     <div class="space-y-4">
-      <UFormField label="Page Title" required>
+      <UFormField :label="$t('Page Title')" required>
         <UInput
           v-model="form.title"
-          placeholder="e.g., Service Status"
+          :placeholder="$t('e.g., Service Status')"
           required
         />
       </UFormField>
 
-      <UFormField label="Slug (URL Path)" required>
+      <UFormField :label="$t('Slug (URL Path)')" required>
         <UInput
           v-model="form.slug"
-          placeholder="e.g., service-status"
+          :placeholder="$t('e.g., service-status')"
           :disabled="!!statusPage"
           required
         >
@@ -129,15 +130,15 @@ function handleSubmit() {
         </UInput>
         <template #hint>
           <span class="text-xs text-gray-500">
-            This will be the URL path: /status/{{ form.slug || 'your-slug' }}
+            {{ $t('This will be the URL path: /status/{slug}', { slug: form.slug || 'your-slug' }) }}
           </span>
         </template>
       </UFormField>
 
-      <UFormField label="Description">
+      <UFormField :label="$t('Description')">
         <UTextarea
           v-model="form.description"
-          placeholder="Optional description shown on the status page"
+          :placeholder="$t('Optional description shown on the status page')"
           :rows="2"
         />
       </UFormField>
@@ -146,7 +147,7 @@ function handleSubmit() {
     <!-- Monitors Selection -->
     <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
       <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-        Select Monitors to Display
+        {{ $t('Select Monitors to Display') }}
       </h3>
       
       <StatusPageMonitorSelector :model-value="form.monitorIds||[]" @update:model-value="form.monitorIds=$event" />
@@ -155,24 +156,24 @@ function handleSubmit() {
     <!-- Appearance -->
     <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
       <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-        Appearance
+        {{ $t('Appearance') }}
       </h3>
       
       <div class="space-y-4">
-        <UFormField label="Theme">
+        <UFormField :label="$t('Theme')">
           <CommonAppSelect
             v-model="form.theme"
             value-key="value"
-            :items="themeOptions.map(t => ({ label: t.label, value: t.value }))"
+            :items="themeOptions.map(opt => ({ label: opt.label, value: opt.value }))"
           />
         </UFormField>
 
         <UCheckbox
           v-model="form.showTags"
-          label="Show monitor tags"
+          :label="$t('Show monitor tags')"
         />
 
-        <UFormField label="Custom CSS">
+        <UFormField :label="$t('Custom CSS')">
           <UTextarea
             v-model="form.customCSS"
             placeholder="/* Your custom CSS */"
@@ -186,10 +187,10 @@ function handleSubmit() {
     <!-- Analytics -->
     <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
       <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-        Analytics
+        {{ $t('Analytics') }}
       </h3>
       
-      <UFormField label="Google Analytics ID">
+      <UFormField :label="$t('Google Analytics ID')">
         <UInput
           v-model="form.googleAnalyticsId"
           placeholder="e.g., G-XXXXXXXXXX"
@@ -199,24 +200,24 @@ function handleSubmit() {
 
     <!-- Display settings -->
     <div class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-      <h3 class="font-medium">Display & branding</h3>
-      <UFormField label="Icon URL">
+      <h3 class="font-medium">{{ $t('Display & branding') }}</h3>
+      <UFormField :label="$t('Icon URL')">
         <UInput v-model="form.icon" placeholder="/icon.svg" />
       </UFormField>
-      <UFormField label="Footer text">
-        <UTextarea v-model="form.footerText" :rows="2" placeholder="Optional footer message" />
+      <UFormField :label="$t('Footer text')">
+        <UTextarea v-model="form.footerText" :rows="2" :placeholder="$t('Optional footer message')" />
       </UFormField>
       <div class="grid gap-4 sm:grid-cols-2">
-        <UFormField label="Monitors per page">
+        <UFormField :label="$t('Monitors per page')">
           <UInput v-model.number="form.perPage" type="number" min="1" max="50" />
         </UFormField>
-        <UFormField label="Auto refresh (seconds)">
+        <UFormField :label="$t('Auto refresh (seconds)')">
           <UInput v-model.number="form.autoRefreshInterval" type="number" min="0" max="3600" />
         </UFormField>
       </div>
       <div class="flex flex-wrap gap-4">
-        <UCheckbox v-model="form.showCertificateExpiry" label="Show certificate expiry" />
-        <UCheckbox v-model="form.showPoweredBy" label="Show powered by" />
+        <UCheckbox v-model="form.showCertificateExpiry" :label="$t('Show certificate expiry')" />
+        <UCheckbox v-model="form.showPoweredBy" :label="$t('Show powered by')" />
       </div>
     </div>
 
@@ -224,21 +225,21 @@ function handleSubmit() {
     <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
       <UCheckbox
         v-model="form.published"
-        label="Publish this status page (make it publicly accessible)"
+        :label="$t('Publish this status page (make it publicly accessible)')"
       />
       <UCheckbox
         v-model="form.noIndex"
-        label="Hide from search engines (noindex, nofollow)"
+        :label="$t('Hide from search engines (noindex, nofollow)')"
       />
     </div>
 
     <!-- Actions -->
     <div class="flex justify-end gap-3 pt-4">
       <UButton variant="ghost" @click="emit('cancel')">
-        Cancel
+        {{ $t('Cancel') }}
       </UButton>
       <UButton type="submit" :loading="loading">
-        {{ statusPage ? 'Update' : 'Create' }}
+        {{ statusPage ? $t('Update') : $t('Create') }}
       </UButton>
     </div>
   </form>

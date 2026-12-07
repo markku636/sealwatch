@@ -22,7 +22,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Keep Webhook URL" required>
+    <UFormField :label="$t('Keep Webhook URL')" required>
       <UInput
         v-model="localConfig.keepWebhookURL"
         placeholder="https://api.keephq.dev"
@@ -30,7 +30,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.keepWebhookAPIKey"
         type="password"

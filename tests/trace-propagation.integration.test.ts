@@ -4,7 +4,7 @@ import http from 'node:http'
 import {user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
 // D10：HTTP 檢查帶 W3C traceparent；設定只限平台管理員；使用者自訂的不覆寫
-test('http checks propagate trace context when enabled', {timeout:60000}, async () => {
+test('http checks propagate trace context when enabled', {timeout:90000}, async () => {
   let admin: Identity | undefined, member: Identity | undefined, scope: Scope | undefined
   const seen: (string | undefined)[] = []
   const server = http.createServer((req, res) => { seen.push(req.headers.traceparent as string | undefined); res.end('ok') })
@@ -37,6 +37,23 @@ test('http checks propagate trace context when enabled', {timeout:60000}, async 
     const custom = await trial({traceparent:mine})
     assert.equal(seen.at(-1), mine, 'a monitor traceparent is not replaced')
     assert.equal(custom.traceId, '1'.repeat(32))
+
+    // 排程檢查：心跳記下 trace id、時間分段；事件 API 依範本補 traceUrl；CSV 帶 trace_id
+    const created = (await data(await request('/api/v1/monitors', 'POST', admin, scope, {name:'traced', type:'http', url:origin + '/scheduled', interval:20, active:true}))).data
+    let beat: any
+    for (let attempt = 0; attempt < 60 && !beat; attempt++) {
+      beat = (await data(await request(`/api/v1/monitors/${created.id}/heartbeats?limit=5`, 'GET', admin, scope))).data.find((row: any) => row.traceId)
+      if (!beat) await new Promise(resolve => setTimeout(resolve, 500))
+    }
+    assert.ok(beat, 'a scheduled heartbeat carries the trace id')
+    assert.match(beat.traceId, /^[0-9a-f]{32}$/)
+    assert.ok(seen.some(header => header?.slice(3, 35) === beat.traceId), 'the stored trace id is the one sent to the target')
+    assert.equal(beat.traceUrl, `https://tempo.example/trace/${beat.traceId}`)
+    assert.equal(typeof beat.timing?.ttfb, 'number')
+    const csv = await (await request(`/api/v1/monitors/${created.id}/export-heartbeats`, 'GET', admin, scope)).text()
+    assert.match(csv.split('\n')[0]!, /,trace_id$/)
+    assert.ok(csv.includes(beat.traceId))
+    await request(`/api/v1/monitors/${created.id}/pause`, 'POST', admin, scope, {})
 
     await data(await settings({tracePropagation:false}, admin))
     const off = await trial()

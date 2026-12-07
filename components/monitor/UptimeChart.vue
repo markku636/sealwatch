@@ -114,8 +114,8 @@ function getBarColor(uptime: number, hasData: boolean): string {
           >
             <div class="bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap">
               <p class="font-medium">{{ data.label }}</p>
-              <p>Uptime: {{ data.uptime }}%</p>
-              <p v-if="data.avgPing > 0">Avg Ping: {{ data.avgPing }}ms</p>
+              <p>{{ $t('Uptime: {value}%', { value: data.uptime }) }}</p>
+              <p v-if="data.avgPing > 0">{{ $t('Avg Ping: {value}ms', { value: data.avgPing }) }}</p>
             </div>
           </div>
         </div>
@@ -128,9 +128,9 @@ function getBarColor(uptime: number, hasData: boolean): string {
       class="flex justify-between text-xs text-gray-500 mt-2"
       :class="{ 'ml-14': showLabels }"
     >
-      <span>24h ago</span>
-      <span>12h ago</span>
-      <span>Now</span>
+      <span>{{ $t('24h ago') }}</span>
+      <span>{{ $t('12h ago') }}</span>
+      <span>{{ $t('Now') }}</span>
     </div>
   </div>
 </template>

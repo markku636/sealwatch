@@ -21,7 +21,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="localConfig.zohoCliqWebhookURL"
         placeholder="https://cliq.zoho.com/api/v2/channelsbyname/..."
@@ -29,7 +29,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Create a webhook in Zoho Cliq → Settings → Webhooks
+          {{ $t('Create a webhook in Zoho Cliq → Settings → Webhooks') }}
         </span>
       </template>
     </UFormField>

@@ -13,7 +13,7 @@
         ]"
       >
         <UIcon :name="item.icon" class="w-5 h-5" />
-        <span>{{ item.label }}</span>
+        <span>{{ $t(item.label) }}</span>
       </NuxtLink>
 
       <!-- Add Monitor Button -->
@@ -24,7 +24,7 @@
           block
           color="primary"
         >
-          Add Monitor
+          {{ $t('Add Monitor') }}
         </UButton>
       </div>
     </nav>

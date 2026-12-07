@@ -30,7 +30,7 @@
           <button
             v-if="monitor.active"
             class="btn btn-outline-secondary btn-sm"
-            title="Pause"
+            :title="$t('Pause')"
             @click="handlePause"
           >
             <i class="fas fa-pause"></i>
@@ -38,7 +38,7 @@
           <button
             v-else
             class="btn btn-outline-secondary btn-sm"
-            title="Resume"
+            :title="$t('Resume')"
             @click="handleResume"
           >
             <i class="fas fa-play"></i>
@@ -46,13 +46,13 @@
           <NuxtLink
             :to="`/monitors/${monitor.id}/edit`"
             class="btn btn-outline-secondary btn-sm"
-            title="Edit"
+            :title="$t('Edit')"
           >
             <i class="fas fa-edit"></i>
           </NuxtLink>
           <button
             class="btn btn-outline-danger btn-sm"
-            title="Delete"
+            :title="$t('Delete')"
             @click="handleDelete"
           >
             <i class="fas fa-trash"></i>
@@ -72,6 +72,8 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   showActions: false
 })
+
+const { t } = (useI18n as any)()
 
 const emit = defineEmits(['refresh'])
 
@@ -118,7 +120,7 @@ const handleResume = async () => {
 }
 
 const handleDelete = async () => {
-  if (!confirm(`Are you sure you want to delete "${props.monitor.name}"?`)) {
+  if (!confirm(t('Are you sure you want to delete "{name}"?', { name: props.monitor.name }))) {
     return
   }
   

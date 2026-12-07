@@ -2,29 +2,29 @@
   <div class="page-container">
     <div class="flex justify-between items-center mb-6">
       <div>
-        <div class="flex items-center gap-2"><h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Monitors</h1><CommonRuntimeHint /></div>
-        <p class="text-gray-600 dark:text-gray-400">Manage your monitors</p>
+        <div class="flex items-center gap-2"><h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ $t('navMonitors') }}</h1><CommonRuntimeHint /></div>
+        <p class="text-gray-600 dark:text-gray-400">{{ $t('Manage your monitors') }}</p>
       </div>
       <div class="flex gap-2 shrink-0">
-        <button class="btn btn-secondary" aria-label="Compact monitor list" :class="density === 'compact' ? 'ring-2 ring-primary' : ''" @click="setDensity('compact')">{{ $t('Compact') }}</button>
-        <button class="btn btn-secondary" aria-label="Comfortable monitor list" :class="density === 'comfortable' ? 'ring-2 ring-primary' : ''" @click="setDensity('comfortable')">{{ $t('Comfortable') }}</button>
+        <button class="btn btn-secondary" :aria-label="$t('Compact monitor list')" :class="density === 'compact' ? 'ring-2 ring-primary' : ''" @click="setDensity('compact')">{{ $t('Compact') }}</button>
+        <button class="btn btn-secondary" :aria-label="$t('Comfortable monitor list')" :class="density === 'comfortable' ? 'ring-2 ring-primary' : ''" @click="setDensity('comfortable')">{{ $t('Comfortable') }}</button>
         <NuxtLink to="/monitors/certificates" class="btn btn-secondary">
           <UIcon name="i-heroicons-lock-closed" class="w-4 h-4 mr-2" />
           {{ $t('Certificates') }}
         </NuxtLink>
         <NuxtLink to="/monitors/groups" class="btn btn-secondary">
           <UIcon name="i-heroicons-folder" class="w-4 h-4 mr-2" />
-          Groups
+          {{ $t('Groups') }}
         </NuxtLink>
         <NuxtLink v-if="canEdit" to="/monitors/add" class="btn btn-primary shrink-0">
           <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-2" />
-          Add Monitor
+          {{ $t('Add Monitor') }}
         </NuxtLink>
       </div>
     </div>
 
     <section class="section-card mb-4">
-      <h2 class="section-title">Create monitor</h2>
+      <h2 class="section-title">{{ $t('Create monitor') }}</h2>
       <div class="flex flex-wrap gap-2">
         <template v-if="canEdit">
           <NuxtLink v-for="link in createMonitorLinks" :key="link.to" :to="link.to" class="btn btn-secondary">
@@ -32,41 +32,41 @@
             {{ link.label }}
           </NuxtLink>
         </template>
-        <p v-else class="text-sm text-secondary">Only editors can create monitors.</p>
+        <p v-else class="text-sm text-secondary">{{ $t('Only editors can create monitors.') }}</p>
       </div>
     </section>
 
     <section class="mb-4">
-      <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Advanced tools</h2>
+      <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">{{ $t('Advanced tools') }}</h2>
       <div class="flex flex-wrap gap-x-4 gap-y-1">
         <NuxtLink v-for="link in advancedToolLinks" :key="link.to" :to="link.to" class="text-sm link">{{ link.label }}</NuxtLink>
       </div>
-      <p class="text-sm text-secondary mt-1">Advanced tools keep multi-step suites, recording, batch operations and reports.</p>
+      <p class="text-sm text-secondary mt-1">{{ $t('Advanced tools keep multi-step suites, recording, batch operations and reports.') }}</p>
     </section>
 
-    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" placeholder="Search monitors..." aria-label="Search monitors" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">All statuses</option><option value="up">Up</option><option value="down">Down</option><option value="pending">Pending</option><option value="maintenance">Maintenance</option><option value="paused">Paused</option><option value="stale">Stale</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" aria-label="Monitor type"><option value="all">All types</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option></CommonAppNativeSelect></div>
+    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" :placeholder="$t('Search monitors...')" :aria-label="$t('Search monitors')" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">{{ $t('All statuses') }}</option><option value="up">{{ $t('Up') }}</option><option value="down">{{ $t('Down') }}</option><option value="pending">{{ $t('Pending') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option><option value="paused">{{ $t('Paused') }}</option><option value="stale">{{ $t('Stale') }}</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" :aria-label="$t('Monitor type')"><option value="all">{{ $t('All types') }}</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option></CommonAppNativeSelect></div>
     <div v-if="canEdit && monitors.length" class="flex flex-wrap items-center gap-2 mb-4 card card-body">
-      <span class="text-sm text-secondary">{{ selected.size }} selected</span>
-      <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('pause')">Pause</button>
-      <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('resume')">Resume</button>
-      <button class="btn btn-danger" :disabled="!selected.size||bulkBusy" @click="bulkAction('delete')">Delete</button>
-      <label class="ml-auto text-sm">Sort this page
-        <CommonAppNativeSelect v-model="pageSort" class="select-field ml-2"><option value="id">ID</option><option value="name">Name</option><option value="type">Type</option><option value="uptime">Uptime</option><option value="response">Response time</option></CommonAppNativeSelect>
+      <span class="text-sm text-secondary">{{ $t('{count} selected', { count: selected.size }) }}</span>
+      <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('pause')">{{ $t('Pause') }}</button>
+      <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('resume')">{{ $t('Resume') }}</button>
+      <button class="btn btn-danger" :disabled="!selected.size||bulkBusy" @click="bulkAction('delete')">{{ $t('Delete') }}</button>
+      <label class="ml-auto text-sm">{{ $t('Sort this page') }}
+        <CommonAppNativeSelect v-model="pageSort" class="select-field ml-2"><option value="id">ID</option><option value="name">{{ $t('Name') }}</option><option value="type">{{ $t('Type') }}</option><option value="uptime">{{ $t('Uptime') }}</option><option value="response">{{ $t('Response time') }}</option></CommonAppNativeSelect>
       </label>
     </div>
-    <p v-if="error" role="alert">Unable to load monitors.</p>
+    <p v-if="error" role="alert">{{ $t('Unable to load monitors.') }}</p>
     <MonitorPagination :count="monitors.length" :total="summary.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
     <div class="card card-body">
       <div v-if="pending" class="text-center py-12">
         <div class="spinner w-8 h-8 mx-auto"></div>
-        <p class="text-gray-600 dark:text-gray-400 mt-2">Loading monitors...</p>
+        <p class="text-gray-600 dark:text-gray-400 mt-2">{{ $t('Loading monitors...') }}</p>
       </div>
 
       <div v-else-if="monitors.length === 0" class="text-center py-12">
         <UIcon name="i-heroicons-server" class="w-12 h-12 mx-auto text-gray-500 mb-3" />
-        <p class="text-gray-600 dark:text-gray-400 mb-4">No monitors yet</p>
+        <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('No monitors yet') }}</p>
         <NuxtLink v-if="canEdit" to="/monitors/add" class="btn btn-primary shrink-0">
-          Add your first monitor
+          {{ $t('Add your first monitor') }}
         </NuxtLink>
       </div>
 
@@ -79,7 +79,7 @@
           :class="density === 'compact' ? 'py-1.5 px-3' : 'p-4 bg-gray-100 dark:bg-gray-700/50'"
         >
           <div v-if="canEdit" class="flex items-center gap-2 mb-2" @click.prevent @click.stop>
-            <input type="checkbox" :checked="selected.has(monitor.id)" :aria-label="`Select ${monitor.name}`" @change="toggleSelect(monitor.id)">
+            <input type="checkbox" :checked="selected.has(monitor.id)" :aria-label="$t('Select {name}', { name: monitor.name })" @change="toggleSelect(monitor.id)">
           </div>
           <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 flex-1 items-center gap-3">
@@ -87,10 +87,10 @@
               <span class="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-100">{{ monitor.name }}</span>
               <span
                 class="flex shrink-0 items-center gap-1 text-gray-600 dark:text-gray-300"
-                :title="'Monitor type: ' + getMonitorTypeMeta(monitor.type).label"
+                :title="$t('Monitor type: {type}', { type: getMonitorTypeMeta(monitor.type).label })"
               >
                 <UIcon :name="getMonitorTypeMeta(monitor.type).icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span class="sr-only">Monitor type: {{ getMonitorTypeMeta(monitor.type).label }}</span>
+                <span class="sr-only">{{ $t('Monitor type: {type}', { type: getMonitorTypeMeta(monitor.type).label }) }}</span>
                 <span class="text-sm uppercase hidden sm:inline">{{ getMonitorTypeMeta(monitor.type).label }}</span>
               </span>
             </div>
@@ -105,9 +105,9 @@
             </div>
           </template>
           <div class="mt-1 ml-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
-            <span :class="uptimeTone(uptimeValue(monitor))">24h: {{ uptimeLabel(monitor.id) }}</span>
-            <span v-if="latestPing(monitor)">Response: {{ latestPing(monitor) }}ms</span>
-            <span :title="monitor.heartbeats?.[0]?.time ? String(monitor.heartbeats[0].time) : ''">Last check: {{ lastCheck(monitor) }}</span>
+            <span :class="uptimeTone(uptimeValue(monitor))">{{ $t('24h: {value}', { value: uptimeLabel(monitor.id) }) }}</span>
+            <span v-if="latestPing(monitor)">{{ $t('Response: {value}ms', { value: latestPing(monitor) }) }}</span>
+            <span :title="monitor.heartbeats?.[0]?.time ? String(monitor.heartbeats[0].time) : ''">{{ $t('Last check: {value}', { value: lastCheck(monitor) }) }}</span>
             <span v-if="checkCode(monitor)" class="text-red-400"><CommonCheckCode :code="checkCode(monitor)" :show-description="false" /></span>
           </div>
         </NuxtLink>
@@ -120,17 +120,19 @@
 import { relativeAge, uptimeTone } from '~/utils/monitor-list-density'
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 
-const createMonitorLinks = [
-  { label: 'Bruno request', to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
-  { label: 'Browser flow', to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
-  { label: 'Website audit', to: '/monitors/add?type=site-audit', icon: getMonitorTypeMeta('site-audit').icon },
-  { label: 'Compare two sites', to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
-]
-const advancedToolLinks = [
-  { label: 'Bruno suites (multi-step)', to: '/bruno-tests' },
-  { label: 'Browser recorder & import', to: '/browser-flows' },
-  { label: 'Bulk audit / Security / single Compare', to: '/site-audit' },
-]
+const { t } = (useI18n as any)()
+
+const createMonitorLinks = computed(() => [
+  { label: t('Bruno request'), to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
+  { label: t('Browser flow'), to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
+  { label: t('Website audit'), to: '/monitors/add?type=site-audit', icon: getMonitorTypeMeta('site-audit').icon },
+  { label: t('Compare two sites'), to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
+])
+const advancedToolLinks = computed(() => [
+  { label: t('Bruno suites (multi-step)'), to: '/bruno-tests' },
+  { label: t('Browser recorder & import'), to: '/browser-flows' },
+  { label: t('Bulk audit / Security / single Compare'), to: '/site-audit' },
+])
 definePageMeta({
   middleware: ['auth']
 })
@@ -179,12 +181,12 @@ function toggleSelect(id:number){
 async function bulkAction(action:'pause'|'resume'|'delete'){
   const ids=[...selected.value]
   if(!ids.length)return
-  if((action==='delete'||ids.length>5)&&!confirm(`${action.toUpperCase()} ${ids.length} monitor(s)?`))return
+  if((action==='delete'||ids.length>5)&&!confirm(t('{action} {count} monitor(s)?',{action:t(action==='delete'?'Delete':action==='pause'?'Pause':'Resume'),count:ids.length})))return
   bulkBusy.value=true
   const results=await Promise.allSettled(ids.map(id=>$fetch(`/api/v1/monitors/${id}${action==='delete'?'':'/'+action}`,{method:(action==='delete'?'DELETE':'POST') as any})))
   bulkBusy.value=false
   const ok=results.filter(r=>r.status==='fulfilled').length
-  toast.add({title:'Bulk action',description:`${ok}/${ids.length} succeeded`,color:ok===ids.length?'success':'error'})
+  toast.add({title:t('Bulk action'),description:t('{ok}/{total} succeeded',{ok,total:ids.length}),color:ok===ids.length?'success':'error'})
   if(ok){selected.value=new Set();await refresh()}
 }
 const uptimeMap=reactive<Record<string,number|null>>({}),uptime30Map=reactive<Record<string,number|null>>({})
@@ -204,7 +206,7 @@ function uptimeLabel(id:number){
   const day=uptimeMap[String(id)]
   if(typeof day==='number'&&Number.isFinite(day))return `${day.toFixed(2)}%`
   const month=uptime30Map[String(id)]
-  return typeof month==='number'&&Number.isFinite(month)?`${month.toFixed(2)}% (30d)`:'—'
+  return typeof month==='number'&&Number.isFinite(month)?t('{value} (30d)',{value:`${month.toFixed(2)}%`}):'—'
 }
 function latestPing(monitor:any){return monitor.heartbeats?.[0]?.ping||null}
 function getLatestStatus(monitor: any) {
@@ -212,14 +214,14 @@ function getLatestStatus(monitor: any) {
 }
 
 function getStatusText(monitor: any) {
-  if (!monitor.active) return 'PAUSED'
-  if(monitor.viewStatus==='stale')return 'STALE'
+  if (!monitor.active) return t('PAUSED')
+  if(monitor.viewStatus==='stale')return t('STALE')
   const status = getLatestStatus(monitor)
   switch (status) {
-    case 1: return 'UP'
-    case 0: return 'DOWN'
-    case 3: return 'MAINTENANCE'
-    default: return 'PENDING'
+    case 1: return t('UP')
+    case 0: return t('DOWN')
+    case 3: return t('MAINTENANCE')
+    default: return t('PENDING')
   }
 }
 

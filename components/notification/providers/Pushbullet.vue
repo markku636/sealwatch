@@ -22,11 +22,11 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Access Token" required>
+    <UFormField :label="$t('Access Token')" required>
       <UInput
         v-model="localConfig.pushbulletAccessToken"
         type="password"
-        placeholder="Your Pushbullet access token"
+        :placeholder="$t('Your Pushbullet access token')"
         required
       />
       <template #hint>
@@ -39,10 +39,10 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Device Identifier">
+    <UFormField :label="$t('Device Identifier')">
       <UInput
         v-model="localConfig.pushbulletDeviceIdentifier"
-        placeholder="Leave empty to send to all devices"
+        :placeholder="$t('Leave empty to send to all devices')"
       />
       <template #hint>
         <span class="text-xs text-gray-500">

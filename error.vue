@@ -24,7 +24,7 @@
           @click="handleBack"
         >
           <UIcon name="i-heroicons-arrow-left" class="mr-2" />
-          Go Back
+          {{ $t('Go Back') }}
         </UButton>
         
         <UButton
@@ -33,14 +33,14 @@
           @click="handleHome"
         >
           <UIcon name="i-heroicons-home" class="mr-2" />
-          Home
+          {{ $t('Home') }}
         </UButton>
       </div>
       
       <!-- Debug info in development -->
       <div v-if="isDev && error?.stack" class="mt-8 text-left max-w-2xl mx-auto">
         <details class="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
-          <summary class="text-gray-600 dark:text-gray-400 cursor-pointer">Stack Trace</summary>
+          <summary class="text-gray-600 dark:text-gray-400 cursor-pointer">{{ $t('Stack Trace') }}</summary>
           <pre class="mt-4 text-xs text-red-400 overflow-auto">{{ error.stack }}</pre>
         </details>
       </div>
@@ -55,19 +55,20 @@ const props = defineProps<{
   error: NuxtError
 }>()
 
+const { t } = (useI18n as any)()
 const isDev = process.dev
 
 const errorTitle = computed(() => {
   const statusCode = props.error?.statusCode || 404
   switch (statusCode) {
     case 404:
-      return 'Page Not Found'
+      return t('Page Not Found')
     case 403:
-      return 'Access Forbidden'
+      return t('Access Forbidden')
     case 500:
-      return 'Server Error'
+      return t('Server Error')
     default:
-      return 'An Error Occurred'
+      return t('An Error Occurred')
   }
 })
 
@@ -78,13 +79,13 @@ const errorMessage = computed(() => {
   }
   switch (statusCode) {
     case 404:
-      return "The page you're looking for doesn't exist or has been moved."
+      return t("The page you're looking for doesn't exist or has been moved.")
     case 403:
-      return "You don't have permission to access this resource."
+      return t("You don't have permission to access this resource.")
     case 500:
-      return 'Something went wrong on our end. Please try again later.'
+      return t('Something went wrong on our end. Please try again later.')
     default:
-      return 'An unexpected error occurred. Please try again.'
+      return t('An unexpected error occurred. Please try again.')
   }
 })
 

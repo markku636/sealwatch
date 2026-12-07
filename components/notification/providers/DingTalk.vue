@@ -13,6 +13,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
 }>()
 
+const { t } = (useI18n as any)()
+
 const config = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
@@ -25,16 +27,16 @@ onMounted(() => {
   }
 })
 
-const mentioningOptions = [
-  { label: "Don't mention people", value: 'nobody' },
-  { label: 'Mention @everyone', value: 'everyone' }
-]
+const mentioningOptions = computed(() => [
+  { label: t('Don\'t mention people'), value: 'nobody' },
+  { label: t('Mention {target}', { target: '@everyone' }), value: 'everyone' }
+])
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- Webhook URL -->
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="config.webHookUrl"
         type="url"

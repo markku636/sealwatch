@@ -32,7 +32,7 @@ const config = computed({
     </UFormField>
 
     <!-- Username -->
-    <UFormField label="Username">
+    <UFormField :label="$t('Username')">
       <UInput
         v-model="config.rocketusername"
         placeholder="SealWatch"
@@ -40,7 +40,7 @@ const config = computed({
     </UFormField>
 
     <!-- Icon Emoji -->
-    <UFormField label="Icon Emoji">
+    <UFormField :label="$t('Icon Emoji')">
       <UInput
         v-model="config.rocketiconemo"
         placeholder=":robot:"
@@ -59,7 +59,7 @@ const config = computed({
     </UFormField>
 
     <!-- Channel Name -->
-    <UFormField label="Channel Name">
+    <UFormField :label="$t('Channel Name')">
       <UInput
         v-model="config.rocketchannel"
         placeholder="#general"

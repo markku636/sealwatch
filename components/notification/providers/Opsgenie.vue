@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -26,7 +28,7 @@ onMounted(() => {
 })
 
 const regionOptions = [
-  { label: 'US (Default)', value: 'us' },
+  { label: t('US (Default)'), value: 'us' },
   { label: 'EU', value: 'eu' }
 ]
 </script>
@@ -34,7 +36,7 @@ const regionOptions = [
 <template>
   <div class="space-y-4">
     <!-- Region -->
-    <UFormField label="Region" required>
+    <UFormField :label="$t('Region')" required>
       <CommonAppSelect
         v-model="config.opsgenieRegion"
         value-key="value"
@@ -44,17 +46,17 @@ const regionOptions = [
     </UFormField>
 
     <!-- API Key -->
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="config.opsgenieApiKey"
         type="password"
-        placeholder="Your Opsgenie API Key"
+        :placeholder="$t('Your Opsgenie API Key')"
         required
       />
     </UFormField>
 
     <!-- Priority -->
-    <UFormField label="Priority">
+    <UFormField :label="$t('Priority')">
       <UInput
         v-model.number="config.opsgeniePriority"
         type="number"

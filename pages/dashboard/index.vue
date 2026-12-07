@@ -9,11 +9,11 @@
       <div class="flex items-center gap-2">
         <button v-if="canEdit" class="btn btn-secondary" @click="openQuickAdd">
           <UIcon name="i-heroicons-bolt" class="w-4 h-4 mr-2" />
-          Quick add
+          {{ $t('Quick add') }}
         </button>
         <NuxtLink v-if="canEdit" to="/monitors/add" class="btn btn-primary">
           <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-2" />
-          Add New Monitor
+          {{ $t('Add New Monitor') }}
         </NuxtLink>
       </div>
       <div class="flex items-center gap-2 text-sm">
@@ -21,7 +21,7 @@
           class="w-2 h-2 rounded-full"
           :class="socketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'"
         ></span>
-        <span class="text-secondary">{{ socketConnected ? 'Live' : 'Offline' }}</span>
+        <span class="text-secondary">{{ socketConnected ? $t('Live') : $t('Offline') }}</span>
       </div>
     </div>
 
@@ -29,32 +29,32 @@
     <h2 v-if="!failedEmpty" class="section-title">{{ $t('dashQuickStats') }}</h2>
     <div v-if="!failedEmpty" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-emerald-500/50" :aria-pressed="statusFilter === 'up'" @click="filterByStatus('up')">
-        <div class="stat-label">Up</div>
+        <div class="stat-label">{{ $t('Up') }}</div>
         <div class="stat-value" :class="stats.up > 0 ? 'text-emerald-500' : 'text-tertiary'">
           {{ stats.up }}
         </div>
       </button>
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-red-500/50" :aria-pressed="statusFilter === 'down'" @click="filterByStatus('down')">
-        <div class="stat-label">Down</div>
+        <div class="stat-label">{{ $t('Down') }}</div>
         <div class="stat-value" :class="stats.down > 0 ? 'text-red-500' : 'text-tertiary'">
           {{ stats.down }}
         </div>
       </button>
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-blue-500/50" :aria-pressed="statusFilter === 'maintenance'" @click="filterByStatus('maintenance')">
-        <div class="stat-label">Maintenance</div>
+        <div class="stat-label">{{ $t('Maintenance') }}</div>
         <div class="stat-value" :class="stats.maintenance > 0 ? 'text-blue-500' : 'text-tertiary'">
           {{ stats.maintenance }}
         </div>
       </button>
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'unknown'" @click="filterByStatus('unknown')">
-        <div class="stat-label">Pending</div>
+        <div class="stat-label">{{ $t('Pending') }}</div>
         <div class="stat-value text-tertiary">{{ stats.unknown }}</div>
       </button>
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-gray-500/50" :aria-pressed="statusFilter === 'paused'" @click="filterByStatus('paused')">
-        <div class="stat-label">Paused</div>
+        <div class="stat-label">{{ $t('Paused') }}</div>
         <div class="stat-value text-tertiary">{{ stats.paused }}</div>
       </button>
-      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-amber-500/50" :aria-pressed="statusFilter === 'stale'" @click="filterByStatus('stale')"><div class="stat-label">Stale</div><div class="stat-value text-amber-500">{{stats.stale}}</div></button>
+      <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-amber-500/50" :aria-pressed="statusFilter === 'stale'" @click="filterByStatus('stale')"><div class="stat-label">{{ $t('Stale') }}</div><div class="stat-value text-amber-500">{{stats.stale}}</div></button>
     </div>
 
     <!-- TLS certificate expiry overview -->
@@ -93,13 +93,13 @@
         <div class="flex gap-2">
           <CommonAppNativeSelect v-model="statusFilter" class="select-field">
             <option value="all">{{ $t('dashAllStatus') }}</option>
-            <option value="up">Up</option>
-            <option value="down">Down</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="unknown">Pending</option>
-            <option value="paused">Paused</option><option value="stale">Stale</option>
+            <option value="up">{{ $t('Up') }}</option>
+            <option value="down">{{ $t('Down') }}</option>
+            <option value="maintenance">{{ $t('Maintenance') }}</option>
+            <option value="unknown">{{ $t('Pending') }}</option>
+            <option value="paused">{{ $t('Paused') }}</option><option value="stale">{{ $t('Stale') }}</option>
           </CommonAppNativeSelect>
-          <CommonAppNativeSelect v-model="groupFilter" class="select-field" aria-label="Group filter">
+          <CommonAppNativeSelect v-model="groupFilter" class="select-field" :aria-label="$t('Group filter')">
             <option value="">{{ $t('dashAllGroups') }}</option>
             <option v-for="group in groups" :key="group.id" :value="String(group.id)">{{ group.name }}</option>
           </CommonAppNativeSelect>
@@ -118,17 +118,17 @@
 
     <!-- Monitor List -->
     <div class="flex items-center justify-between mb-4">
-      <h2 class="section-title !mb-0">Monitors <span v-if="!failedEmpty">({{ stats.total }})</span></h2>
+      <h2 class="section-title !mb-0">{{ $t('Monitors') }} <span v-if="!failedEmpty">({{ stats.total }})</span></h2>
       <div class="flex items-center gap-2">
         <button
-          @click="viewMode = 'grid'" aria-label="Grid view"
+          @click="viewMode = 'grid'" :aria-label="$t('Grid view')"
           class="p-2 rounded view-toggle"
           :class="viewMode === 'grid' ? 'active' : ''"
         >
           <UIcon name="i-heroicons-squares-2x2" class="w-5 h-5" />
         </button>
         <button
-          @click="viewMode = 'list'" aria-label="List view"
+          @click="viewMode = 'list'" :aria-label="$t('List view')"
           class="p-2 rounded view-toggle"
           :class="viewMode === 'list' ? 'active' : ''"
         >
@@ -145,11 +145,11 @@
     </div>
     <div v-else-if="!failedEmpty && filteredMonitors.length === 0" class="card card-body text-center text-secondary py-8">
       <template v-if="monitors.length === 0">
-        No monitors yet. Click "Add New Monitor" to create one.
+        {{ $t('No monitors yet. Click "Add New Monitor" to create one.') }}
       </template>
       <template v-else>
-        No monitors match your filters.
-        <button @click="clearFilters" class="link ml-1">Clear filters</button>
+        {{ $t('No monitors match your filters.') }}
+        <button @click="clearFilters" class="link ml-1">{{ $t('Clear filters') }}</button>
       </template>
     </div>
 
@@ -173,16 +173,16 @@
           <span v-else-if="monitor.hostname" class="ml-2">{{ monitor.hostname }}{{ monitor.port ? `:${monitor.port}` : '' }}</span>
         </div>
         <div class="flex items-center justify-between text-xs text-tertiary mb-2">
-          <span v-if="getLatestPing(monitor)">{{ ['site-audit','security-scan'].includes(monitor.type) ? 'Score' : 'Response' }}: {{ getLatestPing(monitor) }}{{ ['site-audit','security-scan'].includes(monitor.type) ? '/100' : 'ms' }}</span>
-          <span v-else>{{ ['site-audit','security-scan'].includes(monitor.type) ? 'Score' : 'Response' }}: —</span>
-          <span :title="'Recent uptime (24h, or 30d when there is no 24h data)'">{{ uptimeLabel(monitor.id) }}</span>
+          <span v-if="getLatestPing(monitor)">{{ ['site-audit','security-scan'].includes(monitor.type) ? $t('Score') : $t('Response') }}: {{ getLatestPing(monitor) }}{{ ['site-audit','security-scan'].includes(monitor.type) ? '/100' : 'ms' }}</span>
+          <span v-else>{{ ['site-audit','security-scan'].includes(monitor.type) ? $t('Score') : $t('Response') }}: —</span>
+          <span :title="$t('Recent uptime (24h, or 30d when there is no 24h data)')">{{ uptimeLabel(monitor.id) }}</span>
         </div>
         <div v-if="canEdit" class="mt-3 flex items-center gap-2" @click.prevent>
           <button
             v-if="monitor.active"
             class="action-btn"
-            :aria-label="`Pause ${monitor.name}`"
-            title="Pause"
+            :aria-label="$t('Pause {name}', { name: monitor.name })"
+            :title="$t('Pause')"
             @click.stop="pauseMonitor(monitor.id)"
           >
             <UIcon name="i-heroicons-pause" class="w-4 h-4" />
@@ -190,13 +190,13 @@
           <button
             v-else
             class="action-btn action-btn-success"
-            :aria-label="`Resume ${monitor.name}`"
-            title="Resume"
+            :aria-label="$t('Resume {name}', { name: monitor.name })"
+            :title="$t('Resume')"
             @click.stop="resumeMonitor(monitor.id)"
           >
             <UIcon name="i-heroicons-play" class="w-4 h-4" />
           </button>
-          <NuxtLink :to="`/monitors/${monitor.id}/edit`" class="action-btn action-btn-info" title="Edit" @click.stop>
+          <NuxtLink :to="`/monitors/${monitor.id}/edit`" class="action-btn action-btn-info" :title="$t('Edit')" @click.stop>
             <UIcon name="i-heroicons-pencil" class="w-4 h-4" />
           </NuxtLink>
         </div>
@@ -206,7 +206,7 @@
             :key="i"
             class="h-6 w-1.5 rounded-full transition-all"
             :class="getHeartbeatClass(beat)"
-            :title="beat ? `${formatUtc(beat.time)} - ${beat.ping || 0}ms UTC` : 'No data'"
+            :title="beat ? `${formatUtc(beat.time)} - ${beat.ping || 0}ms UTC` : $t('No data')"
           ></div>
         </div>
       </NuxtLink>
@@ -217,13 +217,13 @@
       <table class="table">
         <thead>
           <tr>
-            <th>Status</th>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Target</th>
-            <th>Response</th>
-            <th>Recent checks</th>
-            <th class="text-right">Actions</th>
+            <th>{{ $t('Status') }}</th>
+            <th>{{ $t('Name') }}</th>
+            <th>{{ $t('Type') }}</th>
+            <th>{{ $t('Target') }}</th>
+            <th>{{ $t('Response') }}</th>
+            <th>{{ $t('Recent checks') }}</th>
+            <th class="text-right">{{ $t('Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -262,7 +262,7 @@
                   v-if="monitor.active"
                   @click.prevent="pauseMonitor(monitor.id)"
                   class="action-btn"
-                  title="Pause"
+                  :title="$t('Pause')"
                 >
                   <UIcon name="i-heroicons-pause" class="w-4 h-4" />
                 </button>
@@ -270,14 +270,14 @@
                   v-else
                   @click.prevent="resumeMonitor(monitor.id)"
                   class="action-btn action-btn-success"
-                  title="Resume"
+                  :title="$t('Resume')"
                 >
                   <UIcon name="i-heroicons-play" class="w-4 h-4" />
                 </button>
                 <NuxtLink
                   :to="`/monitors/${monitor.id}/edit`"
                   class="action-btn action-btn-info"
-                  title="Edit"
+                  :title="$t('Edit')"
                 >
                   <UIcon name="i-heroicons-pencil" class="w-4 h-4" />
                 </NuxtLink>
@@ -289,13 +289,13 @@
     </div>
     <!-- Important Events -->
     <p v-if="eventsError" role="alert" class="text-sm text-red-400 mb-3">
-      {{ eventsError?.data?.message || eventsError?.message || 'Unable to load events' }}
+      {{ eventsError?.data?.message || eventsError?.message || $t('Unable to load events') }}
       <button type="button" class="link ml-2" @click="refreshEvents()">{{ $t('Retry') }}</button>
     </p>
     <details class="card mt-6 mb-6">
       <summary class="p-4 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
         <h3 class="text-lg font-semibold text-primary">{{ $t('Important Events') }}</h3>
-        <div v-if="eventData && !eventsError" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Dashboard event summary">
+        <div v-if="eventData && !eventsError" class="flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Dashboard event summary')">
           <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
           <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
           <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
@@ -303,23 +303,23 @@
         <span v-else-if="eventsPending" class="text-sm text-secondary">{{ $t('Loading…') }}</span>
       </summary>
       <div v-if="eventData && !eventsError" class="px-4 pb-2 flex flex-wrap items-center gap-2">
-        <CommonAppNativeSelect v-model="eventFilter" aria-label="Filter dashboard events by status" class="select-field w-40">
+        <CommonAppNativeSelect v-model="eventFilter" :aria-label="$t('Filter dashboard events by status')" class="select-field w-40">
           <option value="all">{{ $t('All statuses') }}</option>
           <option value="down">{{ $t('Down') }}</option>
           <option value="maintenance">{{ $t('Maintenance') }}</option>
           <option value="up">{{ $t('Up') }}</option>
         </CommonAppNativeSelect>
-        <input v-model="eventQuery" type="search" class="input-field max-w-xs" aria-label="Search dashboard events" :placeholder="$t('Search message or code')">
+        <input v-model="eventQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search dashboard events')" :placeholder="$t('Search message or code')">
         <span class="text-sm text-secondary">{{ filteredEvents.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
       </div>
       <div class="overflow-x-auto max-h-64">
         <table class="table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Status</th>
-              <th>DateTime</th>
-              <th>Message</th>
+              <th>{{ $t('Name') }}</th>
+              <th>{{ $t('Status') }}</th>
+              <th>{{ $t('DateTime') }}</th>
+              <th>{{ $t('Message') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -361,23 +361,23 @@
     <form class="card w-full max-w-lg p-6 space-y-4" @submit.prevent="submitQuickAdd">
       <div class="flex items-start justify-between gap-4">
         <div>
-          <h2 class="text-lg font-semibold text-highlighted">Add a monitor in seconds</h2>
-          <p class="text-sm text-toned mt-1">We'll check every 60s and keep the defaults simple. Use the full form for assertions and notifications.</p>
+          <h2 class="text-lg font-semibold text-highlighted">{{ $t('Add a monitor in seconds') }}</h2>
+          <p class="text-sm text-toned mt-1">{{ $t('We’ll check every 60s and keep the defaults simple. Use the full form for assertions and notifications.') }}</p>
         </div>
-        <button type="button" class="text-toned hover:text-highlighted text-xl leading-none" aria-label="Close" @click="quickAddOpen = false">&times;</button>
+        <button type="button" class="text-toned hover:text-highlighted text-xl leading-none" :aria-label="$t('Close')" @click="quickAddOpen = false">&times;</button>
       </div>
       <label class="block">
-        <span class="text-sm text-toned">Website URL</span>
+        <span class="text-sm text-toned">{{ $t('Website URL') }}</span>
         <input v-model="quickAddUrl" type="url" inputmode="url" required maxlength="8192" autofocus
-          placeholder="https://example.com" aria-label="Website URL" class="input-field mt-1" />
+          placeholder="https://example.com" :aria-label="$t('Website URL')" class="input-field mt-1" />
       </label>
-      <p class="text-sm text-toned">Name: <strong class="text-highlighted">{{ quickAddName || '—' }}</strong></p>
+      <p class="text-sm text-toned">{{ $t('Name:') }} <strong class="text-highlighted">{{ quickAddName || '—' }}</strong></p>
       <p v-if="quickAddError" role="alert" class="text-sm text-red-400">{{ quickAddError }}</p>
       <div class="flex flex-wrap justify-end gap-2">
-        <NuxtLink to="/monitors/add" class="btn btn-secondary">Advanced setup</NuxtLink>
-        <button type="button" class="btn btn-secondary" @click="quickAddOpen = false">Cancel</button>
+        <NuxtLink to="/monitors/add" class="btn btn-secondary">{{ $t('Advanced setup') }}</NuxtLink>
+        <button type="button" class="btn btn-secondary" @click="quickAddOpen = false">{{ $t('Cancel') }}</button>
         <button type="submit" class="btn btn-primary" :disabled="quickAddBusy || !quickAddName">
-          {{ quickAddBusy ? 'Adding…' : 'Add monitor' }}
+          {{ quickAddBusy ? $t('Adding…') : $t('Add monitor') }}
         </button>
       </div>
     </form>
@@ -387,6 +387,7 @@
 <script setup lang="ts">
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
+const { t } = (useI18n as any)()
 import dayjs from 'dayjs'
 
 definePageMeta({
@@ -425,7 +426,7 @@ function openQuickAdd() {
 }
 async function submitQuickAdd() {
   if (!quickAddName.value) {
-    quickAddError.value = 'Enter a valid http(s) URL.'
+    quickAddError.value = t('Enter a valid http(s) URL.')
     return
   }
   quickAddBusy.value = true
@@ -444,10 +445,10 @@ async function submitQuickAdd() {
       },
     })
     quickAddOpen.value = false
-    toast.add({ title: 'Monitor added', description: `${quickAddName.value} is checked every 60 seconds.`, color: 'success' })
+    toast.add({ title: t('Monitor added'), description: t('{name} is checked every 60 seconds.', { name: quickAddName.value }), color: 'success' })
     await refresh()
   } catch (error: any) {
-    quickAddError.value = error?.data?.message || error?.message || 'Could not add monitor.'
+    quickAddError.value = error?.data?.message || error?.message || t('Could not add monitor.')
   } finally {
     quickAddBusy.value = false
   }
@@ -530,7 +531,7 @@ const getLatestPing = (monitor: any) => {
 
 const getMonitorName = (monitorId: number) => {
   const monitor = monitors.value.find((m: any) => m.id === monitorId)
-  return monitor?.name || `Monitor ${monitorId}`
+  return monitor?.name || t('Monitor {id}', { id: monitorId })
 }
 
 const importantHeartbeats=computed<any[]>(()=>eventData.value?.data||[])
@@ -559,10 +560,10 @@ const getStatusClass = (status: number) => {
 
 const getStatusText = (status: number) => {
   switch (status) {
-    case 1: return 'UP'
-    case 0: return 'DOWN'
-    case 3: return 'MAINTENANCE'
-    default: return 'UNKNOWN'
+    case 1: return t('UP')
+    case 0: return t('DOWN')
+    case 3: return t('MAINTENANCE')
+    default: return t('UNKNOWN')
   }
 }
 
@@ -579,14 +580,14 @@ const getMonitorStatusClass = (monitor: any) => {
 }
 
 const getMonitorStatusText = (monitor: any) => {
-  if (!monitor.active) return 'PAUSED'
-  if(monitor.viewStatus==='stale')return 'STALE'
+  if (!monitor.active) return t('PAUSED')
+  if(monitor.viewStatus==='stale')return t('STALE')
   const status = getLatestStatus(monitor)
   switch (status) {
-    case 1: return 'UP'
-    case 0: return 'DOWN'
-    case 3: return 'MAINTENANCE'
-    default: return 'PENDING'
+    case 1: return t('UP')
+    case 0: return t('DOWN')
+    case 3: return t('MAINTENANCE')
+    default: return t('PENDING')
   }
 }
 

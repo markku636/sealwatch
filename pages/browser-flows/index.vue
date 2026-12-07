@@ -3,56 +3,56 @@
     <div class="mb-6">
       <div class="flex items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold text-primary">Browser flows</h1>
-          <p class="text-secondary mt-1">Synthetic browser checks: ordered steps with visible assertions. No JavaScript is executed.</p>
+          <h1 class="text-2xl font-bold text-primary">{{ $t('Browser flows') }}</h1>
+          <p class="text-secondary mt-1">{{ $t('Synthetic browser checks: ordered steps with visible assertions. No JavaScript is executed.') }}</p>
         </div>
-        <NuxtLink to="/dashboard" class="btn btn-secondary">Back to dashboard</NuxtLink>
+        <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
       </div>
     </div>
 
     <div class="card card-body mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="section-title !mb-0">New flow</h2>
+          <h2 class="section-title !mb-0">{{ $t('New flow') }}</h2>
           <button v-if="canEdit" type="button" class="btn btn-secondary" :disabled="busy" @click="recordingOpen = !recordingOpen">
-            {{ recordingOpen ? 'Close recorder' : 'Record online' }}
+            {{ recordingOpen ? $t('Close recorder') : $t('Record online') }}
           </button>
         </div>
         <label class="flex flex-wrap items-center gap-2 text-sm text-toned">
-          <span>Load sample</span>
-          <CommonAppNativeSelect v-model="sampleId" class="select-field" aria-label="Load a sample flow" @change="applySample">
-            <option value="">Choose a template…</option>
-            <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.label }}</option>
+          <span>{{ $t('Load sample') }}</span>
+          <CommonAppNativeSelect v-model="sampleId" class="select-field" :aria-label="$t('Load a sample flow')" @change="applySample">
+            <option value="">{{ $t('Choose a template…') }}</option>
+            <option v-for="template in templates" :key="template.id" :value="template.id">{{ $t(template.label) }}</option>
           </CommonAppNativeSelect>
         </label>
       </div>
-      <p v-if="activeSampleDescription" class="text-xs text-tertiary mt-1">{{ activeSampleDescription }}</p>
+      <p v-if="activeSampleDescription" class="text-xs text-tertiary mt-1">{{ $t(activeSampleDescription) }}</p>
 
       <div v-if="recordingOpen && canEdit" class="rounded border border-[var(--border-color)] p-3 mt-3">
         <div class="flex flex-wrap items-center gap-2 mb-2">
-          <strong class="text-sm">Online recorder</strong>
-          <span class="text-xs text-tertiary">Public http(s) targets only · session expires after 5 minutes</span>
+          <strong class="text-sm">{{ $t('Online recorder') }}</strong>
+          <span class="text-xs text-tertiary">{{ $t('Public http(s) targets only · session expires after 5 minutes') }}</span>
         </div>
         <div v-if="!recordSession" class="flex flex-wrap items-end gap-2">
-          <label class="flex-1 min-w-64 text-sm text-toned">Target URL
-            <input v-model="recordUrl" type="url" maxlength="8192" class="input-field mt-1" aria-label="Recording target URL" placeholder="https://example.com" />
+          <label class="flex-1 min-w-64 text-sm text-toned">{{ $t('Target URL') }}
+            <input v-model="recordUrl" type="url" maxlength="8192" class="input-field mt-1" :aria-label="$t('Recording target URL')" placeholder="https://example.com" />
           </label>
-          <button type="button" class="btn btn-primary" :disabled="recordBusy || !recordUrl" @click="startRecordingSession">Start recording</button>
+          <button type="button" class="btn btn-primary" :disabled="recordBusy || !recordUrl" @click="startRecordingSession">{{ $t('Start recording') }}</button>
         </div>
         <template v-else>
           <div class="flex flex-wrap items-center gap-2 mb-2">
             <button v-for="mode in recordModes" :key="mode.value" type="button" class="btn btn-sm"
               :class="recordMode === mode.value ? 'btn-primary' : 'btn-secondary'" @click="recordMode = mode.value">
-              {{ mode.label }}
+              {{ $t(mode.label) }}
             </button>
-            <input v-if="recordMode === 'fill'" v-model="recordValue" class="input-field w-48 text-sm" aria-label="Recording fill value" placeholder="Text to type" />
-            <input v-if="recordMode === 'assertText'" v-model="recordAssertText" class="input-field w-48 text-sm" aria-label="Recording expected text" placeholder="Expected text" />
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy" @click="recordGoto">Go to URL</button>
-            <input v-if="recordGotoOpen" v-model="recordGotoUrl" class="input-field w-64 text-sm" aria-label="Recording navigation URL" placeholder="https://example.com/next" />
-            <span class="text-xs text-tertiary ml-auto">{{ recordSteps.length }} / 20 steps</span>
+            <input v-if="recordMode === 'fill'" v-model="recordValue" class="input-field w-48 text-sm" :aria-label="$t('Recording fill value')" :placeholder="$t('Text to type')" />
+            <input v-if="recordMode === 'assertText'" v-model="recordAssertText" class="input-field w-48 text-sm" :aria-label="$t('Recording expected text')" :placeholder="$t('Expected text')" />
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy" @click="recordGoto">{{ $t('Go to URL') }}</button>
+            <input v-if="recordGotoOpen" v-model="recordGotoUrl" class="input-field w-64 text-sm" :aria-label="$t('Recording navigation URL')" placeholder="https://example.com/next" />
+            <span class="text-xs text-tertiary ml-auto">{{ $t('{count} / 20 steps', { count: recordSteps.length }) }}</span>
           </div>
           <p v-if="recordDetail" role="status" class="text-xs text-emerald-400 mb-1">{{ recordDetail }}</p>
-          <img v-if="recordScreenshot" :src="`data:image/jpeg;base64,${recordScreenshot}`" class="record-shot" alt="Recorder live view" @click="onRecordClick" />
+          <img v-if="recordScreenshot" :src="`data:image/jpeg;base64,${recordScreenshot}`" class="record-shot" :alt="$t('Recorder live view')" @click="onRecordClick" />
           <ol class="record-steps mt-2">
             <li v-for="(step, index) in recordSteps" :key="index">
               #{{ index + 1 }} · {{ step.action }} <span v-if="step.selector" class="font-mono text-xs">{{ step.selector }}</span>
@@ -60,200 +60,199 @@
             </li>
           </ol>
           <div class="flex flex-wrap gap-2 mt-2">
-            <button type="button" class="btn btn-primary" :disabled="recordBusy || recordSteps.length < 2" @click="useRecordedSteps">Use these steps</button>
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy || recordSteps.length < 2" @click="undoLastRecordedStep">Undo last</button>
-            <button type="button" class="btn btn-secondary" :disabled="recordBusy" @click="stopRecordingSession">Stop &amp; discard</button>
+            <button type="button" class="btn btn-primary" :disabled="recordBusy || recordSteps.length < 2" @click="useRecordedSteps">{{ $t('Use these steps') }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="recordBusy || recordSteps.length < 2" @click="undoLastRecordedStep">{{ $t('Undo last') }}</button>
+            <button type="button" class="btn btn-secondary" :disabled="recordBusy" @click="stopRecordingSession">{{ $t('Stop & discard') }}</button>
           </div>
         </template>
         <p v-if="recordError" role="alert" class="text-sm text-red-400 mt-2">{{ recordError }}</p>
       </div>
       <div class="grid gap-3 md:grid-cols-2">
         <label class="block">
-          <span class="text-sm text-toned">Name</span>
-          <input v-model="name" type="text" maxlength="200" aria-label="Flow name" class="input-field mt-1" placeholder="Checkout journey" />
+          <span class="text-sm text-toned">{{ $t('Name') }}</span>
+          <input v-model="name" type="text" maxlength="200" :aria-label="$t('Flow name')" class="input-field mt-1" :placeholder="$t('Checkout journey')" />
         </label>
         <label class="block">
-          <span class="text-sm text-toned">Start URL <span class="text-tertiary">(supports {{ variableHint }} from workspace environment)</span></span>
-          <input v-model="url" type="url" maxlength="8192" aria-label="Flow URL" class="input-field mt-1" placeholder="https://example.com" />
+          <span class="text-sm text-toned">{{ $t('Start URL') }} <span class="text-tertiary">{{ $t('(supports {variable} from workspace environment)', { variable: variableHint }) }}</span></span>
+          <input v-model="url" type="url" maxlength="8192" :aria-label="$t('Flow URL')" class="input-field mt-1" placeholder="https://example.com" />
         </label>
         <label class="block">
-          <span class="text-sm text-toned">Run interval</span>
-          <CommonAppNativeSelect v-model.number="interval" class="select-field mt-1" aria-label="Flow interval">
-            <option :value="60">Every minute</option>
-            <option :value="300">Every 5 minutes</option>
-            <option :value="900">Every 15 minutes</option>
-            <option :value="3600">Every hour (recommended)</option>
+          <span class="text-sm text-toned">{{ $t('Run interval') }}</span>
+          <CommonAppNativeSelect v-model.number="interval" class="select-field mt-1" :aria-label="$t('Flow interval')">
+            <option :value="60">{{ $t('Every minute') }}</option>
+            <option :value="300">{{ $t('Every 5 minutes') }}</option>
+            <option :value="900">{{ $t('Every 15 minutes') }}</option>
+            <option :value="3600">{{ $t('Every hour (recommended)') }}</option>
           </CommonAppNativeSelect>
         </label>
       </div>
 
       <div class="mt-5 flex items-center justify-between flex-wrap gap-2">
-        <h3 class="font-semibold text-highlighted">Steps <span class="text-xs text-tertiary font-normal">({{ steps.length }}/20, run in order)</span></h3>
-        <button v-if="canEdit" type="button" class="btn btn-secondary" :disabled="steps.length >= 20" @click="addStep">Add step</button>
+        <h3 class="font-semibold text-highlighted">{{ $t('Steps') }} <span class="text-xs text-tertiary font-normal">{{ $t('({count}/20, run in order)', { count: steps.length }) }}</span></h3>
+        <button v-if="canEdit" type="button" class="btn btn-secondary" :disabled="steps.length >= 20" @click="addStep">{{ $t('Add step') }}</button>
       </div>
       <div class="space-y-1 mt-2">
         <div v-for="(step, index) in steps" :key="index" class="flow-step">
           <div class="grid gap-2 md:grid-cols-[40px_190px_1fr_1fr_110px_120px] items-center">
             <span class="step-index">#{{ index + 1 }}</span>
-            <CommonAppNativeSelect v-model="step.action" class="select-field" :aria-label="`Step ${index + 1} action`" :title="step.action">
+            <CommonAppNativeSelect v-model="step.action" class="select-field" :aria-label="$t('Step {n} action', { n: index + 1 })" :title="step.action">
               <option v-for="action in actions" :key="action" :value="action">{{ actionLabel(action) }}</option>
             </CommonAppNativeSelect>
             <input v-model="step.selector" type="text" maxlength="512" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesSelector(step.action) }"
-              :aria-label="`Step ${index + 1} selector`" :placeholder="step.action === 'goto' ? '(uses start URL)' : 'CSS selector'" :disabled="!usesSelector(step.action)" />
+              :aria-label="$t('Step {n} selector', { n: index + 1 })" :placeholder="step.action === 'goto' ? $t('(uses start URL)') : $t('CSS selector')" :disabled="!usesSelector(step.action)" />
             <input v-model="step.value" type="text" maxlength="4096" class="input-field" :class="{ 'input-invalid': !!stepIssue(index) && usesValue(step.action) }"
-              :aria-label="`Step ${index + 1} value`" :placeholder="valuePlaceholder(step.action)" :disabled="!usesValue(step.action)" />
-            <input v-model.number="step.timeoutMs" type="number" min="0" max="30000" class="input-field" :aria-label="`Step ${index + 1} timeout`" placeholder="default" />
+              :aria-label="$t('Step {n} value', { n: index + 1 })" :placeholder="valuePlaceholder(step.action)" :disabled="!usesValue(step.action)" />
+            <input v-model.number="step.timeoutMs" type="number" min="0" max="30000" class="input-field" :aria-label="$t('Step {n} timeout', { n: index + 1 })" :placeholder="$t('default')" />
             <div v-if="canEdit" class="flex items-center gap-1">
-              <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} up`" :disabled="index === 0" @click="moveStep(index, -1)">↑</button>
-              <button type="button" class="action-btn" :aria-label="`Move step ${index + 1} down`" :disabled="index === steps.length - 1" @click="moveStep(index, 1)">↓</button>
-              <button type="button" class="action-btn" :aria-label="`Duplicate step ${index + 1}`" :disabled="steps.length >= 20" @click="duplicateStep(index)">⧉</button>
-              <button type="button" class="action-btn" :aria-label="`Remove step ${index + 1}`" @click="removeStep(index)">&times;</button>
+              <button type="button" class="action-btn" :aria-label="$t('Move step {n} up', { n: index + 1 })" :disabled="index === 0" @click="moveStep(index, -1)">↑</button>
+              <button type="button" class="action-btn" :aria-label="$t('Move step {n} down', { n: index + 1 })" :disabled="index === steps.length - 1" @click="moveStep(index, 1)">↓</button>
+              <button type="button" class="action-btn" :aria-label="$t('Duplicate step {n}', { n: index + 1 })" :disabled="steps.length >= 20" @click="duplicateStep(index)">⧉</button>
+              <button type="button" class="action-btn" :aria-label="$t('Remove step {n}', { n: index + 1 })" @click="removeStep(index)">&times;</button>
             </div>
           </div>
-          <p v-if="stepIssue(index)" class="step-error" role="alert">{{ stepIssue(index) }}</p>
+          <p v-if="stepIssue(index)" class="step-error" role="alert">{{ localizeStepIssue(stepIssue(index)!) }}</p>
         </div>
       </div>
-      <p v-if="stepIssueCount" class="text-sm text-red-400 mt-3">{{ stepIssueCount }} step{{ stepIssueCount === 1 ? '' : 's' }} need attention before saving.</p>
+      <p v-if="stepIssueCount" class="text-sm text-red-400 mt-3">{{ $t('{count} step(s) need attention before saving.', { count: stepIssueCount }) }}</p>
       <p class="text-xs text-tertiary mt-2">{{ $t('flowVariablesHint', { hint: baseUrlHint }) }}</p>
       <p v-if="formError" role="alert" class="text-sm text-red-400 mt-3">{{ formError }}</p>
       <p v-if="formNotice" class="text-sm text-emerald-400 mt-3">{{ formNotice }}</p>
       <div v-if="canEdit" class="flex flex-wrap gap-2 mt-4">
-        <button type="button" class="btn btn-secondary" :disabled="busy || !url" title="Ctrl/Cmd + Enter" @click="testDraft">Test draft <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span></button>
-        <button type="button" class="btn btn-primary" :disabled="busy || !url || !name || !steps.length || !!stepIssueCount" @click="saveFlow">Save flow</button>
+        <button type="button" class="btn btn-secondary" :disabled="busy || !url" title="Ctrl/Cmd + Enter" @click="testDraft">{{ $t('Test draft') }} <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span></button>
+        <button type="button" class="btn btn-primary" :disabled="busy || !url || !name || !steps.length || !!stepIssueCount" @click="saveFlow">{{ $t('Save flow') }}</button>
       </div>
 
       <div v-if="trial" class="mt-5 border-t border-divider pt-4">
         <div class="flow-summary flex flex-wrap items-center gap-3">
-          <span class="badge" :class="trial.status === 1 ? 'badge-success' : 'badge-danger'">{{ trial.status === 1 ? 'PASS' : 'FAIL' }}</span>
+          <span class="badge" :class="trial.status === 1 ? 'badge-success' : 'badge-danger'">{{ trial.status === 1 ? $t('PASS') : $t('FAIL') }}</span>
           <div>
-            <p class="font-medium">{{ describeFlowCode(trial.code) }}</p>
-            <p class="text-xs text-tertiary">{{ trial.code }} · {{ trial.ping }} ms · {{ (trial.flowSteps || []).length }} steps</p>
+            <p class="font-medium">{{ flowCode(trial.code) }}</p>
+            <p class="text-xs text-tertiary">{{ trial.code }} · {{ trial.ping }} ms · {{ $t('{count} steps', { count: (trial.flowSteps || []).length }) }}</p>
           </div>
-          <p v-if="trial.detail || trial.msg" class="text-sm text-toned truncate ml-auto" :title="describeFlowCode(trial.detail || trial.msg)">
-            {{ describeFlowCode(trial.detail || trial.msg) }}
+          <p v-if="trial.detail || trial.msg" class="text-sm text-toned truncate ml-auto" :title="flowCode(trial.detail || trial.msg)">
+            {{ flowCode(trial.detail || trial.msg) }}
           </p>
         </div>
-        <p v-if="!(trial.flowSteps || []).length" class="text-sm text-secondary mt-3">No step details were returned for this run.</p>
+        <p v-if="!(trial.flowSteps || []).length" class="text-sm text-secondary mt-3">{{ $t('No step details were returned for this run.') }}</p>
         <ol v-else class="flow-timeline mt-3">
           <li v-for="step in trial.flowSteps || []" :key="step.index">
             <span class="flow-dot" :class="step.status" aria-hidden="true"></span>
             <span class="text-tertiary w-8">#{{ step.index }}</span>
             <span class="font-medium">{{ actionLabel(step.action) }}</span>
-            <span class="badge" :class="step.status === 'pass' ? 'badge-success' : 'badge-danger'">{{ step.status }}</span>
+            <span class="badge" :class="step.status === 'pass' ? 'badge-success' : 'badge-danger'">{{ statusText(step.status) }}</span>
             <span class="text-toned">{{ step.elapsedMs }} ms</span>
-            <span v-if="step.detail" class="flow-reason">{{ describeFlowCode(step.detail) }}</span>
+            <span v-if="step.detail" class="flow-reason">{{ flowCode(step.detail) }}</span>
           </li>
         </ol>
       </div>
     </div>
 
     <div class="card card-body mb-6">
-      <h2 class="section-title">Import flow</h2>
+      <h2 class="section-title">{{ $t('Import flow') }}</h2>
       <p class="text-sm text-secondary mt-1">{{ $t('flowImportHint') }}</p>
-      <textarea v-model="importJson" rows="5" maxlength="200000" aria-label="Flow JSON"
+      <textarea v-model="importJson" rows="5" maxlength="200000" :aria-label="$t('Flow JSON')"
         placeholder='{"name":"Checkout","url":"https://example.com","body":{...}}'
         class="input-field mt-2 font-mono text-sm"></textarea>
       <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" class="btn btn-secondary" :disabled="!importJson.trim()" @click="importFlow">Import as draft</button>
+        <button type="button" class="btn btn-secondary" :disabled="!importJson.trim()" @click="importFlow">{{ $t('Import as draft') }}</button>
       </div>
     </div>
 
     <div class="card card-body">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="section-title">Saved flows ({{ flows.length }})</h2>
-        <input v-model="search" type="search" class="input-field w-56" aria-label="Search saved flows" placeholder="Search name or #id" />
+        <h2 class="section-title">{{ $t('Saved flows ({count})', { count: flows.length }) }}</h2>
+        <input v-model="search" type="search" class="input-field w-56" :aria-label="$t('Search saved flows')" :placeholder="$t('Search name or #id')" />
       </div>
-      <p v-if="loading" class="text-secondary py-4">Loading flows…</p>
-      <p v-else-if="!flows.length" class="text-secondary py-4">No browser-flow monitors yet. Create one above or load a sample to get started.</p>
-      <p v-else-if="!filteredFlows.length" class="text-secondary py-4">No flows match “{{ search }}”.</p>
+      <p v-if="loading" class="text-secondary py-4">{{ $t('Loading flows…') }}</p>
+      <p v-else-if="!flows.length" class="text-secondary py-4">{{ $t('No browser-flow monitors yet. Create one above or load a sample to get started.') }}</p>
+      <p v-else-if="!filteredFlows.length" class="text-secondary py-4">{{ $t('No flows match “{query}”.', { query: search }) }}</p>
       <div v-else>
         <div v-for="flow in filteredFlows" :key="flow.id" class="border-b border-divider py-3 last:border-0">
           <div class="flex flex-wrap items-center gap-3">
             <NuxtLink :to="`/monitors/${flow.id}`" class="link font-medium">{{ flow.name }}</NuxtLink>
-            <span class="badge" :class="flowBadge(flow).class">{{ flowBadge(flow).label }}</span>
-            <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.active ? (flow.scheduleSupported ? 'scheduled' : 'unsupported') : 'paused' }}</span>
+            <span class="badge" :class="flowBadge(flow).class">{{ $t(flowBadge(flow).label) }}</span>
+            <span class="text-xs text-tertiary">#{{ flow.id }} · {{ flow.active ? (flow.scheduleSupported ? $t('scheduled') : $t('unsupported')) : $t('paused') }}</span>
             <template v-if="canEdit">
               <CommonAppNativeSelect
                 :key="`${flow.id}-${flowReloadToken}`"
                 :model-value="flowScheduleValue(flow)"
                 class="input-field w-auto text-xs"
-                :aria-label="`Schedule for ${flow.name}`"
+                :aria-label="$t('Schedule for {name}', { name: flow.name })"
                 :disabled="scheduleSavingId === flow.id"
                 @change="changeFlowSchedule(flow, $event)"
               >
-                <option :value="0">Off (manual only)</option>
-                <option :value="300">Every 5 minutes</option>
-                <option :value="900">Every 15 minutes</option>
-                <option :value="3600">Every hour</option>
-                <option v-if="flowHasCurrentInterval(flow)" :value="flow.interval">Current (every {{ flow.interval }}s)</option>
+                <option :value="0">{{ $t('Off (manual only)') }}</option>
+                <option :value="300">{{ $t('Every 5 minutes') }}</option>
+                <option :value="900">{{ $t('Every 15 minutes') }}</option>
+                <option :value="3600">{{ $t('Every hour') }}</option>
+                <option v-if="flowHasCurrentInterval(flow)" :value="flow.interval">{{ $t('Current (every {seconds}s)', { seconds: flow.interval }) }}</option>
               </CommonAppNativeSelect>
-              <span v-if="scheduleSavingId === flow.id" class="text-xs text-tertiary">Saving…</span>
+              <span v-if="scheduleSavingId === flow.id" class="text-xs text-tertiary">{{ $t('Saving…') }}</span>
             </template>
-            <span v-else class="text-xs text-tertiary">{{ flow.active ? `every ${flow.interval}s` : 'Off (manual only)' }}</span>
-            <span v-if="lastRun(flow)" class="text-xs text-tertiary">Last run {{ formatRunTime(lastRun(flow)!.time) }} · {{ lastRun(flow)!.ping }} ms</span>
+            <span v-else class="text-xs text-tertiary">{{ flow.active ? $t('every {seconds}s', { seconds: flow.interval }) : $t('Off (manual only)') }}</span>
+            <span v-if="lastRun(flow)" class="text-xs text-tertiary">{{ $t('Last run {time} · {ping} ms', { time: formatRunTime(lastRun(flow)!.time), ping: lastRun(flow)!.ping }) }}</span>
             <div class="ml-auto flex flex-wrap gap-2">
               <button type="button" class="btn btn-secondary" :disabled="resultsLoading === flow.id" @click="toggleResults(flow.id)">
-                {{ resultsLoading === flow.id ? 'Loading…' : expandedFlowId === flow.id ? 'Hide results' : 'Results' }}
+                {{ resultsLoading === flow.id ? $t('Loading…') : expandedFlowId === flow.id ? $t('Hide results') : $t('Results') }}
               </button>
               <template v-if="canEdit">
-                <button type="button" class="btn btn-secondary" :disabled="busy" @click="testSaved(flow.id)">Test now</button>
-                <button type="button" class="btn btn-secondary" :disabled="busy" @click="duplicateFlow(flow)">Duplicate</button>
-                <button type="button" class="btn btn-secondary" @click="exportFlow(flow)">Export JSON</button>
-                <button type="button" class="btn btn-secondary" @click="removeFlow(flow.id)">Delete</button>
+                <button type="button" class="btn btn-secondary" :disabled="busy" @click="testSaved(flow.id)">{{ $t('Test now') }}</button>
+                <button type="button" class="btn btn-secondary" :disabled="busy" @click="duplicateFlow(flow)">{{ $t('Duplicate') }}</button>
+                <button type="button" class="btn btn-secondary" @click="exportFlow(flow)">{{ $t('Export JSON') }}</button>
+                <button type="button" class="btn btn-secondary" @click="removeFlow(flow.id)">{{ $t('Delete') }}</button>
               </template>
             </div>
           </div>
 
           <div v-if="expandedFlowId === flow.id" class="flow-results mt-3">
-            <p v-if="resultsLoading === flow.id" class="text-sm text-secondary">Loading step traces…</p>
+            <p v-if="resultsLoading === flow.id" class="text-sm text-secondary">{{ $t('Loading step traces…') }}</p>
             <p v-else-if="resultsError" role="alert" class="text-sm text-red-400">{{ resultsError }}</p>
             <p v-else-if="!flowEvidence.length" class="text-sm text-secondary">
-              No step traces yet. Scheduled runs record evidence after they finish (viewers cannot read flow evidence).
+              {{ $t('No step traces yet. Scheduled runs record evidence after they finish (viewers cannot read flow evidence).') }}
             </p>
             <template v-else>
               <div class="flex flex-wrap items-center gap-2 mb-3">
                 <button type="button" class="btn btn-secondary" :disabled="flowEvidence.length < 2" @click="toggleCompare">
-                  {{ compareTraces ? 'Hide comparison' : 'Compare traces' }}
+                  {{ compareTraces ? $t('Hide comparison') : $t('Compare traces') }}
                 </button>
-                <button type="button" class="btn btn-secondary" @click="copyFlowSummary(flow)">Copy summary</button>
+                <button type="button" class="btn btn-secondary" @click="copyFlowSummary(flow)">{{ $t('Copy summary') }}</button>
                 <span class="text-xs text-tertiary">
-                  {{ flowEvidence.length }} traces · {{ flowEvidence.filter(item => item.status === 1).length }} pass ·
-                  {{ flowEvidence.filter(item => item.status !== 1).length }} fail
+                  {{ $t('{total} traces · {pass} pass · {fail} fail', { total: flowEvidence.length, pass: flowEvidence.filter(item => item.status === 1).length, fail: flowEvidence.filter(item => item.status !== 1).length }) }}
                 </span>
-                <span v-if="copiedFlowId === flow.id" role="status" class="text-xs text-emerald-400">Copied</span>
-                <span v-if="flowEvidence.length < 2" class="text-xs text-tertiary">Need at least two traces to compare.</span>
+                <span v-if="copiedFlowId === flow.id" role="status" class="text-xs text-emerald-400">{{ $t('Copied') }}</span>
+                <span v-if="flowEvidence.length < 2" class="text-xs text-tertiary">{{ $t('Need at least two traces to compare.') }}</span>
               </div>
               <div v-if="compareTraces" class="trace-compare">
                 <div class="flex flex-wrap items-center gap-3 mb-2">
-                  <label class="text-sm text-toned">Older
-                    <CommonAppNativeSelect v-model="compareA" aria-label="Older trace" class="input-field w-auto text-sm">
+                  <label class="text-sm text-toned">{{ $t('Older') }}
+                    <CommonAppNativeSelect v-model="compareA" :aria-label="$t('Older trace')" class="input-field w-auto text-sm">
                       <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
-                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
+                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? $t('PASS') : $t('FAIL') }}
                       </option>
                     </CommonAppNativeSelect>
                   </label>
-                  <label class="text-sm text-toned">Newer
-                    <CommonAppNativeSelect v-model="compareB" aria-label="Newer trace" class="input-field w-auto text-sm">
+                  <label class="text-sm text-toned">{{ $t('Newer') }}
+                    <CommonAppNativeSelect v-model="compareB" :aria-label="$t('Newer trace')" class="input-field w-auto text-sm">
                       <option v-for="artifact in flowEvidence" :key="artifact.id" :value="artifact.id">
-                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? 'PASS' : 'FAIL' }}
+                        {{ formatRunTime(artifact.checkedAt) }} · {{ artifact.status === 1 ? $t('PASS') : $t('FAIL') }}
                       </option>
                     </CommonAppNativeSelect>
                   </label>
-                  <span class="text-xs text-tertiary">Showing status changes and step timing deltas ≥ 5 ms.</span>
+                  <span class="text-xs text-tertiary">{{ $t('Showing status changes and step timing deltas ≥ 5 ms.') }}</span>
                 </div>
-                <p v-if="compareA === compareB" class="text-sm text-secondary">Pick two different traces.</p>
+                <p v-if="compareA === compareB" class="text-sm text-secondary">{{ $t('Pick two different traces.') }}</p>
                 <template v-else>
                   <p class="text-sm mb-2">
-                    Overall:
-                    <span class="badge" :class="selectedTraceA?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceA?.status === 1 ? 'PASS' : 'FAIL' }}</span>
+                    {{ $t('Overall:') }}
+                    <span class="badge" :class="selectedTraceA?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceA?.status === 1 ? $t('PASS') : $t('FAIL') }}</span>
                     →
-                    <span class="badge" :class="selectedTraceB?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceB?.status === 1 ? 'PASS' : 'FAIL' }}</span>
-                    <span v-if="traceRegressions" class="text-red-400 ml-2">{{ traceRegressions }} regression(s)</span>
-                    <span v-if="traceFixes" class="text-emerald-400 ml-2">{{ traceFixes }} fixed</span>
+                    <span class="badge" :class="selectedTraceB?.status === 1 ? 'badge-success' : 'badge-danger'">{{ selectedTraceB?.status === 1 ? $t('PASS') : $t('FAIL') }}</span>
+                    <span v-if="traceRegressions" class="text-red-400 ml-2">{{ $t('{count} regression(s)', { count: traceRegressions }) }}</span>
+                    <span v-if="traceFixes" class="text-emerald-400 ml-2">{{ $t('{count} fixed', { count: traceFixes }) }}</span>
                   </p>
-                  <p v-if="!traceDiff.length" class="text-sm text-emerald-400">No meaningful step changes between these traces.</p>
+                  <p v-if="!traceDiff.length" class="text-sm text-emerald-400">{{ $t('No meaningful step changes between these traces.') }}</p>
                   <table v-else class="table">
-                    <thead><tr><th>#</th><th>Step</th><th>Older</th><th>Newer</th><th>Δ ms</th><th>Change</th></tr></thead>
+                    <thead><tr><th>#</th><th>{{ $t('Step') }}</th><th>{{ $t('Older') }}</th><th>{{ $t('Newer') }}</th><th>Δ ms</th><th>{{ $t('Change') }}</th></tr></thead>
                     <tbody>
                       <tr v-for="row in traceDiff" :key="row.index">
                         <td>{{ row.index }}</td>
@@ -262,10 +261,10 @@
                         <td>{{ row.b }}</td>
                         <td>{{ row.delta > 0 ? '+' : '' }}{{ row.delta }}</td>
                         <td>
-                          <span v-if="row.change === 'regression'" class="text-red-400">Regression</span>
-                          <span v-else-if="row.change === 'fixed'" class="text-emerald-400">Fixed</span>
-                          <span v-else-if="row.change === 'changed'" class="text-amber-500">Changed</span>
-                          <span v-else class="text-tertiary">Slower/faster</span>
+                          <span v-if="row.change === 'regression'" class="text-red-400">{{ $t('Regression') }}</span>
+                          <span v-else-if="row.change === 'fixed'" class="text-emerald-400">{{ $t('Fixed') }}</span>
+                          <span v-else-if="row.change === 'changed'" class="text-amber-500">{{ $t('Changed') }}</span>
+                          <span v-else class="text-tertiary">{{ $t('Slower/faster') }}</span>
                         </td>
                       </tr>
                     </tbody>
@@ -274,30 +273,30 @@
               </div>
               <div v-for="artifact in flowEvidence" :key="artifact.id" class="flow-evidence">
                 <div class="flow-summary flex flex-wrap items-center gap-3">
-                  <span class="badge" :class="artifact.status === 1 ? 'badge-success' : 'badge-danger'">{{ artifact.status === 1 ? 'PASS' : 'FAIL' }}</span>
+                  <span class="badge" :class="artifact.status === 1 ? 'badge-success' : 'badge-danger'">{{ artifact.status === 1 ? $t('PASS') : $t('FAIL') }}</span>
                   <div>
-                    <p class="font-medium">{{ describeFlowCode(artifact.metrics?.code) }}</p>
+                    <p class="font-medium">{{ flowCode(artifact.metrics?.code) }}</p>
                     <p class="text-xs text-tertiary">
                       {{ evidenceLabel(artifact.viewportLabel) }} · {{ formatRunTime(artifact.checkedAt) }} ·
-                      {{ totalStepMs(artifact) }} ms across {{ (artifact.metrics?.flowSteps || []).length }} steps
+                      {{ $t('{ms} ms across {count} steps', { ms: totalStepMs(artifact), count: (artifact.metrics?.flowSteps || []).length }) }}
                     </p>
                   </div>
-                  <span v-if="artifact.metrics?.configVersion" class="text-xs text-tertiary ml-auto">config v{{ artifact.metrics.configVersion }}</span>
+                  <span v-if="artifact.metrics?.configVersion" class="text-xs text-tertiary ml-auto">{{ $t('config v{version}', { version: artifact.metrics.configVersion }) }}</span>
                 </div>
-                <p v-if="!(artifact.metrics?.flowSteps || []).length" class="text-sm text-secondary mt-2">No per-step data in this trace.</p>
+                <p v-if="!(artifact.metrics?.flowSteps || []).length" class="text-sm text-secondary mt-2">{{ $t('No per-step data in this trace.') }}</p>
                 <ol v-else class="flow-timeline mt-2">
                   <li v-for="step in artifact.metrics!.flowSteps" :key="step.index">
                     <span class="flow-dot" :class="step.status" aria-hidden="true"></span>
                     <span class="text-tertiary w-8">#{{ step.index }}</span>
                     <span class="font-medium">{{ actionLabel(step.action) }}</span>
-                    <span class="badge" :class="step.status === 'pass' ? 'badge-success' : step.status === 'fail' ? 'badge-danger' : ''">{{ step.status }}</span>
+                    <span class="badge" :class="step.status === 'pass' ? 'badge-success' : step.status === 'fail' ? 'badge-danger' : ''">{{ statusText(step.status) }}</span>
                     <span class="text-toned">{{ step.elapsedMs }} ms</span>
-                    <span v-if="step.detail" class="flow-reason">{{ describeFlowCode(step.detail) }}</span>
+                    <span v-if="step.detail" class="flow-reason">{{ flowCode(step.detail) }}</span>
                   </li>
                 </ol>
                 <figure v-if="artifact.currentImage" class="mt-3">
-                  <figcaption class="text-xs text-secondary mb-1">Screenshot captured at failure</figcaption>
-                  <img :src="`data:image/png;base64,${artifact.currentImage}`" class="flow-shot" alt="Flow failure screenshot" />
+                  <figcaption class="text-xs text-secondary mb-1">{{ $t('Screenshot captured at failure') }}</figcaption>
+                  <img :src="`data:image/png;base64,${artifact.currentImage}`" class="flow-shot" :alt="$t('Flow failure screenshot')" />
                 </figure>
               </div>
             </template>
@@ -355,8 +354,46 @@ const ACTION_LABELS: Record<string, string> = {
   assertTitle: 'Assert page title', assertHidden: 'Assert hidden', press: 'Press key',
   waitForTimeout: 'Wait (ms)',
 }
-function actionLabel(action: string): string { return ACTION_LABELS[action] || action }
+function actionLabel(action: string): string { return ACTION_LABELS[action] ? t(ACTION_LABELS[action]) : action }
+function statusText(status: string): string {
+  return status === 'pass' ? t('PASS') : status === 'fail' ? t('FAIL') : status === 'skip' ? t('SKIP') : status
+}
+// describeFlowCode / 步驟驗證訊息來自純函式（英文），在顯示層翻譯。
+function flowCode(code?: string | null): string {
+  if (code && /^HTTP_\d{3}$/.test(code)) return t('Page returned HTTP {code}', { code: code.slice(5) })
+  if (code && /^COUNT_MISMATCH:/.test(code)) return t('Element count was {count}, not the expected value', { count: code.split(':')[1] })
+  const text = describeFlowCode(code)
+  return text === code ? text : t(text)
+}
+function localizeStepIssue(message: string): string {
+  const match = /^Step (\d+): (.*)$/.exec(message)
+  if (!match) return message
+  const n = match[1]
+  const rest = match[2]!
+  const known: Record<string, string> = {
+    'unsupported action': t('unsupported action'),
+    'selector is required': t('selector is required'),
+    'selector too long': t('selector too long'),
+    'value is required': t('value is required'),
+    'value too long': t('value too long'),
+    'count must be a non-negative integer': t('count must be a non-negative integer'),
+    'wait must be 0–30000 ms': t('wait must be 0–30000 ms'),
+    'key too long': t('key too long'),
+    'timeout must be 1–30000 ms': t('timeout must be 1–30000 ms'),
+  }
+  if (known[rest]) return t('Step {n}: {message}', { n, message: known[rest] })
+  const url = /^(\w+) URL (is required|must be http\/https|must not contain credentials|invalid)$/.exec(rest)
+  if (url) {
+    const problems: Record<string, string> = {
+      'is required': t('is required'), 'must be http/https': t('must be http/https'),
+      'must not contain credentials': t('must not contain credentials'), invalid: t('invalid'),
+    }
+    return t('Step {n}: {action} URL {problem}', { n, action: url[1], problem: problems[url[2]!] })
+  }
+  return message
+}
 
+const { t } = (useI18n as any)()
 const { canEdit } = useWorkspace()
 const toast = useToast()
 const variableHint = '{{' + 'variable' + '}}'
@@ -405,9 +442,9 @@ async function startRecordingSession(): Promise<void> {
     recordSession.value = response.data.sessionId
     recordScreenshot.value = response.data.screenshot
     recordSteps.value = response.data.steps
-    recordDetail.value = 'Recording started — click the image to add steps.'
+    recordDetail.value = t('Recording started — click the image to add steps.')
   } catch (error: any) {
-    recordError.value = error?.data?.message || error?.message || 'Could not start recording.'
+    recordError.value = error?.data?.message || error?.message || t('Could not start recording.')
   } finally { recordBusy.value = false }
 }
 
@@ -422,13 +459,13 @@ async function sendRecordAction(body: Record<string, unknown>): Promise<void> {
     recordSteps.value = response.data.steps
     recordDetail.value = response.data.detail
   } catch (error: any) {
-    recordError.value = error?.data?.message || error?.message || 'Action failed.'
+    recordError.value = error?.data?.message || error?.message || t('Action failed.')
   } finally { recordBusy.value = false }
 }
 
 function onRecordClick(event: MouseEvent): void {
   if (recordMode.value === 'assertText' && !recordAssertText.value.trim()) {
-    recordError.value = 'Enter expected text before recording an Assert text step.'
+    recordError.value = t('Enter expected text before recording an Assert text step.')
     return
   }
   const image = event.currentTarget as HTMLImageElement
@@ -468,7 +505,7 @@ async function stopRecordingSession(): Promise<void> {
     recordingOpen.value = false
     resetRecorder()
   } catch (error: any) {
-    recordError.value = error?.data?.message || 'Could not stop recording.'
+    recordError.value = error?.data?.message || t('Could not stop recording.')
   } finally { recordBusy.value = false }
 }
 
@@ -480,9 +517,9 @@ async function undoLastRecordedStep(): Promise<void> {
     const response = await $fetch<{ data: { steps: typeof recordSteps.value } }>(
       `/api/v1/browser-flows/record/${encodeURIComponent(recordSession.value)}/undo`, { method: 'POST' })
     recordSteps.value = response.data.steps
-    recordDetail.value = 'Removed last step.'
+    recordDetail.value = t('Removed last step.')
   } catch (error: any) {
-    recordError.value = error?.data?.message || error?.message || 'Undo failed.'
+    recordError.value = error?.data?.message || error?.message || t('Undo failed.')
   } finally { recordBusy.value = false }
 }
 
@@ -503,7 +540,7 @@ function useRecordedSteps(): void {
     void $fetch(`/api/v1/browser-flows/record/${encodeURIComponent(sessionId)}/stop`, { method: 'POST' }).catch(() => {})
   }
   formError.value = ''
-  formNotice.value = 'Loaded recorded steps — review selectors before saving.'
+  formNotice.value = t('Loaded recorded steps — review selectors before saving.')
 }
 const trial = ref<TrialResult | null>(null)
 const flows = ref<FlowRow[]>([])
@@ -544,16 +581,16 @@ watch([name, url, steps], () => { formError.value = '' }, { deep: true })
 
 function stepIssue(index: number): string | null { return stepIssues.value[index] || null }
 function valuePlaceholder(action: string): string {
-  if (action === 'fill') return 'text to type'
-  if (action === 'selectOption') return 'option value'
-  if (action === 'assertText') return 'expected text'
-  if (action === 'assertValue') return 'expected value'
-  if (action === 'assertCount') return 'expected element count'
-  if (action === 'goto') return 'optional URL override'
-  if (action === 'assertUrl') return 'expected URL fragment'
-  if (action === 'assertTitle') return 'expected title fragment'
-  if (action === 'press') return 'key, e.g. Enter'
-  if (action === 'waitForTimeout') return 'ms (0–30000)'
+  if (action === 'fill') return t('text to type')
+  if (action === 'selectOption') return t('option value')
+  if (action === 'assertText') return t('expected text')
+  if (action === 'assertValue') return t('expected value')
+  if (action === 'assertCount') return t('expected element count')
+  if (action === 'goto') return t('optional URL override')
+  if (action === 'assertUrl') return t('expected URL fragment')
+  if (action === 'assertTitle') return t('expected title fragment')
+  if (action === 'press') return t('key, e.g. Enter')
+  if (action === 'waitForTimeout') return t('ms (0–30000)')
   return '—'
 }
 function applySample(): void {
@@ -565,7 +602,7 @@ function applySample(): void {
   steps.value = sample.steps
   trial.value = null
   formError.value = ''
-  formNotice.value = `Loaded “${templates.find(t => t.id === sampleId.value)?.label}” — adjust selectors and values for your app.`
+  formNotice.value = t('Loaded “{name}” — adjust selectors and values for your app.', { name: t(templates.find(tpl => tpl.id === sampleId.value)?.label || '') })
 }
 function addStep(): void {
   if (steps.value.length >= 20) return
@@ -588,7 +625,7 @@ function payload(): Record<string, unknown> | null {
       name: name.value, url: url.value, steps: steps.value, interval: interval.value,
     })
   } catch (error: any) {
-    formError.value = error?.message || 'Invalid browser flow'
+    formError.value = error?.message || t('Invalid browser flow')
     return null
   }
 }
@@ -600,7 +637,7 @@ async function runTrial(body: Record<string, unknown>): Promise<void> {
     const result = await $fetch<{ ok: boolean; data: TrialResult }>('/api/v1/monitors/test', { method: 'POST', body })
     trial.value = result.data
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Flow test failed.'
+    formError.value = error?.data?.message || error?.message || t('Flow test failed.')
   } finally {
     busy.value = false
   }
@@ -618,10 +655,10 @@ async function saveFlow(): Promise<void> {
   formNotice.value = ''
   try {
     await $fetch('/api/v1/monitors', { method: 'POST', body })
-    toast.add({ title: 'Browser flow saved', color: 'success' })
+    toast.add({ title: t('Browser flow saved'), color: 'success' })
     await load()
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not save flow.'
+    formError.value = error?.data?.message || error?.message || t('Could not save flow.')
   } finally {
     busy.value = false
   }
@@ -652,9 +689,9 @@ async function changeFlowSchedule(flow: FlowRow, event: Event): Promise<void> {
   const body: Record<string, unknown> = interval === 0 ? { active: false } : { active: true, interval }
   try {
     await $fetch(`/api/v1/monitors/${flow.id}`, { method: 'PUT', body })
-    toast.add({ title: interval === 0 ? 'Flow paused' : 'Flow schedule updated', color: 'success' })
+    toast.add({ title: interval === 0 ? t('Flow paused') : t('Flow schedule updated'), color: 'success' })
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not update flow schedule.'
+    formError.value = error?.data?.message || error?.message || t('Could not update flow schedule.')
   } finally {
     scheduleSavingId.value = null
     await load()
@@ -667,7 +704,7 @@ async function testSaved(id: number): Promise<void> {
     try { startUrl = JSON.parse(detail.data.body || '{}').startUrl || '' } catch { startUrl = '' }
     await runTrial({ ...detail.data, ...(startUrl ? { url: startUrl } : {}) } as Record<string, unknown>)
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not load flow.'
+    formError.value = error?.data?.message || error?.message || t('Could not load flow.')
   }
 }
 async function removeFlow(id: number): Promise<void> {
@@ -675,9 +712,9 @@ async function removeFlow(id: number): Promise<void> {
     await $fetch(`/api/v1/monitors/${id}`, { method: 'DELETE' })
     if (expandedFlowId.value === id) expandedFlowId.value = null
     await load()
-    toast.add({ title: 'Flow deleted', color: 'success' })
+    toast.add({ title: t('Flow deleted'), color: 'success' })
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not delete flow.'
+    formError.value = error?.data?.message || error?.message || t('Could not delete flow.')
   }
 }
 function moveStep(index: number, delta: number): void {
@@ -703,8 +740,8 @@ function formatRunTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function evidenceLabel(label: string): string {
-  if (label === 'flow-fail') return 'Latest failure'
-  if (label === 'flow-trace') return 'Latest successful run'
+  if (label === 'flow-fail') return t('Latest failure')
+  if (label === 'flow-trace') return t('Latest successful run')
   return label
 }
 function totalStepMs(artifact: FlowArtifact): number {
@@ -792,7 +829,7 @@ async function toggleResults(id: number): Promise<void> {
     resultsByFlow.value = { ...resultsByFlow.value, [id]: (result.data || []).filter(item => String(item.viewportLabel).startsWith('flow-')) }
   } catch (error: any) {
     resultsByFlow.value = { ...resultsByFlow.value, [id]: [] }
-    resultsError.value = error?.data?.message || error?.message || 'Could not load run evidence.'
+    resultsError.value = error?.data?.message || error?.message || t('Could not load run evidence.')
   } finally {
     resultsLoading.value = null
   }
@@ -820,10 +857,10 @@ async function duplicateFlow(flow: FlowRow): Promise<void> {
       url: definition.url, body: JSON.stringify(definition.body),
       interval: definition.interval, timeout: 30, method: 'GET', active: true,
     } })
-    toast.add({ title: 'Flow duplicated', color: 'success' })
+    toast.add({ title: t('Flow duplicated'), color: 'success' })
     await load()
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not duplicate flow.'
+    formError.value = error?.data?.message || error?.message || t('Could not duplicate flow.')
   } finally { busy.value = false }
 }
 
@@ -839,16 +876,16 @@ async function exportFlow(flow: FlowRow): Promise<void> {
     anchor.click()
     URL.revokeObjectURL(link)
   } catch (error: any) {
-    formError.value = error?.data?.message || error?.message || 'Could not export flow.'
+    formError.value = error?.data?.message || error?.message || t('Could not export flow.')
   }
 }
 
 function importFlow(): void {
   try {
     const parsed = JSON.parse(importJson.value)
-    if (!parsed || typeof parsed !== 'object') throw new Error('JSON must be an object')
+    if (!parsed || typeof parsed !== 'object') throw new Error(t('JSON must be an object'))
     const body = typeof parsed.body === 'string' ? JSON.parse(parsed.body) : parsed.body
-    if (!body || !Array.isArray(body.steps)) throw new Error('body.steps must be an array')
+    if (!body || !Array.isArray(body.steps)) throw new Error(t('body.steps must be an array'))
     name.value = String(parsed.name || '').slice(0, 200)
     url.value = String(parsed.url || body.startUrl || '').slice(0, 8192)
     const intervalValue = Number(parsed.interval)
@@ -859,10 +896,10 @@ function importFlow(): void {
       timeoutMs: step.timeoutMs === undefined ? null : Number(step.timeoutMs),
     }))
     formError.value = ''
-    formNotice.value = `Imported ${steps.value.length} steps as a draft. Review the inline validation, then save.`
+    formNotice.value = t('Imported {count} steps as a draft. Review the inline validation, then save.', { count: steps.value.length })
     trial.value = null
   } catch (error: any) {
-    formError.value = error?.message || 'Invalid flow JSON.'
+    formError.value = error?.message || t('Invalid flow JSON.')
     formNotice.value = ''
   }
 }

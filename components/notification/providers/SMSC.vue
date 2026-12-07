@@ -31,14 +31,14 @@ const charsetOptions = [
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Login" required>
+    <UFormField :label="$t('Login')" required>
       <UInput
         v-model="localConfig.smscLogin"
         required
       />
     </UFormField>
 
-    <UFormField label="Password" required>
+    <UFormField :label="$t('Password')" required>
       <UInput
         v-model="localConfig.smscPassword"
         type="password"
@@ -46,22 +46,22 @@ const charsetOptions = [
       />
     </UFormField>
 
-    <UFormField label="Phone Numbers" required>
+    <UFormField :label="$t('Phone Numbers')" required>
       <UInput
         v-model="localConfig.smscPhones"
-        placeholder="Comma-separated phone numbers"
+        :placeholder="$t('Comma-separated phone numbers')"
         required
       />
     </UFormField>
 
-    <UFormField label="Sender Name">
+    <UFormField :label="$t('Sender Name')">
       <UInput
         v-model="localConfig.smscSenderName"
-        placeholder="Your sender name"
+        :placeholder="$t('Your sender name')"
       />
     </UFormField>
 
-    <UFormField label="Charset">
+    <UFormField :label="$t('Charset')">
       <CommonAppSelect
         v-model="localConfig.smscCharset"
         value-key="value"

@@ -7,6 +7,7 @@
 definePageMeta({ layout: false })
 
 const route = useRoute()
+const { t } = (useI18n as any)()
 const slug = computed(() => String(route.params.slug || ''))
 const {
   config,
@@ -19,14 +20,14 @@ const {
   init,
 } = usePublicStatusPage(slug)
 
-const statusLabel: Record<string, string> = {
-  operational: 'All systems operational',
-  'degraded-performance': 'Degraded performance',
-  'partial-outage': 'Partial outage',
-  'major-outage': 'Major outage',
-  maintenance: 'Under maintenance',
-  unknown: 'Status unknown',
-}
+const statusLabel = computed<Record<string, string>>(() => ({
+  operational: t('All systems operational'),
+  'degraded-performance': t('Degraded performance'),
+  'partial-outage': t('Partial outage'),
+  'major-outage': t('Major outage'),
+  maintenance: t('Under maintenance'),
+  unknown: t('Status unknown'),
+}))
 const statusColor: Record<string, string> = {
   operational: '#10b981',
   'degraded-performance': '#f97316',
@@ -35,7 +36,7 @@ const statusColor: Record<string, string> = {
   maintenance: '#3b82f6',
   unknown: '#9ca3af',
 }
-const tone = computed(() => statusLabel[overallStatusType.value] || statusLabel.unknown!)
+const tone = computed(() => statusLabel.value[overallStatusType.value] || statusLabel.value.unknown!)
 const color = computed(() => statusColor[overallStatusType.value] || statusColor.unknown!)
 const monitors = computed(() => groups.value.flatMap(group => group.monitorList))
 const fullUrl = computed(() => `/status/${encodeURIComponent(slug.value)}`)
@@ -43,7 +44,7 @@ const latestUpdate = computed(() => incident.value?.updates?.at(-1) || null)
 const activeMaintenance = computed(() => (maintenanceList.value || []).find(row => row.status === 'under-maintenance') || null)
 
 useHead({
-  title: () => `${config.value?.title || 'Status'} · Status`,
+  title: () => `${config.value?.title || t('Status')} · ${t('Status')}`,
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 
@@ -52,30 +53,30 @@ onMounted(async () => { await init() })
 
 <template>
   <main class="sw-embed">
-    <div v-if="passwordRequired" class="sw-note">This status page is password protected and cannot be embedded.</div>
+    <div v-if="passwordRequired" class="sw-note">{{ $t('This status page is password protected and cannot be embedded.') }}</div>
     <div v-else-if="error" class="sw-note">{{ error }}</div>
     <template v-else>
       <header class="sw-head">
         <div>
-          <strong class="sw-title">{{ config?.title || 'Status' }}</strong>
+          <strong class="sw-title">{{ config?.title || $t('Status') }}</strong>
           <span class="sw-dot" :style="{ background: color }" aria-hidden="true"></span>
           <span class="sw-tone">{{ tone }}</span>
         </div>
-        <a class="sw-link" :href="fullUrl" target="_blank" rel="noopener noreferrer">Details ↗</a>
+        <a class="sw-link" :href="fullUrl" target="_blank" rel="noopener noreferrer">{{ $t('Details') }} ↗</a>
       </header>
       <div v-if="activeMaintenance" class="sw-banner sw-maintenance">🔧 {{ activeMaintenance.title }}</div>
       <div v-else-if="incident" class="sw-banner" :class="`sw-${incident.style}`">
         <span class="sw-banner-title">{{ incident.title }}</span>
         <span v-if="latestUpdate" class="sw-banner-update">{{ latestUpdate.status }}: {{ latestUpdate.message }}</span>
       </div>
-      <div v-if="!config && !groups.length" class="sw-note">Loading…</div>
+      <div v-if="!config && !groups.length" class="sw-note">{{ $t('Loading…') }}</div>
       <ul v-else class="sw-list">
         <li v-for="monitor in monitors" :key="monitor.id" class="sw-row">
           <span class="sw-monitor-dot" :style="{ background: monitor.heartbeats?.at(-1)?.status === 0 ? '#ef4444' : monitor.heartbeats?.at(-1)?.status === 1 ? '#10b981' : '#9ca3af' }"></span>
           <span class="sw-name">{{ monitor.name }}</span>
           <span v-if="recentAveragePing(monitor.heartbeats) !== null" class="sw-uptime">{{ recentAveragePing(monitor.heartbeats) }}{{ (monitor.heartbeats || []).some((beat: any) => /^AUDIT_/.test(String(beat?.checkCode || ''))) ? '/100' : ' ms' }}</span>
-          <span v-if="typeof monitor.uptime7 === 'number'" class="sw-uptime" title="7-day uptime">7d {{ monitor.uptime7.toFixed(2) }}%</span>
-          <span v-if="typeof monitor.uptime30 === 'number'" class="sw-uptime" title="30-day uptime">30d {{ monitor.uptime30.toFixed(2) }}%</span>
+          <span v-if="typeof monitor.uptime7 === 'number'" class="sw-uptime" :title="$t('7-day uptime')">{{ $t('7d') }} {{ monitor.uptime7.toFixed(2) }}%</span>
+          <span v-if="typeof monitor.uptime30 === 'number'" class="sw-uptime" :title="$t('30-day uptime')">{{ $t('30d') }} {{ monitor.uptime30.toFixed(2) }}%</span>
           <span v-if="typeof monitor.uptime24 === 'number'" class="sw-uptime">{{ monitor.uptime24.toFixed(2) }}%</span>
         </li>
       </ul>

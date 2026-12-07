@@ -22,7 +22,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="localConfig.bitrix24WebhookURL"
         placeholder="https://your-company.bitrix24.com/rest/..."
@@ -30,19 +30,19 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Create a webhook in Bitrix24 → Applications → Webhooks
+          {{ $t('Create a webhook in Bitrix24 → Applications → Webhooks') }}
         </span>
       </template>
     </UFormField>
 
-    <UFormField label="User ID">
+    <UFormField :label="$t('User ID')">
       <UInput
         v-model="localConfig.bitrix24UserID"
-        placeholder="Target user ID"
+        :placeholder="$t('Target user ID')"
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Leave empty to send to all users with access
+          {{ $t('Leave empty to send to all users with access') }}
         </span>
       </template>
     </UFormField>

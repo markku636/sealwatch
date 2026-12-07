@@ -1,51 +1,51 @@
 <template>
   <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    role="dialog" aria-modal="true" aria-label="Website audit" @click.self="close">
+    role="dialog" aria-modal="true" :aria-label="$t('Website audit')" @click.self="close">
     <div class="card w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-4 mb-5">
         <div>
-          <h2 class="text-lg font-semibold text-highlighted">Website audit</h2>
-          <p class="text-sm text-toned mt-1">One-shot checks: HTTP, TLS, DNS, security headers, metadata and local links.</p>
+          <h2 class="text-lg font-semibold text-highlighted">{{ $t('Website audit') }}</h2>
+          <p class="text-sm text-toned mt-1">{{ $t('One-shot checks: HTTP, TLS, DNS, security headers, metadata and local links.') }}</p>
         </div>
-        <button type="button" class="text-toned hover:text-highlighted text-xl leading-none" aria-label="Close" @click="close">&times;</button>
+        <button type="button" class="text-toned hover:text-highlighted text-xl leading-none" :aria-label="$t('Close')" @click="close">&times;</button>
       </div>
 
       <form class="space-y-3" @submit.prevent="run">
         <label class="block">
-          <span class="text-sm text-toned">Website URL</span>
+          <span class="text-sm text-toned">{{ $t('Website URL') }}</span>
           <input v-model="url" type="url" inputmode="url" required maxlength="8192" autofocus
-            placeholder="https://example.com" aria-label="Audit URL" class="input-field mt-1" />
+            placeholder="https://example.com" :aria-label="$t('Audit URL')" class="input-field mt-1" />
         </label>
         <label class="block">
-          <span class="text-sm text-toned">Expected keyword <span class="text-tertiary">(optional)</span></span>
-          <input v-model="keyword" type="text" maxlength="200" aria-label="Expected keyword"
+          <span class="text-sm text-toned">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></span>
+          <input v-model="keyword" type="text" maxlength="200" :aria-label="$t('Expected keyword')"
             placeholder="Welcome" class="input-field mt-1" />
         </label>
         <div class="flex flex-wrap gap-3">
           <label v-for="item in checkOptions" :key="item.id" class="flex items-center gap-1 text-sm text-toned">
-            <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="`Enable ${item.id} check`" />
+            <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="$t('Enable {name} check', { name: item.id })" />
             {{ $t(item.label) }}
           </label>
         </div>
         <label class="block">
-          <span class="text-sm text-toned">Expected HTTP status <span class="text-tertiary">(optional, e.g. 404 for an API)</span></span>
-          <input v-model.number="expectedStatus" type="number" min="100" max="599" aria-label="Expected HTTP status"
+          <span class="text-sm text-toned">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional, e.g. 404 for an API)') }}</span></span>
+          <input v-model.number="expectedStatus" type="number" min="100" max="599" :aria-label="$t('Expected HTTP status')"
             placeholder="200" class="input-field mt-1 w-40" />
         </label>
         <label class="block">
-          <span class="text-sm text-toned">Schedule threshold <span class="text-tertiary">(0–100, default 60)</span></span>
-          <input v-model.number="minScore" type="number" min="0" max="100" aria-label="Minimum score"
+          <span class="text-sm text-toned">{{ $t('Schedule threshold') }} <span class="text-tertiary">{{ $t('(0–100, default 60)') }}</span></span>
+          <input v-model.number="minScore" type="number" min="0" max="100" :aria-label="$t('Minimum score')"
             class="input-field mt-1 w-40" />
         </label>
         <p class="text-xs text-tertiary" data-testid="threshold-note">{{ $t('The threshold uses the overall score. Category scores (performance, SEO, security, best practices) are shown for guidance and do not decide UP or DOWN.') }}</p>
         <p v-if="error" role="alert" class="text-sm text-red-400">{{ error }}</p>
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" class="btn btn-secondary" @click="close">Close</button>
+          <button type="button" class="btn btn-secondary" @click="close">{{ $t('Close') }}</button>
           <button type="button" class="btn btn-secondary" :disabled="busy || !url" @click="schedule">
-            Schedule (daily)
+            {{ $t('Schedule (daily)') }}
           </button>
           <button type="submit" class="btn btn-primary" :disabled="busy || !url">
-            {{ busy ? 'Auditing…' : 'Run audit' }}
+            {{ busy ? $t('Auditing…') : $t('Run audit') }}
           </button>
         </div>
       </form>
@@ -98,6 +98,7 @@ interface AuditReportView {
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (event: 'close'): void }>()
 
+const { t } = (useI18n as any)()
 const toast = useToast()
 const url = ref('')
 const keyword = ref('')
@@ -148,7 +149,7 @@ async function run(): Promise<void> {
     })
     report.value = response.data
   } catch (caught: any) {
-    error.value = caught?.data?.message || caught?.message || 'Audit failed.'
+    error.value = caught?.data?.message || caught?.message || t('Audit failed.')
   } finally {
     busy.value = false
   }
@@ -166,17 +167,17 @@ async function schedule(): Promise<void> {
       method: 'POST',
       body: { name: `Audit · ${name.slice(0, 160)}`, type: 'site-audit', url: url.value.trim(), body: JSON.stringify(config), interval: 86400, timeout: 30, method: 'GET', active: true },
     })
-    toast.add({ title: 'Audit scheduled', description: 'Runs once a day; score becomes the monitor heartbeat.', color: 'success' })
+    toast.add({ title: t('Audit scheduled'), description: t('Runs once a day; score becomes the monitor heartbeat.'), color: 'success' })
     emit('close')
   } catch (caught: any) {
-    error.value = caught?.data?.message || caught?.message || 'Could not schedule audit.'
+    error.value = caught?.data?.message || caught?.message || t('Could not schedule audit.')
   } finally {
     busy.value = false
   }
 }
 
 function statusLabel(status: string): string {
-  return { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'N/A' }[status] || status.toUpperCase()
+  return { pass: t('PASS'), warn: t('WARN'), fail: t('FAIL'), skip: t('N/A') }[status] || status.toUpperCase()
 }
 function badgeClass(status: string): string {
   return {

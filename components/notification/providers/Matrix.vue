@@ -32,7 +32,7 @@ const config = computed({
     </UFormField>
 
     <!-- Internal Room ID -->
-    <UFormField label="Internal Room ID" required>
+    <UFormField :label="$t('Internal Room ID')" required>
       <UInput
         v-model="config.internalRoomId"
         placeholder="!roomid:matrix.org"
@@ -46,7 +46,7 @@ const config = computed({
     </UFormField>
 
     <!-- Access Token -->
-    <UFormField label="Access Token" required>
+    <UFormField :label="$t('Access Token')" required>
       <UInput
         v-model="config.accessToken"
         type="password"

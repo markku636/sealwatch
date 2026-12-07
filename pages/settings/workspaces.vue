@@ -28,7 +28,7 @@
             </div>
             <form class="flex flex-wrap gap-3 mt-3" @submit.prevent="saveMember">
               <input v-model="memberName" required class="field flex-1 min-w-48" :placeholder="$t('Existing account username')" :aria-label="$t('Member username')">
-              <CommonAppNativeSelect v-model="memberRole" class="field" :aria-label="$t('Member role')"><option>viewer</option><option>editor</option><option>owner</option></CommonAppNativeSelect>
+              <CommonAppNativeSelect v-model="memberRole" class="field" :aria-label="$t('Member role')"><option value="viewer">{{ $t('viewer') }}</option><option value="editor">{{ $t('editor') }}</option><option value="owner">{{ $t('owner') }}</option></CommonAppNativeSelect>
               <UButton type="submit" :loading="busy">{{ $t('Add / update member') }}</UButton>
             </form>
           </div>
@@ -48,7 +48,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-medium">{{ $t('Environment variables') }} <span class="text-xs text-secondary">({{ variableDraftCount }}/200)</span></h3>
-                <p class="text-xs text-secondary mt-1">Use <code v-pre>{{variableName}}</code> in URLs, headers and bodies. Values are stored as a JSON object. Saving reschedules every monitor in this environment.</p>
+                <p class="text-xs text-secondary mt-1"><i18n-t keypath="Use {placeholder} in URLs, headers and bodies. Values are stored as a JSON object. Saving reschedules every monitor in this environment." tag="span" scope="global"><template #placeholder><code v-pre>{{variableName}}</code></template></i18n-t></p>
               </div>
               <div class="flex items-center gap-3">
                 <button type="button" class="text-xs text-primary hover:underline" @click="selectEditingEnvironment()">{{ $t('Reset changes') }}</button>
@@ -114,6 +114,7 @@ import { isValidVariableName, useEnvironmentVariables, validateVariableMap } fro
 import { previewEnvironmentVariables } from '~/utils/variable-preview'
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const route = useRoute()
 const { current, canManage, load, change } = useWorkspace()
 const { environments, load: loadEnvironments, selected: selectedEnvironmentOf, saveEnvironment, reset: resetEnvironments } = useEnvironmentVariables()
@@ -141,8 +142,8 @@ const previewResult = computed(() => {
 
 async function copyToken(name: string) {
   const token = `{{${name.trim()}}}`
-  try { await navigator.clipboard.writeText(token); notice.value = `Copied ${token}` }
-  catch { error.value = 'Clipboard unavailable; select and copy the name manually.' }
+  try { await navigator.clipboard.writeText(token); notice.value = t('Copied {token}', { token }) }
+  catch { error.value = t('Clipboard unavailable; select and copy the name manually.') }
 }
 const workspaceName = ref(''), environmentName = ref(''), memberName = ref(''), memberRole = ref('viewer')
 const secretName = ref(''), secretValue = ref(''), accountName = ref(''), accountPassword = ref('')
@@ -180,13 +181,13 @@ watch(() => current.value?.id, (id, previous) => {
   ++refreshSequence; members.value = []; resetEnvironments(); editingEnvironmentId.value = undefined
   variableRows.value = []; rawJson.value = '{}'; rawMode.value = false
   secretName.value = ''; secretValue.value = ''; error.value = ''; notice.value = ''
-  if (import.meta.client && previous) void refresh().catch(() => { if (current.value?.id === id) error.value = 'Unable to load workspace' })
+  if (import.meta.client && previous) void refresh().catch(() => { if (current.value?.id === id) error.value = t('Unable to load workspace') })
 }, { flush: 'sync' })
 
 async function act(action: () => Promise<unknown>) {
   const id = current.value?.id; busy.value = true; error.value = ''; notice.value = ''
-  try { await action(); await load(); if (current.value?.id === id) { await refresh(); notice.value = 'Saved'; toast.add({ title: 'Success', description: 'Saved', color: 'success' }) } }
-  catch (e: any) { if (current.value?.id === id) { error.value = e?.data?.message || e?.message || 'Unable to save'; toast.add({ title: 'Error', description: error.value, color: 'error' }) } }
+  try { await action(); await load(); if (current.value?.id === id) { await refresh(); notice.value = t('Saved'); toast.add({ title: t('Success'), description: t('Saved'), color: 'success' }) } }
+  catch (e: any) { if (current.value?.id === id) { error.value = e?.data?.message || e?.message || t('Unable to save'); toast.add({ title: t('Error'), description: error.value, color: 'error' }) } }
   finally { busy.value = false }
 }
 
@@ -208,7 +209,7 @@ async function saveVariables() {
       for (const row of variableRows.value) {
         const key = row.key.trim()
         if (!key) continue
-        if (!isValidVariableName(key)) throw new Error(`Invalid variable name: ${key}`)
+        if (!isValidVariableName(key)) throw new Error(t('Invalid variable name: {key}', { key }))
         values[key] = String(row.value)
       }
     }
@@ -231,7 +232,7 @@ onMounted(async () => {
   try {
     await load(); await refresh()
     platformAdmin.value = !!(await $fetch<{ data?: { platformAdmin?: boolean } }>('/api/auth/session')).data?.platformAdmin
-  } catch { error.value = 'Unable to load workspace' }
+  } catch { error.value = t('Unable to load workspace') }
 })
 </script>
 <style scoped>

@@ -14,6 +14,8 @@ export interface SecurityGateOptions {
   failOn: SecurityScanSeverity
   /** 已接受風險、不擋的規則 id（例如 `headers.csp.missing`）。 */
   ignoreRules?: string[]
+  /** S2：個別發現已分流（接受風險／誤報）的 finding key，只跳過那一筆。 */
+  ignoreKeys?: string[]
 }
 
 export interface SecurityGateResult {
@@ -29,12 +31,13 @@ export interface SecurityGateResult {
 export function evaluateGate(findings: Pick<SecurityFinding, 'key' | 'rule' | 'severity'>[], options: SecurityGateOptions): SecurityGateResult {
   const threshold = severityRank(options.failOn)
   const ignore = new Set(options.ignoreRules || [])
+  const ignoreKeys = new Set(options.ignoreKeys || [])
   const blocking = Object.fromEntries(SECURITY_SCAN_SEVERITIES.map(s => [s, 0])) as Record<SecurityScanSeverity, number>
   const blockingKeys: string[] = []
   let ignored = 0
   for (const finding of findings) {
     if (severityRank(finding.severity) < threshold) continue
-    if (ignore.has(finding.rule)) { ignored++; continue }
+    if (ignore.has(finding.rule) || ignoreKeys.has(finding.key)) { ignored++; continue }
     blocking[finding.severity]++
     if (blockingKeys.length < 50) blockingKeys.push(finding.key)
   }

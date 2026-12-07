@@ -22,19 +22,19 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.wpushAPIkey"
         type="password"
-        placeholder="Your WPush API key"
+        :placeholder="$t('Your WPush API key')"
         required
       />
     </UFormField>
 
-    <UFormField label="Channel">
+    <UFormField :label="$t('Channel')">
       <UInput
         v-model="localConfig.wpushChannel"
-        placeholder="Optional channel name"
+        :placeholder="$t('Optional channel name')"
       />
     </UFormField>
   </div>

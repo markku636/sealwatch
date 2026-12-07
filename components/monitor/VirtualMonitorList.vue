@@ -2,6 +2,8 @@
 import { useVirtualList } from '@vueuse/core'
 import type { Monitor } from '~/types'
 
+const { t } = (useI18n as any)()
+
 interface Props {
   monitors: Monitor[]
   loading?: boolean
@@ -46,8 +48,8 @@ function getStatusColor(monitor: Monitor): string {
 }
 
 function getStatusText(monitor: Monitor): string {
-  if (!monitor.active) return 'Paused'
-  return 'Up'
+  if (!monitor.active) return t('Paused')
+  return t('Up')
 }
 
 function handleSelect(monitor: Monitor) {
@@ -89,15 +91,15 @@ defineExpose({
       class="text-center py-12 text-gray-500"
     >
       <UIcon name="i-heroicons-server" class="w-12 h-12 mx-auto mb-4 text-gray-300" />
-      <p>No monitors found</p>
+      <p>{{ $t('No monitors found') }}</p>
     </div>
 
     <!-- Virtual List -->
     <template v-else>
       <!-- 列表統計 -->
       <div class="flex items-center justify-between px-3 py-2 text-sm text-secondary border-b border-default">
-        <span>{{ monitors.length }} monitors</span>
-        <span class="text-xs text-tertiary">Virtual scroll enabled</span>
+        <span>{{ $t('{count} monitors', { count: monitors.length }) }}</span>
+        <span class="text-xs text-tertiary">{{ $t('Virtual scroll enabled') }}</span>
       </div>
 
       <!-- 虛擬捲軸容器 -->
@@ -150,17 +152,17 @@ defineExpose({
             <UDropdownMenu
               :items="[
                 [{
-                  label: monitor.active ? 'Pause' : 'Resume',
+                  label: monitor.active ? $t('Pause') : $t('Resume'),
                   icon: monitor.active ? 'i-heroicons-pause' : 'i-heroicons-play',
                   onSelect: () => monitor.active ? emit('pause', monitor) : emit('resume', monitor)
                 },
                 {
-                  label: 'Edit',
+                  label: $t('Edit'),
                   icon: 'i-heroicons-pencil',
                   to: `/monitors/${monitor.id}/edit`
                 }],
                 [{
-                  label: 'Delete',
+                  label: $t('Delete'),
                   icon: 'i-heroicons-trash',
                   color: 'error',
                   onSelect: () => emit('delete', monitor)

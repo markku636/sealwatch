@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -26,8 +28,8 @@ onMounted(() => {
 })
 
 const apiVersionOptions = [
-  { label: 'v1 (Legacy)', value: 'v1' },
-  { label: 'v2 (Recommended)', value: 'v2' }
+  { label: t('v1 (Legacy)'), value: 'v1' },
+  { label: t('v2 (Recommended)'), value: 'v2' }
 ]
 
 const soundOptions = [

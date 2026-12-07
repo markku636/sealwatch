@@ -1,18 +1,18 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h4 class="font-medium">HTTP Headers</h4>
+      <h4 class="font-medium">{{ $t('HTTP Headers') }}</h4>
       <UButton 
         icon="i-heroicons-plus" 
         size="sm"
         @click="addHeader"
       >
-        Add Header
+        {{ $t('Add Header') }}
       </UButton>
     </div>
 
     <div v-if="headers.length === 0" class="text-center py-4 text-gray-500">
-      No custom headers defined
+      {{ $t('No custom headers defined') }}
     </div>
 
     <div v-else class="space-y-2">
@@ -30,7 +30,7 @@
         <span class="text-gray-600 dark:text-gray-400">:</span>
         <UInput 
           v-model="header.value"
-          placeholder="Header value"
+          :placeholder="$t('Header value')"
           class="flex-1"
           @blur="emitUpdate"
         />

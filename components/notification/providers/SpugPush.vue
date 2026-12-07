@@ -21,10 +21,10 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Template Key" required>
+    <UFormField :label="$t('Template Key')" required>
       <UInput
         v-model="localConfig.spugpushTemplateKey"
-        placeholder="Your SpugPush template key"
+        :placeholder="$t('Your SpugPush template key')"
         required
       />
     </UFormField>

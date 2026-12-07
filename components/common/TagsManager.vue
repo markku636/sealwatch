@@ -99,7 +99,7 @@ const predefinedColors = [
           size="sm"
           icon="i-heroicons-plus"
         >
-          Add Tag
+          {{ $t('Add Tag') }}
         </UButton>
 
         <template #content>
@@ -128,25 +128,25 @@ const predefinedColors = [
         icon="i-heroicons-tag"
         @click="showAddDialog = true"
       >
-        Create New
+        {{ $t('Create New') }}
       </UButton>
     </div>
 
     <!-- Create Tag Dialog -->
     <UModal v-model:open="showAddDialog">
       <template #header>
-        <h3 class="text-lg font-semibold">Create New Tag</h3>
+        <h3 class="text-lg font-semibold">{{ $t('Create New Tag') }}</h3>
       </template>
 
       <div class="p-4 space-y-4">
-        <UFormField label="Tag Name" required>
+        <UFormField :label="$t('Tag Name')" required>
           <UInput
             v-model="newTagName"
-            placeholder="e.g., Production"
+            :placeholder="$t('e.g., Production')"
           />
         </UFormField>
 
-        <UFormField label="Color">
+        <UFormField :label="$t('Color')">
           <div class="flex flex-wrap gap-2">
             <button
               v-for="color in predefinedColors"
@@ -168,10 +168,10 @@ const predefinedColors = [
       <template #footer>
         <div class="flex justify-end gap-2">
           <UButton variant="ghost" @click="showAddDialog = false">
-            Cancel
+            {{ $t('Cancel') }}
           </UButton>
           <UButton @click="createTag">
-            Create Tag
+            {{ $t('Create Tag') }}
           </UButton>
         </div>
       </template>

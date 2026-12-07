@@ -29,7 +29,7 @@ const platformOptions = [
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Gorush Server URL" required>
+    <UFormField :label="$t('Gorush Server URL')" required>
       <UInput
         v-model="localConfig.gorushServerURL"
         placeholder="https://gorush.example.com"
@@ -37,7 +37,7 @@ const platformOptions = [
       />
     </UFormField>
 
-    <UFormField label="Platform" required>
+    <UFormField :label="$t('Platform')" required>
       <CommonAppSelect
         v-model="localConfig.gorushPlatform"
         value-key="value"
@@ -45,10 +45,10 @@ const platformOptions = [
       />
     </UFormField>
 
-    <UFormField label="Device Token" required>
+    <UFormField :label="$t('Device Token')" required>
       <UInput
         v-model="localConfig.gorushDeviceToken"
-        placeholder="Your device token"
+        :placeholder="$t('Your device token')"
         required
       />
     </UFormField>

@@ -3,7 +3,7 @@
     <p v-if="currentWorkspace?.role === 'viewer'" role="status" class="text-muted">{{ $t('This workspace is read-only.') }}</p>
     <div v-if="initialData?.id" class="section-card space-y-2">
       <p>{{ $t('Request values are write-only. Leave blank fields to keep their current values; enter a complete replacement to update them.') }}</p>
-      <label v-for="key in configuredFields" :key="key" class="block text-sm"><input v-model="clearSecrets" type="checkbox" :value="key" class="mr-2"> Clear configured {{ key }}</label>
+      <label v-for="key in configuredFields" :key="key" class="block text-sm"><input v-model="clearSecrets" type="checkbox" :value="key" class="mr-2"> {{ $t('Clear configured {key}', { key }) }}</label>
     </div>
     <!-- Basic Info -->
     <div class="section-card">
@@ -12,13 +12,13 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">{{ $t('Monitor Type') }} <span class="text-red-400">*</span></label>
-          <CommonAppNativeSelect v-model="form.type" aria-label="Monitor type" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.type" :aria-label="$t('Monitor type')" class="select-field" :disabled="loading">
             <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
-              {{ type.label }}{{ RUNTIME_SUPPORTED.includes(type.value) ? '' : ' (unsupported)' }}
+              {{ RUNTIME_SUPPORTED.includes(type.value) ? type.label : $t('{label} (unsupported)', { label: type.label }) }}
             </option>
           </CommonAppNativeSelect>
           <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">{{ $t('This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.') }}</p>
-          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored. <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">Need multi-step collections &amp; reports? Use Bruno suites</NuxtLink></p>
+          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">{{ $t('Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored.') }} <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">{{ $t('Need multi-step collections & reports? Use Bruno suites') }}</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">{{ $t('The first check creates a baseline and shows UP; afterwards each viewport is compared against layout rules and screenshot differences. When a baseline becomes stale, accept the new baseline on the monitor detail page.') }}</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">{{ $t('A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.') }}</p>
         </div>
@@ -29,7 +29,7 @@
             v-model="form.name" 
             type="text" 
             class="input-field" 
-            placeholder="My Monitor"
+            :placeholder="$t('My Monitor')"
             :disabled="loading"
           />
         </div>
@@ -45,12 +45,12 @@
             :disabled="loading"
           />
           <p class="text-xs text-gray-400 mt-1">
-            Supports <code>&#123;&#123;variable&#125;&#125;</code> placeholders resolved from the workspace environment variables in Settings → Workspaces.
+            {{ $t('Supports {placeholder} placeholders resolved from the workspace environment variables in Settings → Workspaces.', { placeholder: variableToken }) }}
           </p>
           <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">{{ $t('This URL is Site A; set Site B and the minimum score in the Compare two sites section below.') }}</p>
           <p v-if="urlVariablePreview" class="text-xs mt-1" :class="urlVariablePreview.missing.length ? 'text-amber-500' : 'text-emerald-500'">
-            Resolved: <code class="break-all">{{ urlVariablePreview.preview }}</code>
-            <span v-if="urlVariablePreview.missing.length"> · Unknown: {{ urlVariablePreview.missing.join(', ') }}</span>
+            {{ $t('Resolved:') }} <code class="break-all">{{ urlVariablePreview.preview }}</code>
+            <span v-if="urlVariablePreview.missing.length"> · {{ $t('Unknown: {names}', { names: urlVariablePreview.missing.join(', ') }) }}</span>
           </p>
         </div>
 
@@ -101,7 +101,7 @@
     <!-- Bruno declarative request -->
     <div v-if="form.type === 'bruno'" class="section-card space-y-3">
       <h2 class="section-title">{{ $t('Bruno request') }}</h2>
-      <p class="text-sm text-secondary">Edit the declarative <code>.bru</code> request as raw text or with Bruno-style tabs. Scripts, tests and post-response variables are ignored. Variables use this environment's variables/secrets.</p>
+      <p class="text-sm text-secondary">{{ $t('Edit the declarative {file} request as raw text or with Bruno-style tabs. Scripts, tests and post-response variables are ignored. Variables use this environment\'s variables/secrets.', { file: '.bru' }) }}</p>
       <BrunoRequestEditor
         ref="brunoEditor"
         v-model="form.body"
@@ -120,7 +120,7 @@
       <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">{{ $t('Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).') }}</p>
       <p v-else class="text-sm text-secondary">{{ $t('This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.') }}</p>
       <label class="block text-sm">{{ $t('Configuration') }}
-        <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" aria-label="Checker JSON configuration"></textarea>
+        <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" :aria-label="$t('Checker JSON configuration')"></textarea>
       </label>
       <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
       <div class="flex flex-wrap gap-2">
@@ -136,11 +136,11 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">{{ $t('Site B URL') }} <span class="text-red-400">*</span></label>
-          <input v-model="compareUrlB" aria-label="Site B URL" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
+          <input v-model="compareUrlB" :aria-label="$t('Site B URL')" type="text" class="input-field" placeholder="https://other.example.com" :disabled="loading" />
         </div>
         <div class="form-group">
           <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
-          <input v-model.number="compareMinScore" aria-label="Minimum score (0-100)" type="number" min="0" max="100" class="input-field" :disabled="loading" />
+          <input v-model.number="compareMinScore" :aria-label="$t('Minimum score (0-100)')" type="number" min="0" max="100" class="input-field" :disabled="loading" />
         </div>
       </div>
       <p role="status" class="text-sm">{{ $t('Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.') }}</p>
@@ -296,7 +296,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">{{ $t('Method') }}</label>
-          <CommonAppNativeSelect v-model="form.method" aria-label="Method" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.method" :aria-label="$t('Method')" class="select-field" :disabled="loading">
             <option v-for="method in httpMethods" :key="method.value" :value="method.value">
               {{ method.label }}
             </option>
@@ -378,7 +378,7 @@
       <!-- Proxy Selection -->
       <div class="mt-4">
         <label class="input-label">{{ $t('Proxy') }}</label>
-        <CommonAppNativeSelect v-model="form.proxyId" aria-label="Proxy" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.proxyId" :aria-label="$t('Proxy')" class="select-field" :disabled="loading">
           <option :value="null">{{ $t('Direct connection') }}</option>
           <option v-if="form.proxyId" :value="form.proxyId" disabled>{{ $t('Previously configured proxy (unsupported)') }}</option>
         </CommonAppNativeSelect>
@@ -402,7 +402,7 @@
       <div class="mt-4">
         <label class="input-label">{{ $t('Max Redirects') }}</label>
         <input 
-          v-model.number="form.maxRedirects" aria-label="Max redirects" 
+          v-model.number="form.maxRedirects" :aria-label="$t('Max redirects')" 
           type="number" 
           class="input-field w-32" 
           min="0"
@@ -425,14 +425,14 @@
               v-model="header.key" 
               type="text" 
               class="input-field flex-1" 
-              placeholder="Header Name"
+              :placeholder="$t('Header Name')"
               :disabled="loading"
             />
             <input 
               v-model="header.value" 
               type="text" 
               class="input-field flex-1" 
-              placeholder="Header Value"
+              :placeholder="$t('Header Value')"
               :disabled="loading"
             />
             <button 
@@ -472,7 +472,7 @@
       <!-- Authentication Method -->
       <div class="mt-4">
         <label class="input-label">{{ $t('Authentication Method') }}</label>
-        <CommonAppNativeSelect v-model="form.authMethod" aria-label="Authentication method" class="select-field" :disabled="loading">
+        <CommonAppNativeSelect v-model="form.authMethod" :aria-label="$t('Authentication method')" class="select-field" :disabled="loading">
           <option value="">{{ $t('None') }}</option>
           <option value="basic">{{ $t('HTTP Basic Auth') }}</option>
           <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>{{ $t('Previously configured authentication (unsupported)') }}</option>
@@ -556,7 +556,7 @@
             v-model="form.oauthScopes" 
             type="text" 
             class="input-field" 
-            placeholder="read write (space separated)"
+            :placeholder="$t('read write (space separated)')"
             :disabled="loading"
           />
         </div>
@@ -620,7 +620,7 @@
             placeholder="$.data.status"
             :disabled="loading"
           />
-          <p class="text-xs text-gray-500 mt-1">Use JSONPath syntax (e.g., $.data.status)</p>
+          <p class="text-xs text-gray-500 mt-1">{{ $t('Use JSONPath syntax (e.g., $.data.status)') }}</p>
         </div>
 
         <div class="form-group md:col-span-2">
@@ -680,7 +680,7 @@
             v-model="form.grpcProtoContent" 
             class="input-field" 
             rows="6" 
-            placeholder="Paste your .proto file content here"
+            :placeholder="$t('Paste your .proto file content here')"
             :disabled="loading"
           ></textarea>
         </div>
@@ -820,7 +820,7 @@
             v-model="form.mqttSuccessMessage" 
             type="text" 
             class="input-field" 
-            placeholder="Expected message content"
+            :placeholder="$t('Expected message content')"
             :disabled="loading"
           />
         </div>
@@ -923,7 +923,7 @@
             v-model="form.expectedValue" 
             type="text" 
             class="input-field" 
-            placeholder="Optional expected value"
+            :placeholder="$t('Optional expected value')"
             :disabled="loading"
           />
         </div>
@@ -1080,7 +1080,7 @@
         <div class="form-group">
           <label class="input-label">{{ $t('Check Interval (seconds)') }}</label>
           <input 
-            v-model.number="form.interval" aria-label="Check interval (seconds)" 
+            v-model.number="form.interval" :aria-label="$t('Check interval (seconds)')" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1089,7 +1089,7 @@
         <div class="form-group">
           <label class="input-label">{{ $t('Timeout (seconds)') }}</label>
           <input 
-            v-model.number="form.timeout" aria-label="Timeout (seconds)" 
+            v-model.number="form.timeout" :aria-label="$t('Timeout (seconds)')" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1104,14 +1104,14 @@
             max="300000"
             class="input-field"
             :disabled="loading"
-            placeholder="Off"
+            :placeholder="$t('Off')"
           />
           <p class="text-xs text-secondary mt-1">{{ $t('Optional. Sends one alert per hour when a healthy check is slower than this.') }}</p>
         </div>
         <div class="form-group">
           <label class="input-label">{{ $t('Retry Interval (seconds)') }}</label>
           <input 
-            v-model.number="form.retryInterval" aria-label="Retry interval (seconds)" 
+            v-model.number="form.retryInterval" :aria-label="$t('Retry interval (seconds)')" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1120,7 +1120,7 @@
         <div class="form-group">
           <label class="input-label">{{ $t('Max Retries') }}</label>
           <input 
-            v-model.number="form.maxretries" aria-label="Max retries" 
+            v-model.number="form.maxretries" :aria-label="$t('Max retries')" 
             type="number" 
             class="input-field"
             :disabled="loading"
@@ -1158,7 +1158,7 @@
       <div class="mt-4">
         <label class="input-label">{{ $t('Resend Notification After N Minutes Still Down') }}</label>
         <input 
-          v-model.number="form.resendInterval" aria-label="Resend notification after N minutes still down" 
+          v-model.number="form.resendInterval" :aria-label="$t('Resend notification after N minutes still down')" 
           type="number" 
           class="input-field w-32"
           min="0"
@@ -1266,7 +1266,7 @@
     <div class="section-card">
       <h2 class="section-title">{{ $t('Parent Group') }}</h2>
       
-      <CommonAppNativeSelect v-model="form.parent" aria-label="Parent group" class="select-field" :disabled="loading">
+      <CommonAppNativeSelect v-model="form.parent" :aria-label="$t('Parent group')" class="select-field" :disabled="loading">
         <option :value="null">{{ $t('No Parent (Root)') }}</option>
         <option 
           v-for="group in availableGroups" 
@@ -1289,7 +1289,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label">{{ $t('Primary Node') }}</label>
-          <CommonAppNativeSelect v-model="form.nodeId" aria-label="Primary node" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.nodeId" :aria-label="$t('Primary node')" class="select-field" :disabled="loading">
             <option :value="null">{{ $t('Auto (Current Node)') }}</option>
             <option 
               v-for="node in clusterNodes" 
@@ -1304,7 +1304,7 @@
 
         <div class="form-group">
           <label class="input-label">{{ $t('Assigned Node (Override)') }}</label>
-          <CommonAppNativeSelect v-model="form.assignedNode" aria-label="Assigned node (override)" class="select-field" :disabled="loading">
+          <CommonAppNativeSelect v-model="form.assignedNode" :aria-label="$t('Assigned node (override)')" class="select-field" :disabled="loading">
             <option :value="null">{{ $t('Use Primary Node') }}</option>
             <option 
               v-for="node in clusterNodes" 
@@ -1326,7 +1326,7 @@
         v-model="form.description" 
         class="input-field" 
         rows="3" 
-        placeholder="Optional description"
+        :placeholder="$t('Optional description')"
         :disabled="loading"
       ></textarea>
     </div>
@@ -1361,6 +1361,7 @@ import { fetchAllMonitors } from '~/utils/status-page-picker'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 const { t } = (useI18n as any)()
+const variableToken = '{' + '{variable}' + '}'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
 // Local whitelist: the shared R1 type list also holds legacy/group/manual entries
 // that cannot be created from this form.
@@ -1676,37 +1677,37 @@ watch(() => form.type, async type => {
 
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
-const monitorTypes = [
+const monitorTypes = computed(() => [
   { value: 'http', label: 'HTTP(s)' },
   { value: 'keyword', label: 'HTTP(s) - Keyword' },
   { value: 'json-query', label: 'HTTP(s) - JSON Query' },
   { value: 'elk', label: 'ELK / Elasticsearch' },
-  { value: 'bruno', label: 'Bruno (.bru request)' },
-  { value: 'browser-flow', label: 'Browser flow (declarative steps)' },
-  { value: 'site-audit', label: 'Website audit (scored)' },
-  { value: 'site-compare', label: 'Compare two sites (scored)' },
-  { value: 'security-scan', label: 'Security scan (scored)' },
-  { value: 'composite', label: 'Composite (combine monitors)' },
+  { value: 'bruno', label: t('Bruno (.bru request)') },
+  { value: 'browser-flow', label: t('Browser flow (declarative steps)') },
+  { value: 'site-audit', label: t('Website audit (scored)') },
+  { value: 'site-compare', label: t('Compare two sites (scored)') },
+  { value: 'security-scan', label: t('Security scan (scored)') },
+  { value: 'composite', label: t('Composite (combine monitors)') },
   { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
-  { value: 'tcp', label: 'TCP Port' },
+  { value: 'tcp', label: t('TCP Port') },
   { value: 'ping', label: 'Ping' },
   { value: 'dns', label: 'DNS' },
   { value: 'push', label: 'Push' },
   { value: 'snmp', label: 'SNMP' },
-  { value: 'docker', label: 'Docker Container' },
+  { value: 'docker', label: t('Docker Container') },
   { value: 'mongodb', label: 'MongoDB' },
   { value: 'mysql', label: 'MySQL/MariaDB' },
   { value: 'postgres', label: 'PostgreSQL' },
   { value: 'sqlserver', label: 'SQL Server' },
   { value: 'redis', label: 'Redis' },
   { value: 'mqtt', label: 'MQTT' },
-  { value: 'kafka', label: 'Kafka Producer' },
+  { value: 'kafka', label: t('Kafka Producer') },
   { value: 'rabbitmq', label: 'RabbitMQ' },
-  { value: 'steam', label: 'Steam Game Server' },
-  { value: 'gamedig', label: 'Game Server (GameDig)' },
+  { value: 'steam', label: t('Steam Game Server') },
+  { value: 'gamedig', label: t('Game Server (GameDig)') },
   { value: 'radius', label: 'Radius' },
   { value: 'tailscale-ping', label: 'Tailscale Ping' },
-]
+])
 
 const httpMethods = [
   { value: 'GET', label: 'GET' },
@@ -1857,7 +1858,7 @@ const handleSubmit = async (trial=false) => {
   // UI-mode edits only live in the child component until serialized back to .bru.
   if (form.type === 'bruno' && brunoEditor.value?.sync) {
     try { await brunoEditor.value.sync() }
-    catch (failure: any) { trialError.value = failure?.message || 'Unable to serialize the Bruno request'; return }
+    catch (failure: any) { trialError.value = failure?.message || t('Unable to serialize the Bruno request'); return }
   }
   const data: any = {
     type: form.type,
@@ -1881,7 +1882,7 @@ const handleSubmit = async (trial=false) => {
   if (showAdvancedConfig.value) {
     try {
       const config = JSON.parse(form.body || '{}')
-      if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('root must be an object')
+      if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(t('root must be an object'))
       if (form.type === 'site-compare') {
         // site-compare's strict schema accepts only urlA/urlB/minScore plus the
         // optional scoring tweaks; keep those and drop any stray editor keys.
@@ -1903,7 +1904,7 @@ const handleSubmit = async (trial=false) => {
       }
       advancedConfigError.value = ''
     } catch (error: any) {
-      advancedConfigError.value = `Invalid JSON config: ${error?.message || String(error)}`
+      advancedConfigError.value = t('Invalid JSON config: {error}', { error: error?.message || String(error) })
       return
     }
   }
@@ -2151,7 +2152,7 @@ const handleSubmit = async (trial=false) => {
   if(trial){
     trialLoading.value=true;trialError.value='';trialResult.value=null
     try{const response=await $fetch<any>(props.initialData?.id?`/api/v1/monitors/${props.initialData.id}/test`:'/api/v1/monitors/test',{method:'POST',body:data});trialResult.value=response.data}
-    catch(error:any){trialError.value=error.data?.message||'Trial failed'}
+    catch(error:any){trialError.value=error.data?.message||t('Trial failed')}
     finally{trialLoading.value=false}
     return
   }

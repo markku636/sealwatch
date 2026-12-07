@@ -8,6 +8,8 @@ interface Config {
   flashdutySeverity?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -19,31 +21,31 @@ const localConfig = computed({
   set: (value: Config) => emit('update:modelValue', value)
 })
 
-const severityOptions = [
-  { label: 'Warning', value: 'Warning' },
-  { label: 'Critical', value: 'Critical' },
-  { label: 'Info', value: 'Info' },
+const severityOptions = computed(() => [
+  { label: t('Warning'), value: 'Warning' },
+  { label: t('Critical'), value: 'Critical' },
+  { label: t('Info'), value: 'Info' },
   { label: 'OK', value: 'OK' }
-]
+])
 </script>
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Integration Key" required>
+    <UFormField :label="$t('Integration Key')" required>
       <UInput
         v-model="localConfig.flashdutyIntegrationKey"
         type="password"
-        placeholder="Your FlashDuty integration key"
+        :placeholder="$t('Your FlashDuty integration key')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get the integration key from FlashDuty service settings
+          {{ $t('Get the integration key from FlashDuty service settings') }}
         </span>
       </template>
     </UFormField>
 
-    <UFormField label="Severity">
+    <UFormField :label="$t('Severity')">
       <CommonAppSelect
         v-model="localConfig.flashdutySeverity"
         value-key="value"

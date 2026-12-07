@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth'] })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const { clear } = useUserSession()
 
 async function logout() {
@@ -30,21 +31,21 @@ async function rotateGlobalKey() {
     globalKeyValue.value = result.key
     globalKeyConfigured.value = true
     globalKeyPrefix.value = result.prefix
-    toast.add({ title: 'Success', description: 'Global API key generated — copy it now, it will not be shown again.', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Global API key generated — copy it now, it will not be shown again.'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to generate key', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to generate key'), color: 'error' })
   }
 }
 async function revokeGlobalKey() {
-  if (!confirm('Revoke the global API key? All integrations using it will stop working.')) return
+  if (!confirm(t('Revoke the global API key? All integrations using it will stop working.'))) return
   try {
     await $fetch('/api/settings/global-api-key', { method: 'PUT', body: { action: 'revoke' } })
     globalKeyConfigured.value = false
     globalKeyPrefix.value = null
     globalKeyValue.value = ''
-    toast.add({ title: 'Success', description: 'Global API key revoked', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Global API key revoked'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to revoke key', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to revoke key'), color: 'error' })
   }
 }
 
@@ -106,24 +107,24 @@ async function startTwoFactorSetup() {
     }
     showTwoFactorSetup.value = true
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to setup 2FA', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to setup 2FA'), color: 'error' })
   }
 }
 
 async function verifyAndEnableTwoFactor() {
   if (!twoFactorToken.value || twoFactorToken.value.length !== 6) {
-    toast.add({ title: 'Error', description: 'Please enter a valid 6-digit code', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please enter a valid 6-digit code'), color: 'error' })
     return
   }
   settingUpTwoFactor.value = true
   try {
     const result = await $fetch<any>('/api/auth/2fa/verify', { method: 'POST', body: { token: twoFactorToken.value } })
     if (twoFactorSetupData.value) twoFactorSetupData.value.backupCodes = result?.data?.backupCodes || []
-    toast.add({ title: 'Success', description: 'Two-factor authentication enabled', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Two-factor authentication enabled'), color: 'success' })
     twoFactorEnabled.value = true
     twoFactorToken.value = ''
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Invalid verification code', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Invalid verification code'), color: 'error' })
   } finally {
     settingUpTwoFactor.value = false
   }
@@ -131,18 +132,18 @@ async function verifyAndEnableTwoFactor() {
 
 async function disableTwoFactor() {
   if (!disablePassword.value) {
-    toast.add({ title: 'Error', description: 'Please enter your password', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please enter your password'), color: 'error' })
     return
   }
   disablingTwoFactor.value = true
   try {
     await $fetch('/api/auth/2fa/disable', { method: 'POST', body: { password: disablePassword.value } })
-    toast.add({ title: 'Success', description: 'Two-factor authentication disabled', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Two-factor authentication disabled'), color: 'success' })
     twoFactorEnabled.value = false
     showTwoFactorDisable.value = false
     disablePassword.value = ''
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to disable 2FA', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to disable 2FA'), color: 'error' })
   } finally {
     disablingTwoFactor.value = false
   }
@@ -150,20 +151,20 @@ async function disableTwoFactor() {
 
 async function changePassword() {
   if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
-    toast.add({ title: 'Error', description: 'Passwords do not match', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Passwords do not match'), color: 'error' })
     return
   }
   if (passwordForm.value.newPassword.length < 6) {
-    toast.add({ title: 'Error', description: 'Password must be at least 6 characters', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Password must be at least 6 characters'), color: 'error' })
     return
   }
   changingPassword.value = true
   try {
     await $fetch('/api/auth/change-password', { method: 'POST', body: { currentPassword: passwordForm.value.currentPassword, newPassword: passwordForm.value.newPassword } })
-    toast.add({ title: 'Success', description: 'Password changed successfully', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Password changed successfully'), color: 'success' })
     passwordForm.value = { currentPassword: '', newPassword: '', confirmPassword: '' }
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to change password', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to change password'), color: 'error' })
   } finally {
     changingPassword.value = false
   }
@@ -178,16 +179,16 @@ async function toggleDisableAuth() {
     try {
       await $fetch('/api/auth/toggle-auth', { method: 'POST', body: { disableAuth: false } })
       disableAuth.value = false
-      toast.add({ title: 'Success', description: 'Authentication re-enabled', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Authentication re-enabled'), color: 'success' })
     } catch (error: any) {
-      toast.add({ title: 'Error', description: error.data?.message || 'Failed to enable auth', color: 'error' })
+      toast.add({ title: t('Error'), description: error.data?.message || t('Failed to enable auth'), color: 'error' })
     }
   }
 }
 
 async function confirmDisableAuth() {
   if (!disableAuthPassword.value) {
-    toast.add({ title: 'Error', description: 'Please enter your password', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please enter your password'), color: 'error' })
     return
   }
   try {
@@ -195,37 +196,37 @@ async function confirmDisableAuth() {
     disableAuth.value = true
     showDisableAuthWarning.value = false
     disableAuthPassword.value = ''
-    toast.add({ title: 'Warning', description: 'Authentication has been disabled!', color: 'warning' })
+    toast.add({ title: t('Warning'), description: t('Authentication has been disabled!'), color: 'warning' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to disable auth', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to disable auth'), color: 'error' })
   }
 }
 
 async function revokeSession(sessionId: string) {
-  if (!confirm('Revoke this session?')) return
+  if (!confirm(t('Revoke this session?'))) return
   try {
     await $fetch(`/api/auth/sessions/${sessionId}`, { method: 'DELETE' })
-    toast.add({ title: 'Success', description: 'Session revoked', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Session revoked'), color: 'success' })
     await fetchActiveSessions()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to revoke session', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to revoke session'), color: 'error' })
   }
 }
 
 async function revokeAllSessions() {
-  if (!confirm('Revoke all other sessions? You will remain logged in.')) return
+  if (!confirm(t('Revoke all other sessions? You will remain logged in.'))) return
   try {
     await $fetch('/api/auth/sessions/revoke-all', { method: 'POST' })
-    toast.add({ title: 'Success', description: 'All other sessions revoked', color: 'success' })
+    toast.add({ title: t('Success'), description: t('All other sessions revoked'), color: 'success' })
     await fetchActiveSessions()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to revoke sessions', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to revoke sessions'), color: 'error' })
   }
 }
 
 function copyToClipboard(text: string) {
   navigator.clipboard.writeText(text)
-  toast.add({ title: 'Copied', description: 'Copied to clipboard', color: 'success' })
+  toast.add({ title: t('Copied'), description: t('Copied to clipboard'), color: 'success' })
 }
 </script>
 
@@ -237,7 +238,7 @@ function copyToClipboard(text: string) {
     <!-- Global API key -->
     <div class="section-card">
       <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{{ $t('Global API key') }}</h5>
-      <p class="text-sm text-secondary mb-4">A platform-wide key for integrations. Only its SHA-256 hash is stored; the plaintext is shown once when generated. Use it as <code>x-api-key: gk_...</code> on <code>/api/v1</code> endpoints.</p>
+      <p class="text-sm text-secondary mb-4"><i18n-t keypath="A platform-wide key for integrations. Only its SHA-256 hash is stored; the plaintext is shown once when generated. Use it as {header} on {path} endpoints." tag="span" scope="global"><template #header><code>x-api-key: gk_...</code></template><template #path><code>/api/v1</code></template></i18n-t></p>
       <div v-if="globalKeyValue" class="mb-4 p-3 rounded bg-tertiary">
         <p class="text-xs text-secondary mb-1">{{ $t('Copy this key now — it will not be shown again.') }}</p>
         <code class="break-all text-sm">{{ globalKeyValue }}</code>

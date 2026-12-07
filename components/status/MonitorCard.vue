@@ -51,7 +51,7 @@
           size="xs"
           :color="monitor.sendUrl ? 'primary' : 'neutral'"
           variant="ghost"
-          :title="monitor.sendUrl ? 'Hide URL on public status page' : 'Show URL on public status page'"
+          :title="monitor.sendUrl ? $t('Hide URL on public status page') : $t('Show URL on public status page')"
           @click="emit('update:sendUrl', !monitor.sendUrl)"
         />
       </div>
@@ -80,16 +80,16 @@
           </UBadge>
         </div>
         
-        <span v-if="avgPing !== null" class="text-xs text-gray-500 tabular-nums" :title="isAuditMonitor ? 'Average audit score of recent checks' : 'Average response time of recent checks'">
+        <span v-if="avgPing !== null" class="text-xs text-gray-500 tabular-nums" :title="isAuditMonitor ? $t('Average audit score of recent checks') : $t('Average response time of recent checks')">
           {{ avgPing }}{{ isAuditMonitor ? '/100' : ' ms' }}
         </span>
-        <span v-if="typeof monitor.uptime7 === 'number'" class="text-xs text-gray-400" title="7-day uptime">
-          7d {{ monitor.uptime7.toFixed(2) }}%
+        <span v-if="typeof monitor.uptime7 === 'number'" class="text-xs text-gray-400" :title="$t('7-day uptime')">
+          {{ $t('7d') }} {{ monitor.uptime7.toFixed(2) }}%
         </span>
-        <span v-if="typeof monitor.uptime30 === 'number'" class="text-xs text-gray-400" title="30-day uptime">
-          30d {{ monitor.uptime30.toFixed(2) }}%
+        <span v-if="typeof monitor.uptime30 === 'number'" class="text-xs text-gray-400" :title="$t('30-day uptime')">
+          {{ $t('30d') }} {{ monitor.uptime30.toFixed(2) }}%
         </span>
-        <span v-if="lastCheckLabel" class="text-xs text-gray-400" :title="'Last check time'">
+        <span v-if="lastCheckLabel" class="text-xs text-gray-400" :title="$t('Last check time')">
           {{ lastCheckLabel }}
         </span>
 

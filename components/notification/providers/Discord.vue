@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -29,9 +31,9 @@ onMounted(() => {
 })
 
 const channelTypeOptions = [
-  { label: 'Send to channel', value: 'channel' },
-  { label: 'Create new forum post', value: 'createNewForumPost' },
-  { label: 'Post to existing thread', value: 'postToThread' }
+  { label: t('Send to channel'), value: 'channel' },
+  { label: t('Create new forum post'), value: 'createNewForumPost' },
+  { label: t('Post to existing thread'), value: 'postToThread' }
 ]
 </script>
 
@@ -60,7 +62,7 @@ const channelTypeOptions = [
     </UFormField>
 
     <!-- Bot Display Name -->
-    <UFormField label="Bot Display Name">
+    <UFormField :label="$t('Bot Display Name')">
       <UInput
         v-model="config.discordUsername"
         placeholder="SealWatch"
@@ -68,7 +70,7 @@ const channelTypeOptions = [
     </UFormField>
 
     <!-- Prefix Custom Message -->
-    <UFormField label="Prefix Custom Message">
+    <UFormField :label="$t('Prefix Custom Message')">
       <UInput
         v-model="config.discordPrefixMessage"
         placeholder="Hello @everyone is..."
@@ -81,7 +83,7 @@ const channelTypeOptions = [
     </UFormField>
 
     <!-- Message Type -->
-    <UFormField label="Select message type">
+    <UFormField :label="$t('Select message type')">
       <CommonAppSelect
         v-model="config.discordChannelType"
         value-key="value"
@@ -92,11 +94,11 @@ const channelTypeOptions = [
     <!-- Forum Post Name (when createNewForumPost) -->
     <UFormField 
       v-if="config.discordChannelType === 'createNewForumPost'"
-      label="Forum Post Name"
+      :label="$t('Forum Post Name')"
     >
       <UInput
         v-model="config.postName"
-        placeholder="Monitor Alert"
+        :placeholder="$t('Monitor Alert')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -108,7 +110,7 @@ const channelTypeOptions = [
     <!-- Thread ID (when postToThread) -->
     <UFormField 
       v-if="config.discordChannelType === 'postToThread'"
-      label="Thread/Forum Post ID"
+      :label="$t('Thread/Forum Post ID')"
     >
       <UInput
         v-model="config.threadId"
@@ -132,7 +134,7 @@ const channelTypeOptions = [
     <UFormField>
       <UCheckbox
         v-model="config.disableUrl"
-        label="Disable URL in Notification"
+        :label="$t('Disable URL in Notification')"
       />
       <template #help>
         <p class="text-sm text-gray-500">

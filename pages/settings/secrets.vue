@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth'] })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const { current, canManage, environment, load } = useWorkspace()
 const tab = ref<'variables' | 'keys'>('variables')
 
@@ -49,13 +50,13 @@ async function saveVariables() {
     const values: Record<string, string> = {}
     if (rawMode.value) {
       const parsed = JSON.parse(rawJson.value)
-      if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object' || Object.values(parsed).some(v => typeof v !== 'string')) throw new Error('Variables must be a JSON object of strings')
+      if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object' || Object.values(parsed).some(v => typeof v !== 'string')) throw new Error(t('Variables must be a JSON object of strings'))
       Object.assign(values, parsed)
     } else {
       for (const row of rows.value) {
         const key = row.key.trim()
         if (!key) continue
-        if (!/^[A-Za-z_][\w.-]{0,99}$/.test(key)) throw new Error(`Invalid variable name: ${key}`)
+        if (!/^[A-Za-z_][\w.-]{0,99}$/.test(key)) throw new Error(t('Invalid variable name: {key}', { key }))
         values[key] = String(row.value)
       }
     }
@@ -64,20 +65,20 @@ async function saveVariables() {
       body: { variables: values, ...(secretName.value ? { secrets: { [secretName.value]: secretValue.value } } : {}) },
     })
     secretName.value = ''; secretValue.value = ''
-    toast.add({ title: 'Saved', description: 'Environment variables updated', color: 'success' })
+    toast.add({ title: t('Saved'), description: t('Environment variables updated'), color: 'success' })
     await loadEnvironments()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || error?.message || 'Unable to save variables', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || error?.message || t('Unable to save variables'), color: 'error' })
   }
 }
 
 async function removeSecret(name: string) {
   try {
     await $fetch(`/api/v1/workspaces/${current.value?.id}/environments/${environmentId.value}`, { method: 'PUT', body: { secrets: { [name]: null } } })
-    toast.add({ title: 'Removed', description: `Secret ${name} removed`, color: 'success' })
+    toast.add({ title: t('Removed'), description: t('Secret {name} removed', { name }), color: 'success' })
     await loadEnvironments()
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to remove secret', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to remove secret'), color: 'error' })
   }
 }
 
@@ -94,14 +95,14 @@ async function loadKeys() {
     const response = await $fetch<any>('/api/v1/api-keys')
     apiKeys.value = response?.data || response || []
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to load API keys', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to load API keys'), color: 'error' })
   } finally {
     keysLoading.value = false
   }
 }
 
 async function generateKey() {
-  if (!keyName.value) { toast.add({ title: 'Error', description: 'Please enter a name', color: 'error' }); return }
+  if (!keyName.value) { toast.add({ title: t('Error'), description: t('Please enter a name'), color: 'error' }); return }
   try {
     const result = await $fetch<any>('/api/v1/api-keys', {
       method: 'POST',
@@ -114,10 +115,10 @@ async function generateKey() {
     })
     newKeyValue.value = result.key
     keyName.value = ''
-    toast.add({ title: 'Generated', description: 'Copy the key now; it is shown once.', color: 'success' })
+    toast.add({ title: t('Generated'), description: t('Copy the key now; it is shown once.'), color: 'success' })
     await loadKeys()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Unable to generate key', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Unable to generate key'), color: 'error' })
   }
 }
 
@@ -126,17 +127,17 @@ async function toggleKey(key: any) {
     await $fetch(`/api/v1/api-keys/${key.id}`, { method: 'PUT', body: { active: !key.active } })
     await loadKeys()
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to update key', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to update key'), color: 'error' })
   }
 }
 
 async function deleteKey(id: number) {
-  if (!confirm('Delete this API key?')) return
+  if (!confirm(t('Delete this API key?'))) return
   try {
     await $fetch(`/api/v1/api-keys/${id}`, { method: 'DELETE' })
     await loadKeys()
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to delete key', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to delete key'), color: 'error' })
   }
 }
 
@@ -158,24 +159,24 @@ async function rotateGlobalKey() {
     globalValue.value = result.key
     globalConfigured.value = true
     globalPrefix.value = result.prefix
-    toast.add({ title: 'Generated', description: 'Global key generated; copy it now.', color: 'success' })
+    toast.add({ title: t('Generated'), description: t('Global key generated; copy it now.'), color: 'success' })
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to generate global key', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to generate global key'), color: 'error' })
   }
 }
 async function revokeGlobalKey() {
-  if (!confirm('Revoke the global API key? All integrations using it will stop working.')) return
+  if (!confirm(t('Revoke the global API key? All integrations using it will stop working.'))) return
   try {
     await $fetch('/api/settings/global-api-key', { method: 'PUT', body: { action: 'revoke' } })
     globalValue.value = ''; globalConfigured.value = false; globalPrefix.value = null
-    toast.add({ title: 'Revoked', color: 'success' })
+    toast.add({ title: t('Revoked'), color: 'success' })
   } catch {
-    toast.add({ title: 'Error', description: 'Unable to revoke global key', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Unable to revoke global key'), color: 'error' })
   }
 }
 function copy(text: string) {
   navigator.clipboard?.writeText(text)
-  toast.add({ title: 'Copied', color: 'success' })
+  toast.add({ title: t('Copied'), color: 'success' })
 }
 
 onMounted(async () => {
@@ -201,7 +202,7 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-semibold">{{ $t('Environment variables') }}</h2>
-          <p class="text-xs text-secondary mt-1">Use <code v-pre>{{name}}</code> in URLs, headers and bodies. Saved as a JSON object.</p>
+          <p class="text-xs text-secondary mt-1"><i18n-t keypath="Use {placeholder} in URLs, headers and bodies. Saved as a JSON object." tag="span" scope="global"><template #placeholder><code v-pre>{{name}}</code></template></i18n-t></p>
         </div>
         <CommonAppNativeSelect v-model.number="environmentId" class="field min-w-40" :aria-label="$t('alertaEnvironment')" @change="selectEnvironment">
           <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
@@ -271,7 +272,7 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
 
       <div class="card card-body">
         <h2 class="font-semibold">{{ $t('Global API key') }}</h2>
-        <p class="text-xs text-secondary mt-1">A platform-wide <code>gk_...</code> key for integrations. Only its SHA-256 hash is stored.</p>
+        <p class="text-xs text-secondary mt-1"><i18n-t keypath="A platform-wide {key} key for integrations. Only its SHA-256 hash is stored." tag="span" scope="global"><template #key><code>gk_...</code></template></i18n-t></p>
         <div v-if="globalValue" class="mt-4 p-3 rounded bg-tertiary break-all text-sm">
           <code>{{ globalValue }}</code>
           <UButton class="ml-2" size="xs" @click="copy(globalValue)">{{ $t('Copy') }}</UButton>

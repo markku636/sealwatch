@@ -3,22 +3,22 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex rounded-lg border border-[color-mix(in_srgb,currentColor_20%,transparent)] p-0.5">
-          <button type="button" class="bruno-toggle" :class="mode === 'ui' ? 'bruno-toggle-active' : ''" :disabled="disabled || busy" @click="switchMode('ui')">UI editor</button>
-          <button type="button" class="bruno-toggle" :class="mode === 'raw' ? 'bruno-toggle-active' : ''" :disabled="disabled || busy" @click="switchMode('raw')">Raw (.bru)</button>
+          <button type="button" class="bruno-toggle" :class="mode === 'ui' ? 'bruno-toggle-active' : ''" :disabled="disabled || busy" @click="switchMode('ui')">{{ $t('UI editor') }}</button>
+          <button type="button" class="bruno-toggle" :class="mode === 'raw' ? 'bruno-toggle-active' : ''" :disabled="disabled || busy" @click="switchMode('raw')">{{ $t('Raw (.bru)') }}</button>
         </div>
-        <button type="button" class="btn btn-outline text-xs" :disabled="disabled || busy" @click="resetToSaved">Reset</button>
-        <span v-if="dirty" role="status" class="text-xs text-amber-500">Unsaved changes</span>
-        <span v-if="busy" role="status" class="text-xs text-secondary">Converting…</span>
+        <button type="button" class="btn btn-outline text-xs" :disabled="disabled || busy" @click="resetToSaved">{{ $t('Reset') }}</button>
+        <span v-if="dirty" role="status" class="text-xs text-amber-500">{{ $t('Unsaved changes') }}</span>
+        <span v-if="busy" role="status" class="text-xs text-secondary">{{ $t('Converting…') }}</span>
       </div>
-      <span class="text-xs text-secondary">Bruno-style request editor · scripts, tests and post-response vars are not executed<template v-if="envName"> · Environment: <strong>{{ envName }}</strong></template></span>
+      <span class="text-xs text-secondary">{{ $t('Bruno-style request editor · scripts, tests and post-response vars are not executed') }}<template v-if="envName"> · {{ $t('Environment') }}: <strong>{{ envName }}</strong></template></span>
     </div>
 
     <p v-if="error" role="alert" class="text-sm text-red-400">{{ error }}</p>
     <!-- Raw mode -->
     <div v-if="mode === 'raw'" class="space-y-2">
       <div class="flex justify-end gap-2">
-        <button type="button" class="btn btn-outline text-xs" :disabled="!rawSource" @click="copySource">{{ copied ? 'Copied' : 'Copy .bru' }}</button>
-        <button type="button" class="btn btn-outline text-xs" :disabled="!rawSource" @click="downloadSource">Download .bru</button>
+        <button type="button" class="btn btn-outline text-xs" :disabled="!rawSource" @click="copySource">{{ copied ? $t('Copied') : $t('Copy .bru') }}</button>
+        <button type="button" class="btn btn-outline text-xs" :disabled="!rawSource" @click="downloadSource">{{ $t('Download .bru') }}</button>
       </div>
       <textarea
         v-model="rawSource"
@@ -30,14 +30,14 @@
         placeholder="meta {&#10;  name: Example&#10;}&#10;get {&#10;  url: https://example.com/health&#10;}&#10;assert {&#10;  res.status: eq 200&#10;}"
       />
       <p v-if="urlWarning" role="status" class="text-xs text-amber-500">{{ urlWarning }}</p>
-      <p v-if="urlPreview" class="text-xs text-secondary break-all">Variables: <code>{{ urlPreview.preview }}</code><span v-if="urlPreview.missing.length"> · Unknown: {{ urlPreview.missing.join(', ') }}</span></p>
+      <p v-if="urlPreview" class="text-xs text-secondary break-all">{{ $t('Variables') }}: <code>{{ urlPreview.preview }}</code><span v-if="urlPreview.missing.length"> · {{ $t('Unknown') }}: {{ urlPreview.missing.join(', ') }}</span></p>
     </div>
 
     <!-- UI mode -->
     <div v-else-if="model" class="bruno-ui space-y-3">
       <div class="grid gap-3 md:grid-cols-[120px_1fr]">
         <div>
-          <label class="input-label">Method</label>
+          <label class="input-label">{{ $t('Method') }}</label>
           <CommonAppNativeSelect v-model="model.method" class="select-field" :disabled="disabled">
             <option v-for="method in methods" :key="method" :value="method">{{ method }}</option>
           </CommonAppNativeSelect>
@@ -46,92 +46,92 @@
           <label class="input-label">URL</label>
           <input v-model="model.url" type="text" class="input-field font-mono text-xs" placeholder="https://example.com/health" :disabled="disabled">
           <p v-if="urlWarning" role="status" class="text-xs text-amber-500 mt-1">{{ urlWarning }}</p>
-          <p v-if="urlPreview" class="text-xs text-secondary mt-1 break-all">Resolved: <code>{{ urlPreview.preview }}</code><span v-if="urlPreview.missing.length"> · Unknown: {{ urlPreview.missing.join(', ') }}</span></p>
+          <p v-if="urlPreview" class="text-xs text-secondary mt-1 break-all">{{ $t('Resolved') }}: <code>{{ urlPreview.preview }}</code><span v-if="urlPreview.missing.length"> · {{ $t('Unknown') }}: {{ urlPreview.missing.join(', ') }}</span></p>
         </div>
         <div class="md:col-span-2">
-          <label class="input-label">Request name</label>
-          <input v-model="model.name" type="text" class="input-field" placeholder="Request name" :disabled="disabled">
+          <label class="input-label">{{ $t('Request name') }}</label>
+          <input v-model="model.name" type="text" class="input-field" :placeholder="$t('Request name')" :disabled="disabled">
         </div>
       </div>
 
       <p v-if="duplicateWarning" role="status" class="text-xs text-amber-500">{{ duplicateWarning }}</p>
-      <div class="bruno-tabs" role="tablist" aria-label="Bruno request sections">
+      <div class="bruno-tabs" role="tablist" :aria-label="$t('Bruno request sections')">
         <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" class="bruno-tab" :class="activeTab === tab.key ? 'bruno-tab-active' : ''" :aria-selected="activeTab === tab.key" @click="activeTab = tab.key" @keydown.left.prevent="moveTab(-1)" @keydown.right.prevent="moveTab(1)">
-          {{ tab.label }} <sup v-if="counts[tab.key]" class="text-xs">{{ counts[tab.key] }}</sup>
+          {{ $t(tab.label) }} <sup v-if="counts[tab.key]" class="text-xs">{{ counts[tab.key] }}</sup>
         </button>
       </div>
 
       <!-- Params -->
       <section v-if="activeTab === 'params'" class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs text-secondary">Query/path parameters · <code>&#123;&#123;variable&#125;&#125;</code> values are resolved from this environment when the check runs.</p>
-          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('params')">{{ bulkKind === 'params' ? 'Table Edit' : 'Bulk Edit' }}</button>
+          <i18n-t keypath="Query/path parameters · {variable} values are resolved from this environment when the check runs." tag="p" class="text-xs text-secondary" scope="global"><template #variable><code v-pre>{{variable}}</code></template></i18n-t>
+          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('params')">{{ bulkKind === 'params' ? $t('Table Edit') : $t('Bulk Edit') }}</button>
         </div>
         <p v-if="bulkWarnings.length" role="status" class="text-xs text-amber-500">{{ bulkWarnings.join(' ') }}</p>
         <textarea v-if="bulkKind === 'params'" v-model="bulkDraft" class="input-field font-mono text-xs" rows="12" spellcheck="false" placeholder="name: value" :disabled="disabled" />
         <div v-else class="overflow-x-auto"><table class="bruno-table">
-          <thead><tr><th class="w-8"></th><th>Name</th><th>Value</th><th class="w-24">Type</th><th class="w-10"></th></tr></thead>
+          <thead><tr><th class="w-8"></th><th>{{ $t('Name') }}</th><th>{{ $t('Value') }}</th><th class="w-24">{{ $t('Type') }}</th><th class="w-10"></th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in model.params" :key="index">
-              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" aria-label="Enable parameter"></td>
-              <td><input v-model="row.name" type="text" class="bruno-cell" placeholder="Name" :disabled="disabled"></td>
-              <td><input v-model="row.value" type="text" class="bruno-cell" placeholder="Value" :disabled="disabled"></td>
+              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" :aria-label="$t('Enable parameter')"></td>
+              <td><input v-model="row.name" type="text" class="bruno-cell" :placeholder="$t('Name')" :disabled="disabled"></td>
+              <td><input v-model="row.value" type="text" class="bruno-cell" :placeholder="$t('Value')" :disabled="disabled"></td>
               <td>
                 <CommonAppNativeSelect v-model="row.type" class="bruno-cell" :disabled="disabled">
                   <option value="query">query</option>
                   <option value="path">path</option>
                 </CommonAppNativeSelect>
               </td>
-              <td><button type="button" class="bruno-icon" :disabled="disabled" aria-label="Remove parameter" @click="model.params.splice(index, 1)">×</button></td>
+              <td><button type="button" class="bruno-icon" :disabled="disabled" :aria-label="$t('Remove parameter')" @click="model.params.splice(index, 1)">×</button></td>
             </tr>
           </tbody>
         </table></div>
-        <button v-if="bulkKind !== 'params'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('params')">+ Add parameter</button>
+        <button v-if="bulkKind !== 'params'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('params')">{{ $t('+ Add parameter') }}</button>
       </section>
 
       <!-- Body -->
       <section v-else-if="activeTab === 'body'" class="space-y-2">
         <div class="flex items-center gap-2">
-          <label class="input-label mb-0">Body mode</label>
-          <CommonAppNativeSelect v-model="model.body.mode" class="select-field w-40" aria-label="Body mode" :disabled="disabled">
+          <label class="input-label mb-0">{{ $t('Body mode') }}</label>
+          <CommonAppNativeSelect v-model="model.body.mode" class="select-field w-40" :aria-label="$t('Body mode')" :disabled="disabled">
             <option value="none">none</option>
             <option value="json">json</option>
             <option value="text">text</option>
             <option value="formUrlEncoded">form-url-encoded</option>
           </CommonAppNativeSelect>
         </div>
-        <textarea v-if="model.body.mode !== 'none'" v-model="model.body.content" class="input-field font-mono text-xs" rows="12" spellcheck="false" :disabled="disabled" :placeholder="model.body.mode === 'json' ? '{ }' : model.body.mode === 'formUrlEncoded' ? 'name: value' : 'Body content'" />
+        <textarea v-if="model.body.mode !== 'none'" v-model="model.body.content" class="input-field font-mono text-xs" rows="12" spellcheck="false" :disabled="disabled" :placeholder="model.body.mode === 'json' ? '{ }' : model.body.mode === 'formUrlEncoded' ? 'name: value' : $t('Body content')" />
         <p v-if="bodyWarning" role="status" class="text-xs text-amber-500">{{ bodyWarning }}</p>
-        <p v-if="model.body.mode === 'formUrlEncoded'" class="text-xs text-secondary">One <code>name: value</code> per line; values keep <code>&#123;&#123;variable&#125;&#125;</code> placeholders.</p>
-        <p v-else class="text-sm text-secondary">No request body.</p>
+        <i18n-t v-if="model.body.mode === 'formUrlEncoded'" keypath="One {format} per line; values keep {variable} placeholders." tag="p" class="text-xs text-secondary" scope="global"><template #format><code>name: value</code></template><template #variable><code v-pre>{{variable}}</code></template></i18n-t>
+        <p v-else class="text-sm text-secondary">{{ $t('No request body.') }}</p>
       </section>
 
       <!-- Headers -->
       <section v-else-if="activeTab === 'headers'" class="space-y-2">
         <div class="flex justify-end">
-          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('headers')">{{ bulkKind === 'headers' ? 'Table Edit' : 'Bulk Edit' }}</button>
+          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('headers')">{{ bulkKind === 'headers' ? $t('Table Edit') : $t('Bulk Edit') }}</button>
         </div>
         <p v-if="bulkWarnings.length" role="status" class="text-xs text-amber-500">{{ bulkWarnings.join(' ') }}</p>
         <textarea v-if="bulkKind === 'headers'" v-model="bulkDraft" class="input-field font-mono text-xs" rows="12" spellcheck="false" placeholder="Name: value" :disabled="disabled" />
         <div v-else class="overflow-x-auto"><table class="bruno-table">
-          <thead><tr><th class="w-8"></th><th>Name</th><th>Value</th><th class="w-10"></th></tr></thead>
+          <thead><tr><th class="w-8"></th><th>{{ $t('Name') }}</th><th>{{ $t('Value') }}</th><th class="w-10"></th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in model.headers" :key="index">
-              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" aria-label="Enable header"></td>
-              <td><input v-model="row.name" type="text" class="bruno-cell" placeholder="Name" :disabled="disabled"></td>
-              <td><input v-model="row.value" type="text" class="bruno-cell" placeholder="Value" :disabled="disabled"></td>
-              <td><button type="button" class="bruno-icon" :disabled="disabled" aria-label="Remove header" @click="model.headers.splice(index, 1)">×</button></td>
+              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" :aria-label="$t('Enable header')"></td>
+              <td><input v-model="row.name" type="text" class="bruno-cell" :placeholder="$t('Name')" :disabled="disabled"></td>
+              <td><input v-model="row.value" type="text" class="bruno-cell" :placeholder="$t('Value')" :disabled="disabled"></td>
+              <td><button type="button" class="bruno-icon" :disabled="disabled" :aria-label="$t('Remove header')" @click="model.headers.splice(index, 1)">×</button></td>
             </tr>
           </tbody>
         </table></div>
-        <button v-if="bulkKind !== 'headers'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('headers')">+ Add header</button>
+        <button v-if="bulkKind !== 'headers'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('headers')">{{ $t('+ Add header') }}</button>
       </section>
 
       <!-- Auth -->
       <section v-else-if="activeTab === 'auth'" class="space-y-3">
         <div class="flex items-center gap-2">
-          <label class="input-label mb-0">Auth mode</label>
-          <CommonAppNativeSelect v-model="model.auth.mode" class="select-field w-48" aria-label="Auth mode" :disabled="disabled">
+          <label class="input-label mb-0">{{ $t('Auth mode') }}</label>
+          <CommonAppNativeSelect v-model="model.auth.mode" class="select-field w-48" :aria-label="$t('Auth mode')" :disabled="disabled">
             <option value="none">none</option>
             <option value="inherit">inherit</option>
             <option value="basic">basic</option>
@@ -139,51 +139,51 @@
           </CommonAppNativeSelect>
         </div>
         <label class="flex items-center gap-2 text-xs text-secondary">
-          <input v-model="revealCredentials" type="checkbox" class="mr-1" aria-label="Show credentials" :disabled="disabled"> Show credentials
+          <input v-model="revealCredentials" type="checkbox" class="mr-1" aria-label="Show credentials" :disabled="disabled"> {{ $t('Show credentials') }}
         </label>
         <div v-if="model.auth.mode === 'basic'" class="grid gap-3 md:grid-cols-2">
-          <div><label class="input-label" for="bruno-username">Username</label><input id="bruno-username" v-model="model.auth.username" type="text" class="input-field" :disabled="disabled"></div>
-          <div><label class="input-label" for="bruno-password">Password</label><input id="bruno-password" v-model="model.auth.password" :type="credentialInputType" class="input-field" autocomplete="off" :disabled="disabled"></div>
+          <div><label class="input-label" for="bruno-username">{{ $t('Username') }}</label><input id="bruno-username" v-model="model.auth.username" type="text" class="input-field" :disabled="disabled"></div>
+          <div><label class="input-label" for="bruno-password">{{ $t('Password') }}</label><input id="bruno-password" v-model="model.auth.password" :type="credentialInputType" class="input-field" autocomplete="off" :disabled="disabled"></div>
         </div>
         <div v-else-if="model.auth.mode === 'bearer'">
-          <label class="input-label" for="bruno-token">Token</label><input id="bruno-token" v-model="model.auth.token" :type="credentialInputType" class="input-field" autocomplete="off" :disabled="disabled">
+          <label class="input-label" for="bruno-token">{{ $t('Token') }}</label><input id="bruno-token" v-model="model.auth.token" :type="credentialInputType" class="input-field" autocomplete="off" :disabled="disabled">
         </div>
-        <p v-else class="text-sm text-secondary">{{ model.auth.mode === 'inherit' ? 'Uses credentials inherited from the collection/folder.' : 'No authentication.' }}</p>
-        <p v-if="model.auth.mode === 'basic' || model.auth.mode === 'bearer'" class="text-xs text-secondary">Stored in the <code>.bru</code> request; the API never returns these values.</p>
+        <p v-else class="text-sm text-secondary">{{ model.auth.mode === 'inherit' ? $t('Uses credentials inherited from the collection/folder.') : $t('No authentication.') }}</p>
+        <p v-if="model.auth.mode === 'basic' || model.auth.mode === 'bearer'" class="text-xs text-secondary"><i18n-t keypath="Stored in the {file} request; the API never returns these values." tag="span" scope="global"><template #file><code>.bru</code></template></i18n-t></p>
       </section>
 
       <!-- Vars -->
       <section v-else-if="activeTab === 'vars'" class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs text-secondary">Pre-request variables for this request (post-response vars are not executed).</p>
+          <p class="text-xs text-secondary">{{ $t('Pre-request variables for this request (post-response vars are not executed).') }}</p>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('vars')">{{ bulkKind === 'vars' ? 'Table Edit' : 'Bulk Edit' }}</button>
-            <button type="button" class="btn btn-outline text-xs" @click="envDialogOpen = true">Edit environment variables</button>
+            <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="toggleBulk('vars')">{{ bulkKind === 'vars' ? $t('Table Edit') : $t('Bulk Edit') }}</button>
+            <button type="button" class="btn btn-outline text-xs" @click="envDialogOpen = true">{{ $t('Edit environment variables') }}</button>
           </div>
         </div>
         <p v-if="bulkWarnings.length" role="status" class="text-xs text-amber-500">{{ bulkWarnings.join(' ') }}</p>
         <textarea v-if="bulkKind === 'vars'" v-model="bulkDraft" class="input-field font-mono text-xs" rows="12" spellcheck="false" placeholder="name: value" :disabled="disabled" />
         <div v-else class="overflow-x-auto"><table class="bruno-table">
-          <thead><tr><th class="w-8"></th><th>Name</th><th>Value</th><th class="w-10"></th></tr></thead>
+          <thead><tr><th class="w-8"></th><th>{{ $t('Name') }}</th><th>{{ $t('Value') }}</th><th class="w-10"></th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in model.vars" :key="index">
-              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" aria-label="Enable variable"></td>
-              <td><input v-model="row.name" type="text" class="bruno-cell" placeholder="Name" :disabled="disabled"></td>
-              <td><input v-model="row.value" type="text" class="bruno-cell" placeholder="Value" :disabled="disabled"></td>
-              <td><button type="button" class="bruno-icon" :disabled="disabled" aria-label="Remove variable" @click="model.vars.splice(index, 1)">×</button></td>
+              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" :aria-label="$t('Enable variable')"></td>
+              <td><input v-model="row.name" type="text" class="bruno-cell" :placeholder="$t('Name')" :disabled="disabled"></td>
+              <td><input v-model="row.value" type="text" class="bruno-cell" :placeholder="$t('Value')" :disabled="disabled"></td>
+              <td><button type="button" class="bruno-icon" :disabled="disabled" :aria-label="$t('Remove variable')" @click="model.vars.splice(index, 1)">×</button></td>
             </tr>
           </tbody>
         </table></div>
-        <button v-if="bulkKind !== 'vars'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('vars')">+ Add variable</button>
+        <button v-if="bulkKind !== 'vars'" type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('vars')">{{ $t('+ Add variable') }}</button>
         <div v-if="environmentNames.length" class="rounded-lg border border-[color-mix(in_srgb,currentColor_15%,transparent)] p-2 space-y-1">
-          <p class="text-xs text-secondary">Environment variables · focus a field, then click Insert</p>
-          <input v-model="envFilter" type="text" class="input-field !py-1 text-xs" placeholder="Filter variables" aria-label="Filter environment variables" :disabled="disabled">
-          <p v-if="environmentTotal > environmentNames.length" class="text-xs text-secondary">Showing {{ environmentNames.length }} of {{ environmentTotal }} variables — use the filter to find the rest.</p>
+          <p class="text-xs text-secondary">{{ $t('Environment variables · focus a field, then click Insert') }}</p>
+          <input v-model="envFilter" type="text" class="input-field !py-1 text-xs" :placeholder="$t('Filter variables')" :aria-label="$t('Filter environment variables')" :disabled="disabled">
+          <p v-if="environmentTotal > environmentNames.length" class="text-xs text-secondary">{{ $t('Showing {shown} of {total} variables — use the filter to find the rest.', { shown: environmentNames.length, total: environmentTotal }) }}</p>
           <div v-for="name in filteredEnvironmentNames" :key="name" class="flex items-center justify-between gap-2 text-xs">
             <code class="break-all">{{ variableToken(name) }}</code>
             <span class="flex items-center gap-2">
               <span class="text-secondary">{{ envSecrets.includes(name) ? '••••••' : envVariables[name] }}</span>
-              <button type="button" class="btn btn-outline text-xs !px-2 !py-1" :disabled="disabled" @click="insertVariable(variableToken(name))">Insert</button>
+              <button type="button" class="btn btn-outline text-xs !px-2 !py-1" :disabled="disabled" @click="insertVariable(variableToken(name))">{{ $t('Insert') }}</button>
             </span>
           </div>
         </div>
@@ -191,9 +191,9 @@
 
       <!-- Script (preserved, never executed) -->
       <section v-else-if="activeTab === 'script'" class="space-y-2">
-        <p class="text-xs text-amber-500">Preserved in the .bru file but never executed by the worker.</p>
-        <textarea :value="ignoredBody('script:pre-request')" class="input-field font-mono text-xs" rows="10" spellcheck="false" aria-label="Pre-request script" placeholder="req.setHeader('X-Demo', '1');" :disabled="disabled" @input="updateIgnoredBlock('script:pre-request', $event)" />
-        <textarea :value="ignoredBody('script:post-response')" class="input-field font-mono text-xs" rows="10" spellcheck="false" aria-label="Post-response script" placeholder="res.setBody({});" :disabled="disabled" @input="updateIgnoredBlock('script:post-response', $event)" />
+        <p class="text-xs text-amber-500">{{ $t('Preserved in the .bru file but never executed by the worker.') }}</p>
+        <textarea :value="ignoredBody('script:pre-request')" class="input-field font-mono text-xs" rows="10" spellcheck="false" :aria-label="$t('Pre-request script')" placeholder="req.setHeader('X-Demo', '1');" :disabled="disabled" @input="updateIgnoredBlock('script:pre-request', $event)" />
+        <textarea :value="ignoredBody('script:post-response')" class="input-field font-mono text-xs" rows="10" spellcheck="false" :aria-label="$t('Post-response script')" placeholder="res.setBody({});" :disabled="disabled" @input="updateIgnoredBlock('script:post-response', $event)" />
       </section>
 
       <!-- Assert -->
@@ -202,10 +202,10 @@
           <option v-for="expression in assertionExpressions" :key="expression" :value="expression"></option>
         </datalist>
         <div class="overflow-x-auto"><table class="bruno-table">
-          <thead><tr><th class="w-8"></th><th>Expr</th><th class="w-32">Operator</th><th>Value</th><th>Description</th><th class="w-10"></th></tr></thead>
+          <thead><tr><th class="w-8"></th><th>{{ $t('Expr') }}</th><th class="w-32">{{ $t('Operator') }}</th><th>{{ $t('Value') }}</th><th>{{ $t('Description') }}</th><th class="w-10"></th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in model.assertions" :key="index">
-              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" aria-label="Enable assertion"></td>
+              <td><input v-model="row.enabled" type="checkbox" class="mr-2" :disabled="disabled" :aria-label="$t('Enable assertion')"></td>
               <td><input v-model="row.expression" type="text" class="bruno-cell" list="bruno-assertion-expressions" placeholder="res.status" :disabled="disabled"></td>
               <td>
                 <CommonAppNativeSelect v-model="row.operator" class="bruno-cell" :disabled="disabled" @change="row.value = isUnary(row.operator) ? '' : row.value">
@@ -213,38 +213,38 @@
                 </CommonAppNativeSelect>
               </td>
               <td><input v-if="!isUnary(row.operator)" v-model="row.value" type="text" class="bruno-cell" :placeholder="valuePlaceholder(row.operator)" :disabled="disabled"></td>
-              <td><input v-if="!isUnary(row.operator)" v-model="row.description" type="text" class="bruno-cell" placeholder="Description" :disabled="disabled"></td>
-              <td><button type="button" class="bruno-icon" :disabled="disabled" aria-label="Remove assertion" @click="model.assertions.splice(index, 1)">×</button></td>
+              <td><input v-if="!isUnary(row.operator)" v-model="row.description" type="text" class="bruno-cell" :placeholder="$t('Description')" :disabled="disabled"></td>
+              <td><button type="button" class="bruno-icon" :disabled="disabled" :aria-label="$t('Remove assertion')" @click="model.assertions.splice(index, 1)">×</button></td>
             </tr>
           </tbody>
         </table></div>
         <div class="flex items-center gap-2">
-          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('assert')">+ Add assertion</button>
-          <CommonAppNativeSelect class="select-field w-48 !py-1 text-xs" aria-label="Quick add assertion" :disabled="disabled" @change="addAssertionPreset($event)">
-            <option value="">Quick add…</option>
-            <option value="status200">Status is 200</option>
-            <option value="responseTime">Response time under 1000 ms</option>
-            <option value="jsonField">JSON field equals…</option>
+          <button type="button" class="btn btn-outline text-xs" :disabled="disabled" @click="addRow('assert')">{{ $t('+ Add assertion') }}</button>
+          <CommonAppNativeSelect class="select-field w-48 !py-1 text-xs" :aria-label="$t('Quick add assertion')" :disabled="disabled" @change="addAssertionPreset($event)">
+            <option value="">{{ $t('Quick add…') }}</option>
+            <option value="status200">{{ $t('Status is 200') }}</option>
+            <option value="responseTime">{{ $t('Response time under 1000 ms') }}</option>
+            <option value="jsonField">{{ $t('JSON field equals…') }}</option>
           </CommonAppNativeSelect>
         </div>
-        <p class="text-xs text-secondary">Value format: a literal for eq / gt / lt / contains…; a JSON array for <code>in</code> and <code>notIn</code>; <code>min max</code> for <code>between</code>; a bounded regex literal for <code>matches</code> / <code>notMatches</code> (no groups, alternation or backreferences). Unary operators need no value.</p>
+        <p class="text-xs text-secondary"><i18n-t keypath="Value format: a literal for eq / gt / lt / contains…; a JSON array for {in} and {notIn}; {minMax} for {between}; a bounded regex literal for {matches} / {notMatches} (no groups, alternation or backreferences). Unary operators need no value." tag="span" scope="global"><template #in><code>in</code></template><template #notIn><code>notIn</code></template><template #minMax><code>min max</code></template><template #between><code>between</code></template><template #matches><code>matches</code></template><template #notMatches><code>notMatches</code></template></i18n-t></p>
       </section>
 
       <!-- Tests (preserved, never executed) -->
       <section v-else-if="activeTab === 'tests'" class="space-y-2">
-        <p class="text-xs text-amber-500">Preserved in the .bru file but never executed by the worker.</p>
-        <textarea :value="ignoredBody('tests')" class="input-field font-mono text-xs" rows="12" spellcheck="false" aria-label="Tests" placeholder="test('status is 200', () => {});" :disabled="disabled" @input="updateIgnoredBlock('tests', $event)" />
+        <p class="text-xs text-amber-500">{{ $t('Preserved in the .bru file but never executed by the worker.') }}</p>
+        <textarea :value="ignoredBody('tests')" class="input-field font-mono text-xs" rows="12" spellcheck="false" :aria-label="$t('Tests')" placeholder="test('status is 200', () => {});" :disabled="disabled" @input="updateIgnoredBlock('tests', $event)" />
       </section>
 
       <!-- Docs -->
       <section v-else-if="activeTab === 'docs'" class="space-y-2">
-        <p class="text-xs text-secondary">Request documentation from the <code>docs</code> block. It is kept in the .bru file and is not sent with the request.</p>
+        <p class="text-xs text-secondary"><i18n-t keypath="Request documentation from the {docs} block. It is kept in the .bru file and is not sent with the request." tag="span" scope="global"><template #docs><code>docs</code></template></i18n-t></p>
         <textarea
           :value="model.docs || ''"
           class="input-field font-mono text-xs"
           rows="14"
           spellcheck="false"
-          aria-label="Docs"
+          :aria-label="$t('Docs')"
           placeholder="# Endpoint&#10;Describe what this request does."
           :disabled="disabled"
           @input="model.docs = ($event.target as HTMLTextAreaElement).value"
@@ -253,43 +253,43 @@
 
       <!-- Settings (preserved, never executed) -->
       <section v-else-if="activeTab === 'settings'" class="space-y-2">
-        <p class="text-xs text-amber-500">Request-level settings are preserved but not applied by the worker. Use the monitor form for interval and timeout.</p>
-        <textarea :value="ignoredBody('settings')" class="input-field font-mono text-xs" rows="6" spellcheck="false" aria-label="Request settings" placeholder="encodeUrl: true" :disabled="disabled" @input="updateIgnoredBlock('settings', $event)" />
+        <p class="text-xs text-amber-500">{{ $t('Request-level settings are preserved but not applied by the worker. Use the monitor form for interval and timeout.') }}</p>
+        <textarea :value="ignoredBody('settings')" class="input-field font-mono text-xs" rows="6" spellcheck="false" :aria-label="$t('Request settings')" placeholder="encodeUrl: true" :disabled="disabled" @input="updateIgnoredBlock('settings', $event)" />
       </section>
 
-      <p v-if="model.ignoredBlocks.length" role="status" class="text-xs text-amber-500">Blocks not executed by the worker: {{ model.ignoredBlocks.join(', ') }}. They are kept verbatim in the .bru file and can be edited in their own tabs.</p>
+      <p v-if="model.ignoredBlocks.length" role="status" class="text-xs text-amber-500">{{ $t('Blocks not executed by the worker: {blocks}. They are kept verbatim in the .bru file and can be edited in their own tabs.', { blocks: model.ignoredBlocks.join(', ') }) }}</p>
     </div>
 
     <!-- Trial / Send -->
     <div class="flex flex-wrap items-center gap-2 border-t border-[color-mix(in_srgb,currentColor_12%,transparent)] pt-3">
-      <button type="button" class="btn btn-outline" :disabled="!canSend" @click="$emit('send')">{{ trialLoading ? 'Sending…' : 'Send request' }}</button>
+      <button type="button" class="btn btn-outline" :disabled="!canSend" @click="$emit('send')">{{ trialLoading ? $t('Sending…') : $t('Send request') }}</button>
       <span class="text-xs text-secondary">Ctrl / ⌘ + Enter</span>
-      <span v-if="mode === 'ui' && !model?.url.trim()" class="text-xs text-amber-500">Enter a URL to enable Send.</span>
-      <span v-if="trialResult" class="text-sm">{{ trialResult.status === 1 ? 'Passed' : 'Failed' }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</span>
+      <span v-if="mode === 'ui' && !model?.url.trim()" class="text-xs text-amber-500">{{ $t('Enter a URL to enable Send.') }}</span>
+      <span v-if="trialResult" class="text-sm">{{ trialResult.status === 1 ? $t('Passed') : $t('Failed') }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</span>
     </div>
     <p v-if="trialError" role="alert" class="text-sm text-red-400">{{ trialError }}</p>
 
     <div v-if="trialResult?.assertionResults" class="section-card !p-3">
-      <p class="text-sm font-medium mb-1">Assertions <span v-if="assertionSummary" class="text-xs font-normal text-secondary">{{ assertionSummary }}</span></p>
+      <p class="text-sm font-medium mb-1">{{ $t('Assertions') }} <span v-if="assertionSummary" class="text-xs font-normal text-secondary">{{ assertionSummary }}</span></p>
       <ul class="text-xs space-y-0.5">
         <li v-for="(rule, index) in trialResult.assertionResults.rules || []" :key="index" :class="rule.passed ? 'text-emerald-500' : 'text-red-400'">
           {{ rule.passed ? '✓' : '✗' }} {{ rule.source }}<template v-if="rule.path">.{{ rule.path }}</template> {{ rule.operator }} <code v-if="rule.expected !== undefined">{{ JSON.stringify(rule.expected) }}</code>
-          <span v-if="rule.actual !== undefined" class="text-secondary">· actual <code>{{ typeof rule.actual === 'string' ? rule.actual : JSON.stringify(rule.actual) }}</code></span>
+          <span v-if="rule.actual !== undefined" class="text-secondary">· {{ $t('actual') }} <code>{{ typeof rule.actual === 'string' ? rule.actual : JSON.stringify(rule.actual) }}</code></span>
         </li>
       </ul>
     </div>
     <div v-if="trialResult?.response" class="section-card !p-3 space-y-2">
       <div class="flex items-center gap-3 text-sm">
-        <span>Status <strong>{{ trialResult.response.status }}</strong></span>
-        <span>Time <strong>{{ trialResult.response.elapsed }} ms</strong></span>
-        <span v-if="trialResult.response.truncated" class="text-amber-500">(truncated)</span>
+        <span>{{ $t('Status') }} <strong>{{ trialResult.response.status }}</strong></span>
+        <span>{{ $t('Time') }} <strong>{{ trialResult.response.elapsed }} ms</strong></span>
+        <span v-if="trialResult.response.truncated" class="text-amber-500">{{ $t('(truncated)') }}</span>
       </div>
       <div class="bruno-tabs">
-        <button v-for="tab in resultTabs" :key="tab.key" type="button" class="bruno-tab" :class="resultTab === tab.key ? 'bruno-tab-active' : ''" @click="resultTab = tab.key">{{ tab.label }}</button>
+        <button v-for="tab in resultTabs" :key="tab.key" type="button" class="bruno-tab" :class="resultTab === tab.key ? 'bruno-tab-active' : ''" @click="resultTab = tab.key">{{ $t(tab.label) }}</button>
       </div>
       <pre v-if="resultTab === 'headers'" class="bruno-response">{{ JSON.stringify(trialResult.response.headers, null, 2) }}</pre>
       <pre v-else-if="resultTab === 'body'" class="bruno-response">{{ prettyBody(trialResult.response.body) }}</pre>
-      <p v-else class="text-sm text-secondary">No assertion details returned for this request.</p>
+      <p v-else class="text-sm text-secondary">{{ $t('No assertion details returned for this request.') }}</p>
     </div>
 
     <div v-if="autocompleteOpen && autocompleteMatches.length" class="bruno-autocomplete" :style="autocompleteStyle" role="listbox">
@@ -315,6 +315,7 @@ interface Props {
   trialLoading?: boolean
   trialError?: string
 }
+const { t } = (useI18n as any)()
 const props = withDefaults(defineProps<Props>(), { modelValue: '', disabled: false, trialLoading: false, trialError: '' })
 const emit = defineEmits<{
   (event: 'update:modelValue', value: string): void
@@ -329,9 +330,9 @@ const isUnary = (operator: string) => unary.has(operator)
 const valuePlaceholder = (operator: string) => {
   if (operator === 'between') return '200 299'
   if (operator === 'in' || operator === 'notIn') return '[200, 201]'
-  if (operator === 'matches' || operator === 'notMatches') return 'safe regex literal'
-  if (['startsWith', 'endsWith', 'contains', 'notContains', 'eq', 'ne', 'neq'].includes(operator)) return 'text / number / true'
-  return 'Value'
+  if (operator === 'matches' || operator === 'notMatches') return t('safe regex literal')
+  if (['startsWith', 'endsWith', 'contains', 'notContains', 'eq', 'ne', 'neq'].includes(operator)) return t('text / number / true')
+  return t('Value')
 }
 const tabs = [
   { key: 'params', label: 'Params' }, { key: 'body', label: 'Body' }, { key: 'headers', label: 'Headers' },
@@ -381,7 +382,7 @@ const credentialInputType = computed(() => revealCredentials.value ? 'text' : 'p
 async function copySource() {
   if (!rawSource.value) return
   try { await navigator.clipboard.writeText(rawSource.value); copied.value = true; setTimeout(() => { copied.value = false }, 1500) }
-  catch { error.value = 'Unable to copy; select the text and copy manually.' }
+  catch { error.value = t('Unable to copy; select the text and copy manually.') }
 }
 const bulkKind = ref<'params' | 'headers' | 'vars' | null>(null)
 const bulkWarnings = ref<string[]>([])
@@ -412,7 +413,7 @@ function applyBulkDraft() {
     })
   })
   bulkWarnings.value = skipped.length
-    ? [`Skipped line${skipped.length > 1 ? 's' : ''} ${skipped.join(', ')}: use "name: value" (prefix ~ to disable).`]
+    ? [t(skipped.length > 1 ? 'Skipped lines {lines}: use "name: value" (prefix ~ to disable).' : 'Skipped line {lines}: use "name: value" (prefix ~ to disable).', { lines: skipped.join(', ') })]
     : []
   model.value[kind] = rows as any
 }
@@ -446,7 +447,7 @@ async function resetToSaved() {
 const duplicateWarning = computed(() => {
   if (!model.value) return ''
   const groups: Array<[string, Array<{name: string; enabled: boolean}>]> = [
-    ['parameters', model.value.params], ['headers', model.value.headers], ['variables', model.value.vars],
+    [t('parameters'), model.value.params], [t('headers'), model.value.headers], [t('variables'), model.value.vars],
   ]
   for (const [label, rows] of groups) {
     const seen = new Map<string, number>()
@@ -456,7 +457,7 @@ const duplicateWarning = computed(() => {
       seen.set(name, (seen.get(name) || 0) + 1)
     }
     const duplicates = [...seen.entries()].filter(([, count]) => count > 1).map(([name]) => name)
-    if (duplicates.length) return `Duplicate ${label}: ${duplicates.join(', ')}. Keep one enabled row per name.`
+    if (duplicates.length) return t('Duplicate {label}: {names}. Keep one enabled row per name.', { label, names: duplicates.join(', ') })
   }
   return ''
 })
@@ -506,7 +507,7 @@ const urlWarning = computed(() => {
     : /^\s*url:\s*(.*)$/m.exec(rawSource.value)?.[1] || ''
   const value = source.trim()
   if (!value || value.startsWith('{{')) return ''
-  return /^https?:\/\//i.test(value) ? '' : 'URL should start with http:// or https://.'
+  return /^https?:\/\//i.test(value) ? '' : t('URL should start with http:// or https://.')
 })
 
 /** UI edits are serialized by sync() before the parent sends, so raw source may still be empty. */
@@ -520,7 +521,7 @@ const bodyWarning = computed(() => {
   if (!content) return ''
   const check = (text: string) => { try { JSON.parse(text); return true } catch { return false } }
   if (check(content) || check(content.replace(/\{\{[^{}]*\}\}/g, '0'))) return ''
-  return 'JSON body is invalid; {{variable}} placeholders are allowed.'
+  return t('JSON body is invalid; {variable} placeholders are allowed.', { variable: '{{variable}}' })
 })
 
 const issueMessages: Record<string, string> = {
@@ -543,7 +544,7 @@ const issueMessages: Record<string, string> = {
   INVALID_FIELD: 'A field has an invalid value.',
 }
 function issueMessage(issue: {code: string; field?: string}) {
-  const text = issueMessages[issue.code] || issue.code.replace(/_/g, ' ').toLowerCase()
+  const text = issueMessages[issue.code] ? t(issueMessages[issue.code]!) : issue.code.replace(/_/g, ' ').toLowerCase()
   return issue.field ? `${text} (${issue.field})` : text
 }
 
@@ -604,11 +605,11 @@ async function initializeUi() {
   busy.value = true
   try {
     const data = await callApi('/api/v1/bruno/request/parse', { source: rawSource.value, environmentId: resolvedEnvironmentId.value })
-    if (!data.model) throw new Error('Unable to parse this .bru request')
+    if (!data.model) throw new Error(t('Unable to parse this .bru request'))
     model.value = normalizeModel(data.model)
     mode.value = 'ui'
   } catch (failure: any) {
-    error.value = failure?.data?.message || failure?.message || 'Unable to parse the request'
+    error.value = failure?.data?.message || failure?.message || t('Unable to parse the request')
   } finally { busy.value = false }
 }
 
@@ -617,7 +618,7 @@ async function switchMode(target: 'raw' | 'ui') {
   try {
     if (target === 'ui') {
       const data = await callApi('/api/v1/bruno/request/parse', { source: rawSource.value, environmentId: resolvedEnvironmentId.value })
-      if (!data.model) throw new Error('Unable to parse this .bru request')
+      if (!data.model) throw new Error(t('Unable to parse this .bru request'))
       model.value = normalizeModel(data.model)
       mode.value = 'ui'
     } else {
@@ -630,14 +631,14 @@ async function switchMode(target: 'raw' | 'ui') {
         return
       }
       const data = await callApi('/api/v1/bruno/request/stringify', { model: serializableModel(), environmentId: resolvedEnvironmentId.value })
-      if (!data.source) throw new Error('Unable to serialize this request')
+      if (!data.source) throw new Error(t('Unable to serialize this request'))
       rawSource.value = data.source
       emitSource(data.source)
       mode.value = 'raw'
     }
     error.value = ''
   } catch (failure: any) {
-    error.value = failure?.data?.message || failure?.message || 'Unable to convert the request'
+    error.value = failure?.data?.message || failure?.message || t('Unable to convert the request')
   }
 }
 
@@ -732,7 +733,7 @@ const assertionSummary = computed(() => {
   const rules = props.trialResult?.assertionResults?.rules
   if (!Array.isArray(rules)) return ''
   const passed = rules.filter((rule: any) => rule.passed).length
-  return `${passed} passed / ${rules.length - passed} failed`
+  return t('{passed} passed / {failed} failed', { passed, failed: rules.length - passed })
 })
 
 function prettyBody(body: string) {
@@ -746,7 +747,7 @@ async function sync() {
   // so creating a monitor and filling it in later still works.
   if (mode.value === 'ui' && model.value && model.value.url.trim() && !props.disabled) {
     const data = await callApi('/api/v1/bruno/request/stringify', { model: serializableModel(), environmentId: resolvedEnvironmentId.value })
-    if (!data.source) throw new Error('Unable to serialize this request')
+    if (!data.source) throw new Error(t('Unable to serialize this request'))
     rawSource.value = data.source
     emitSource(data.source)
   }

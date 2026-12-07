@@ -24,6 +24,7 @@ const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baseli
 const wins = computed(() => winsPerSite(rows.value, sites.value.length))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
+  { id: 'uptime', title: t('Monitoring history') },
   { id: 'categories', title: t('Category scores') },
   { id: 'composition', title: t('Page composition') },
   { id: 'audit', title: t('Website audit checks') },
@@ -75,6 +76,8 @@ async function compare(): Promise<void> {
   sites.value = normalized.urls.map(url => ({ url }))
   progress.value = { done: 0, total: normalized.urls.length * (includeSecurity.value ? 2 : 1) }
   try {
+    // C10：已在監控中的站補上近 30 天可用率（只讀 rollup；失敗就不顯示這一段）
+    const uptimeRequest = $fetch<{ data: any[] }>('/api/v1/site-compare/uptime', { method: 'POST', body: { urls: normalized.urls } }).then(r => r.data).catch(() => [] as any[])
     const [audits, scans] = await Promise.all([
       runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/site-audit', { method: 'POST', body: { url } }).then(r => r.data)),
       includeSecurity.value
@@ -83,8 +86,10 @@ async function compare(): Promise<void> {
     ])
     const valueOf = (result: any): any => (result?.ok ? result.value : null)
     const errorOf = (result: any): string | null => (result && !result.ok ? String(result.error) : null)
+    const uptime = await uptimeRequest
     sites.value = normalized.urls.map((url, index) => ({
       url,
+      uptime: uptime[index]?.monitor ? { monitorName: uptime[index].monitor.name, uptime: uptime[index].uptime, avgPing: uptime[index].avgPing, downtimeMs: uptime[index].downtimeMs, coverage: uptime[index].coverage } : null,
       audit: valueOf(audits[index]),
       auditError: errorOf(audits[index]),
       security: valueOf(scans[index]),

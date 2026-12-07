@@ -1,6 +1,7 @@
 import {parseBoundedQuery} from '../../../../utils/monitor-query'
 import {z} from 'zod'
-import {heartbeatSummary} from '../../../../utils/serialize'
+import {heartbeatSummary,withTraceUrl} from '../../../../utils/serialize'
+import {traceSettings} from '../../../../utils/trace-settings'
 import {decodeCursor,encodeCursor} from '../../../../utils/pagination'
 const schema=z.object({limit:z.coerce.number().int().min(1).max(200).default(50),cursor:z.string().max(2048).optional(),offset:z.coerce.number().int().min(0).max(1000).default(0),from:z.iso.datetime().optional(),to:z.iso.datetime().optional()}).strict()
 const positionSchema=z.object({time:z.iso.datetime(),id:z.string().regex(/^[1-9]\d{0,19}$/),upperTime:z.iso.datetime(),upperId:z.string().regex(/^[1-9]\d{0,19}$/)})
@@ -16,5 +17,6 @@ export default defineEventHandler(async event=>{
  if(position){conditions.push({OR:[{time:{lt:new Date(position.time)}},{time:new Date(position.time),id:{lt:BigInt(position.id)}}]});conditions.push({OR:[{time:{lt:new Date(position.upperTime)}},{time:new Date(position.upperTime),id:{lte:BigInt(position.upperId)}}]})}
  const rows=await prisma.heartbeat.findMany({where:{AND:conditions},orderBy:[{time:'desc'},{id:'desc'}],take:query.limit+1,skip:query.offset})
  const hasMore=rows.length>query.limit,selected=rows.slice(0,query.limit),last=selected.at(-1),upper=selected[0]
- return {ok:true,data:selected.map(heartbeatSummary),limit:query.limit,offset:query.offset,...(query.offset?{deprecated:'Offset is limited to 1000; use page.nextCursor'}:{}),page:{hasMore,nextCursor:hasMore&&last&&upper?encodeCursor(binding,{time:last.time.toISOString(),id:String(last.id),upperTime:position?.upperTime??upper.time.toISOString(),upperId:position?.upperId??String(upper.id)},secret):null}}
+  const {template}=await traceSettings()
+ return {ok:true,data:selected.map(beat=>withTraceUrl(heartbeatSummary(beat),template)),limit:query.limit,offset:query.offset,...(query.offset?{deprecated:'Offset is limited to 1000; use page.nextCursor'}:{}),page:{hasMore,nextCursor:hasMore&&last&&upper?encodeCursor(binding,{time:last.time.toISOString(),id:String(last.id),upperTime:position?.upperTime??upper.time.toISOString(),upperId:position?.upperId??String(upper.id)},secret):null}}
 })

@@ -11,6 +11,8 @@ interface Config {
   cellsyntOriginator?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -23,22 +25,22 @@ const localConfig = computed({
 })
 
 const originTypeOptions = [
-  { label: 'Numeric', value: 'numeric' },
-  { label: 'Alphanumeric', value: 'alpha' },
-  { label: 'Shortcode', value: 'shortcode' }
+  { label: t('Numeric'), value: 'numeric' },
+  { label: t('Alphanumeric'), value: 'alpha' },
+  { label: t('Shortcode'), value: 'shortcode' }
 ]
 </script>
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Username" required>
+    <UFormField :label="$t('Username')" required>
       <UInput
         v-model="localConfig.cellsyntUsername"
         required
       />
     </UFormField>
 
-    <UFormField label="Password" required>
+    <UFormField :label="$t('Password')" required>
       <UInput
         v-model="localConfig.cellsyntPassword"
         type="password"
@@ -46,7 +48,7 @@ const originTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Destination Number" required>
+    <UFormField :label="$t('Destination Number')" required>
       <UInput
         v-model="localConfig.cellsyntDestination"
         placeholder="+46700123456"
@@ -54,7 +56,7 @@ const originTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Originator Type">
+    <UFormField :label="$t('Originator Type')">
       <CommonAppSelect
         v-model="localConfig.cellsyntOrigintype"
         value-key="value"
@@ -62,7 +64,7 @@ const originTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Originator">
+    <UFormField :label="$t('Originator')">
       <UInput
         v-model="localConfig.cellsyntOriginator"
         placeholder="SealWatch"

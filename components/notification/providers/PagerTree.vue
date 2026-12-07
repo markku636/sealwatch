@@ -22,7 +22,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Integration URL" required>
+    <UFormField :label="$t('Integration URL')" required>
       <UInput
         v-model="localConfig.pagerTreeIntegrationURL"
         placeholder="https://api.pagertree.com/integration/..."
@@ -30,14 +30,14 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get this from PagerTree → Integrations → Add Integration → SealWatch
+          {{ $t('Get this from PagerTree → Integrations → Add Integration → SealWatch') }}
         </span>
       </template>
     </UFormField>
 
     <UCheckbox
       v-model="localConfig.pagerTreeAutoResolve"
-      label="Auto resolve on recovery"
+      :label="$t('Auto resolve on recovery')"
     />
   </div>
 </template>

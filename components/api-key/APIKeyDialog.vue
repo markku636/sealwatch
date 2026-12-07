@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    title="Create API Key"
+    :title="$t('Create API Key')"
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -10,32 +10,32 @@
     </template>
     <template #body>
       <form @submit.prevent="handleSubmit" class="space-y-4">
-        <UFormField label="Name" required>
+        <UFormField :label="$t('Name')" required>
           <UInput 
             v-model="formData.name" 
-            placeholder="Enter a name for this API key"
+            :placeholder="$t('Enter a name for this API key')"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField label="Expiration (Optional)">
+        <UFormField :label="$t('Expiration (Optional)')">
           <UInput 
             v-model="formData.expires" 
             type="datetime-local"
             class="w-full"
           />
           <template #hint>
-            Leave empty for no expiration
+            {{ $t('Leave empty for no expiration') }}
           </template>
         </UFormField>
 
         <div v-if="createdKey" class="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
           <div class="flex items-center gap-2 mb-2">
             <UIcon name="i-heroicons-check-circle" class="text-green-500" />
-            <span class="font-medium text-green-700 dark:text-green-300">API Key Created Successfully</span>
+            <span class="font-medium text-green-700 dark:text-green-300">{{ $t('API Key Created Successfully') }}</span>
           </div>
           <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
-            Make sure to copy your API key now. You won't be able to see it again!
+            {{ $t("Make sure to copy your API key now. You won't be able to see it again!") }}
           </p>
           <div class="flex items-center gap-2">
             <code class="flex-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-sm font-mono break-all">
@@ -51,7 +51,7 @@
 
         <div class="flex justify-end gap-2 pt-4">
           <UButton variant="ghost" @click="close">
-            {{ createdKey ? 'Done' : 'Cancel' }}
+            {{ createdKey ? $t('Done') : $t('Cancel') }}
           </UButton>
           <UButton 
             v-if="!createdKey"
@@ -59,7 +59,7 @@
             color="primary" 
             :loading="loading"
           >
-            Create API Key
+            {{ $t('Create API Key') }}
           </UButton>
         </div>
       </form>
@@ -75,6 +75,7 @@ const emit = defineEmits<{
 
 const isOpen = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { t } = (useI18n as any)()
 const loading = ref(false)
 const createdKey = ref('')
 
@@ -94,8 +95,8 @@ watch(isOpen, (newVal) => {
 async function handleSubmit() {
   if (!formData.value.name.trim()) {
     toast.add({
-      title: 'Validation Error',
-      description: 'API key name is required',
+      title: t('Validation Error'),
+      description: t('API key name is required'),
       color: 'error'
     })
     return
@@ -117,14 +118,14 @@ async function handleSubmit() {
     emit('created', result)
     
     toast.add({
-      title: 'Success',
-      description: 'API key created successfully',
+      title: t('Success'),
+      description: t('API key created successfully'),
       color: 'success'
     })
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.message || 'Failed to create API key',
+      title: t('Error'),
+      description: error.message || t('Failed to create API key'),
       color: 'error'
     })
   } finally {
@@ -136,14 +137,14 @@ async function copyKey() {
   try {
     await navigator.clipboard.writeText(createdKey.value)
     toast.add({
-      title: 'Copied',
-      description: 'API key copied to clipboard',
+      title: t('Copied'),
+      description: t('API key copied to clipboard'),
       color: 'success'
     })
   } catch (error) {
     toast.add({
-      title: 'Error',
-      description: 'Failed to copy to clipboard',
+      title: t('Error'),
+      description: t('Failed to copy to clipboard'),
       color: 'error'
     })
   }

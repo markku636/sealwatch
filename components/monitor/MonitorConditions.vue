@@ -1,18 +1,18 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h4 class="font-medium">Monitor Conditions</h4>
+      <h4 class="font-medium">{{ $t('Monitor Conditions') }}</h4>
       <UButton 
         icon="i-heroicons-plus" 
         size="sm"
         @click="addCondition"
       >
-        Add Condition
+        {{ $t('Add Condition') }}
       </UButton>
     </div>
 
     <div v-if="conditions.length === 0" class="text-center py-4 text-gray-500">
-      No conditions defined. Monitor will use default status detection.
+      {{ $t('No conditions defined. Monitor will use default status detection.') }}
     </div>
 
     <div v-else class="space-y-3">
@@ -27,7 +27,7 @@
           :items="variables"
           value-key="value"
           label-key="label"
-          placeholder="Select variable"
+          :placeholder="$t('Select variable')"
           class="w-40"
         />
 
@@ -37,7 +37,7 @@
           :items="getOperatorsForVariable(condition.variable)"
           value-key="value"
           label-key="label"
-          placeholder="Operator"
+          :placeholder="$t('Operator')"
           class="w-32"
         />
 
@@ -54,7 +54,7 @@
           :items="results"
           value-key="value"
           label-key="label"
-          placeholder="Result"
+          :placeholder="$t('Result')"
           class="w-28"
         />
 
@@ -70,11 +70,11 @@
     </div>
 
     <div class="text-sm text-gray-500 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-      <p class="font-medium mb-1">How conditions work:</p>
+      <p class="font-medium mb-1">{{ $t('How conditions work:') }}</p>
       <ul class="list-disc list-inside space-y-1">
-        <li>Conditions are evaluated in order</li>
-        <li>The first matching condition determines the status</li>
-        <li>If no condition matches, the monitor uses default detection</li>
+        <li>{{ $t('Conditions are evaluated in order') }}</li>
+        <li>{{ $t('The first matching condition determines the status') }}</li>
+        <li>{{ $t('If no condition matches, the monitor uses default detection') }}</li>
       </ul>
     </div>
   </div>
@@ -96,20 +96,22 @@ const emit = defineEmits<{
   'update:modelValue': [conditions: Condition[]]
 }>()
 
+const { t } = (useI18n as any)()
+
 const conditions = computed({
   get: () => props.modelValue || [],
   set: (value) => emit('update:modelValue', value)
 })
 
-const variables = [
-  { value: 'status_code', label: 'Status Code' },
-  { value: 'response_time', label: 'Response Time (ms)' },
-  { value: 'body', label: 'Response Body' },
-  { value: 'header', label: 'Response Header' },
-  { value: 'certificate_days', label: 'Certificate Days' }
-]
+const variables = computed(() => [
+  { value: 'status_code', label: t('Status Code') },
+  { value: 'response_time', label: t('Response Time (ms)') },
+  { value: 'body', label: t('Response Body') },
+  { value: 'header', label: t('Response Header') },
+  { value: 'certificate_days', label: t('Certificate Days') }
+])
 
-const operators = {
+const operators = computed(() => ({
   numeric: [
     { value: 'eq', label: '=' },
     { value: 'ne', label: '≠' },
@@ -119,37 +121,37 @@ const operators = {
     { value: 'ge', label: '≥' }
   ],
   string: [
-    { value: 'eq', label: 'equals' },
-    { value: 'ne', label: 'not equals' },
-    { value: 'contains', label: 'contains' },
-    { value: 'not_contains', label: 'not contains' },
-    { value: 'regex', label: 'matches regex' },
-    { value: 'not_regex', label: 'not matches regex' }
+    { value: 'eq', label: t('equals') },
+    { value: 'ne', label: t('not equals') },
+    { value: 'contains', label: t('contains') },
+    { value: 'not_contains', label: t('not contains') },
+    { value: 'regex', label: t('matches regex') },
+    { value: 'not_regex', label: t('not matches regex') }
   ]
-}
+}))
 
-const results = [
-  { value: 'up', label: 'Up' },
-  { value: 'down', label: 'Down' },
-  { value: 'pending', label: 'Pending' }
-]
+const results = computed(() => [
+  { value: 'up', label: t('Up') },
+  { value: 'down', label: t('Down') },
+  { value: 'pending', label: t('Pending') }
+])
 
 function getOperatorsForVariable(variable: string) {
   if (['status_code', 'response_time', 'certificate_days'].includes(variable)) {
-    return operators.numeric
+    return operators.value.numeric
   }
-  return operators.string
+  return operators.value.string
 }
 
 function getPlaceholder(variable: string) {
   const placeholders: Record<string, string> = {
     status_code: '200',
     response_time: '1000',
-    body: 'search text',
+    body: t('search text'),
     header: 'Header-Name: value',
     certificate_days: '30'
   }
-  return placeholders[variable] || 'value'
+  return placeholders[variable] || t('value')
 }
 
 function addCondition() {

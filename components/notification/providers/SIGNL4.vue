@@ -21,16 +21,16 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Team Secret" required>
+    <UFormField :label="$t('Team Secret')" required>
       <UInput
         v-model="localConfig.signl4TeamSecret"
         type="password"
-        placeholder="Your SIGNL4 team secret"
+        :placeholder="$t('Your SIGNL4 team secret')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Found in your SIGNL4 app → Team Settings
+          {{ $t('Found in your SIGNL4 app → Team Settings') }}
         </span>
       </template>
     </UFormField>

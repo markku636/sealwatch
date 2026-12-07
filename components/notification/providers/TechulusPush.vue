@@ -21,16 +21,16 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.techulusPushAPIKey"
         type="password"
-        placeholder="Your Push by Techulus API key"
+        :placeholder="$t('Your Push by Techulus API key')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get your API key from the Push by Techulus app
+          {{ $t('Get your API key from the Push by Techulus app') }}
         </span>
       </template>
     </UFormField>

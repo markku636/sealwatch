@@ -11,6 +11,8 @@ interface Config {
   smseaglePriority?: number
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -23,13 +25,13 @@ const localConfig = computed({
 })
 
 const recipientTypeOptions = [
-  { label: 'Phone Number', value: 'phone' },
-  { label: 'Phonebook Group', value: 'group' }
+  { label: t('Phone Number'), value: 'phone' },
+  { label: t('Phonebook Group'), value: 'group' }
 ]
 
 const priorityOptions = [
-  { label: 'Normal', value: 0 },
-  { label: 'High', value: 1 }
+  { label: t('Normal'), value: 0 },
+  { label: t('High'), value: 1 }
 ]
 </script>
 
@@ -43,7 +45,7 @@ const priorityOptions = [
       />
     </UFormField>
 
-    <UFormField label="Access Token" required>
+    <UFormField :label="$t('Access Token')" required>
       <UInput
         v-model="localConfig.smseagleToken"
         type="password"
@@ -51,7 +53,7 @@ const priorityOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient Type">
+    <UFormField :label="$t('Recipient Type')">
       <CommonAppSelect
         v-model="localConfig.smseagleRecipientType"
         value-key="value"
@@ -59,15 +61,15 @@ const priorityOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient" required>
+    <UFormField :label="$t('Recipient')" required>
       <UInput
         v-model="localConfig.smseagleRecipient"
-        placeholder="Phone number or group name"
+        :placeholder="$t('Phone number or group name')"
         required
       />
     </UFormField>
 
-    <UFormField label="Priority">
+    <UFormField :label="$t('Priority')">
       <CommonAppSelect
         v-model="localConfig.smseaglePriority"
         value-key="value"

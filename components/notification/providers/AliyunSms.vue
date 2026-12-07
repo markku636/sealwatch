@@ -25,7 +25,7 @@ const config = computed({
     <UFormField label="Access Key ID" required>
       <UInput
         v-model="config.accessKeyId"
-        placeholder="Your Aliyun Access Key ID"
+        :placeholder="$t('Your Aliyun Access Key ID')"
         required
       />
     </UFormField>
@@ -35,13 +35,13 @@ const config = computed({
       <UInput
         v-model="config.secretAccessKey"
         type="password"
-        placeholder="Your Aliyun Secret Access Key"
+        :placeholder="$t('Your Aliyun Secret Access Key')"
         required
       />
     </UFormField>
 
     <!-- Phone Numbers -->
-    <UFormField label="Phone Numbers (手機號碼)" required>
+    <UFormField :label="$t('Phone Numbers (手機號碼)')" required>
       <UInput
         v-model="config.phonenumber"
         placeholder="13800138000,13900139000"
@@ -55,7 +55,7 @@ const config = computed({
     </UFormField>
 
     <!-- Template Code -->
-    <UFormField label="Template Code (模板編號)" required>
+    <UFormField :label="$t('Template Code (模板編號)')" required>
       <UInput
         v-model="config.templateCode"
         placeholder="SMS_123456789"
@@ -64,10 +64,10 @@ const config = computed({
     </UFormField>
 
     <!-- Sign Name -->
-    <UFormField label="Sign Name (簽名名稱)" required>
+    <UFormField :label="$t('Sign Name (簽名名稱)')" required>
       <UInput
         v-model="config.signName"
-        placeholder="Your approved signature"
+        :placeholder="$t('Your approved signature')"
         required
       />
     </UFormField>

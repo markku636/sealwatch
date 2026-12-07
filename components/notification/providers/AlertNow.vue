@@ -21,7 +21,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="localConfig.alertNowWebhookURL"
         placeholder="https://alertnow.io/..."

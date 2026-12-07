@@ -21,11 +21,11 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.notiferyApiKey"
         type="password"
-        placeholder="Your Notifery API key"
+        :placeholder="$t('Your Notifery API key')"
         required
       />
     </UFormField>

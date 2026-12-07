@@ -22,7 +22,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Access Token" required>
+    <UFormField :label="$t('Access Token')" required>
       <UInput
         v-model="localConfig.onechatAccessToken"
         type="password"
@@ -30,10 +30,10 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Receiver ID" required>
+    <UFormField :label="$t('Receiver ID')" required>
       <UInput
         v-model="localConfig.onechatReceiverID"
-        placeholder="Target user ID"
+        :placeholder="$t('Target user ID')"
         required
       />
     </UFormField>

@@ -4,6 +4,7 @@ import type {BrunoFile} from '../../shared/types/bruno'
 type Mode = 'create' | 'replace' | 'skip'
 type Source = 'folder' | 'files' | 'zip' | 'paste' | 'manifest'
 
+const { t } = (useI18n as any)()
 const route = useRoute()
 const toast = useToast()
 const {current, environment, canEdit, canManage} = useWorkspace()
@@ -78,8 +79,8 @@ watch(source, () => { files.value = []; ignored.value = 0; error.value = ''; sou
 function record(text: string) {
   if (!text.trim()) return undefined
   let value: any
-  try { value = JSON.parse(text) } catch { throw new Error('Variables must be a JSON object containing string values.') }
-  if (!value || Array.isArray(value) || typeof value !== 'object' || Object.values(value).some(item => typeof item !== 'string')) throw new Error('Variables must be a JSON object containing string values.')
+  try { value = JSON.parse(text) } catch { throw new Error(t('Variables must be a JSON object containing string values.')) }
+  if (!value || Array.isArray(value) || typeof value !== 'object' || Object.values(value).some(item => typeof item !== 'string')) throw new Error(t('Variables must be a JSON object containing string values.'))
   return value as Record<string, string>
 }
 
@@ -118,10 +119,10 @@ async function choose(event: Event) {
     if (source.value === 'manifest') {
       const file = selected[0]
       if (!file) return
-      if (file.size > 24 * 1024 * 1024) throw new Error('Manifest exceeds 24 MiB.')
+      if (file.size > 24 * 1024 * 1024) throw new Error(t('Manifest exceeds 24 MiB.'))
       let input: any
-      try { input = JSON.parse(await file.text()) } catch { throw new Error('Invalid Bruno manifest JSON.') }
-      if (!Array.isArray(input.files) || input.files.some((entry: any) => typeof entry.path !== 'string' || typeof entry.content !== 'string')) throw new Error('Manifest requires files with relative paths and text content.')
+      try { input = JSON.parse(await file.text()) } catch { throw new Error(t('Invalid Bruno manifest JSON.')) }
+      if (!Array.isArray(input.files) || input.files.some((entry: any) => typeof entry.path !== 'string' || typeof entry.content !== 'string')) throw new Error(t('Manifest requires files with relative paths and text content.'))
       files.value = input.files
       collectionId.value = input.collectionId || 'collection'
       sourceEnvironment.value = input.sourceEnvironment || ''
@@ -141,7 +142,7 @@ async function choose(event: Event) {
     const accepted = selected.filter(file => file.name.endsWith('.bru') || file.name === 'bruno.json')
     ignored.value = selected.length - accepted.length
     if (accepted.length > BRUNO_LIMITS.files || accepted.reduce((sum, file) => sum + file.size, 0) > BRUNO_LIMITS.totalBytes || accepted.some(file => file.size > BRUNO_LIMITS.fileBytes)) {
-      throw new Error('Limit: 4500 files, 20 MiB total, 128 KiB each.')
+      throw new Error(t('Limit: 4500 files, 20 MiB total, 128 KiB each.'))
     }
     const root = source.value === 'folder' ? accepted[0]?.webkitRelativePath?.split('/')[0] : undefined
     const entries: BrunoFile[] = []
@@ -169,7 +170,7 @@ async function inspect() {
   try {
     preview.value = await $fetch('/api/v1/bruno/preview', {method: 'POST', body: manifest()})
   } catch (cause: any) {
-    error.value = cause.data?.message || cause.message || 'Preview failed'
+    error.value = cause.data?.message || cause.message || t('Preview failed')
   } finally {
     busy.value = false
   }
@@ -191,7 +192,7 @@ async function commit() {
     completed.value = result
     loadGroups().catch(() => {})
   } catch (cause: any) {
-    error.value = cause.data?.message || 'Import failed'
+    error.value = cause.data?.message || t('Import failed')
     preview.value = null
   } finally {
     busy.value = false
@@ -203,11 +204,11 @@ async function exportCollection() {
   error.value = ''
   try {
     const result = await downloadBruno(exportIds.value.trim() ? {ids: exportIds.value.replace(/\s+/g, '')} : {all: 1})
-    const notes = [result.skipped ? `${result.skipped} monitor(s) cannot be expressed in Bruno and were left out.` : '',
-      result.secretNames.length ? `Set these secrets in Bruno: ${result.secretNames.join(', ')}.` : ''].filter(Boolean)
-    toast.add({title: `Downloaded ${result.name}`, description: notes.join(' ') || undefined, color: result.skipped ? 'warning' : 'success'})
+    const notes = [result.skipped ? t('{count} monitor(s) cannot be expressed in Bruno and were left out.', { count: result.skipped }) : '',
+      result.secretNames.length ? t('Set these secrets in Bruno: {names}.', { names: result.secretNames.join(', ') }) : ''].filter(Boolean)
+    toast.add({title: t('Downloaded {name}', { name: result.name }), description: notes.join(' ') || undefined, color: result.skipped ? 'warning' : 'success'})
   } catch (cause: any) {
-    error.value = cause.message || 'Export failed'
+    error.value = cause.message || t('Export failed')
   } finally {
     busy.value = false
   }
@@ -226,7 +227,7 @@ async function downloadRedacted() {
     link.click()
     URL.revokeObjectURL(url)
   } catch (cause: any) {
-    error.value = cause.data?.data?.code || cause.data?.message || 'Export failed'
+    error.value = cause.data?.data?.code || cause.data?.message || t('Export failed')
   } finally {
     busy.value = false
   }
@@ -237,83 +238,83 @@ async function downloadRedacted() {
   <div class="space-y-6">
     <section class="section-card space-y-4">
       <div>
-        <h2 class="text-xl font-semibold">Import from Bruno</h2>
+        <h2 class="text-xl font-semibold">{{ $t('Import from Bruno') }}</h2>
         <p class="text-secondary mt-1">
-          Into <strong>{{ current?.name }}</strong> / <strong>{{ environment?.name }}</strong>. Folders become groups and every request becomes a paused monitor.
-          Scripts, tests and post-response variables are kept as a note on the monitor and never run.
+          <i18n-t keypath="Into {workspace} / {environment}. Folders become groups and every request becomes a paused monitor." tag="span" scope="global"><template #workspace><strong>{{ current?.name }}</strong></template><template #environment><strong>{{ environment?.name }}</strong></template></i18n-t>
+          {{ $t('Scripts, tests and post-response variables are kept as a note on the monitor and never run.') }}
         </p>
       </div>
-      <p v-if="!canEdit" role="status">Editor access is required.</p>
+      <p v-if="!canEdit" role="status">{{ $t('Editor access is required.') }}</p>
 
       <fieldset class="source-picker" :disabled="busy || !canEdit">
-        <legend class="input-label">What are you importing?</legend>
+        <legend class="input-label">{{ $t('What are you importing?') }}</legend>
         <div class="source-options">
           <label v-for="option in sources" :key="option.value" class="source-option" :class="{active: source === option.value}">
             <input v-model="source" type="radio" name="bruno-source" :value="option.value">
-            <span>{{ option.label }}</span>
+            <span>{{ $t(option.label) }}</span>
           </label>
         </div>
-        <p class="text-sm text-tertiary">{{ sources.find(option => option.value === source)?.hint }}</p>
+        <p class="text-sm text-tertiary">{{ $t(sources.find(option => option.value === source)?.hint || '') }}</p>
       </fieldset>
 
-      <label v-if="source === 'folder'" class="block">Collection directory<input ref="folderInput" type="file" multiple webkitdirectory class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
-      <label v-else-if="source === 'files'" class="block">Bruno files<input ref="filesInput" type="file" multiple accept=".bru,.json" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
-      <label v-else-if="source === 'zip'" class="block">ZIP file<input ref="zipInput" type="file" accept=".zip,application/zip" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
-      <label v-else-if="source === 'paste'" class="block">Request (.bru text)<textarea v-model="pasted" class="input-field font-mono" rows="10" :disabled="busy || !canEdit" spellcheck="false" placeholder="meta {&#10;  name: Health&#10;  type: http&#10;}&#10;&#10;get {&#10;  url: https://example.com/health&#10;}" /></label>
-      <label v-else class="block">Exported manifest JSON<input ref="manifestInput" type="file" accept=".json" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
-      <p v-if="source !== 'paste'" class="text-sm">{{ sourceFiles.length }} source files selected<span v-if="ignored">; {{ ignored }} files outside .bru/bruno.json ignored</span>.</p>
+      <label v-if="source === 'folder'" class="block">{{ $t('Collection directory') }}<input ref="folderInput" type="file" multiple webkitdirectory class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
+      <label v-else-if="source === 'files'" class="block">{{ $t('Bruno files') }}<input ref="filesInput" type="file" multiple accept=".bru,.json" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
+      <label v-else-if="source === 'zip'" class="block">{{ $t('ZIP file') }}<input ref="zipInput" type="file" accept=".zip,application/zip" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
+      <label v-else-if="source === 'paste'" class="block">{{ $t('Request (.bru text)') }}<textarea v-model="pasted" class="input-field font-mono" rows="10" :disabled="busy || !canEdit" spellcheck="false" placeholder="meta {&#10;  name: Health&#10;  type: http&#10;}&#10;&#10;get {&#10;  url: https://example.com/health&#10;}" /></label>
+      <label v-else class="block">{{ $t('Exported manifest JSON') }}<input ref="manifestInput" type="file" accept=".json" class="input-field" :disabled="busy || !canEdit" @change="choose"></label>
+      <p v-if="source !== 'paste'" class="text-sm">{{ $t('{count} source files selected', { count: sourceFiles.length }) }}<span v-if="ignored">; {{ $t('{count} files outside .bru/bruno.json ignored', { count: ignored }) }}</span>.</p>
 
       <div class="grid-2">
-        <label class="block">Place in group
-          <CommonAppNativeSelect v-model="targetGroup" aria-label="Place in group" class="select-field" :disabled="busy">
-            <option value="collection">New group named after the collection</option>
-            <option value="none">No group (folders become top-level groups)</option>
+        <label class="block">{{ $t('Place in group') }}
+          <CommonAppNativeSelect v-model="targetGroup" :aria-label="$t('Place in group')" class="select-field" :disabled="busy">
+            <option value="collection">{{ $t('New group named after the collection') }}</option>
+            <option value="none">{{ $t('No group (folders become top-level groups)') }}</option>
             <option v-for="group in groupOptions" :key="group.id" :value="String(group.id)">{{ ' '.repeat(group.depth) }}{{ group.name }}</option>
           </CommonAppNativeSelect>
         </label>
-        <label class="block">Collection identity<input v-model="collectionId" class="input-field" :disabled="busy || !canEdit" placeholder="stable-collection-id"></label>
+        <label class="block">{{ $t('Collection identity') }}<input v-model="collectionId" class="input-field" :disabled="busy || !canEdit" placeholder="stable-collection-id"></label>
       </div>
-      <p class="text-sm text-tertiary">Re-importing with the same identity updates the same monitors (matched by file path), even after groups were renamed or moved.</p>
+      <p class="text-sm text-tertiary">{{ $t('Re-importing with the same identity updates the same monitors (matched by file path), even after groups were renamed or moved.') }}</p>
 
       <div class="grid-2">
-        <label class="block">Source environment<CommonAppNativeSelect v-model="sourceEnvironment" aria-label="Source environment" class="select-field" :disabled="busy"><option value="">Use existing target environment</option><option v-for="path in environments" :key="path" :value="path">{{ path }}</option></CommonAppNativeSelect></label>
-        <label class="block">Existing source policy<CommonAppNativeSelect v-model="mode" aria-label="Existing source policy" class="select-field" :disabled="busy"><option value="create">Create — reject existing identities</option><option value="skip">Skip existing identities</option><option value="replace">Replace matching identities and pause</option></CommonAppNativeSelect></label>
+        <label class="block">{{ $t('Source environment') }}<CommonAppNativeSelect v-model="sourceEnvironment" :aria-label="$t('Source environment')" class="select-field" :disabled="busy"><option value="">{{ $t('Use existing target environment') }}</option><option v-for="path in environments" :key="path" :value="path">{{ path }}</option></CommonAppNativeSelect></label>
+        <label class="block">{{ $t('Existing source policy') }}<CommonAppNativeSelect v-model="mode" :aria-label="$t('Existing source policy')" class="select-field" :disabled="busy"><option value="create">{{ $t('Create — reject existing identities') }}</option><option value="skip">{{ $t('Skip existing identities') }}</option><option value="replace">{{ $t('Replace matching identities and pause') }}</option></CommonAppNativeSelect></label>
       </div>
 
       <details class="advanced" open>
-        <summary>Variables and secrets</summary>
+        <summary>{{ $t('Variables and secrets') }}</summary>
         <div class="space-y-3 pt-3">
-          <label class="block">Static variable overrides (JSON object)<textarea v-model="variablesText" class="input-field font-mono" rows="3" :disabled="busy" placeholder='{"origin":"http://localhost:8080"}' /></label>
-          <label class="block">Secret values (JSON object, write-only)<textarea v-model="secretsText" class="input-field font-mono" rows="3" :disabled="busy" autocomplete="off" spellcheck="false" placeholder='{"token":"configure locally"}' /></label>
-          <p class="text-sm text-tertiary">Changing target variables/secrets requires an owner session. Existing target values can be reused by editors. Preview never sends HTTP requests or writes data.</p>
+          <label class="block">{{ $t('Static variable overrides (JSON object)') }}<textarea v-model="variablesText" class="input-field font-mono" rows="3" :disabled="busy" placeholder='{"origin":"http://localhost:8080"}' /></label>
+          <label class="block">{{ $t('Secret values (JSON object, write-only)') }}<textarea v-model="secretsText" class="input-field font-mono" rows="3" :disabled="busy" autocomplete="off" spellcheck="false" placeholder='{"token":"configure locally"}' /></label>
+          <p class="text-sm text-tertiary">{{ $t('Changing target variables/secrets requires an owner session. Existing target values can be reused by editors. Preview never sends HTTP requests or writes data.') }}</p>
         </div>
       </details>
 
-      <button class="btn btn-primary" :disabled="busy || !canEdit || !sourceFiles.length" @click="inspect">{{ busy ? 'Processing…' : 'Preview import' }}</button>
+      <button class="btn btn-primary" :disabled="busy || !canEdit || !sourceFiles.length" @click="inspect">{{ busy ? $t('Processing…') : $t('Preview import') }}</button>
     </section>
 
     <p v-if="error" role="alert" class="error-text">{{ error }}</p>
 
     <section v-if="preview" class="section-card space-y-4" aria-live="polite">
-      <h3 class="text-lg font-semibold">Preview</h3>
-      <p>{{ preview.counts.requests }} requests · {{ preview.counts.create }} create · {{ preview.counts.replace }} replace · {{ preview.counts.skip }} skip</p>
-      <p v-if="preview.missingSecrets?.length">Missing secrets: {{ preview.missingSecrets.join(', ') }}</p>
-      <ul v-if="preview.issues.length" class="space-y-1 error-text"><li v-for="(issue, index) in preview.issues" :key="index">{{ issue.file || 'Manifest' }} · {{ issue.code }}<span v-if="issue.field"> · {{ issue.field }}</span></li></ul>
-      <p v-if="preview.environmentChanges">Target environment values will change in the same transaction.</p>
+      <h3 class="text-lg font-semibold">{{ $t('Preview') }}</h3>
+      <p>{{ $t('{requests} requests · {create} create · {replace} replace · {skip} skip', { requests: preview.counts.requests, create: preview.counts.create, replace: preview.counts.replace, skip: preview.counts.skip }) }}</p>
+      <p v-if="preview.missingSecrets?.length">{{ $t('Missing secrets') }}: {{ preview.missingSecrets.join(', ') }}</p>
+      <ul v-if="preview.issues.length" class="space-y-1 error-text"><li v-for="(issue, index) in preview.issues" :key="index">{{ issue.file || $t('Manifest') }} · {{ issue.code }}<span v-if="issue.field"> · {{ issue.field }}</span></li></ul>
+      <p v-if="preview.environmentChanges">{{ $t('Target environment values will change in the same transaction.') }}</p>
       <div v-if="preview.groups?.length" class="group-plan">
-        <p class="text-sm font-medium">Groups</p>
+        <p class="text-sm font-medium">{{ $t('Groups') }}</p>
         <ul>
           <li v-for="plan in preview.groups" :key="plan.path" :style="{paddingLeft: `${(plan.path ? plan.path.split('/').length : 0) * 1.25}rem`}">
             <UIcon name="i-heroicons-folder" class="w-4 h-4" />
             <span>{{ plan.name }}</span>
-            <span class="plan-tag" :class="plan.exists ? 'existing' : 'new'">{{ plan.exists ? 'existing' : 'new' }}</span>
+            <span class="plan-tag" :class="plan.exists ? 'existing' : 'new'">{{ plan.exists ? $t('existing') : $t('new') }}</span>
           </li>
         </ul>
       </div>
-      <p v-if="flagged" class="notice" role="note">{{ flagged }} request{{ flagged === 1 ? '' : 's' }} contain Bruno scripts, tests or post-response variables. They are imported and marked on the monitor but never executed — check that the monitors do not depend on them.</p>
+      <p v-if="flagged" class="notice" role="note">{{ $t('{count} request(s) contain Bruno scripts, tests or post-response variables. They are imported and marked on the monitor but never executed — check that the monitors do not depend on them.', { count: flagged }) }}</p>
       <div class="overflow-auto max-h-96">
         <table class="table text-sm">
-          <thead><tr><th class="text-left">Path / name</th><th>Method</th><th>Assertions</th><th>Not executed</th><th>Action</th></tr></thead>
+          <thead><tr><th class="text-left">{{ $t('Path / name') }}</th><th>{{ $t('Method') }}</th><th>{{ $t('Assertions') }}</th><th>{{ $t('Not executed') }}</th><th>{{ $t('Action') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in previewRows" :key="row.path">
               <td>{{ row.path }}<br><span class="text-tertiary">{{ row.name }}</span></td>
@@ -325,27 +326,27 @@ async function downloadRedacted() {
           </tbody>
         </table>
       </div>
-      <div v-if="preview.requests.length > 100" class="flex items-center gap-3"><button class="btn btn-outline" :disabled="previewPage === 0" @click="previewPage--">Previous</button><span>Page {{ previewPage + 1 }} / {{ Math.ceil(preview.requests.length / 100) }}</span><button class="btn btn-outline" :disabled="(previewPage + 1) * 100 >= preview.requests.length" @click="previewPage++">Next</button></div>
-      <button class="btn btn-primary" :disabled="busy || !preview.ok" @click="commit">Import paused monitors</button>
+      <div v-if="preview.requests.length > 100" class="flex items-center gap-3"><button class="btn btn-outline" :disabled="previewPage === 0" @click="previewPage--">{{ $t('Previous') }}</button><span>{{ $t('Page {page} / {total}', { page: previewPage + 1, total: Math.ceil(preview.requests.length / 100) }) }}</span><button class="btn btn-outline" :disabled="(previewPage + 1) * 100 >= preview.requests.length" @click="previewPage++">{{ $t('Next') }}</button></div>
+      <button class="btn btn-primary" :disabled="busy || !preview.ok" @click="commit">{{ $t('Import paused monitors') }}</button>
     </section>
 
     <section v-if="completed" class="section-card space-y-3" role="status">
-      <h3 class="font-semibold">Import complete — monitors paused</h3>
-      <p>{{ completed.data.createdIds.length }} created · {{ completed.data.replacedIds.length }} replaced · {{ completed.data.skippedIds.length }} skipped.</p>
-      <p v-if="completed.data.withSkippedBlocks" class="text-sm">{{ completed.data.withSkippedBlocks }} contain Bruno scripts or tests that are not executed.</p>
-      <div class="flex gap-4"><NuxtLink to="/monitors/groups" class="link">Open groups</NuxtLink><NuxtLink to="/dashboard" class="link">Open dashboard</NuxtLink></div>
+      <h3 class="font-semibold">{{ $t('Import complete — monitors paused') }}</h3>
+      <p>{{ $t('{created} created · {replaced} replaced · {skipped} skipped.', { created: completed.data.createdIds.length, replaced: completed.data.replacedIds.length, skipped: completed.data.skippedIds.length }) }}</p>
+      <p v-if="completed.data.withSkippedBlocks" class="text-sm">{{ $t('{count} contain Bruno scripts or tests that are not executed.', { count: completed.data.withSkippedBlocks }) }}</p>
+      <div class="flex gap-4"><NuxtLink to="/monitors/groups" class="link">{{ $t('Open groups') }}</NuxtLink><NuxtLink to="/dashboard" class="link">{{ $t('Open dashboard') }}</NuxtLink></div>
     </section>
 
     <section v-if="canManage" class="section-card space-y-3">
-      <h3 class="font-semibold">Export to Bruno</h3>
+      <h3 class="font-semibold">{{ $t('Export to Bruno') }}</h3>
       <p class="text-sm text-secondary">
-        Downloads a ZIP you can open in Bruno: groups become folders, environment variables keep their values and secrets are listed by name only.
-        Literal credentials in a request become secret variables. To export one monitor or one group, use the Groups page or the monitor page.
+        {{ $t('Downloads a ZIP you can open in Bruno: groups become folders, environment variables keep their values and secrets are listed by name only.') }}
+        {{ $t('Literal credentials in a request become secret variables. To export one monitor or one group, use the Groups page or the monitor page.') }}
       </p>
-      <label class="block">Monitor IDs (comma-separated; blank selects this environment)<input v-model="exportIds" class="input-field" placeholder="12,13"></label>
+      <label class="block">{{ $t('Monitor IDs (comma-separated; blank selects this environment)') }}<input v-model="exportIds" class="input-field" placeholder="12,13"></label>
       <div class="flex flex-wrap gap-3">
-        <button class="btn btn-primary" :disabled="busy" @click="exportCollection">Download Bruno collection (.zip)</button>
-        <button class="btn btn-outline" :disabled="busy" title="Every request value replaced by a placeholder — for sharing outside this workspace" @click="downloadRedacted">Download redacted manifest</button>
+        <button class="btn btn-primary" :disabled="busy" @click="exportCollection">{{ $t('Download Bruno collection (.zip)') }}</button>
+        <button class="btn btn-outline" :disabled="busy" :title="$t('Every request value replaced by a placeholder — for sharing outside this workspace')" @click="downloadRedacted">{{ $t('Download redacted manifest') }}</button>
       </div>
     </section>
   </div>

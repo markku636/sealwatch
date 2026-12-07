@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth'] })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 
 // Cloudflare Tunnel status
 const cloudflaredInstalled = ref<boolean | null>(null)
@@ -47,7 +48,7 @@ async function fetchSettings() {
 
 async function startCloudflared() {
   if (!cloudflareTunnelToken.value && !tokenConfigured.value) {
-    toast.add({ title: 'Error', description: 'Please enter a Cloudflare Tunnel token', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please enter a Cloudflare Tunnel token'), color: 'error' })
     return
   }
   
@@ -57,10 +58,10 @@ async function startCloudflared() {
       method: 'POST',
       body: { token: cloudflareTunnelToken.value }
     })
-    toast.add({ title: 'Success', description: 'Cloudflared started successfully', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Cloudflared started successfully'), color: 'success' })
     await fetchCloudflaredStatus()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to start cloudflared', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to start cloudflared'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -73,12 +74,12 @@ async function stopCloudflared() {
       method: 'POST',
       body: { password: currentPassword.value }
     })
-    toast.add({ title: 'Success', description: 'Cloudflared stopped', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Cloudflared stopped'), color: 'success' })
     showStopConfirm.value = false
     currentPassword.value = ''
     await fetchCloudflaredStatus()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to stop cloudflared', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to stop cloudflared'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -101,9 +102,9 @@ async function saveSettings() {
     })
     tokenConfigured.value = !!cloudflareTunnelToken.value
     clearToken.value = false
-    toast.add({ title: 'Success', description: 'Settings saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Settings saved'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save settings', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save settings'), color: 'error' })
   }
 }
 </script>

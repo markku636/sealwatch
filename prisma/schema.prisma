@@ -56,6 +56,7 @@ model Monitor {
   claimedConfigVersion Int? @map("claimed_config_version")
   states MonitorState[]
   hourly HeartbeatHourly[]
+  securityFindingStates SecurityFindingState[]
   historyCheckpoints HistoryCheckpoint[]
   notificationDedupe NotificationDedupe[]
   notificationOutbox NotificationOutbox[]
@@ -214,6 +215,10 @@ model Heartbeat {
   configVersion Int? @map("config_version")
   assertionResults Json? @map("assertion_results")
   checkCode String? @map("check_code")
+  /// D10：本次檢查帶的 W3C trace id（32 hex；沒帶 traceparent 時為 NULL）
+  traceId String? @map("trace_id") @db.VarChar(32)
+  /// HTTP 類檢查的時間分段（dns/connect/tls/ttfb/download，毫秒）
+  timing Json?
   id        BigInt   @id @default(autoincrement())
   monitorId Int      @map("monitor_id")
   status    Int      @db.SmallInt // 0: DOWN, 1: UP, 2: PENDING, 3: MAINTENANCE
@@ -742,6 +747,7 @@ model MonitorState {
   monitor Monitor @relation(fields:[monitorId,workspaceId,environmentId],references:[id,workspaceId,environmentId],onDelete:Cascade)
   heartbeatId BigInt? @map("heartbeat_id")
   runId String? @map("run_id") @db.Uuid
+  traceId String? @map("trace_id") @db.VarChar(32)
   status Int
   ping Int
   checkCode String @map("check_code")
@@ -887,4 +893,32 @@ model StatusPageNotificationOutbox {
 
   @@index([status, nextAttemptAt])
   @@map("status_page_notification_outbox")
+}
+
+/// S2：安全發現的生命週期（每個監控 × 發現 key 一列）：首次／最後出現、已解決、重新出現，
+/// 以及人工分流（接受風險／誤報，可設到期）。分流只影響 failOn 閘門與 alertOnNew，不改掃描分數。
+model SecurityFindingState {
+  id Int @id @default(autoincrement())
+  workspaceId Int @map("workspace_id")
+  environmentId Int @map("environment_id")
+  monitorId Int @map("monitor_id")
+  monitor Monitor @relation(fields:[monitorId,workspaceId,environmentId],references:[id,workspaceId,environmentId],onDelete:Cascade)
+  key String @db.VarChar(400)
+  rule String @db.VarChar(200)
+  category String @db.VarChar(40)
+  severity String @db.VarChar(16)
+  title String @db.VarChar(300)
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+  occurrences Int @default(1)
+  reopenedCount Int @default(0) @map("reopened_count")
+  triage String @default("open") @db.VarChar(20)
+  triageNote String? @map("triage_note") @db.VarChar(500)
+  triagedBy Int? @map("triaged_by")
+  triagedAt DateTime? @map("triaged_at") @db.Timestamptz(3)
+  triageExpiresAt DateTime? @map("triage_expires_at") @db.Timestamptz(3)
+  @@unique([monitorId,key])
+  @@index([workspaceId,environmentId,monitorId])
+  @@map("security_finding_states")
 }

@@ -6,7 +6,7 @@
     </div>
 
     <div class="flex flex-col lg:flex-row gap-6">
-      <label class="lg:hidden block text-sm">{{ $t('Settings section') }}<CommonAppNativeSelect aria-label="Settings section" class="form-control mt-2" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{ $t(item.label) }}</option></CommonAppNativeSelect></label>
+      <label class="lg:hidden block text-sm">{{ $t('Settings section') }}<CommonAppNativeSelect :aria-label="$t('Settings section')" class="form-control mt-2" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{ $t(item.label) }}</option></CommonAppNativeSelect></label>
       <!-- Settings Sidebar -->
       <div class="hidden lg:block lg:w-72 flex-shrink-0">
         <div class="settings-sidebar">

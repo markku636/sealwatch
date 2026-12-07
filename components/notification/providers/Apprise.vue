@@ -54,10 +54,10 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Notification Title">
+    <UFormField :label="$t('Notification Title')">
       <UInput
         v-model="localConfig.appriseTitle"
-        placeholder="SealWatch Alert"
+        :placeholder="$t('SealWatch Alert')"
       />
     </UFormField>
   </div>

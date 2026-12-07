@@ -33,14 +33,14 @@ const smsTypeOptions = [
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Login" required>
+    <UFormField :label="$t('Login')" required>
       <UInput
         v-model="localConfig.promosmsLogin"
         required
       />
     </UFormField>
 
-    <UFormField label="Password" required>
+    <UFormField :label="$t('Password')" required>
       <UInput
         v-model="localConfig.promosmsPassword"
         type="password"
@@ -48,7 +48,7 @@ const smsTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="SMS Type">
+    <UFormField :label="$t('SMS Type')">
       <CommonAppSelect
         v-model="localConfig.promosmsSmsType"
         value-key="value"
@@ -56,14 +56,14 @@ const smsTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Sender Name">
+    <UFormField :label="$t('Sender Name')">
       <UInput
         v-model="localConfig.promosmsSender"
-        placeholder="Your approved sender name"
+        :placeholder="$t('Your approved sender name')"
       />
     </UFormField>
 
-    <UFormField label="Phone Number" required>
+    <UFormField :label="$t('Phone Number')" required>
       <UInput
         v-model="localConfig.promosmsPhoneNumber"
         placeholder="48123456789"

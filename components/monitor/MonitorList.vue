@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Monitor } from '~/types'
 
+const { t } = (useI18n as any)()
+
 interface Props {
   monitors: Monitor[]
   loading?: boolean
@@ -41,8 +43,8 @@ function getStatusColor(monitor: Monitor): string {
 }
 
 function getStatusText(monitor: Monitor): string {
-  if (!monitor.active) return 'Paused'
-  return 'Up'
+  if (!monitor.active) return t('Paused')
+  return t('Up')
 }
 </script>
 
@@ -63,7 +65,7 @@ function getStatusText(monitor: Monitor): string {
       class="text-center py-12 text-gray-500"
     >
       <UIcon name="i-heroicons-server" class="w-12 h-12 mx-auto mb-4 text-gray-300" />
-      <p>No monitors found</p>
+      <p>{{ $t('No monitors found') }}</p>
     </div>
 
     <!-- Monitor Groups -->
@@ -114,19 +116,19 @@ function getStatusText(monitor: Monitor): string {
               :items="[
                 [
                   {
-                    label: monitor.active ? 'Pause' : 'Resume',
+                    label: monitor.active ? $t('Pause') : $t('Resume'),
                     icon: monitor.active ? 'i-heroicons-pause' : 'i-heroicons-play',
                     click: () => monitor.active ? emit('pause', monitor) : emit('resume', monitor)
                   },
                   {
-                    label: 'Edit',
+                    label: $t('Edit'),
                     icon: 'i-heroicons-pencil',
                     to: `/monitors/${monitor.id}/edit`
                   }
                 ],
                 [
                   {
-                    label: 'Delete',
+                    label: $t('Delete'),
                     icon: 'i-heroicons-trash',
                     color: 'error',
                     click: () => emit('delete', monitor)

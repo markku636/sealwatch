@@ -8,12 +8,12 @@
       <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
     </div>
 
-    <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" aria-label="Audit and security modes">
+    <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" :aria-label="$t('Audit and security modes')">
       <NuxtLink v-for="link in auditNavLinks" :key="link.key" :to="link.to"
         class="btn"
         :class="activeMode === link.key ? 'btn-primary' : 'btn-secondary'"
         :aria-current="activeMode === link.key ? 'page' : undefined">
-        {{ link.label }}
+        {{ $t(link.label) }}
       </NuxtLink>
     </nav>
 
@@ -21,7 +21,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <label class="block flex-1 min-w-64">
           <span class="text-sm text-toned">{{ $t('URLs') }} <span class="text-tertiary">{{ $t('(one per line or comma/space separated, max {max})', { max: MAX_URLS }) }}</span></span>
-          <textarea v-model="rawUrls" rows="8" maxlength="20000" aria-label="URLs to audit"
+          <textarea v-model="rawUrls" rows="8" maxlength="20000" :aria-label="$t('URLs to audit')"
             placeholder="https://example.com&#10;https://markkulab.net" class="input-field mt-1 font-mono text-sm"></textarea>
         </label>
       </div>
@@ -36,15 +36,15 @@
       </div>
       <label class="block mt-3">
         <span class="text-sm text-toned">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional, applied to all)') }}</span></span>
-        <input v-model="keyword" type="text" maxlength="200" aria-label="Expected keyword" class="input-field mt-1" />
+        <input v-model="keyword" type="text" maxlength="200" :aria-label="$t('Expected keyword')" class="input-field mt-1" />
       </label>
       <label class="block mt-3">
         <span class="text-sm text-toned">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional, applied to all)') }}</span></span>
-        <input v-model.number="expectedStatus" type="number" min="100" max="599" aria-label="Expected HTTP status" placeholder="200" class="input-field mt-1 w-40" />
+        <input v-model.number="expectedStatus" type="number" min="100" max="599" :aria-label="$t('Expected HTTP status')" placeholder="200" class="input-field mt-1 w-40" />
       </label>
       <div class="flex flex-wrap gap-3 mt-3">
         <label v-for="item in checkOptions" :key="item.id" class="flex items-center gap-1 text-sm text-toned">
-          <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="`Enable ${item.id} check`" />
+          <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="$t('Enable {name} check', { name: item.id })" />
           {{ $t(item.label) }}
         </label>
       </div>
@@ -59,7 +59,7 @@
           <template v-else>{{ busy ? $t('Auditing {count} URLs…', { count: urls.length }) : $t('Audit {count} URLs', { count: urls.length || '' }) }}</template>
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
-        <button v-if="!combinedMode" type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" title="Run website audit and security scan together" @click="runCombinedAndFocus">
+        <button v-if="!combinedMode" type="button" class="btn btn-secondary" :disabled="combinedBusy || !urls.length" :title="$t('Run website audit and security scan together')" @click="runCombinedAndFocus">
           {{ combinedBusy ? $t('Running both…') : $t('Run audit & security') }}
         </button>
         <button v-if="result" type="button" class="btn btn-secondary" @click="downloadCsv">{{ $t('Download CSV') }}</button>
@@ -78,10 +78,10 @@
         <span class="badge badge-danger">{{ $t('{count} errors', { count: result.errors }) }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-2 mb-4">
-        <input v-model="search" type="search" aria-label="Filter results by URL" placeholder="Filter by URL…" class="input-field filter-search" />
+        <input v-model="search" type="search" :aria-label="$t('Filter results by URL')" :placeholder="$t('Filter by URL…')" class="input-field filter-search" />
         <label class="flex items-center gap-1 text-sm text-toned">
           {{ $t('Sort') }}
-          <CommonAppNativeSelect v-model="sortKey" aria-label="Sort results" class="input-field filter-select">
+          <CommonAppNativeSelect v-model="sortKey" :aria-label="$t('Sort results')" class="input-field filter-select">
             <option value="worst">{{ $t('Worst score first') }}</option>
             <option value="best">{{ $t('Best score first') }}</option>
             <option value="slowest">{{ $t('Slowest first') }}</option>
@@ -90,7 +90,7 @@
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
           {{ $t('Grade') }}
-          <CommonAppNativeSelect v-model="gradeFilter" aria-label="Filter by grade" class="input-field filter-select">
+          <CommonAppNativeSelect v-model="gradeFilter" :aria-label="$t('Filter by grade')" class="input-field filter-select">
             <option value="all">{{ $t('All grades') }}</option>
             <option value="A">A</option>
             <option value="B">B</option>
@@ -101,21 +101,21 @@
           </CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">
-          <input v-model="onlyIssues" type="checkbox" aria-label="Only show URLs with findings" />
+          <input v-model="onlyIssues" type="checkbox" :aria-label="$t('Only show URLs with findings')" />
           {{ $t('Only with findings') }}
         </label>
         <button type="button" class="btn btn-secondary small-btn" @click="copyAllSummary">
           {{ copiedKey === 'all' ? $t('Copied') : $t('Copy summary') }}
         </button>
-        <button type="button" class="btn btn-secondary small-btn" aria-label="Copy audit link" @click="copyAuditLink">
+        <button type="button" class="btn btn-secondary small-btn" :aria-label="$t('Copy audit link')" @click="copyAuditLink">
           {{ copiedKey === 'link' ? $t('Copied link') : $t('Copy link') }}
         </button>
         <button type="button" class="btn btn-secondary small-btn" :disabled="scheduling || !schedulableRows.length"
-          :aria-label="`Schedule ${schedulableRows.length} monitors`" @click="scheduleAll">
+          :aria-label="$t('Schedule {count} monitors', { count: schedulableRows.length })" @click="scheduleAll">
           {{ scheduling ? $t('Scheduling…') : $t('Schedule all ({count})', { count: schedulableRows.length }) }}
         </button>
         <button type="button" class="btn btn-secondary small-btn" :disabled="!result.results.length"
-          aria-label="Security scan these URLs" @click="openInSecurityScan">{{ $t('Security scan these URLs →') }}</button>
+          :aria-label="$t('Security scan these URLs')" @click="openInSecurityScan">{{ $t('Security scan these URLs →') }}</button>
       </div>
       <p v-if="scheduleNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ scheduleNotice }}</p>
       <p v-if="recheckNotice" role="status" class="text-sm text-emerald-400 mb-2">{{ recheckNotice }}</p>
@@ -165,7 +165,7 @@
                     <SiteAuditInsights v-if="row.insights" :insights="row.insights" class="mb-4" />
                     <div v-for="group in findingGroups(row)" :key="group.severity" class="mb-3">
                       <h4 class="text-sm font-semibold mb-1" :class="group.severity === 'fail' ? 'text-red-400' : 'text-amber-500'">
-                        {{ group.label }} ({{ group.count }})
+                        {{ $t(group.label) }} ({{ group.count }})
                       </h4>
                       <div v-for="category in group.categories" :key="category.category">
                         <p class="category-title">{{ $t(category.category) }}</p>
@@ -191,17 +191,17 @@
                     <p v-if="!findingsOf(row).length" class="text-sm text-emerald-400">{{ $t('All enabled checks passed for this URL.') }}</p>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
                       <button type="button" class="btn btn-secondary small-btn" :disabled="!!rechecking"
-                        :aria-label="`Re-check ${row.url}`" @click.stop="recheckRow(row)">
+                        :aria-label="$t('Re-check {url}', { url: row.url })" @click.stop="recheckRow(row)">
                         {{ rechecking === row.url ? $t('Re-checking…') : $t('Re-check this URL') }}
                       </button>
                       <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">{{ $t('Copy report summary') }}</button>
-                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Use ${row.url} as comparison baseline`" @click.stop="setCompare('A', row.url)">{{ $t('Compare as baseline') }}</button>
-                      <button type="button" class="btn btn-secondary small-btn" :aria-label="`Add ${row.url} to comparison`" @click.stop="setCompare('B', row.url)">{{ $t('Add to comparison') }}</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="$t('Use {url} as comparison baseline', { url: row.url })" @click.stop="setCompare('A', row.url)">{{ $t('Compare as baseline') }}</button>
+                      <button type="button" class="btn btn-secondary small-btn" :aria-label="$t('Add {url} to comparison', { url: row.url })" @click.stop="setCompare('B', row.url)">{{ $t('Add to comparison') }}</button>
                       <button v-if="scheduled[row.url]" type="button" class="btn btn-secondary small-btn" @click.stop>
                         {{ $t('Scheduled ·') }} <NuxtLink :to="`/monitors/${scheduled[row.url]}`" class="underline">#{{ scheduled[row.url] }}</NuxtLink>
                       </button>
                       <button v-else type="button" class="btn btn-secondary small-btn" :disabled="scheduling"
-                        :aria-label="`Schedule monitor for ${row.url}`" @click.stop="scheduleMonitor(row)">
+                        :aria-label="$t('Schedule monitor for {url}', { url: row.url })" @click.stop="scheduleMonitor(row)">
                         {{ $t('Schedule monitor') }}
                       </button>
                       <span class="text-xs text-tertiary">{{ $t('Audits every 5 minutes; score threshold 60.') }}</span>
@@ -281,6 +281,7 @@
 
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
+const { t } = (useI18n as any)()
 const route = useRoute()
 const router = useRouter()
 
@@ -376,11 +377,11 @@ const urlEntries = computed<UrlEntry[]>(() => {
     try {
       const parsed = new URL(value)
       key = parsed.href.toLowerCase().replace(/\/+$/, '')
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') reason = 'only http(s) URLs are supported'
-      else if (!parsed.hostname) reason = 'missing hostname'
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') reason = t('only http(s) URLs are supported')
+      else if (!parsed.hostname) reason = t('missing hostname')
       else valid = true
-    } catch { reason = 'invalid URL — include https://' }
-    if (seen.has(key)) { valid = false; reason = 'duplicate URL' }
+    } catch { reason = t('invalid URL — include https://') }
+    if (seen.has(key)) { valid = false; reason = t('duplicate URL') }
     else seen.add(key)
     return { value, valid, reason }
   })
@@ -466,14 +467,14 @@ function clearUrls(): void { rawUrls.value = ''; batchError.value = '' }
 
 async function copyText(text: string, key: string): Promise<void> {
   if (!navigator.clipboard?.writeText) {
-    batchError.value = 'Copy failed — clipboard access is unavailable in this browser context.'
+    batchError.value = t('Copy failed — clipboard access is unavailable in this browser context.')
     return
   }
   try {
     await navigator.clipboard.writeText(text)
     copiedKey.value = key
   } catch {
-    batchError.value = 'Copy failed — clipboard permission was denied.'
+    batchError.value = t('Copy failed — clipboard permission was denied.')
   }
 }
 function formatFinding(finding: BatchFinding): string {
@@ -520,9 +521,9 @@ async function recheckRow(row: BatchRow): Promise<void> {
     })
     const index = result.value.results.findIndex(item => item.url === row.url)
     if (index >= 0) result.value.results[index] = response.data
-    recheckNotice.value = `Re-checked ${row.url} · score ${response.data.score ?? '—'}.`
+    recheckNotice.value = t('Re-checked {url} · score {score}.', { url: row.url, score: response.data.score ?? '—' })
   } catch (caught: any) {
-    batchError.value = caught?.data?.message || caught?.message || 'Could not re-check this URL.'
+    batchError.value = caught?.data?.message || caught?.message || t('Could not re-check this URL.')
   } finally {
     rechecking.value = ''
   }
@@ -561,10 +562,10 @@ async function scheduleMonitor(row: BatchRow): Promise<void> {
     const id = response.data?.id
     if (id) {
       scheduled.value = { ...scheduled.value, [row.url]: id }
-      scheduleNotice.value = `Scheduled monitor #${id} for ${row.url}.`
+      scheduleNotice.value = t('Scheduled monitor #{id} for {url}.', { id, url: row.url })
     }
   } catch (caught: any) {
-    scheduleError.value = caught?.data?.message || caught?.message || 'Could not schedule the monitor.'
+    scheduleError.value = caught?.data?.message || caught?.message || t('Could not schedule the monitor.')
   } finally {
     scheduling.value = false
   }
@@ -584,10 +585,10 @@ async function scheduleAll(): Promise<void> {
       const id = response.data?.id
       if (id) { scheduled.value = { ...scheduled.value, [row.url]: id }; created++ }
     }
-    scheduleNotice.value = `Scheduled ${created} monitor(s) — each audits every 5 minutes.`
+    scheduleNotice.value = t('Scheduled {count} monitor(s) — each audits every 5 minutes.', { count: created })
   } catch (caught: any) {
-    scheduleError.value = caught?.data?.message || caught?.message || 'Could not schedule all monitors.'
-    if (created) scheduleNotice.value = `Scheduled ${created} monitor(s) before the error.`
+    scheduleError.value = caught?.data?.message || caught?.message || t('Could not schedule all monitors.')
+    if (created) scheduleNotice.value = t('Scheduled {count} monitor(s) before the error.', { count: created })
   } finally {
     scheduling.value = false
   }
@@ -635,7 +636,7 @@ async function runCombined(): Promise<void> {
     rows.sort((a, b) => a.worst - b.worst)
     combined.value = rows
   } catch (caught: any) {
-    combinedError.value = caught?.data?.message || caught?.message || 'Combined run failed.'
+    combinedError.value = caught?.data?.message || caught?.message || t('Combined run failed.')
   } finally { combinedBusy.value = false }
 }
 
@@ -736,7 +737,7 @@ async function run(): Promise<void> {
     })
     result.value = response.data
   } catch (caught: any) {
-    batchError.value = caught?.data?.message || caught?.message || 'Batch audit failed.'
+    batchError.value = caught?.data?.message || caught?.message || t('Batch audit failed.')
   } finally {
     busy.value = false
     pendingUrls.value = []

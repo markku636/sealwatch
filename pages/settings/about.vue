@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth'] })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const showDebugInfo = ref(false)
 const checkUpdate = ref(true)
 const checkBeta = ref(false)
@@ -49,9 +50,9 @@ async function checkForUpdates() {
     const result = await $fetch('/api/check-update', { query: { beta: checkBeta.value ? 'true' : 'false' } }) as any
     latestVersion.value = result?.latestVersion || null
     hasUpdate.value = result?.hasUpdate || false
-    updateError.value = result?.error === 'UNAVAILABLE' ? 'Update information is unavailable right now.' : ''
+    updateError.value = result?.error === 'UNAVAILABLE' ? t('Update information is unavailable right now.') : ''
   } catch (error) {
-    updateError.value = 'Update information is unavailable right now.'
+    updateError.value = t('Update information is unavailable right now.')
   } finally {
     checkingUpdate.value = false
   }
@@ -63,12 +64,12 @@ async function saveUpdateSettings() {
       method: 'POST',
       body: { checkUpdate: checkUpdate.value, checkBeta: checkBeta.value }
     })
-    toast.add({ title: 'Success', description: 'Settings saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Settings saved'), color: 'success' })
     if (checkUpdate.value) {
       await checkForUpdates()
     }
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save'), color: 'error' })
   }
 }
 

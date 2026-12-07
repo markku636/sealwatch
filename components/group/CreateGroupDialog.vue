@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    title="Create Group"
+    :title="$t('Create Group')"
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -11,18 +11,18 @@
     
     <template #body>
       <form @submit.prevent="handleSubmit" class="space-y-4">
-        <UFormField label="Group Name" required>
+        <UFormField :label="$t('Group Name')" required>
           <UInput 
             v-model="formData.name" 
-            placeholder="Enter group name"
+            :placeholder="$t('Enter group name')"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField label="Description">
+        <UFormField :label="$t('Description')">
           <UTextarea 
             v-model="formData.description" 
-            placeholder="Optional description for this group"
+            :placeholder="$t('Optional description for this group')"
             :rows="3"
             class="w-full"
           />
@@ -30,10 +30,10 @@
 
         <div class="flex justify-end gap-2 pt-4">
           <UButton variant="ghost" @click="close">
-            Cancel
+            {{ $t('Cancel') }}
           </UButton>
           <UButton type="submit" color="primary" :loading="loading">
-            Create Group
+            {{ $t('Create Group') }}
           </UButton>
         </div>
       </form>
@@ -55,6 +55,7 @@ const emit = defineEmits<{
 
 const isOpen = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { t } = (useI18n as any)()
 const loading = ref(false)
 
 const formData = ref({
@@ -72,8 +73,8 @@ watch(isOpen, (newVal) => {
 async function handleSubmit() {
   if (!formData.value.name.trim()) {
     toast.add({
-      title: 'Validation Error',
-      description: 'Group name is required',
+      title: t('Validation Error'),
+      description: t('Group name is required'),
       color: 'error'
     })
     return
@@ -100,16 +101,16 @@ async function handleSubmit() {
     })
     
     toast.add({
-      title: 'Success',
-      description: 'Group created successfully',
+      title: t('Success'),
+      description: t('Group created successfully'),
       color: 'success'
     })
     
     close()
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.message || 'Failed to create group',
+      title: t('Error'),
+      description: error.message || t('Failed to create group'),
       color: 'error'
     })
   } finally {

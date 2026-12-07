@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -32,27 +34,27 @@ onMounted(() => {
 })
 
 const priorityOptions = [
-  { label: 'Info', value: 'info' },
-  { label: 'Warning', value: 'warning' },
-  { label: 'Error', value: 'error' },
-  { label: 'Critical', value: 'critical' }
+  { label: t('Info'), value: 'info' },
+  { label: t('Warning'), value: 'warning' },
+  { label: t('Error'), value: 'error' },
+  { label: t('Critical'), value: 'critical' }
 ]
 
 const autoResolveOptions = [
-  { label: 'Do nothing', value: '0' },
-  { label: 'Auto acknowledged', value: 'acknowledge' },
-  { label: 'Auto resolve', value: 'resolve' }
+  { label: t('Do nothing'), value: '0' },
+  { label: t('Auto acknowledged'), value: 'acknowledge' },
+  { label: t('Auto resolve'), value: 'resolve' }
 ]
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- Integration Key -->
-    <UFormField label="Integration Key (Routing Key)" required>
+    <UFormField :label="$t('Integration Key (Routing Key)')" required>
       <UInput
         v-model="config.pagerdutyIntegrationKey"
         type="password"
-        placeholder="Your PagerDuty Integration Key"
+        :placeholder="$t('Your PagerDuty Integration Key')"
         required
       />
       <template #help>
@@ -71,7 +73,7 @@ const autoResolveOptions = [
     </UFormField>
 
     <!-- Integration URL -->
-    <UFormField label="Integration URL">
+    <UFormField :label="$t('Integration URL')">
       <UInput
         v-model="config.pagerdutyIntegrationUrl"
         type="url"
@@ -85,7 +87,7 @@ const autoResolveOptions = [
     </UFormField>
 
     <!-- Priority -->
-    <UFormField label="Priority">
+    <UFormField :label="$t('Priority')">
       <CommonAppSelect
         v-model="config.pagerdutyPriority"
         value-key="value"
@@ -99,7 +101,7 @@ const autoResolveOptions = [
     </UFormField>
 
     <!-- Auto Resolve -->
-    <UFormField label="Auto resolve or acknowledged">
+    <UFormField :label="$t('Auto resolve or acknowledged')">
       <CommonAppSelect
         v-model="config.pagerdutyAutoResolve"
         value-key="value"

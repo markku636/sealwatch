@@ -1,11 +1,12 @@
 <script setup lang="ts">
 const props=defineProps<{kind:'notification'|'proxy'|'dockerHost'|'remoteBrowser';resource?:any;loading?:boolean}>()
 const emit=defineEmits<{save:[input:any];cancel:[]}>()
+const {t}=(useI18n as any)()
 const form=reactive<Record<string,any>>({}),clear=ref<string[]>([]),replaceConfig=ref(false),headers=ref('{}'),testing=ref(false),result=ref(''),testEvent=ref<'up'|'down'>('up')
 const paths={notification:'notifications',proxy:'proxies',dockerHost:'docker-hosts',remoteBrowser:'remote-browsers'}
 const secretFields=computed(()=>props.kind==='notification'?['config']:props.kind==='proxy'?['host','username','password']:props.kind==='dockerHost'?['dockerDaemon','connectionUrl']:['url'])
 const configPlaceholders:Record<string,string>={webhookUrl:'https://discord.com/api/webhooks/...',url:'https://example.com/notify',agentHint:'例如：請在 5 分鐘內回報處理進度',content:'例如：<@&roleId> 或 <#channelId>',monitorUrlBase:'https://uptime.markkulab.net/monitors/',to:'ops@example.com, oncall@example.com'}
-const configFields=computed(()=>form.type==='webhook'?[['url','Webhook URL'],['body','Custom body (optional)']]:form.type==='discord'?[['webhookUrl','Discord webhook URL'],['username','Bot display name'],['agentHint','Agent instruction (DOWN alerts only)'],['content','Message content (e.g. @mention)'],['monitorUrlBase','Monitor URL base (optional)']]:form.type==='slack'?[['webhookUrl','Slack webhook URL'],['channel','Channel']]:form.type==='telegram'?[['botToken','Bot token'],['chatId','Chat ID']]:form.type==='email'?[['to','Recipient emails (comma separated)']]:[['channelAccessToken','Channel access token'],['userId','User ID']])
+const configFields=computed(()=>form.type==='webhook'?[['url',t('Webhook URL')],['body',t('Custom body (optional)')]]:form.type==='discord'?[['webhookUrl',t('Discord webhook URL')],['username',t('Bot display name')],['agentHint',t('Agent instruction (DOWN alerts only)')],['content','Message content (e.g. @mention)'],['monitorUrlBase',t('Monitor URL base (optional)')]]:form.type==='slack'?[['webhookUrl',t('Slack webhook URL')],['channel',t('Channel')]]:form.type==='telegram'?[['botToken',t('Bot token')],['chatId',t('Chat ID')]]:form.type==='email'?[['to',t('Recipient emails (comma separated)')]]:[['channelAccessToken',t('Channel access token')],['userId',t('User ID')]])
 const editing=computed(()=>!!props.resource?.id)
 watch(()=>props.resource,()=>{
   for(const key of Object.keys(form))delete form[key]
@@ -30,7 +31,7 @@ function payload(){
   if(clear.value.length)input.clearSecrets=[...clear.value]
   return input
 }
-function save(){try{result.value='';emit('save',payload())}catch{result.value='Invalid configuration JSON'}}
+function save(){try{result.value='';emit('save',payload())}catch{result.value=t('Invalid configuration JSON')}}
 async function test(){testing.value=true;result.value='';try{
   const input=payload(),body:any=editing.value?{id:props.resource.id,overrides:input}:input
   if(props.kind==='notification')body.eventStatus=testEvent.value

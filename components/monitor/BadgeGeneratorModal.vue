@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    :title="`Badge Generator - ${monitorName}`"
+    :title="$t('Badge Generator - {name}', { name: monitorName })"
     :ui="{ content: 'max-w-xl', footer: 'justify-end' }"
   >
     <!-- Empty trigger slot - controlled programmatically -->
@@ -15,36 +15,36 @@
       <!-- Badge Type -->
       <div class="space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-2">Badge Type</label>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Badge Type') }}</label>
           <CommonAppNativeSelect v-model="badge.type" class="input w-full">
-            <option value="status">Status</option>
-            <option value="uptime">Uptime</option>
-            <option value="ping">Ping</option>
-            <option value="avg-response">Average Response</option>
-            <option value="cert-exp">Certificate Expiry</option>
+            <option value="status">{{ $t('Status') }}</option>
+            <option value="uptime">{{ $t('Uptime') }}</option>
+            <option value="ping">{{ $t('Ping') }}</option>
+            <option value="avg-response">{{ $t('Average Response') }}</option>
+            <option value="cert-exp">{{ $t('Certificate Expiry') }}</option>
           </CommonAppNativeSelect>
         </div>
 
         <!-- Duration (for uptime, ping, avg-response) -->
         <div v-if="showDuration">
-          <label class="block text-sm font-medium text-gray-300 mb-2">Duration (hours)</label>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Duration (hours)') }}</label>
           <input v-model.number="badge.duration" type="number" min="1" max="9600" placeholder="24" class="input w-full" />
         </div>
 
         <!-- Label -->
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-2">Custom Label</label>
-          <input v-model="badge.label" type="text" placeholder="Monitor Name" class="input w-full" />
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Custom Label') }}</label>
+          <input v-model="badge.label" type="text" :placeholder="$t('Monitor Name')" class="input w-full" />
         </div>
 
         <!-- Style -->
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-2">Style</label>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Style') }}</label>
           <CommonAppNativeSelect v-model="badge.style" class="input w-full">
-            <option value="flat">Flat</option>
-            <option value="plastic">Plastic</option>
-            <option value="flat-square">Flat Square</option>
-            <option value="for-the-badge">For the Badge</option>
+            <option value="flat">{{ $t('Flat') }}</option>
+            <option value="plastic">{{ $t('Plastic') }}</option>
+            <option value="flat-square">{{ $t('Flat Square') }}</option>
+            <option value="for-the-badge">{{ $t('For the Badge') }}</option>
           </CommonAppNativeSelect>
         </div>
 
@@ -52,27 +52,27 @@
         <details class="group">
           <summary class="cursor-pointer text-sm font-medium text-gray-300 mb-2 flex items-center gap-2">
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 transition-transform group-open:rotate-90" />
-            Custom Colors
+            {{ $t('Custom Colors') }}
           </summary>
           <div class="grid grid-cols-2 gap-4 mt-4 pl-6">
             <div>
-              <label class="block text-xs text-gray-400 mb-1">Up Color</label>
+              <label class="block text-xs text-gray-400 mb-1">{{ $t('Up Color') }}</label>
               <input v-model="badge.upColor" type="text" placeholder="#3BB143" class="input w-full text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-gray-400 mb-1">Down Color</label>
+              <label class="block text-xs text-gray-400 mb-1">{{ $t('Down Color') }}</label>
               <input v-model="badge.downColor" type="text" placeholder="#DC3545" class="input w-full text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-gray-400 mb-1">Pending Color</label>
+              <label class="block text-xs text-gray-400 mb-1">{{ $t('Pending Color') }}</label>
               <input v-model="badge.pendingColor" type="text" placeholder="#F0AD4E" class="input w-full text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-gray-400 mb-1">Maintenance Color</label>
+              <label class="block text-xs text-gray-400 mb-1">{{ $t('Maintenance Color') }}</label>
               <input v-model="badge.maintenanceColor" type="text" placeholder="#5BC0DE" class="input w-full text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-gray-400 mb-1">Label Color</label>
+              <label class="block text-xs text-gray-400 mb-1">{{ $t('Label Color') }}</label>
               <input v-model="badge.labelColor" type="text" placeholder="#555" class="input w-full text-sm" />
             </div>
           </div>
@@ -80,13 +80,13 @@
 
         <!-- Badge Preview -->
         <div class="mt-6 p-4 bg-gray-800 rounded-lg text-center">
-          <p class="text-sm text-gray-400 mb-3">Preview</p>
-          <img :src="badgeUrl" :alt="'Badge for ' + monitorName" class="inline-block" />
+          <p class="text-sm text-gray-400 mb-3">{{ $t('Preview') }}</p>
+          <img :src="badgeUrl" :alt="$t('Badge for {name}', { name: monitorName })" class="inline-block" />
         </div>
 
         <!-- Badge URL -->
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-2">Badge URL</label>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Badge URL') }}</label>
           <div class="flex gap-2">
             <input :value="badgeUrl" type="text" readonly class="input w-full text-xs" />
             <button @click="copyUrl" class="btn btn-secondary shrink-0">
@@ -120,7 +120,7 @@
     </template>
 
     <template #footer="{ close }">
-      <UButton @click="close" variant="ghost">Close</UButton>
+      <UButton @click="close" variant="ghost">{{ $t('Close') }}</UButton>
     </template>
   </UModal>
 </template>

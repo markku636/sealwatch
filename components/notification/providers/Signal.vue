@@ -37,7 +37,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Sender Number" required>
+    <UFormField :label="$t('Sender Number')" required>
       <UInput
         v-model="localConfig.signalNumber"
         placeholder="+1234567890"
@@ -50,7 +50,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Recipient Numbers" required>
+    <UFormField :label="$t('Recipient Numbers')" required>
       <UTextarea
         v-model="localConfig.signalRecipients"
         placeholder="+1234567890,+0987654321"

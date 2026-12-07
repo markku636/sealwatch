@@ -21,7 +21,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="localConfig.pumbleWebhookURL"
         placeholder="https://api.pumble.com/workspaces/.../incoming-webhooks/..."
@@ -29,7 +29,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Create a webhook in Pumble → Settings → Incoming Webhooks
+          {{ $t('Create a webhook in Pumble → Settings → Incoming Webhooks') }}
         </span>
       </template>
     </UFormField>

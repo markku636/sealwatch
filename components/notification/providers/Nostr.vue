@@ -37,7 +37,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Relays" required>
+    <UFormField :label="$t('Relays')" required>
       <UTextarea
         v-model="localConfig.nostrRelays"
         placeholder="wss://relay.damus.io&#10;wss://nos.lol"
@@ -51,7 +51,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="Recipients (npub)">
+    <UFormField :label="$t('Recipients (npub)')">
       <UTextarea
         v-model="localConfig.nostrRecipients"
         placeholder="npub1...&#10;npub1..."

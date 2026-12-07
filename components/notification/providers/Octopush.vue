@@ -30,14 +30,14 @@ const smsTypeOptions = [
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Login" required>
+    <UFormField :label="$t('Login')" required>
       <UInput
         v-model="localConfig.octopushLogin"
         required
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.octopushApiKey"
         type="password"
@@ -45,7 +45,7 @@ const smsTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="SMS Type">
+    <UFormField :label="$t('SMS Type')">
       <CommonAppSelect
         v-model="localConfig.octopushSmsType"
         value-key="value"
@@ -53,14 +53,14 @@ const smsTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="From Number">
+    <UFormField :label="$t('From Number')">
       <UInput
         v-model="localConfig.octopushFromNumber"
-        placeholder="Sender name or number"
+        :placeholder="$t('Sender name or number')"
       />
     </UFormField>
 
-    <UFormField label="To Number" required>
+    <UFormField :label="$t('To Number')" required>
       <UInput
         v-model="localConfig.octopushToNumber"
         placeholder="+33612345678"

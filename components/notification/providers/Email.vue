@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -26,8 +28,8 @@ onMounted(() => {
 })
 
 const securityOptions = [
-  { label: 'None / STARTTLS (Port 25, 587)', value: false },
-  { label: 'TLS (Port 465)', value: true }
+  { label: t('None / STARTTLS (Port 25, 587)'), value: false },
+  { label: t('TLS (Port 465)'), value: true }
 ]
 
 // 檢查是否有收件人
@@ -42,7 +44,7 @@ const showDkim = ref(false)
 <template>
   <div class="space-y-4">
     <!-- SMTP Host -->
-    <UFormField label="SMTP Hostname" required>
+    <UFormField :label="$t('SMTP Hostname')" required>
       <UInput
         v-model="config.smtpHost"
         placeholder="smtp.gmail.com"
@@ -60,7 +62,7 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- SMTP Port -->
-    <UFormField label="SMTP Port" required>
+    <UFormField :label="$t('SMTP Port')" required>
       <UInput
         v-model.number="config.smtpPort"
         type="number"
@@ -72,7 +74,7 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- Security -->
-    <UFormField label="Security">
+    <UFormField :label="$t('Security')">
       <CommonAppSelect
         v-model="config.smtpSecure"
         value-key="value"
@@ -84,7 +86,7 @@ const showDkim = ref(false)
     <UFormField>
       <UCheckbox
         v-model="config.smtpIgnoreTLSError"
-        label="Ignore TLS Error"
+        :label="$t('Ignore TLS Error')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -94,7 +96,7 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- Username -->
-    <UFormField label="Username">
+    <UFormField :label="$t('Username')">
       <UInput
         v-model="config.smtpUsername"
         placeholder="user@example.com"
@@ -103,11 +105,11 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- Password -->
-    <UFormField label="Password">
+    <UFormField :label="$t('Password')">
       <UInput
         v-model="config.smtpPassword"
         type="password"
-        placeholder="Your SMTP password or app-specific password"
+        :placeholder="$t('Your SMTP password or app-specific password')"
         autocomplete="new-password"
       />
       <template #help>
@@ -117,10 +119,10 @@ const showDkim = ref(false)
       </template>
     </UFormField>
 
-    <UDivider label="Email Settings" />
+    <UDivider :label="$t('Email Settings')" />
 
     <!-- From Email -->
-    <UFormField label="From Email" required>
+    <UFormField :label="$t('From Email')" required>
       <UInput
         v-model="config.smtpFrom"
         placeholder='"SealWatch" <alerts@example.com>'
@@ -134,7 +136,7 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- To Email -->
-    <UFormField label="To Email" :required="!hasRecipient">
+    <UFormField :label="$t('To Email')" :required="!hasRecipient">
       <UInput
         v-model="config.smtpTo"
         placeholder="admin@example.com, team@example.com"
@@ -163,10 +165,10 @@ const showDkim = ref(false)
       />
     </UFormField>
 
-    <UDivider label="Custom Content (Optional)" />
+    <UDivider :label="$t('Custom Content (Optional)')" />
 
     <!-- Custom Subject -->
-    <UFormField label="Custom Subject">
+    <UFormField :label="$t('Custom Subject')">
       <UInput
         v-model="config.customSubject"
         placeholder="[SealWatch] {{ monitorJSON.name }} is {{ msg }}"
@@ -179,7 +181,7 @@ const showDkim = ref(false)
     </UFormField>
 
     <!-- Custom Body -->
-    <UFormField label="Custom Body">
+    <UFormField :label="$t('Custom Body')">
       <UTextarea
         v-model="config.customBody"
         :rows="4"
@@ -196,7 +198,7 @@ const showDkim = ref(false)
     <UFormField>
       <UCheckbox
         v-model="config.htmlBody"
-        label="Use HTML for custom E-mail body"
+        :label="$t('Use HTML for custom E-mail body')"
       />
     </UFormField>
 
@@ -225,7 +227,7 @@ const showDkim = ref(false)
       </p>
 
       <!-- DKIM Domain -->
-      <UFormField label="DKIM Domain">
+      <UFormField :label="$t('DKIM Domain')">
         <UInput
           v-model="config.smtpDkimDomain"
           placeholder="example.com"
@@ -233,7 +235,7 @@ const showDkim = ref(false)
       </UFormField>
 
       <!-- DKIM Key Selector -->
-      <UFormField label="DKIM Key Selector">
+      <UFormField :label="$t('DKIM Key Selector')">
         <UInput
           v-model="config.smtpDkimKeySelector"
           placeholder="2017"
@@ -241,7 +243,7 @@ const showDkim = ref(false)
       </UFormField>
 
       <!-- DKIM Private Key -->
-      <UFormField label="DKIM Private Key">
+      <UFormField :label="$t('DKIM Private Key')">
         <UTextarea
           v-model="config.smtpDkimPrivateKey"
           :rows="4"
@@ -250,7 +252,7 @@ const showDkim = ref(false)
       </UFormField>
 
       <!-- DKIM Hash Algorithm -->
-      <UFormField label="DKIM Hash Algorithm">
+      <UFormField :label="$t('DKIM Hash Algorithm')">
         <UInput
           v-model="config.smtpDkimHashAlgo"
           placeholder="sha256"
@@ -258,7 +260,7 @@ const showDkim = ref(false)
       </UFormField>
 
       <!-- DKIM Header Field Names -->
-      <UFormField label="DKIM Header Field Names">
+      <UFormField :label="$t('DKIM Header Field Names')">
         <UInput
           v-model="config.smtpDkimheaderFieldNames"
           placeholder="message-id:date:from:to"
@@ -266,7 +268,7 @@ const showDkim = ref(false)
       </UFormField>
 
       <!-- DKIM Skip Fields -->
-      <UFormField label="DKIM Skip Fields">
+      <UFormField :label="$t('DKIM Skip Fields')">
         <UInput
           v-model="config.smtpDkimskipFields"
           placeholder="message-id:date"

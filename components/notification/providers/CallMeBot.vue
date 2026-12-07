@@ -29,7 +29,7 @@ const serviceOptions = [
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Service" required>
+    <UFormField :label="$t('Service')" required>
       <CommonAppSelect
         v-model="localConfig.callmebotService"
         value-key="value"
@@ -37,7 +37,7 @@ const serviceOptions = [
       />
     </UFormField>
 
-    <UFormField label="Phone Number" required>
+    <UFormField :label="$t('Phone Number')" required>
       <UInput
         v-model="localConfig.callmebotPhone"
         placeholder="+1234567890"
@@ -45,7 +45,7 @@ const serviceOptions = [
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.callmebotApiKey"
         type="password"
@@ -53,7 +53,7 @@ const serviceOptions = [
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get your API key from 
+          {{ $t('Get your API key from') }}
           <a href="https://www.callmebot.com/" target="_blank" class="text-primary-500 hover:underline">
             CallMeBot
           </a>

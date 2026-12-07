@@ -21,16 +21,16 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Access Token" required>
+    <UFormField :label="$t('Access Token')" required>
       <UInput
         v-model="localConfig.lineNotifyAccessToken"
         type="password"
-        placeholder="Your LINE Notify access token"
+        :placeholder="$t('Your LINE Notify access token')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get your access token from 
+          {{ $t('Get your access token from') }}
           <a href="https://notify-bot.line.me/my/" target="_blank" class="text-primary-500 hover:underline">
             LINE Notify
           </a>
@@ -42,8 +42,8 @@ const localConfig = computed({
       icon="i-heroicons-information-circle"
       color="warning"
       variant="soft"
-      title="LINE Notify Deprecation"
-      description="LINE Notify will be discontinued. Consider using LINE Messaging API instead."
+      :title="$t('LINE Notify Deprecation')"
+      :description="$t('LINE Notify will be discontinued. Consider using LINE Messaging API instead.')"
     />
   </div>
 </template>

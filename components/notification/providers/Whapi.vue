@@ -23,14 +23,14 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Whapi API URL">
+    <UFormField :label="$t('Whapi API URL')">
       <UInput
         v-model="localConfig.whapiApiUrl"
         placeholder="https://gate.whapi.cloud (default)"
       />
     </UFormField>
 
-    <UFormField label="Auth Token" required>
+    <UFormField :label="$t('Auth Token')" required>
       <UInput
         v-model="localConfig.whapiAuthToken"
         type="password"
@@ -38,7 +38,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="To (Chat ID)" required>
+    <UFormField :label="$t('To (Chat ID)')" required>
       <UInput
         v-model="localConfig.whapiTo"
         placeholder="1234567890@s.whatsapp.net"
@@ -46,7 +46,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Phone number in international format or group ID
+          {{ $t('Phone number in international format or group ID') }}
         </span>
       </template>
     </UFormField>

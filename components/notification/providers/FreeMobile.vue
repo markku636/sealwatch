@@ -22,15 +22,15 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="User ID" required>
+    <UFormField :label="$t('User ID')" required>
       <UInput
         v-model="localConfig.freemobileUser"
-        placeholder="Your Free Mobile user ID"
+        :placeholder="$t('Your Free Mobile user ID')"
         required
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.freemobilePass"
         type="password"
@@ -38,7 +38,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get your API key from Free Mobile account settings
+          {{ $t('Get your API key from Free Mobile account settings') }}
         </span>
       </template>
     </UFormField>

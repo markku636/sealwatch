@@ -1,30 +1,29 @@
 <template>
   <div class="api-docs-container">
     <div class="header-bar">
-      <h1 class="text-xl font-bold text-gray-900 dark:text-white">API Documentation</h1>
+      <h1 class="text-xl font-bold text-gray-900 dark:text-white">{{ $t('API Documentation') }}</h1>
       <div class="flex items-center gap-4">
         <a 
           :href="swaggerJsonUrl" 
           target="_blank" 
           class="btn btn-secondary text-sm"
         >
-          Download OpenAPI JSON
+          {{ $t('Download OpenAPI JSON') }}
         </a>
       </div>
     </div>
     
     <div v-if="loadError" class="card p-5">
       <p role="alert" class="text-amber-500 mb-4">
-        Interactive UI could not load from the CDN. Showing the embedded endpoint list; the
-        <a :href="swaggerJsonUrl" class="link">full OpenAPI JSON</a> is also available.
+        <i18n-t keypath="Interactive UI could not load from the CDN. Showing the embedded endpoint list; the {link} is also available." tag="span" scope="global"><template #link><a :href="swaggerJsonUrl" class="link">{{ $t('full OpenAPI JSON') }}</a></template></i18n-t>
       </p>
       <div class="flex items-center gap-3 mb-3">
-        <input v-model="endpointSearch" class="input-field max-w-sm" placeholder="Filter endpoints by path, method or summary" aria-label="Filter endpoints" />
-        <span class="text-xs text-secondary">{{ filteredEndpoints.length }} / {{ endpoints.length }} endpoints</span>
+        <input v-model="endpointSearch" class="input-field max-w-sm" :placeholder="$t('Filter endpoints by path, method or summary')" :aria-label="$t('Filter endpoints')" />
+        <span class="text-xs text-secondary">{{ $t('{shown} / {total} endpoints', { shown: filteredEndpoints.length, total: endpoints.length }) }}</span>
       </div>
       <div class="overflow-x-auto">
         <table class="table">
-          <thead><tr><th>Method</th><th>Path</th><th>Summary</th></tr></thead>
+          <thead><tr><th>{{ $t('Method') }}</th><th>{{ $t('Path') }}</th><th>{{ $t('Summary') }}</th></tr></thead>
           <tbody>
             <tr v-for="endpoint in filteredEndpoints" :key="endpoint.method + endpoint.path">
               <td><span class="uppercase text-xs font-semibold text-primary">{{ endpoint.method }}</span></td>

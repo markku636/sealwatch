@@ -21,7 +21,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Squadcast Webhook URL" required>
+    <UFormField :label="$t('Squadcast Webhook URL')" required>
       <UInput
         v-model="localConfig.squadcastWebhookURL"
         placeholder="https://api.squadcast.com/v2/incidents/api/..."
@@ -29,7 +29,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get the webhook URL from Squadcast service → Integrations → SealWatch
+          {{ $t('Get the webhook URL from Squadcast service → Integrations → SealWatch') }}
         </span>
       </template>
     </UFormField>

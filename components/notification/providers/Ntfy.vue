@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -35,9 +37,9 @@ onMounted(() => {
 })
 
 const authMethodOptions = [
-  { label: 'None', value: 'none' },
-  { label: 'Username & Password', value: 'usernamePassword' },
-  { label: 'Access Token', value: 'accessToken' }
+  { label: t('None'), value: 'none' },
+  { label: t('Username & Password'), value: 'usernamePassword' },
+  { label: t('Access Token'), value: 'accessToken' }
 ]
 
 // 說明文字
@@ -58,7 +60,7 @@ const priorityHelpText = computed(() => {
 <template>
   <div class="space-y-4">
     <!-- Topic -->
-    <UFormField label="Topic" required>
+    <UFormField :label="$t('Topic')" required>
       <UInput
         v-model="config.ntfytopic"
         placeholder="uptime-kuma-alerts"
@@ -72,7 +74,7 @@ const priorityHelpText = computed(() => {
     </UFormField>
 
     <!-- Server URL -->
-    <UFormField label="Server URL" required>
+    <UFormField :label="$t('Server URL')" required>
       <UInput
         v-model="config.ntfyserverurl"
         type="url"
@@ -87,7 +89,7 @@ const priorityHelpText = computed(() => {
     </UFormField>
 
     <!-- Priority (Normal) -->
-    <UFormField label="Priority (Normal events)">
+    <UFormField :label="$t('Priority (Normal events)')">
       <UInput
         v-model.number="config.ntfyPriority"
         type="number"
@@ -99,7 +101,7 @@ const priorityHelpText = computed(() => {
     </UFormField>
 
     <!-- Priority (Down) -->
-    <UFormField label="Priority (Down events)">
+    <UFormField :label="$t('Priority (Down events)')">
       <UInput
         v-model.number="config.ntfyPriorityDown"
         type="number"
@@ -119,7 +121,7 @@ const priorityHelpText = computed(() => {
     </UFormField>
 
     <!-- Authentication Method -->
-    <UFormField label="Authentication Method">
+    <UFormField :label="$t('Authentication Method')">
       <CommonAppSelect
         v-model="config.ntfyAuthenticationMethod"
         value-key="value"
@@ -129,18 +131,18 @@ const priorityHelpText = computed(() => {
 
     <!-- Username & Password -->
     <template v-if="config.ntfyAuthenticationMethod === 'usernamePassword'">
-      <UFormField label="Username">
+      <UFormField :label="$t('Username')">
         <UInput
           v-model="config.ntfyusername"
-          placeholder="Your ntfy username"
+          :placeholder="$t('Your ntfy username')"
         />
       </UFormField>
 
-      <UFormField label="Password">
+      <UFormField :label="$t('Password')">
         <UInput
           v-model="config.ntfypassword"
           type="password"
-          placeholder="Your ntfy password"
+          :placeholder="$t('Your ntfy password')"
         />
       </UFormField>
     </template>
@@ -148,7 +150,7 @@ const priorityHelpText = computed(() => {
     <!-- Access Token -->
     <UFormField 
       v-if="config.ntfyAuthenticationMethod === 'accessToken'"
-      label="Access Token"
+      :label="$t('Access Token')"
     >
       <UInput
         v-model="config.ntfyaccesstoken"
@@ -158,7 +160,7 @@ const priorityHelpText = computed(() => {
     </UFormField>
 
     <!-- Icon URL -->
-    <UFormField label="Icon URL">
+    <UFormField :label="$t('Icon URL')">
       <UInput
         v-model="config.ntfyIcon"
         type="url"

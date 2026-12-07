@@ -57,12 +57,16 @@ export interface CompareSite {
   security?: CompareSecurity | null
   auditError?: string | null
   securityError?: string | null
+  /** C10：這個環境裡對應的 HTTP 監控（近 30 天）；沒有就 null／undefined。 */
+  uptime?: CompareUptime | null
 }
+
+export interface CompareUptime { monitorName: string; uptime: number | null; avgPing: number | null; downtimeMs: number; coverage: number }
 
 export type CompareDirection = 'higher' | 'lower' | 'status' | 'none'
 
 export interface CompareCell { text: string; value: number | null; isBest: boolean; isWorst: boolean; differsFromBaseline: boolean }
-export interface CompareRow { id: string; section: 'summary' | 'categories' | 'composition' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
+export interface CompareRow { id: string; section: 'summary' | 'uptime' | 'categories' | 'composition' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
 
 const STATUS_RANK: Record<string, number> = { pass: 3, warn: 2, skip: 1, fail: 0 }
 const SEVERE = new Set(['high', 'critical'])
@@ -139,6 +143,15 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     rows.push(makeRow('timing-dns', 'summary', 'DNS lookup', 'lower', sites.map(s => ms(s.audit?.timing?.dns)), baseline))
     rows.push(makeRow('timing-connect', 'summary', 'TCP connect', 'lower', sites.map(s => ms(s.audit?.timing?.connect)), baseline))
     rows.push(makeRow('timing-tls', 'summary', 'TLS handshake', 'lower', sites.map(s => ms(s.audit?.timing?.tls)), baseline))
+  }
+
+  // C10：已在監控中的站，帶近 30 天可用率（UptimeRobot／Pingdom 式）；沒有監控的站顯示 —、不排名
+  if (sites.some(s => s.uptime)) {
+    const minutes = (ms: number) => ms < 60_000 ? `${Math.round(ms / 1000)} s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 360_000) / 10} h`
+    rows.push(makeRow('uptime-monitor', 'uptime', 'Monitored as', 'none', sites.map(s => ({ text: s.uptime?.monitorName || 'not monitored', value: null })), baseline))
+    rows.push(makeRow('uptime-30d', 'uptime', 'Uptime (30 days)', 'higher', sites.map(s => s.uptime?.uptime != null ? { text: `${s.uptime.uptime}%`, value: s.uptime.uptime } : { text: '—', value: null }), baseline))
+    rows.push(makeRow('uptime-downtime', 'uptime', 'Downtime (30 days)', 'lower', sites.map(s => s.uptime && s.uptime.uptime != null ? { text: s.uptime.downtimeMs ? minutes(s.uptime.downtimeMs) : '0', value: s.uptime.downtimeMs } : { text: '—', value: null }), baseline))
+    rows.push(makeRow('uptime-ping', 'uptime', 'Avg response (30 days)', 'lower', sites.map(s => numberCell(s.uptime?.avgPing, ' ms')), baseline))
   }
 
   // 分類分數（Lighthouse 式）：只有新報告有

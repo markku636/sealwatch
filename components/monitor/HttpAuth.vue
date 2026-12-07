@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-4">
-    <UFormField label="Authentication Type">
+    <UFormField :label="$t('Authentication Type')">
       <CommonAppSelect
         v-model="formData.authMethod"
         :items="authMethods"
@@ -13,18 +13,18 @@
 
     <!-- Basic Auth -->
     <template v-if="formData.authMethod === 'basic'">
-      <UFormField label="Username">
+      <UFormField :label="$t('Username')">
         <UInput 
           v-model="formData.basicAuthUser"
-          placeholder="Username"
+          :placeholder="$t('Username')"
           class="w-full"
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Password">
+      <UFormField :label="$t('Password')">
         <HiddenInput 
           v-model="formData.basicAuthPass"
-          placeholder="Password"
+          :placeholder="$t('Password')"
           @blur="emitUpdate"
         />
       </UFormField>
@@ -32,7 +32,7 @@
 
     <!-- NTLM Auth -->
     <template v-if="formData.authMethod === 'ntlm'">
-      <UFormField label="Domain">
+      <UFormField :label="$t('Domain')">
         <UInput 
           v-model="formData.authDomain"
           placeholder="DOMAIN"
@@ -40,7 +40,7 @@
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Workstation">
+      <UFormField :label="$t('Workstation')">
         <UInput 
           v-model="formData.authWorkstation"
           placeholder="WORKSTATION"
@@ -48,18 +48,18 @@
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Username">
+      <UFormField :label="$t('Username')">
         <UInput 
           v-model="formData.basicAuthUser"
-          placeholder="Username"
+          :placeholder="$t('Username')"
           class="w-full"
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Password">
+      <UFormField :label="$t('Password')">
         <HiddenInput 
           v-model="formData.basicAuthPass"
-          placeholder="Password"
+          :placeholder="$t('Password')"
           @blur="emitUpdate"
         />
       </UFormField>
@@ -67,26 +67,26 @@
 
     <!-- mTLS -->
     <template v-if="formData.authMethod === 'mtls'">
-      <UFormField label="PFX/P12 Certificate (Base64)">
+      <UFormField :label="$t('PFX/P12 Certificate (Base64)')">
         <UTextarea 
           v-model="formData.tlsCert"
-          placeholder="Paste base64-encoded certificate..."
+          :placeholder="$t('Paste base64-encoded certificate...')"
           :rows="3"
           class="w-full font-mono text-sm"
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Certificate Password">
+      <UFormField :label="$t('Certificate Password')">
         <HiddenInput 
           v-model="formData.tlsCertPassword"
-          placeholder="Certificate password (if any)"
+          :placeholder="$t('Certificate password (if any)')"
           @blur="emitUpdate"
         />
       </UFormField>
       <p class="text-sm text-gray-500">
-        You can also provide PEM certificates:
+        {{ $t('You can also provide PEM certificates:') }}
       </p>
-      <UFormField label="CA Certificate (PEM)">
+      <UFormField :label="$t('CA Certificate (PEM)')">
         <UTextarea 
           v-model="formData.tlsCa"
           placeholder="-----BEGIN CERTIFICATE-----"
@@ -95,7 +95,7 @@
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Client Key (PEM)">
+      <UFormField :label="$t('Client Key (PEM)')">
         <UTextarea 
           v-model="formData.tlsKey"
           placeholder="-----BEGIN PRIVATE KEY-----"
@@ -108,7 +108,7 @@
 
     <!-- OAuth2 CC -->
     <template v-if="formData.authMethod === 'oauth2-cc'">
-      <UFormField label="OAuth2 Token URL">
+      <UFormField :label="$t('OAuth2 Token URL')">
         <UInput 
           v-model="formData.oauth2TokenUrl"
           placeholder="https://auth.example.com/oauth/token"
@@ -116,7 +116,7 @@
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Client ID">
+      <UFormField :label="$t('Client ID')">
         <UInput 
           v-model="formData.oauth2ClientId"
           placeholder="client_id"
@@ -124,14 +124,14 @@
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Client Secret">
+      <UFormField :label="$t('Client Secret')">
         <HiddenInput 
           v-model="formData.oauth2ClientSecret"
           placeholder="client_secret"
           @blur="emitUpdate"
         />
       </UFormField>
-      <UFormField label="Scopes">
+      <UFormField :label="$t('Scopes')">
         <UInput 
           v-model="formData.oauth2Scopes"
           placeholder="scope1 scope2"
@@ -139,7 +139,7 @@
           @blur="emitUpdate"
         />
         <template #hint>
-          Space-separated list of scopes
+          {{ $t('Space-separated list of scopes') }}
         </template>
       </UFormField>
     </template>
@@ -171,6 +171,8 @@ const emit = defineEmits<{
   'update:modelValue': [data: AuthData]
 }>()
 
+const { t } = (useI18n as any)()
+
 const formData = ref<AuthData>({})
 
 // Sync with props
@@ -178,13 +180,13 @@ watch(() => props.modelValue, (newVal) => {
   formData.value = { ...newVal }
 }, { immediate: true, deep: true })
 
-const authMethods = [
-  { value: null, label: 'None' },
-  { value: 'basic', label: 'Basic Authentication' },
+const authMethods = computed(() => [
+  { value: null, label: t('None') },
+  { value: 'basic', label: t('Basic Authentication') },
   { value: 'ntlm', label: 'NTLM' },
-  { value: 'mtls', label: 'mTLS (Client Certificate)' },
-  { value: 'oauth2-cc', label: 'OAuth2 Client Credentials' }
-]
+  { value: 'mtls', label: t('mTLS (Client Certificate)') },
+  { value: 'oauth2-cc', label: t('OAuth2 Client Credentials') }
+])
 
 function emitUpdate() {
   emit('update:modelValue', { ...formData.value })

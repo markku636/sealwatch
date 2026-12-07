@@ -10,6 +10,8 @@ interface Config {
   pushplusChannel?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -23,7 +25,7 @@ const localConfig = computed({
 
 const templateOptions = [
   { label: 'HTML', value: 'html' },
-  { label: 'Text', value: 'txt' },
+  { label: t('Text'), value: 'txt' },
   { label: 'JSON', value: 'json' },
   { label: 'Markdown', value: 'markdown' }
 ]
@@ -32,22 +34,22 @@ const channelOptions = [
   { label: 'WeChat', value: 'wechat' },
   { label: 'Webhook', value: 'webhook' },
   { label: 'CP', value: 'cp' },
-  { label: 'Mail', value: 'mail' }
+  { label: t('Mail'), value: 'mail' }
 ]
 </script>
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Token" required>
+    <UFormField :label="$t('Token')" required>
       <UInput
         v-model="localConfig.pushplusToken"
         type="password"
-        placeholder="Your PushPlus token"
+        :placeholder="$t('Your PushPlus token')"
         required
       />
     </UFormField>
 
-    <UFormField label="Template">
+    <UFormField :label="$t('Template')">
       <CommonAppSelect
         v-model="localConfig.pushplusTemplate"
         value-key="value"
@@ -58,11 +60,11 @@ const channelOptions = [
     <UFormField label="Topic (群組編碼)">
       <UInput
         v-model="localConfig.pushplusTopic"
-        placeholder="Optional: Group topic code"
+        :placeholder="$t('Optional: Group topic code')"
       />
     </UFormField>
 
-    <UFormField label="Channel">
+    <UFormField :label="$t('Channel')">
       <CommonAppSelect
         v-model="localConfig.pushplusChannel"
         value-key="value"

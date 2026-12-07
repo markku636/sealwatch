@@ -1,5 +1,6 @@
 import { monitorEditorDTO } from '../../../utils/monitor-secrets'
-import { heartbeatSummary, monitorSummary } from '../../../utils/serialize'
+import { heartbeatSummary, monitorSummary, withTraceUrl } from '../../../utils/serialize'
+import { traceSettings } from '../../../utils/trace-settings'
 // server/api/v1/monitors/[id].get.ts
 
 export default defineEventHandler(async (event) => {
@@ -43,10 +44,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const { template } = await traceSettings()
   // Convert BigInt to string for JSON serialization
   const serializedMonitor = {
     ...monitor,
-    heartbeats: monitor.heartbeats.map(heartbeatSummary)
+    heartbeats: monitor.heartbeats.map(beat => withTraceUrl(heartbeatSummary(beat), template))
   }
 
   const { brunoSources, ...withoutSources } = serializedMonitor

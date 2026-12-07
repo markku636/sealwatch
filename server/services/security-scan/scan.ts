@@ -5,6 +5,7 @@
 //   - 不做注入、模糊測試、DoS；不送資料給第三方；所有請求都強制 deny 私網／metadata 位址。
 // 被動指紋的結果只陳述「看到什麼版本」，不聲稱未經驗證的 CVE；內建的小目錄才給 CVE 參考。
 
+import { buildAttackSurface, type SurfacePage } from './surface'
 import { lookup, resolveMx, resolveTxt } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type {
@@ -529,6 +530,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
 
   // P7-S1：同網域被動爬蟲（選填；排程掃描預設不爬）。其他頁只跑與回應有關的被動規則。
   let crawlSummary: SecurityScanReport['crawl'] | undefined
+  const extraPages: SurfacePage[] = []
   const maxPages = input.crawl ? Math.min(CRAWL_MAX_PAGES, Math.max(1, Math.floor(input.crawl.maxPages ?? CRAWL_DEFAULT_PAGES))) : 0
   if (maxPages > 1 && page.status > 0) {
     const crawl = await crawlSameSite({ url: target.href, depth: 0, page }, fetcher, url => assertPublicDestination(url, lookupFn), { maxPages, deadlineMs: deps.crawlDeadlineMs })
@@ -542,6 +544,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
       if (enabled('vulnerabilities') && deps.rules?.length) own.push(...ruleFindings(other, deps.rules, url))
       return { url, findings: own }
     })
+    for (const { url, page: other } of crawl.pages.slice(1)) extraPages.push({ url, html: String(other.body || '') })
     const merged = mergeCrawlFindings(findings.splice(0), perPage)
     findings.push(...merged)
     crawlSummary = {
@@ -549,6 +552,23 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
       pages: crawl.pages.map(({ url, depth, page: crawled }) => ({ url, depth, status: crawled.status, findings: url === target.href ? null : perPage.find(item => item.url === url)?.findings.length ?? 0 })),
     }
     if (crawl.timedOut) warnings.push('CRAWL_TIMEOUT: 爬蟲達到時間上限，只檢查了部分頁面')
+  }
+
+  // S5：攻擊面摘要＋跨網域 script 缺 SRI（只用已抓到的頁面，不多送請求）
+  let surface: SecurityScanReport['surface']
+  if (page.status > 0) {
+    const htmlPages: SurfacePage[] = [{ url: page.finalUrl, html: String(page.body || '') }, ...extraPages]
+    const csp = Object.entries(page.headers || {}).find(([key]) => key.toLowerCase() === 'content-security-policy')?.[1] ?? null
+    surface = buildAttackSurface(htmlPages, { csp, certificateNames: page.tlsInfo?.subjectAltName || [] })
+    if (enabled('headers') && surface.scripts.withoutIntegrity.length) findings.push({
+      rule: 'content.sri.missing', category: 'headers', severity: 'low',
+      title: '跨網域指令碼沒有 Subresource Integrity',
+      detail: `${surface.scripts.withoutIntegrity.length} 個從其他網域載入的 <script> 沒有 integrity 屬性；第三方 CDN 被入侵時，竄改過的程式會直接在你的頁面執行。`,
+      recommendation: '對固定版本的第三方指令碼加上 integrity（SHA-384）與 crossorigin="anonymous"；會變動的（例如分析工具）改用 CSP 限制來源。',
+      location: { url: target.href },
+      evidence: { scripts: surface.scripts.withoutIntegrity.length, samples: surface.scripts.withoutIntegrity.slice(0, 10).join('\n') },
+      cwe: ['CWE-353'], refs: ['https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity', 'https://www.zaproxy.org/docs/alerts/90003/'], tags: ['passive', 'supply-chain'],
+    })
   }
 
   // 去重＋排序；同一規則同一位置只留最严重的一筆。
@@ -567,7 +587,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   return {
     url: input.url, finalUrl: page.finalUrl, host: normalizedHost(target), profile,
     checkedAt: (deps.now || new Date()).toISOString(), durationMs: Date.now() - started,
-    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), warnings,
+    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), ...(surface ? { surface } : {}), warnings,
     limits: { maxProbes: MAX_PROBES, probesUsed, maxFindings: MAX_FINDINGS },
   }
 }

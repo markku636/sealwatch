@@ -22,7 +22,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="GoAlert Base URL" required>
+    <UFormField :label="$t('GoAlert Base URL')" required>
       <UInput
         v-model="localConfig.goAlertBaseURL"
         placeholder="https://goalert.example.com"
@@ -30,16 +30,16 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Integration Key" required>
+    <UFormField :label="$t('Integration Key')" required>
       <UInput
         v-model="localConfig.goAlertToken"
         type="password"
-        placeholder="Generic API integration key"
+        :placeholder="$t('Generic API integration key')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Create a Generic API integration key in GoAlert
+          {{ $t('Create a Generic API integration key in GoAlert') }}
         </span>
       </template>
     </UFormField>

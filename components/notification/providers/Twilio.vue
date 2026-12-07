@@ -32,7 +32,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Auth Token" required>
+    <UFormField :label="$t('Auth Token')" required>
       <UInput
         v-model="localConfig.twilioAuthToken"
         type="password"
@@ -40,7 +40,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="To Number" required>
+    <UFormField :label="$t('To Number')" required>
       <UInput
         v-model="localConfig.twilioToNumber"
         placeholder="+1234567890"
@@ -53,7 +53,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="From Number" required>
+    <UFormField :label="$t('From Number')" required>
       <UInput
         v-model="localConfig.twilioFromNumber"
         placeholder="+1234567890"

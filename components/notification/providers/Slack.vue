@@ -43,7 +43,7 @@ const config = computed({
     </UFormField>
 
     <!-- Username -->
-    <UFormField label="Username">
+    <UFormField :label="$t('Username')">
       <UInput
         v-model="config.slackusername"
         placeholder="SealWatch"
@@ -56,7 +56,7 @@ const config = computed({
     </UFormField>
 
     <!-- Icon Emoji -->
-    <UFormField label="Icon Emoji">
+    <UFormField :label="$t('Icon Emoji')">
       <UInput
         v-model="config.slackiconemo"
         placeholder=":rocket:"
@@ -76,7 +76,7 @@ const config = computed({
     </UFormField>
 
     <!-- Channel Name -->
-    <UFormField label="Channel Name">
+    <UFormField :label="$t('Channel Name')">
       <UInput
         v-model="config.slackchannel"
         placeholder="#alerts"
@@ -89,10 +89,10 @@ const config = computed({
     </UFormField>
 
     <!-- Rich Messages -->
-    <UFormField label="Message format">
+    <UFormField :label="$t('Message format')">
       <UCheckbox
         v-model="config.slackrichmessage"
-        label="Send rich messages"
+        :label="$t('Send rich messages')"
       />
       <template #help>
         <p class="text-sm text-gray-500">

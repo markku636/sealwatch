@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     where: { monitorId: id },
     orderBy: [{ time: 'desc' }, { id: 'desc' }],
     take: MAX_ROWS,
-    select: { time: true, status: true, ping: true, msg: true, checkCode: true },
+    select: { time: true, status: true, ping: true, msg: true, checkCode: true, traceId: true },
   })
   const statusText = (status: number) => status === 1 ? 'UP' : status === 0 ? 'DOWN' : status === 3 ? 'MAINTENANCE' : 'PENDING'
   // Prevent spreadsheet formula execution when opening the CSV in Excel/Sheets.
@@ -25,13 +25,14 @@ export default defineEventHandler(async (event) => {
     return `"${/^[\s=+\-@]/.test(safe) ? `'${safe}` : safe}"`
   }
   const csv = [
-    'time,status,ping_ms,message,code',
+    'time,status,ping_ms,message,code,trace_id',
     ...rows.map(row => [
       row.time.toISOString(),
       statusText(row.status),
       row.ping ?? '',
       cell(String(row.msg || '')),
       cell(String(row.checkCode || '')),
+      row.traceId ?? '',
     ].join(',')),
   ].join('\n')
 

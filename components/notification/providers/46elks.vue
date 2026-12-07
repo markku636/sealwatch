@@ -24,15 +24,15 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Username" required>
+    <UFormField :label="$t('API Username')" required>
       <UInput
         v-model="localConfig.elksUsername"
-        placeholder="Your 46elks API username"
+        :placeholder="$t('Your 46elks API username')"
         required
       />
     </UFormField>
 
-    <UFormField label="API Password" required>
+    <UFormField :label="$t('API Password')" required>
       <UInput
         v-model="localConfig.elksAuthToken"
         type="password"
@@ -40,7 +40,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="From Number" required>
+    <UFormField :label="$t('From Number')" required>
       <UInput
         v-model="localConfig.elksFromNumber"
         placeholder="+46766861001"
@@ -53,7 +53,7 @@ const localConfig = computed({
       </template>
     </UFormField>
 
-    <UFormField label="To Number" required>
+    <UFormField :label="$t('To Number')" required>
       <UInput
         v-model="localConfig.elksToNumber"
         placeholder="+46701234567"

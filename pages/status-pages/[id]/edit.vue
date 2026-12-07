@@ -8,6 +8,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { t } = (useI18n as any)()
 
 // /status-pages/new/edit is the create mode of this shared editor.
 const isEdit = computed(() => !!route.params.id && route.params.id !== 'new')
@@ -70,31 +71,31 @@ async function addWebhookSubscriber(): Promise<void> {
   try {
     await $fetch(`/api/v1/status-pages/${form.value.slug}/subscribers`, { method: 'POST', body: { url: webhookUrl.value } })
     webhookUrl.value = ''
-    toast.add({ title: 'Webhook subscriber added', color: 'success' })
+    toast.add({ title: t('Webhook subscriber added'), color: 'success' })
     await loadSubscribers()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not add webhook', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not add webhook'), color: 'error' })
   }
 }
 
 async function verifySubscriber(id: number): Promise<void> {
   await $fetch(`/api/v1/status-pages/${form.value.slug}/subscribers/${id}/verify`, { method: 'POST' })
-  toast.add({ title: 'Subscriber verified', color: 'success' })
+  toast.add({ title: t('Subscriber verified'), color: 'success' })
   await loadSubscribers()
 }
 async function testSubscriber(id: number): Promise<void> {
   try {
     await $fetch(`/api/v1/status-pages/${form.value.slug}/subscribers/${id}/test`, { method: 'POST' })
-    toast.add({ title: 'Test queued', description: 'Check the notification log for delivery.', color: 'success' })
+    toast.add({ title: t('Test queued'), description: t('Check the notification log for delivery.'), color: 'success' })
     await loadSubscribers()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not queue test', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not queue test'), color: 'error' })
   }
 }
 
 async function deleteSubscriber(id: number): Promise<void> {
   await $fetch(`/api/v1/status-pages/${form.value.slug}/subscribers/${id}`, { method: 'DELETE' })
-  toast.add({ title: 'Subscriber removed', color: 'success' })
+  toast.add({ title: t('Subscriber removed'), color: 'success' })
   await loadSubscribers()
 }
 onMounted(loadSubscribers)
@@ -135,11 +136,11 @@ watch(() => form.value.title, (title) => {
   }
 })
 
-const themeOptions = [
-  { value: 'auto', label: 'Auto (System)' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' }
-]
+const themeOptions = computed(() => [
+  { value: 'auto', label: t('Auto (System)') },
+  { value: 'light', label: t('Light') },
+  { value: 'dark', label: t('Dark') }
+])
 
 function addDomain() {
   if (newDomain.value && !form.value.domainNameList.includes(newDomain.value)) {
@@ -162,8 +163,8 @@ async function handleSubmit() {
         body: statusPagePayload()
       })
       toast.add({
-        title: 'Success',
-        description: 'Status page updated successfully',
+        title: t('Success'),
+        description: t('Status page updated successfully'),
         color: 'success'
       })
     } else {
@@ -172,16 +173,16 @@ async function handleSubmit() {
         body: form.value
       })
       toast.add({
-        title: 'Success',
-        description: 'Status page created successfully',
+        title: t('Success'),
+        description: t('Status page created successfully'),
         color: 'success'
       })
     }
     router.push('/status-pages')
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.data?.message || 'Failed to save status page',
+      title: t('Error'),
+      description: error.data?.message || t('Failed to save status page'),
       color: 'error'
     })
   } finally {
@@ -202,14 +203,14 @@ const previewUrl = computed(() => {
         class="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
       >
         <UIcon name="i-heroicons-arrow-left" class="w-4 h-4" />
-        Back to Status Pages
+        {{ $t('Back to Status Pages') }}
       </NuxtLink>
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
       <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
-          {{ isEdit ? 'Edit Status Page' : 'New Status Page' }}
+          {{ isEdit ? $t('Edit Status Page') : $t('New Status Page') }}
         </h1>
         <UButton
           v-if="form.slug"
@@ -218,18 +219,18 @@ const previewUrl = computed(() => {
           :to="previewUrl"
           target="_blank"
         >
-          Preview
+          {{ $t('Preview') }}
         </UButton>
       </div>
 
       <form class="p-6 space-y-6" @submit.prevent="handleSubmit">
         <!-- Basic Info -->
         <div class="space-y-4">
-          <UFormField label="Title" required>
+          <UFormField :label="$t('Title')" required>
             <UInput v-model="form.title" placeholder="My Status Page" />
           </UFormField>
 
-          <UFormField label="Slug (URL)" required>
+          <UFormField :label="$t('Slug (URL)')" required>
             <div class="flex items-center gap-2">
               <span class="text-gray-500 dark:text-gray-400">/status/</span>
               <UInput
@@ -241,15 +242,15 @@ const previewUrl = computed(() => {
             </div>
           </UFormField>
 
-          <UFormField label="Description">
+          <UFormField :label="$t('Description')">
             <UTextarea
               v-model="form.description"
-              placeholder="Describe your status page..."
+              :placeholder="$t('Describe your status page...')"
               :rows="3"
             />
           </UFormField>
 
-          <UFormField label="Icon / Logo URL">
+          <UFormField :label="$t('Icon / Logo URL')">
             <UInput
               v-model="form.icon"
               placeholder="https://example.com/logo.png"
@@ -259,28 +260,28 @@ const previewUrl = computed(() => {
 
         <!-- Monitors -->
         <div class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <h3 class="text-lg font-medium text-gray-900 dark:text-white">Monitors</h3>
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white">{{ $t('Monitors') }}</h3>
           
-          <UFormField label="Select Monitors to Display">
+          <UFormField :label="$t('Select Monitors to Display')">
             <StatusPageMonitorSelector v-model="form.monitors" :monitors="selectedMetadata" />
           </UFormField>
 
-          <UCheckbox v-model="form.showTags" label="Show tags on status page" />
+          <UCheckbox v-model="form.showTags" :label="$t('Show tags on status page')" />
         </div>
 
         <!-- Appearance -->
         <div class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <h3 class="text-lg font-medium text-gray-900 dark:text-white">Appearance</h3>
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white">{{ $t('Appearance') }}</h3>
           
-          <UFormField label="Theme">
+          <UFormField :label="$t('Theme')">
             <CommonAppSelect
               v-model="form.theme"
               value-key="value"
-              :items="themeOptions.map(t => ({ label: t.label, value: t.value }))"
+              :items="themeOptions.map(opt => ({ label: opt.label, value: opt.value }))"
             />
           </UFormField>
 
-          <UFormField label="Custom CSS">
+          <UFormField :label="$t('Custom CSS')">
             <UTextarea
               v-model="form.customCss"
               placeholder=".status-page { ... }"
@@ -289,21 +290,21 @@ const previewUrl = computed(() => {
             />
           </UFormField>
 
-          <UFormField label="Footer Text">
+          <UFormField :label="$t('Footer Text')">
             <UInput
               v-model="form.footerText"
               placeholder="© 2024 My Company"
             />
           </UFormField>
 
-          <UCheckbox v-model="form.showPoweredBy" label="Show 'Powered by SealWatch'" />
+          <UCheckbox v-model="form.showPoweredBy" :label="$t('Show \'Powered by SealWatch\'')" />
         </div>
 
         <!-- Analytics -->
         <div class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <h3 class="text-lg font-medium text-gray-900 dark:text-white">Analytics</h3>
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white">{{ $t('Analytics') }}</h3>
           
-          <UFormField label="Google Analytics ID">
+          <UFormField :label="$t('Google Analytics ID')">
             <UInput
               v-model="form.googleAnalyticsId"
               placeholder="G-XXXXXXXXXX"
@@ -313,21 +314,21 @@ const previewUrl = computed(() => {
 
         <!-- Publishing -->
         <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <UCheckbox v-model="form.published" label="Publish this status page" />
-          <UCheckbox v-model="form.noIndex" label="Hide from search engines (noindex, nofollow)" />
-          <UFormField label="Password protection" hint="Leave blank to keep the current password; enter at least 6 characters to require one.">
-            <UInput v-model="form.password" type="password" autocomplete="new-password" placeholder="Optional password" />
+          <UCheckbox v-model="form.published" :label="$t('Publish this status page')" />
+          <UCheckbox v-model="form.noIndex" :label="$t('Hide from search engines (noindex, nofollow)')" />
+          <UFormField :label="$t('Password protection')" :hint="$t('Leave blank to keep the current password; enter at least 6 characters to require one.')">
+            <UInput v-model="form.password" type="password" autocomplete="new-password" :placeholder="$t('Optional password')" />
           </UFormField>
-          <UCheckbox v-if="isEdit && passwordProtected" v-model="clearPassword" label="Remove password protection" />
+          <UCheckbox v-if="isEdit && passwordProtected" v-model="clearPassword" :label="$t('Remove password protection')" />
         </div>
 
         <!-- Actions -->
         <div class="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
           <UButton variant="ghost" @click="router.push('/status-pages')">
-            Cancel
+            {{ $t('Cancel') }}
           </UButton>
           <UButton type="submit" :loading="loading">
-            {{ isEdit ? 'Update' : 'Create' }} Status Page
+            {{ isEdit ? $t('Update Status Page') : $t('Create Status Page') }}
           </UButton>
         </div>
       </form>
@@ -335,33 +336,33 @@ const previewUrl = computed(() => {
 
     <div v-if="isEdit" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 mt-6 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Email subscribers</h2>
-        <button class="text-sm underline" :disabled="loadingSubscribers" @click="loadSubscribers">Refresh</button>
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('Email subscribers') }}</h2>
+        <button class="text-sm underline" :disabled="loadingSubscribers" @click="loadSubscribers">{{ $t('Refresh') }}</button>
       </div>
-      <p class="text-sm text-gray-500 mb-3">Visitors subscribe from the public page and confirm by email. Confirm manually here if no SMTP relay is configured. Webhook subscribers receive the same incident and maintenance events as JSON.</p>
+      <p class="text-sm text-gray-500 mb-3">{{ $t('Visitors subscribe from the public page and confirm by email. Confirm manually here if no SMTP relay is configured. Webhook subscribers receive the same incident and maintenance events as JSON.') }}</p>
       <div class="flex flex-wrap gap-2 mb-4">
-        <input v-model="webhookUrl" type="url" maxlength="2048" aria-label="Webhook URL" placeholder="https://hooks.example.com/sealwatch" class="input-field max-w-md flex-1" />
-        <button class="btn btn-secondary" :disabled="!webhookUrl" @click="addWebhookSubscriber">Add webhook</button>
+        <input v-model="webhookUrl" type="url" maxlength="2048" :aria-label="$t('Webhook URL')" placeholder="https://hooks.example.com/sealwatch" class="input-field max-w-md flex-1" />
+        <button class="btn btn-secondary" :disabled="!webhookUrl" @click="addWebhookSubscriber">{{ $t('Add webhook') }}</button>
       </div>
-      <p v-if="!subscribers.length" class="text-sm text-gray-500">No subscribers yet.</p>
+      <p v-if="!subscribers.length" class="text-sm text-gray-500">{{ $t('No subscribers yet.') }}</p>
       <div v-for="row in subscribers" :key="row.id" class="flex flex-wrap items-center gap-3 border-t border-gray-200 dark:border-gray-700 py-3">
-        <span class="text-sm text-gray-900 dark:text-gray-100">{{ row.kind === 'webhook' ? 'Webhook' : row.email }}</span>
-        <span class="badge" :class="row.verified ? 'badge-success' : 'badge-warning'">{{ row.verified ? 'verified' : 'pending' }}</span>
+        <span class="text-sm text-gray-900 dark:text-gray-100">{{ row.kind === 'webhook' ? $t('Webhook') : row.email }}</span>
+        <span class="badge" :class="row.verified ? 'badge-success' : 'badge-warning'">{{ row.verified ? $t('verified') : $t('pending') }}</span>
         <span class="text-xs text-gray-500">{{ new Date(row.createdAt).toLocaleString() }}</span>
         <div class="ml-auto flex gap-2">
-          <UButton v-if="row.kind === 'webhook'" variant="outline" size="xs" @click="testSubscriber(row.id)">Test</UButton>
-          <UButton v-if="!row.verified" variant="outline" size="xs" @click="verifySubscriber(row.id)">Verify</UButton>
-          <UButton variant="ghost" size="xs" color="error" @click="deleteSubscriber(row.id)">Remove</UButton>
+          <UButton v-if="row.kind === 'webhook'" variant="outline" size="xs" @click="testSubscriber(row.id)">{{ $t('Test') }}</UButton>
+          <UButton v-if="!row.verified" variant="outline" size="xs" @click="verifySubscriber(row.id)">{{ $t('Verify') }}</UButton>
+          <UButton variant="ghost" size="xs" color="error" @click="deleteSubscriber(row.id)">{{ $t('Remove') }}</UButton>
         </div>
       </div>
 
       <div v-if="outboxRows.length" class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4">
-        <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-2">Notification log</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-2">{{ $t('Notification log') }}</h3>
         <div v-for="row in outboxRows" :key="row.id" class="flex flex-wrap gap-3 text-xs text-gray-500 py-1">
           <span>#{{ row.id }}</span>
           <span>{{ row.eventType }}</span>
           <span :class="row.status === 'delivered' ? 'text-green-500' : row.status === 'dead' ? 'text-red-500' : 'text-amber-500'">{{ row.status }}</span>
-          <span>attempts {{ row.attempts }}</span>
+          <span>{{ $t('attempts {count}', { count: row.attempts }) }}</span>
           <span>{{ new Date(row.createdAt).toLocaleString() }}</span>
         </div>
       </div>

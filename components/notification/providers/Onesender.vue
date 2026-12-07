@@ -10,6 +10,8 @@ interface Config {
   onesenderRecipientType?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -21,15 +23,15 @@ const localConfig = computed({
   set: (value: Config) => emit('update:modelValue', value)
 })
 
-const recipientTypeOptions = [
-  { label: 'Phone Number', value: 'phone' },
-  { label: 'Group ID', value: 'group' }
-]
+const recipientTypeOptions = computed(() => [
+  { label: t('Phone Number'), value: 'phone' },
+  { label: t('Group ID'), value: 'group' }
+])
 </script>
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Onesender API URL" required>
+    <UFormField :label="$t('Onesender API URL')" required>
       <UInput
         v-model="localConfig.onesenderURL"
         placeholder="https://api.onesender.id"
@@ -37,7 +39,7 @@ const recipientTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Token" required>
+    <UFormField :label="$t('Token')" required>
       <UInput
         v-model="localConfig.onesenderToken"
         type="password"
@@ -45,7 +47,7 @@ const recipientTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient Type">
+    <UFormField :label="$t('Recipient Type')">
       <CommonAppSelect
         v-model="localConfig.onesenderRecipientType"
         value-key="value"
@@ -53,10 +55,10 @@ const recipientTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient" required>
+    <UFormField :label="$t('Recipient')" required>
       <UInput
         v-model="localConfig.onesenderRecipient"
-        placeholder="Phone number or group ID"
+        :placeholder="$t('Phone number or group ID')"
         required
       />
     </UFormField>

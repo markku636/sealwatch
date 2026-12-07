@@ -25,7 +25,11 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
         fingerprint:{status:200,title:'Shop',server:null,technologies:[],finalUrl:'https://shop.example/',redirects:0}, warnings:[], limits:{maxProbes:6,probesUsed:0,maxFindings:100},
         crawl:{maxPages:5, pagesCrawled:4, robotsFound:true, timedOut:false, skipped:{robots:2,error:0,nonHtml:1}, pages:[
           {url:'https://shop.example/', depth:0, status:200, findings:null}, {url:'https://shop.example/login', depth:1, status:200, findings:1},
-          {url:'https://shop.example/cart', depth:1, status:200, findings:1}, {url:'https://shop.example/account', depth:2, status:200, findings:1}]}}})})
+          {url:'https://shop.example/cart', depth:1, status:200, findings:1}, {url:'https://shop.example/account', depth:2, status:200, findings:1}]},
+        surface:{pagesAnalyzed:4, sameSiteHosts:['blog.shop.example'], certificateOnlyNames:['admin.shop.example'],
+          thirdParty:[{host:'www.googletagmanager.com', uses:['script']}, {host:'fonts.googleapis.com', uses:['style']}],
+          forms:[{page:'https://shop.example/login', action:'https://shop.example/session', method:'post', password:true, fileUpload:false, crossSite:false}],
+          scripts:{external:3, crossOrigin:1, withoutIntegrity:['https://www.googletagmanager.com/gtm.js']}}}})})
     })
     await page.goto(`${base}/security-scan`, {waitUntil:'networkidle'})
     await page.getByRole('textbox', {name:'Target URL'}).fill('https://shop.example/')
@@ -39,6 +43,14 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     assert.match(await page.getByTestId('crawl-summary').innerText(), /Pages scanned: 4 of up to 5/)
     assert.match(await page.getByTestId('crawl-summary').innerText(), /robots\.txt found · skipped 2 by robots, 1 non-HTML, 0 errors/)
     assert.equal((await page.getByTestId('finding-pages').first().innerText()).trim(), '3 pages')
+    // S5：攻擊面摘要
+    const surface = page.getByTestId('attack-surface')
+    assert.match(await surface.locator('summary').innerText(), /Attack surface[\s\S]*2 related hosts · 2 third-party domains · 1 forms · 4 pages analysed/)
+    await surface.locator('summary').click()
+    assert.match(await page.getByTestId('surface-cert-only').innerText(), /admin\.shop\.example[\s\S]*only in certificate/)
+    assert.match(await page.getByTestId('surface-third-party').filter({hasText:'fonts'}).innerText(), /fonts\.googleapis\.com[\s\S]*stylesheet/)
+    assert.match(await page.getByTestId('surface-form').innerText(), /session[\s\S]*post[\s\S]*password/i)
+    assert.match(await surface.innerText(), /1 of 3 scripts load from another origin; 1 without Subresource Integrity/)
     // 沒勾就不送 crawl
     await page.getByTestId('crawl-enabled').uncheck()
     await page.locator('button.btn-primary[title="Ctrl/Cmd + Enter"]').click()

@@ -10,6 +10,8 @@ interface Config {
   onebotReceiverId?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -21,15 +23,15 @@ const localConfig = computed({
   set: (value: Config) => emit('update:modelValue', value)
 })
 
-const msgTypeOptions = [
-  { label: 'Private Message', value: 'private' },
-  { label: 'Group Message', value: 'group' }
-]
+const msgTypeOptions = computed(() => [
+  { label: t('Private Message'), value: 'private' },
+  { label: t('Group Message'), value: 'group' }
+])
 </script>
 
 <template>
   <div class="space-y-4">
-    <UFormField label="OneBot HTTP Address" required>
+    <UFormField :label="$t('OneBot HTTP Address')" required>
       <UInput
         v-model="localConfig.onebotHttpAddr"
         placeholder="http://127.0.0.1:5700"
@@ -37,15 +39,15 @@ const msgTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Access Token">
+    <UFormField :label="$t('Access Token')">
       <UInput
         v-model="localConfig.onebotAccessToken"
         type="password"
-        placeholder="Optional access token"
+        :placeholder="$t('Optional access token')"
       />
     </UFormField>
 
-    <UFormField label="Message Type" required>
+    <UFormField :label="$t('Message Type')" required>
       <CommonAppSelect
         v-model="localConfig.onebotMsgType"
         value-key="value"
@@ -53,10 +55,10 @@ const msgTypeOptions = [
       />
     </UFormField>
 
-    <UFormField :label="localConfig.onebotMsgType === 'group' ? 'Group ID' : 'QQ Number'" required>
+    <UFormField :label="localConfig.onebotMsgType === 'group' ? $t('Group ID') : $t('QQ Number')" required>
       <UInput
         v-model="localConfig.onebotReceiverId"
-        :placeholder="localConfig.onebotMsgType === 'group' ? 'Group ID' : 'QQ Number'"
+        :placeholder="localConfig.onebotMsgType === 'group' ? $t('Group ID') : $t('QQ Number')"
         required
       />
     </UFormField>

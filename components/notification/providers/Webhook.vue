@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -26,9 +28,9 @@ onMounted(() => {
 })
 
 const contentTypeOptions = [
-  { label: 'application/json (Default)', value: 'json' },
+  { label: t('application/json (Default)'), value: 'json' },
   { label: 'multipart/form-data', value: 'form-data' },
-  { label: 'Custom Body', value: 'custom' }
+  { label: t('Custom Body'), value: 'custom' }
 ]
 
 const showAdditionalHeaders = ref(!!config.value.webhookAdditionalHeaders)
@@ -48,7 +50,7 @@ const customBodyPlaceholder = `{
 <template>
   <div class="space-y-4">
     <!-- Webhook URL -->
-    <UFormField label="Post URL" required>
+    <UFormField :label="$t('Post URL')" required>
       <UInput
         v-model="config.webhookURL"
         type="url"
@@ -59,7 +61,7 @@ const customBodyPlaceholder = `{
     </UFormField>
 
     <!-- Request Body Type -->
-    <UFormField label="Request Body" required>
+    <UFormField :label="$t('Request Body')" required>
       <CommonAppSelect
         v-model="config.webhookContentType"
         value-key="value"
@@ -85,7 +87,7 @@ const customBodyPlaceholder = `{
     <!-- Custom Body (when custom is selected) -->
     <UFormField 
       v-if="config.webhookContentType === 'custom'"
-      label="Custom Body" 
+      :label="$t('Custom Body')" 
       required
     >
       <UTextarea
@@ -111,7 +113,7 @@ const customBodyPlaceholder = `{
     <UFormField>
       <UCheckbox
         v-model="showAdditionalHeaders"
-        label="Add Additional Headers"
+        :label="$t('Add Additional Headers')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -122,7 +124,7 @@ const customBodyPlaceholder = `{
 
     <UFormField 
       v-if="showAdditionalHeaders"
-      label="Additional Headers (JSON)"
+      :label="$t('Additional Headers (JSON)')"
       :required="showAdditionalHeaders"
     >
       <UTextarea

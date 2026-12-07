@@ -49,7 +49,7 @@ const currentLocale = computed({
 
 <template>
   <!-- native：與其他表單欄位一致的原生 select（登入頁等無 header 場景）。 -->
-  <select v-if="native" v-model="currentLocale" class="input-field" aria-label="Language">
+  <select v-if="native" v-model="currentLocale" class="input-field" :aria-label="$t('Language')">
     <option v-for="l in availableLocales" :key="l.value" :value="l.value">{{ l.label }}</option>
   </select>
   <CommonAppSelect
@@ -59,8 +59,8 @@ const currentLocale = computed({
     value-key="value"
     label-key="label"
     searchable
-    search-placeholder="Search language…"
-    placeholder="Select language"
+    :search-placeholder="$t('Search language…')"
+    :placeholder="$t('Select language')"
     class="w-full sm:w-56"
   />
 </template>

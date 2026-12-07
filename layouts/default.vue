@@ -120,7 +120,7 @@
             <button
               @click="toggleColorMode"
               class="header-icon-btn"
-              title="Toggle dark mode"
+              :title="$t('Toggle dark mode')"
             >
               <!-- The server cannot know the visitor's theme; rendering the icon on the client avoids a hydration mismatch. -->
               <ClientOnly><template #fallback><span class="block w-5 h-5" /></template>
@@ -137,7 +137,7 @@
             <button
               @click="showShortcutsHelp = true"
               class="header-icon-btn"
-              title="Keyboard shortcuts (?)"
+              :title="$t('Keyboard shortcuts (?)')"
               :class="'hidden sm:inline-flex'"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,7 +150,7 @@
               :items="profileMenuItems"
               :content="{ align: 'end' }"
             >
-              <button class="header-icon-btn" aria-label="Open account menu">
+              <button class="header-icon-btn" :aria-label="$t('Open account menu')">
                 <div class="w-8 h-8 bg-tertiary rounded-full flex items-center justify-center">
                   <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
@@ -162,7 +162,7 @@
             <!-- Mobile menu button -->
             <button
               @click="mobileMenuOpen = !mobileMenuOpen"
-              class="lg:hidden header-icon-btn" aria-label="Open navigation"
+              class="lg:hidden header-icon-btn" :aria-label="$t('Open navigation')"
             >
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path v-if="!mobileMenuOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -274,7 +274,7 @@ const route = useRoute()
 // 語系切換造成 re-render 時才會重算，避免 href 停留在切換前的預設語系。
 const localePath = useLocalePath()
 // @nuxtjs/i18n 在本專案未接管 htmlAttrs，自行反映目前語系（a11y／SEO）。
-const { locale: currentLocale } = (useI18n as any)()
+const { locale: currentLocale, t } = (useI18n as any)()
 useHead({ htmlAttrs: { lang: currentLocale } })
 // Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
 const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']
@@ -295,27 +295,27 @@ const toggleColorMode = () => {
 const { showHelp } = useKeyboardShortcuts()
 const showShortcutsHelp = showHelp
 
-const profileMenuItems = [
+const profileMenuItems = computed(() => [
   [
     {
-      label: 'Profile',
+      label: t('Profile'),
       icon: 'i-heroicons-user',
       to: '/settings/profile'
     },
     {
-      label: 'Settings',
+      label: t('Settings'),
       icon: 'i-heroicons-cog-6-tooth',
       to: '/settings'
     }
   ],
   [
     {
-      label: 'Logout',
+      label: t('Logout'),
       icon: 'i-heroicons-arrow-right-on-rectangle',
       onSelect: handleLogout
     }
   ]
-]
+])
 
 // Logout handler
 async function handleLogout() {

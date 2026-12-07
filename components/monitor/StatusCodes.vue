@@ -1,13 +1,13 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <h4 class="font-medium">Accepted Status Codes</h4>
+      <h4 class="font-medium">{{ $t('Accepted Status Codes') }}</h4>
       <UButton 
         icon="i-heroicons-plus" 
         size="sm"
         @click="addCode"
       >
-        Add Code/Range
+        {{ $t('Add Code/Range') }}
       </UButton>
     </div>
 
@@ -46,7 +46,7 @@
     </div>
 
     <p class="text-sm text-gray-500">
-      Use single codes (200) or ranges (200-299). Status codes outside this list will mark the monitor as down.
+      {{ $t('Use single codes (200) or ranges (200-299). Status codes outside this list will mark the monitor as down.') }}
     </p>
   </div>
 </template>
@@ -77,9 +77,11 @@ watch(() => props.modelValue, (newVal) => {
   }
 }, { immediate: true })
 
-const presets = [
-  { value: '200-299', label: '2xx Success' },
-  { value: '300-399', label: '3xx Redirect' },
+const { t } = (useI18n as any)()
+
+const presets = computed(() => [
+  { value: '200-299', label: t('2xx Success') },
+  { value: '300-399', label: t('3xx Redirect') },
   { value: '200', label: '200 OK' },
   { value: '201', label: '201 Created' },
   { value: '204', label: '204 No Content' },
@@ -88,7 +90,7 @@ const presets = [
   { value: '401', label: '401 Unauthorized' },
   { value: '403', label: '403 Forbidden' },
   { value: '404', label: '404 Not Found' }
-]
+])
 
 function addCode() {
   codes.value.push('')

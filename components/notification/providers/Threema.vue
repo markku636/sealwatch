@@ -10,6 +10,8 @@ interface Config {
   threemaRecipientType?: string
 }
 
+const { t } = (useI18n as any)()
+
 const config = defineModel<Config>({ default: () => ({}) })
 
 const emit = defineEmits<{
@@ -23,8 +25,8 @@ const localConfig = computed({
 
 const recipientTypeOptions = [
   { label: 'Threema ID', value: 'id' },
-  { label: 'Phone Number', value: 'phone' },
-  { label: 'Email', value: 'email' }
+  { label: t('Phone Number'), value: 'phone' },
+  { label: t('Email'), value: 'email' }
 ]
 </script>
 
@@ -51,7 +53,7 @@ const recipientTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient Type" required>
+    <UFormField :label="$t('Recipient Type')" required>
       <CommonAppSelect
         v-model="localConfig.threemaRecipientType"
         value-key="value"
@@ -59,10 +61,10 @@ const recipientTypeOptions = [
       />
     </UFormField>
 
-    <UFormField label="Recipient" required>
+    <UFormField :label="$t('Recipient')" required>
       <UInput
         v-model="localConfig.threemaRecipient"
-        placeholder="Enter based on recipient type"
+        :placeholder="$t('Enter based on recipient type')"
         required
       />
     </UFormField>

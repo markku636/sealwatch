@@ -24,15 +24,15 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Username" required>
+    <UFormField :label="$t('Username')" required>
       <UInput
         v-model="localConfig.clickSendSmsLogin"
-        placeholder="Your ClickSend username"
+        :placeholder="$t('Your ClickSend username')"
         required
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.clickSendSmsKey"
         type="password"
@@ -40,7 +40,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="To Number" required>
+    <UFormField :label="$t('To Number')" required>
       <UInput
         v-model="localConfig.clickSendSmsToNumber"
         placeholder="+1234567890"
@@ -48,7 +48,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Sender Name">
+    <UFormField :label="$t('Sender Name')">
       <UInput
         v-model="localConfig.clickSendSmsSenderName"
         placeholder="SealWatch"

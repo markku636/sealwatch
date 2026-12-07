@@ -29,7 +29,7 @@ onMounted(() => {
 <template>
   <div class="space-y-4">
     <!-- Server URL -->
-    <UFormField label="Server URL" required>
+    <UFormField :label="$t('Server URL')" required>
       <UInput
         v-model="config.gotifyserverurl"
         type="url"
@@ -39,7 +39,7 @@ onMounted(() => {
     </UFormField>
 
     <!-- Application Token -->
-    <UFormField label="Application Token" required>
+    <UFormField :label="$t('Application Token')" required>
       <UInput
         v-model="config.gotifyapplicationToken"
         type="password"
@@ -54,7 +54,7 @@ onMounted(() => {
     </UFormField>
 
     <!-- Priority -->
-    <UFormField label="Priority">
+    <UFormField :label="$t('Priority')">
       <UInput
         v-model.number="config.gotifyPriority"
         type="number"

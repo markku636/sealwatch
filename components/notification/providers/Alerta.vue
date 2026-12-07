@@ -33,7 +33,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.alertaAPIKey"
         type="password"
@@ -41,24 +41,24 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Environment">
+    <UFormField :label="$t('Environment')">
       <UInput
         v-model="localConfig.alertaEnvironment"
         placeholder="Production"
       />
     </UFormField>
 
-    <UFormField label="Alert State">
+    <UFormField :label="$t('Alert State')">
       <UInput
         v-model="localConfig.alertaAlertState"
-        placeholder="open (default)"
+        :placeholder="$t('open (default)')"
       />
     </UFormField>
 
-    <UFormField label="Recover State">
+    <UFormField :label="$t('Recover State')">
       <UInput
         v-model="localConfig.alertaRecoverState"
-        placeholder="closed (default)"
+        :placeholder="$t('closed (default)')"
       />
     </UFormField>
   </div>

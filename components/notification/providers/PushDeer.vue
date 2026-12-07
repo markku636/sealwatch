@@ -22,23 +22,23 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="PushDeer Key" required>
+    <UFormField :label="$t('PushDeer Key')" required>
       <UInput
         v-model="localConfig.pushdeerKey"
         type="password"
-        placeholder="Your PushDeer Key"
+        :placeholder="$t('Your PushDeer Key')"
         required
       />
     </UFormField>
 
-    <UFormField label="Server URL">
+    <UFormField :label="$t('Server URL')">
       <UInput
         v-model="localConfig.pushdeerServer"
         placeholder="https://api2.pushdeer.com (default)"
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Optional: Self-hosted PushDeer server URL
+          {{ $t('Optional: Self-hosted PushDeer server URL') }}
         </span>
       </template>
     </UFormField>

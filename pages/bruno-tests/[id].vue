@@ -4,6 +4,7 @@ import BrunoRequestEditor from '../../components/monitor/BrunoRequestEditor.vue'
 import { useWorkspace } from '../../composables/useWorkspace'
 import { reportSummaryText, compareReportSteps } from '../../server/services/bruno/test-report'
 
+const { t } = (useI18n as any)()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -87,7 +88,7 @@ function collectExtract() {
     for (const rule of rules) {
       if (!rule.name.trim() && !rule.expression.trim()) continue
       const converted = expressionToRule(rule.name.trim(), rule.expression)
-      if (!converted) throw new Error(`不支援的萃取表达式：${rule.expression}`)
+      if (!converted) throw new Error(t('Unsupported extraction expression: {expression}', { expression: rule.expression }))
       parsed.push(converted)
     }
     result[path] = parsed
@@ -109,7 +110,7 @@ async function load() {
       const requested = String(route.query.run || '')
       await openRun((runs.value.find(run => run.id === requested) || runs.value[0]!).id)
     }
-  } catch (e: any) { error.value = e.data?.message || 'Unable to load test suite' }
+  } catch (e: any) { error.value = e.data?.message || t('Unable to load test suite') }
 }
 
 async function openRun(runId: string) {
@@ -122,7 +123,7 @@ async function openRun(runId: string) {
     if (String(route.query.run || '') !== runId) {
       await router.replace({ query: { ...route.query, run: runId } })
     }
-  } catch (e: any) { error.value = e.data?.message || 'Unable to load report' }
+  } catch (e: any) { error.value = e.data?.message || t('Unable to load report') }
 }
 
 async function run() {
@@ -130,21 +131,21 @@ async function run() {
   error.value = ''
   try {
     const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/run`, { method: 'POST' })
-    toast.add({ title: `Test ${result.data.status}`, color: result.data.status === 'pass' ? 'success' : 'error' })
+    toast.add({ title: t('Test {status}', { status: result.data.status }), color: result.data.status === 'pass' ? 'success' : 'error' })
     await load()
   } catch (e: any) {
-    error.value = e.data?.message || 'Run failed'
+    error.value = e.data?.message || t('Run failed')
   } finally { busy.value = false }
 }
 
 async function saveSource(path: string) {
   try {
     await $fetch(`/api/v1/bruno/tests/${id.value}`, { method: 'PUT', body: { stepSources: { [path]: sourceDrafts.value[path] || '' } } })
-    toast.add({ title: 'Request saved', color: 'success' })
+    toast.add({ title: t('Request saved'), color: 'success' })
     editingSource.value = null
     await load()
   } catch (e: any) {
-    error.value = e.data?.message || 'Request save failed'
+    error.value = e.data?.message || t('Request save failed')
   }
 }
 
@@ -172,7 +173,7 @@ async function loadBaseline(idToLoad: string | number) {
   try {
     const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/runs/${idToLoad}`)
     previousReport.value = result.data
-  } catch (e: any) { error.value = e.data?.message || 'Unable to load the selected run' }
+  } catch (e: any) { error.value = e.data?.message || t('Unable to load the selected run') }
   finally { compareLoading.value = false }
 }
 
@@ -192,15 +193,15 @@ async function copySummary() {
   if (!report.value) return
   try {
     await navigator.clipboard.writeText(reportSummaryText(report.value))
-    toast.add({ title: 'Summary copied', description: 'Step results copied without secrets or response bodies', color: 'success' })
-  } catch { error.value = 'Clipboard unavailable; use Download JSON or HTML instead' }
+    toast.add({ title: t('Summary copied'), description: t('Step results copied without secrets or response bodies'), color: 'success' })
+  } catch { error.value = t('Clipboard unavailable; use Download JSON or HTML instead') }
 }
 
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(window.location.href)
-    toast.add({ title: 'Report link copied', description: 'Opens this exact run in Bruno Tests', color: 'success' })
-  } catch { error.value = 'Clipboard unavailable' }
+    toast.add({ title: t('Report link copied'), description: t('Opens this exact run in Bruno Tests'), color: 'success' })
+  } catch { error.value = t('Clipboard unavailable') }
 }
 
 async function runStep(index: number) {
@@ -208,13 +209,13 @@ async function runStep(index: number) {
   error.value = ''
   try {
     const result = await $fetch<any>(`/api/v1/bruno/tests/${id.value}/run-step`, { method: 'POST', body: { stepIndex: index } })
-    toast.add({ title: `Step ${index + 1}: ${result.data.status}`,
-      description: 'Standalone re-run; variables from earlier steps were empty',
+    toast.add({ title: t('Step {index}: {status}', { index: index + 1, status: result.data.status }),
+      description: t('Standalone re-run; variables from earlier steps were empty'),
       color: result.data.status === 'pass' ? 'success' : 'error' })
     showCompare.value = false
     previousReport.value = null
     await load()
-  } catch (e: any) { error.value = e.data?.message || 'Step re-run failed' }
+  } catch (e: any) { error.value = e.data?.message || t('Step re-run failed') }
   finally { rerunningIndex.value = null }
 }
 
@@ -252,10 +253,10 @@ async function deleteSuite(): Promise<void> {
   busy.value = true
   try {
     await $fetch(`/api/v1/bruno/tests/${id.value}`, { method: 'DELETE' })
-    toast.add({ title: 'Test suite deleted', color: 'success' })
+    toast.add({ title: t('Test suite deleted'), color: 'success' })
     await navigateTo('/bruno-tests')
   } catch (e: any) {
-    error.value = e.data?.message || 'Delete failed'
+    error.value = e.data?.message || t('Delete failed')
     confirmDelete.value = false
   } finally { busy.value = false }
 }
@@ -275,7 +276,7 @@ async function testRequest(step: any): Promise<void> {
     })
     requestTrials.value = { ...requestTrials.value, [step.path]: result.data }
   } catch (e: any) {
-    requestTrialErrors.value = { ...requestTrialErrors.value, [step.path]: e.data?.message || 'Request trial failed' }
+    requestTrialErrors.value = { ...requestTrialErrors.value, [step.path]: e.data?.message || t('Request trial failed') }
   } finally {
     requestTrialLoading.value = null
   }
@@ -288,8 +289,8 @@ async function saveSettings() {
       name: suite.value.name, failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec,
       scheduleIntervalSec: Number(suite.value.scheduleIntervalSec || 0), stepExtract,
     } })
-    toast.add({ title: 'Settings saved', color: 'success' })
-  } catch (e: any) { error.value = e.data?.message || 'Save failed' }
+    toast.add({ title: t('Settings saved'), color: 'success' })
+  } catch (e: any) { error.value = e.data?.message || t('Save failed') }
 }
 
 onMounted(() => {
@@ -303,45 +304,45 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
   <div class="space-y-6">
     <div class="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--bg-primary)]/95 px-2 py-3 backdrop-blur">
       <div>
-        <NuxtLink to="/bruno-tests" class="text-xs link">← Bruno Tests</NuxtLink>
-        <h1 class="text-2xl font-semibold">{{ suite?.name || 'Bruno test' }}</h1>
-        <p v-if="suite" class="text-sm text-secondary">{{ suite.collectionId }} · {{ suite.steps?.length }} steps</p>
+        <NuxtLink to="/bruno-tests" class="text-xs link">← {{ $t('Bruno Tests') }}</NuxtLink>
+        <h1 class="text-2xl font-semibold">{{ suite?.name || $t('Bruno test') }}</h1>
+        <p v-if="suite" class="text-sm text-secondary">{{ suite.collectionId }} · {{ $t('{count} steps', { count: suite.steps?.length }) }}</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-secondary" :disabled="!suite" @click="exportCollection">{{ $t('btExportCollection') }}</button>
         <button class="btn btn-danger" :disabled="busy || !suite" @click="confirmDelete = true">{{ $t('btDeleteSuite') }}</button>
-        <button class="btn btn-primary" :disabled="busy || !suite" @click="run">{{ busy ? 'Running…' : $t('btRunTest') }}</button>
+        <button class="btn btn-primary" :disabled="busy || !suite" @click="run">{{ busy ? $t('Running…') : $t('btRunTest') }}</button>
         <span class="self-center text-xs text-secondary">⌘/Ctrl + Enter</span>
       </div>
     </div>
     <p v-if="error" role="alert" class="text-red-400">{{ error }}</p>
-    <p v-if="!suite">Loading…</p>
+    <p v-if="!suite">{{ $t('Loading…') }}</p>
     <template v-else>
       <details class="card p-5">
-        <summary class="cursor-pointer font-semibold">Settings (name, fail-fast, timeout)</summary>
+        <summary class="cursor-pointer font-semibold">{{ $t('Settings (name, fail-fast, timeout)') }}</summary>
         <div class="space-y-4 mt-4">
         <div class="grid sm:grid-cols-3 gap-4 items-end">
-          <label class="text-sm">Name<input v-model="suite.name" class="input-field mt-1" /></label>
+          <label class="text-sm">{{ $t('Name') }}<input v-model="suite.name" class="input-field mt-1" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="suite.failFast" type="checkbox" /> {{ $t('btStopFirst') }}</label>
-          <label class="text-sm">Total timeout (s)<input v-model.number="suite.timeoutSec" type="number" min="30" max="180" class="input-field mt-1" /></label>
-          <label class="text-sm">Schedule
+          <label class="text-sm">{{ $t('Total timeout (s)') }}<input v-model.number="suite.timeoutSec" type="number" min="30" max="180" class="input-field mt-1" /></label>
+          <label class="text-sm">{{ $t('Schedule') }}
             <CommonAppNativeSelect v-model.number="suite.scheduleIntervalSec" class="input-field mt-1">
-              <option :value="0">Off (manual only)</option>
-              <option :value="300">Every 5 minutes</option>
-              <option :value="900">Every 15 minutes</option>
-              <option :value="3600">Every hour</option>
+              <option :value="0">{{ $t('Off (manual only)') }}</option>
+              <option :value="300">{{ $t('Every 5 minutes') }}</option>
+              <option :value="900">{{ $t('Every 15 minutes') }}</option>
+              <option :value="3600">{{ $t('Every hour') }}</option>
             </CommonAppNativeSelect>
           </label>
         </div>
-        <p v-if="suite.nextRunAt" class="text-xs text-secondary">Next scheduled run: {{ new Date(suite.nextRunAt).toLocaleString() }}</p>
+        <p v-if="suite.nextRunAt" class="text-xs text-secondary">{{ $t('Next scheduled run: {time}', { time: new Date(suite.nextRunAt).toLocaleString() }) }}</p>
         <button class="btn btn-secondary btn-sm" @click="saveSettings">{{ $t('btSaveSettings') }}</button>
         </div>
       </details>
 
       <section class="card p-5 overflow-x-auto">
-        <h2 class="font-semibold mb-3">Steps</h2>
+        <h2 class="font-semibold mb-3">{{ $t('Steps') }}</h2>
         <table class="table">
-          <thead><tr><th>#</th><th>Name</th><th>Method</th><th>Path</th><th>Extract</th><th>Last</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>{{ $t('Name') }}</th><th>{{ $t('Method') }}</th><th>{{ $t('Path') }}</th><th>{{ $t('Extract') }}</th><th>{{ $t('Last') }}</th><th></th></tr></thead>
           <tbody>
             <template v-for="(step, index) in suite.steps" :key="step.path">
               <tr>
@@ -355,13 +356,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
                 </td>
                 <td class="text-right space-x-1">
                   <button v-if="typeof step.source === 'string'" class="btn btn-secondary btn-sm" @click="editingSource = editingSource === step.path ? null : step.path">{{ editingSource === step.path ? $t('btCloseRequest') : $t('btEditRequest') }}</button>
-                  <button class="btn btn-secondary btn-sm" @click="editingStep = editingStep === step.path ? null : step.path">{{ editingStep === step.path ? 'Close' : 'Edit extract' }}</button>
+                  <button class="btn btn-secondary btn-sm" @click="editingStep = editingStep === step.path ? null : step.path">{{ editingStep === step.path ? $t('Close') : $t('Edit extract') }}</button>
                 </td>
               </tr>
               <tr v-if="editingSource === step.path">
                 <td colspan="7" class="bg-[var(--bg-secondary)]">
                   <div class="space-y-3 py-2">
-                    <p class="text-xs text-secondary">使用全站共用的 Bruno request 編輯器；Scripts／Tests 不會執行，變數取自目前環境。</p>
+                    <p class="text-xs text-secondary">{{ $t('Uses the shared Bruno request editor; scripts and tests are not executed, variables come from the current environment.') }}</p>
                     <BrunoRequestEditor
                       v-model="sourceDrafts[step.path]"
                       :environment-id="environmentId"
@@ -382,12 +383,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
                 <td colspan="7" class="bg-[var(--bg-secondary)]">
                   <div class="space-y-2 py-2">
                     <div v-for="(rule, ruleIndex) in (drafts[step.path] || [])" :key="ruleIndex" class="flex flex-wrap gap-2 items-center">
-                      <input v-model="rule.name" class="input-field" placeholder="variable name" aria-label="Extract variable name" />
-                      <input v-model="rule.expression" class="input-field flex-1" placeholder="res.body.token" aria-label="Extract expression" />
-                      <button class="btn btn-danger btn-sm" @click="removeRule(step.path, ruleIndex)">Remove</button>
+                      <input v-model="rule.name" class="input-field" :placeholder="$t('variable name')" :aria-label="$t('Extract variable name')" />
+                      <input v-model="rule.expression" class="input-field flex-1" placeholder="res.body.token" :aria-label="$t('Extract expression')" />
+                      <button class="btn btn-danger btn-sm" @click="removeRule(step.path, ruleIndex)">{{ $t('Remove') }}</button>
                     </div>
-                    <p class="text-xs text-secondary">Only declarative expressions are accepted: res.status, res.responseTime, res.headers.name, res.body.path. Values are never shown in reports.</p>
-                    <button class="btn btn-secondary btn-sm" @click="addRule(step.path)">Add extraction</button>
+                    <p class="text-xs text-secondary">{{ $t('Only declarative expressions are accepted: res.status, res.responseTime, res.headers.name, res.body.path. Values are never shown in reports.') }}</p>
+                    <button class="btn btn-secondary btn-sm" @click="addRule(step.path)">{{ $t('Add extraction') }}</button>
                   </div>
                 </td>
               </tr>
@@ -401,29 +402,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
           <div>
             <h2 class="font-semibold">{{ $t('btReports') }}</h2>
             <p v-if="report?.summary?.scope === 'step'" class="text-xs text-amber-400">
-              Single-step report · step {{ (report.summary.stepIndex ?? 0) + 1 }} re-run in isolation
+              {{ $t('Single-step report · step {index} re-run in isolation', { index: (report.summary.stepIndex ?? 0) + 1 }) }}
             </p>
           </div>
           <div v-if="report" class="flex flex-wrap gap-2">
-            <button class="btn btn-secondary btn-sm" @click="copySummary">Copy summary</button>
-            <button class="btn btn-secondary btn-sm" @click="copyLink">Copy link</button>
+            <button class="btn btn-secondary btn-sm" @click="copySummary">{{ $t('Copy summary') }}</button>
+            <button class="btn btn-secondary btn-sm" @click="copyLink">{{ $t('Copy link') }}</button>
             <label v-if="runs.length > 1" class="flex items-center gap-1 text-xs text-secondary">
-              Compare with
-              <CommonAppNativeSelect class="input-field text-xs" aria-label="Baseline run for comparison" :model-value="baselineRun?.id || ''" @change="changeBaseline">
+              {{ $t('Compare with') }}
+              <CommonAppNativeSelect class="input-field text-xs" :aria-label="$t('Baseline run for comparison')" :model-value="baselineRun?.id || ''" @change="changeBaseline">
                 <option v-for="run in runs.filter(candidate => String(candidate.id) !== String(report?.id))" :key="run.id" :value="run.id">
                   #{{ run.id }} · {{ run.status }}
                 </option>
               </CommonAppNativeSelect>
             </label>
             <button class="btn btn-secondary btn-sm" :disabled="!baselineRun || compareLoading" @click="toggleCompare">
-              {{ compareLoading ? 'Loading…' : showCompare ? 'Hide comparison' : `Compare #${baselineRun?.id || '—'}` }}
+              {{ compareLoading ? $t('Loading…') : showCompare ? $t('Hide comparison') : $t('Compare #{id}', { id: baselineRun?.id || '—' }) }}
             </button>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=json`">{{ $t('btDownloadJson') }}</a>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=csv`">{{ $t('btDownloadCsv') }}</a>
             <a class="btn btn-secondary btn-sm" :href="`/api/v1/bruno/tests/${id}/runs/${report.id}/export?format=html`">{{ $t('btDownloadHtml') }}</a>
           </div>
         </div>
-        <div v-if="!runs.length" class="text-sm text-secondary">No runs yet. Press “Run test” to generate the first report.</div>
+        <div v-if="!runs.length" class="text-sm text-secondary">{{ $t('No runs yet. Press “Run test” to generate the first report.') }}</div>
         <div v-else class="space-y-4">
           <div class="flex flex-wrap gap-2">
             <button v-for="run in runs" :key="run.id" class="btn btn-sm"
@@ -435,26 +436,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
           <div v-if="report" class="space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-sm">
               <span class="rounded px-2 py-0.5 text-xs font-semibold bg-[var(--bg-tertiary)]" :class="statusClass(report.status)">{{ report.status }}</span>
-              <span>{{ report.summary.passed }} passed / {{ report.summary.failed }} failed / {{ report.summary.skipped }} skipped</span>
+              <span>{{ $t('{passed} passed / {failed} failed / {skipped} skipped', { passed: report.summary.passed, failed: report.summary.failed, skipped: report.summary.skipped }) }}</span>
               <span class="text-secondary">· {{ report.summary.durationMs }} ms</span>
               <span v-if="report.summary.extractedNames?.length" class="text-xs text-secondary">
-                · variables: {{ report.summary.extractedNames.join(', ') }}
+                · {{ $t('variables') }}: {{ report.summary.extractedNames.join(', ') }}
               </span>
             </div>
             <div v-if="showCompare && previousReport" class="rounded border border-[var(--border-color)] p-3">
-              <p class="text-xs font-semibold mb-2">Run #{{ previousReport.id }} → #{{ report.id }}</p>
+              <p class="text-xs font-semibold mb-2">{{ $t('Run #{from} → #{to}', { from: previousReport.id, to: report.id }) }}</p>
               <div class="overflow-x-auto">
                 <table class="table text-xs">
-                  <thead><tr><th>#</th><th>Step</th><th>Status change</th><th>HTTP</th><th>Time</th></tr></thead>
+                  <thead><tr><th>#</th><th>{{ $t('Step') }}</th><th>{{ $t('Status change') }}</th><th>HTTP</th><th>{{ $t('Time') }}</th></tr></thead>
                   <tbody>
                     <tr v-for="row in comparison" :key="row.stepIndex">
                       <td>{{ row.stepIndex + 1 }}</td>
                       <td>{{ row.name }}</td>
                       <td>
-                        <span :class="statusClass(row.from || undefined)">{{ row.from || 'new' }}</span> →
+                        <span :class="statusClass(row.from || undefined)">{{ row.from || $t('new') }}</span> →
                         <span class="font-semibold" :class="statusClass(row.to)">{{ row.to }}</span>
-                        <span v-if="row.direction === 'regression'" class="ml-1 text-red-400">regression</span>
-                        <span v-else-if="row.direction === 'improvement'" class="ml-1 text-emerald-500">fixed</span>
+                        <span v-if="row.direction === 'regression'" class="ml-1 text-red-400">{{ $t('regression') }}</span>
+                        <span v-else-if="row.direction === 'improvement'" class="ml-1 text-emerald-500">{{ $t('fixed') }}</span>
                       </td>
                       <td>{{ row.fromHttpStatus ?? '—' }} → {{ row.toHttpStatus ?? '—' }}</td>
                       <td :class="row.elapsedDeltaMs > 0 ? 'text-amber-400' : 'text-emerald-500'">{{ formatDelta(row.elapsedDeltaMs) }}</td>
@@ -465,7 +466,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
             </div>
             <div class="overflow-x-auto">
               <table class="table">
-                <thead><tr><th>#</th><th>Name</th><th>Status</th><th>HTTP</th><th>Elapsed</th><th>Assertions</th><th>Extracted</th><th>Error</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>{{ $t('Name') }}</th><th>{{ $t('Status') }}</th><th>HTTP</th><th>{{ $t('Elapsed') }}</th><th>{{ $t('Assertions') }}</th><th>{{ $t('Extracted') }}</th><th>{{ $t('Error') }}</th><th></th></tr></thead>
                 <tbody>
                   <template v-for="step in report.steps" :key="step.stepIndex">
                     <tr>
@@ -475,13 +476,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
                       <td>{{ step.httpStatus ?? '—' }}</td>
                       <td>
                         <div class="text-xs">{{ step.elapsedMs }} ms</div>
-                        <div class="w-16 h-1 rounded bg-[var(--bg-tertiary)]" role="img" :aria-label="`${step.elapsedMs} milliseconds`">
+                        <div class="w-16 h-1 rounded bg-[var(--bg-tertiary)]" role="img" :aria-label="$t('{ms} milliseconds', { ms: step.elapsedMs })">
                           <div class="h-full rounded bg-[var(--uk-primary)]" :style="{ width: barWidth(step.elapsedMs) }"></div>
                         </div>
                       </td>
                       <td class="text-xs">
                         <button v-if="step.assertions?.rules?.length" class="link" @click="toggleDetail(step.stepIndex)">
-                          {{ step.assertions.rules.filter((rule: any) => rule.passed).length }} / {{ step.assertions.rules.length }} passed · {{ expandedSteps.has(step.stepIndex) ? 'hide' : 'details' }}
+                          {{ $t('{passed} / {total} passed', { passed: step.assertions.rules.filter((rule: any) => rule.passed).length, total: step.assertions.rules.length }) }} · {{ expandedSteps.has(step.stepIndex) ? $t('hide') : $t('details') }}
                         </button>
                         <template v-else>—</template>
                       </td>
@@ -489,23 +490,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
                       <td class="text-xs">{{ step.errorCode || '—' }}</td>
                       <td class="text-right">
                         <button class="btn btn-secondary btn-sm" :disabled="busy || rerunningIndex !== null"
-                          :title="`Re-run step ${step.stepIndex + 1} alone (variables from earlier steps are empty)`"
+                          :title="$t('Re-run step {index} alone (variables from earlier steps are empty)', { index: step.stepIndex + 1 })"
                           @click="runStep(step.stepIndex)">
-                          {{ rerunningIndex === step.stepIndex ? 'Running…' : 'Re-run' }}
+                          {{ rerunningIndex === step.stepIndex ? $t('Running…') : $t('Re-run') }}
                         </button>
                       </td>
                     </tr>
                     <tr v-if="expandedSteps.has(step.stepIndex) && step.assertions?.rules?.length">
                       <td colspan="9" class="bg-[var(--bg-secondary)]">
                         <table class="table text-xs">
-                          <thead><tr><th>Rule</th><th>Source</th><th>Operator</th><th>Actual</th><th>Passed</th><th>Reason</th></tr></thead>
+                          <thead><tr><th>{{ $t('Rule') }}</th><th>{{ $t('Source') }}</th><th>{{ $t('Operator') }}</th><th>{{ $t('Actual') }}</th><th>{{ $t('Passed') }}</th><th>{{ $t('Reason') }}</th></tr></thead>
                           <tbody>
                             <tr v-for="rule in step.assertions.rules" :key="rule.ruleId">
                               <td class="font-mono">{{ rule.ruleId }}</td>
                               <td>{{ rule.source }}{{ rule.path ? ` ${rule.path}` : '' }}</td>
                               <td>{{ rule.operator }}</td>
                               <td class="font-mono">{{ rule.actual ?? '—' }}</td>
-                              <td>{{ rule.passed ? 'yes' : 'no' }}</td>
+                              <td>{{ rule.passed ? $t('yes') : $t('no') }}</td>
                               <td>{{ rule.reason }}</td>
                             </tr>
                           </tbody>

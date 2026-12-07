@@ -23,7 +23,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.smsmanagerApiKey"
         type="password"
@@ -31,14 +31,14 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Sender Name">
+    <UFormField :label="$t('Sender Name')">
       <UInput
         v-model="localConfig.smsmanagerSenderName"
-        placeholder="Your registered sender"
+        :placeholder="$t('Your registered sender')"
       />
     </UFormField>
 
-    <UFormField label="Phone Number" required>
+    <UFormField :label="$t('Phone Number')" required>
       <UInput
         v-model="localConfig.smsmanagerPhoneNumber"
         placeholder="+421123456789"

@@ -24,7 +24,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.sendgridApiKey"
         type="password"
@@ -33,7 +33,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="From Email" required>
+    <UFormField :label="$t('From Email')" required>
       <UInput
         v-model="localConfig.sendgridFromEmail"
         type="email"
@@ -42,14 +42,14 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="From Name">
+    <UFormField :label="$t('From Name')">
       <UInput
         v-model="localConfig.sendgridFromName"
         placeholder="SealWatch"
       />
     </UFormField>
 
-    <UFormField label="To Email" required>
+    <UFormField :label="$t('To Email')" required>
       <UInput
         v-model="localConfig.sendgridToEmail"
         type="email"

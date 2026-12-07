@@ -31,7 +31,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Session" required>
+    <UFormField :label="$t('Session')" required>
       <UInput
         v-model="localConfig.wahaSession"
         placeholder="default"
@@ -39,7 +39,7 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="Chat ID" required>
+    <UFormField :label="$t('Chat ID')" required>
       <UInput
         v-model="localConfig.wahaChatId"
         placeholder="1234567890@c.us"

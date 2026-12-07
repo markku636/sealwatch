@@ -21,16 +21,16 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.heiiOnCallApiKey"
         type="password"
-        placeholder="Your Heii On-Call API key"
+        :placeholder="$t('Your Heii On-Call API key')"
         required
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get your API key from Heii On-Call settings
+          {{ $t('Get your API key from Heii On-Call settings') }}
         </span>
       </template>
     </UFormField>

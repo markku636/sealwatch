@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 const toast = useToast()
+const { t } = (useI18n as any)()
 const { data: profile, pending, error, refresh } = await useFetch<any>('/api/auth/profile', { headers: useRequestHeaders(['cookie']) })
 const timezone = ref('UTC'), saving = ref(false), saveError = ref(''), saved = ref(false)
 watch(profile, value => { if (value) timezone.value = value.timezone || 'UTC' }, { immediate: true })
@@ -27,10 +28,10 @@ async function save() {
     await $fetch('/api/auth/profile', { method: 'PUT', body: { timezone: timezone.value } })
     await refresh()
     saved.value = true
-    toast.add({ title: 'Success', description: 'Profile saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Profile saved'), color: 'success' })
   } catch (e: any) {
-    saveError.value = e.data?.message || 'Unable to save profile'
-    toast.add({ title: 'Error', description: saveError.value, color: 'error' })
+    saveError.value = e.data?.message || t('Unable to save profile')
+    toast.add({ title: t('Error'), description: saveError.value, color: 'error' })
   } finally {
     saving.value = false
   }
@@ -76,10 +77,10 @@ async function save() {
                 :aria-label="$t('Profile timezone')"
                 class="input-field w-full"
                 maxlength="100"
-                placeholder="UTC or Asia/Taipei"
+                :placeholder="$t('UTC or Asia/Taipei')"
                 required
               />
-              <p class="text-xs text-gray-400 mt-1">Use an IANA timezone name, e.g. <code>Asia/Taipei</code>.</p>
+              <p class="text-xs text-gray-400 mt-1"><i18n-t keypath="Use an IANA timezone name, e.g. {example}." tag="span" scope="global"><template #example><code>Asia/Taipei</code></template></i18n-t></p>
               <button type="button" class="btn btn-secondary btn-sm mt-2" :disabled="!interactive || saving" @click="useBrowserTimezone">{{ $t('Use my browser timezone') }}</button>
             </div>
           </div>

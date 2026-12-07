@@ -302,7 +302,7 @@ async function load() {
         uptimeDelta: uptimeDelta(uptimeValue, compareUptimeValue),
         uptime: typeof d.uptime === 'number' ? `${d.uptime.toFixed(2)}%` : '—',
         downtimeMinutes: uptimeValue === null ? null : (d.downtimeMinutes || 0),
-        downtime: uptimeValue === null ? '—' : (d.downtimeMinutes ? `${d.downtimeMinutes} min` : '0 min'),
+        downtime: uptimeValue === null ? '—' : t('{count} min', { count: d.downtimeMinutes || 0 }),
         checksUp: uptimeValue === null ? null : (d.upCount || 0),
         checksTotal: uptimeValue === null ? null : (d.upCount || 0) + (d.downCount || 0),
         checks: uptimeValue === null ? '—' : `${d.upCount || 0} / ${(d.upCount || 0) + (d.downCount || 0)}`,
@@ -381,34 +381,34 @@ watch([period, limit, comparePeriod, groupFilter], () => {
           {{ $t('Export CSV') }}<template v-if="rows.length"> ({{ allDisplayRows.length }})</template>
         </button>
         <details class="relative">
-          <summary class="btn btn-secondary cursor-pointer list-none" aria-label="Columns">{{ $t('Columns') }}</summary>
+          <summary class="btn btn-secondary cursor-pointer list-none" :aria-label="$t('Columns')">{{ $t('Columns') }}</summary>
           <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
             <label v-for="key in REPORT_COLUMNS" v-show="comparePeriod !== 'none' || (key !== 'compare' && key !== 'pingDelta')" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
-              <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="`Column ${columnMeta(key).label}`" @change="toggleColumn(key)">
+              <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="$t('Column {name}', { name: $t(columnMeta(key).label) })" @change="toggleColumn(key)">
               {{ $t(columnMeta(key).label) }}
             </label>
           </div>
         </details>
-        <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" aria-label="Search monitors" />
-        <span v-if="rows.length" class="text-xs text-secondary" aria-label="Report rows count" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span>
+        <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" :aria-label="$t('Search monitors')" />
+        <span v-if="rows.length" class="text-xs text-secondary" :aria-label="$t('Report rows count')" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span>
         <label class="text-sm text-secondary">{{$t('Group')}}
-          <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" aria-label="Filter report by group">
+          <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" :aria-label="$t('Filter report by group')">
             <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
           </CommonAppNativeSelect>
         </label>
         <label class="text-sm text-secondary">{{$t('SLA target')}}
-          <CommonAppNativeSelect v-model.number="slaTarget" class="select-field ml-2 w-24" aria-label="SLA target">
+          <CommonAppNativeSelect v-model.number="slaTarget" class="select-field ml-2 w-24" :aria-label="$t('SLA target')">
             <option :value="99">99%</option><option :value="99.9">99.9%</option><option :value="95">95%</option>
           </CommonAppNativeSelect>
         </label>
         <label class="text-sm text-secondary">{{$t('Compare with')}}
-          <CommonAppNativeSelect :model-value="comparePeriod" class="select-field ml-2" aria-label="Compare with period" @update:model-value="selectCompare">
+          <CommonAppNativeSelect :model-value="comparePeriod" class="select-field ml-2" :aria-label="$t('Compare with period')" @update:model-value="selectCompare">
             <option value="none">{{$t('None')}}</option>
             <option v-for="item in compareOptions" :key="item.value" :value="item.value">{{ $t(item.label) }}</option>
           </CommonAppNativeSelect>
         </label>
         <label class="text-sm text-secondary">{{$t('Limit')}}
-          <CommonAppNativeSelect :model-value="limit" class="select-field ml-2" aria-label="Report limit" @update:model-value="selectLimit">
+          <CommonAppNativeSelect :model-value="limit" class="select-field ml-2" :aria-label="$t('Report limit')" @update:model-value="selectLimit">
             <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
           </CommonAppNativeSelect>
         </label>
@@ -420,12 +420,12 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       </div>
     </div>
 
-    <p v-if="truncated && rows.length" role="status" class="text-xs text-yellow-600 dark:text-yellow-400" aria-label="Report truncated">
+    <p v-if="truncated && rows.length" role="status" class="text-xs text-yellow-600 dark:text-yellow-400" :aria-label="$t('Report truncated')">
       {{ $t('Only the first {count} monitors loaded', {count:rows.length}) }}
     </p>
-    <p v-if="lastUpdatedAt" class="text-xs text-secondary" aria-label="Report last updated">{{ $t('Last updated') }}: {{ lastUpdatedAt }} (UTC)</p>
+    <p v-if="lastUpdatedAt" class="text-xs text-secondary" :aria-label="$t('Report last updated')">{{ $t('Last updated') }}: {{ lastUpdatedAt }} (UTC)</p>
     <p v-if="error" role="alert" class="text-red-400">{{ error }} <button type="button" class="link ml-2" @click="retryLoad">{{ $t('Retry') }}</button></p>
-    <p v-if="loading" class="text-secondary" aria-label="Report loading progress">
+    <p v-if="loading" class="text-secondary" :aria-label="$t('Report loading progress')">
       {{$t('Loading report…')}}
       <template v-if="loadProgress"> · {{ $t(loadProgress.stage === 'monitors' ? 'Monitors' : loadProgress.stage === 'uptime' ? 'Uptime' : 'Comparison') }} {{ loadProgress.done }}/{{ loadProgress.total }}</template>
       <button type="button" class="link ml-2" @click="cancelLoad">{{ $t('Cancel') }}</button>
@@ -440,26 +440,26 @@ watch([period, limit, comparePeriod, groupFilter], () => {
       <button type="button" class="link ml-2" @click="clearEmptyFilters()">{{ $t('Reset filters') }}</button>
     </div>
     <div v-else-if="rows.length">
-      <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report status">
+      <div class="flex flex-wrap items-center gap-2 mb-3" :aria-label="$t('Report status')">
         <button v-for="option in (['all','up','down','maintenance','stale','paused','pending'] as ReportStatus[])" :key="option" type="button"
           class="badge cursor-pointer" :class="statusFilter === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="statusFilter === option" @click="statusFilter = option">
           {{ $t(option === 'all' ? 'All statuses' : option === 'stale' ? 'Stale' : option === 'paused' ? 'Paused' : option === 'pending' ? 'Pending' : option === 'up' ? 'Up' : option === 'down' ? 'Down' : 'Maintenance') }}: {{ statusCounts[option] }}
         </button>
       </div>
-      <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Report focus">
+      <div class="flex flex-wrap items-center gap-2 mb-3" :aria-label="$t('Report focus')">
         <button v-for="option in focusOptions" :key="option" type="button"
           class="badge cursor-pointer" :class="focus === option ? 'badge-primary' : 'badge-secondary'"
           :aria-pressed="focus === option" @click="focus = option">
           {{ option === 'below99' ? `${$t('Below')} ${slaTarget}%` : $t(option === 'all' ? 'All' : option === 'downtime' ? 'With downtime' : option === 'lowCoverage' ? 'Low coverage' : option === 'overBudget' ? 'Over budget' : option === 'declining' ? 'Declining' : option === 'improving' ? 'Improving' : 'Paused') }}: {{ focusCounts[option] }}
         </button>
       </div>
-      <div class="flex flex-wrap gap-3 mb-3" aria-label="Report summary">
+      <div class="flex flex-wrap gap-3 mb-3" :aria-label="$t('Report summary')">
         <span class="badge badge-secondary">{{ summary.monitors }} {{ $t('Monitors') }}</span>
         <span class="badge badge-secondary">{{ $t('Average uptime') }}: {{ summary.averageUptime || '—' }}</span>
         <button type="button" class="badge badge-warning cursor-pointer" @click="focus = 'below99'">{{ $t('Below') }} {{ slaTarget }}%: {{ summary.belowTarget }}</button>
-        <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ summary.totalDowntimeMinutes }} min</span>
-        <span class="badge badge-secondary" aria-label="Unknown monitors">{{ $t('Unknown monitors') }}: {{ summary.unknownUptime }}</span>
+        <span class="badge badge-danger">{{ $t('Total downtime') }}: {{ $t('{count} min', { count: summary.totalDowntimeMinutes }) }}</span>
+        <span class="badge badge-secondary" :aria-label="$t('Unknown monitors')">{{ $t('Unknown monitors') }}: {{ summary.unknownUptime }}</span>
         <template v-if="comparePeriod !== 'none'">
           <button type="button" class="badge badge-success cursor-pointer" :aria-pressed="focus === 'improving'" @click="focus = 'improving'">{{ $t('Improving') }}: {{ trend.improving }}</button>
           <button type="button" class="badge badge-danger cursor-pointer" :aria-pressed="focus === 'declining'" @click="focus = 'declining'">{{ $t('Declining') }}: {{ trend.declining }}</button>
@@ -469,7 +469,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <button type="button" class="btn btn-secondary" @click="collapseAllGroups">{{ $t('Collapse all groups') }}</button>
         <button type="button" class="btn btn-secondary" @click="expandAllGroups">{{ $t('Expand all groups') }}</button>
       </div>
-      <div ref="tableViewport" class="card report-table-scroll" role="region" aria-label="Report table viewport" tabindex="0">
+      <div ref="tableViewport" class="card report-table-scroll" role="region" :aria-label="$t('Report table viewport')" tabindex="0">
       <table class="table">
         <thead>
           <tr>
@@ -484,9 +484,9 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         <tbody v-for="group in pagedGroups" :key="group.key">
           <tr class="bg-gray-100 dark:bg-gray-800">
             <td :colspan="visibleColumns.length" class="font-medium">
-              <button type="button" class="w-full text-left" :aria-label="`Toggle group ${group.name}`" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleGroup(group.key)">
+              <button type="button" class="w-full text-left" :aria-label="$t('Toggle group {name}', { name: group.name })" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleGroup(group.key)">
                 {{ collapsedGroups.has(group.key) ? '▸' : '▾' }} {{ group.name }}
-                <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ group.summary.totalDowntimeMinutes }} min · {{ $t('Unknown') }} {{ group.summary.unknownUptime }}</span>
+                <span class="text-xs text-secondary ml-2">{{ group.summary.monitors }} {{ $t('monitors') }} · {{ $t('Average uptime') }} {{ group.summary.averageUptime || '—' }} · {{ $t('Total downtime') }} {{ $t('{count} min', { count: group.summary.totalDowntimeMinutes }) }} · {{ $t('Unknown') }} {{ group.summary.unknownUptime }}</span>
               </button>
             </td>
           </tr>
@@ -508,12 +508,12 @@ watch([period, limit, comparePeriod, groupFilter], () => {
               <span v-else-if="key === 'budget'" class="text-xs" :class="errorBudgetTone(row.errorBudgetMinutes ?? null, period, slaTarget)">{{ cellText(row, key) || '—' }}</span>
               <span v-else-if="key === 'compare'" :class="uptimeDeltaClass(row.uptimeDelta ?? null)" :title="$t('Comparison') + ': ' + comparePeriod">
                 {{ cellText(row, key) || '—' }}
-                <span class="text-xs text-secondary">vs {{ row.compareUptimeValue == null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</span>
+                <span class="text-xs text-secondary">{{ $t('vs') }} {{ row.compareUptimeValue == null ? '—' : `${row.compareUptimeValue.toFixed(2)}%` }}</span>
               </span>
               <span v-else-if="key === 'ping'">{{ cellText(row, key) || '—' }}{{ row.avgPing == null ? '' : pingSuffix(row) }}</span>
               <span v-else-if="key === 'pingDelta'" :class="pingDeltaClass(row.pingDelta ?? null)" :title="$t('Comparison') + ': ' + comparePeriod">
                 {{ cellText(row, key) || '—' }}{{ row.pingDelta == null ? '' : pingSuffix(row) }}
-                <span class="text-xs text-secondary">vs {{ row.compareAvgPing == null ? '—' : `${row.compareAvgPing}${pingSuffix(row)}` }}</span>
+                <span class="text-xs text-secondary">{{ $t('vs') }} {{ row.compareAvgPing == null ? '—' : `${row.compareAvgPing}${pingSuffix(row)}` }}</span>
               </span>
               <span v-else>{{ cellText(row, key) }}</span>
             </td>
@@ -522,7 +522,7 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         </tbody>
       </table>
       </div>
-      <div class="flex items-center justify-end mt-3" aria-label="Report pagination">
+      <div class="flex items-center justify-end mt-3" :aria-label="$t('Report pagination')">
         <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ $t('Page number') }} {{ reportPage }} / {{ pageCount }}</span>
         <CommonPagination v-model:current-page="reportPage" :total-pages="pageCount" />
       </div>

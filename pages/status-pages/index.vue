@@ -1,11 +1,11 @@
 <template>
   <div class="status-pages">
-      <h1 class="page-title">Status Pages</h1>
+      <h1 class="page-title">{{ $t('Status Pages') }}</h1>
 
       <div class="mb-3">
         <button class="btn btn-primary" @click="openAddModal">
           <UIcon name="i-heroicons-plus" class="me-1" />
-          New Status Page
+          {{ $t('New Status Page') }}
         </button>
       </div>
 
@@ -27,25 +27,25 @@
             <div class="info">
               <div class="title">
                 {{ page.title }}
-                <span v-if="!page.published" class="draft-badge">Draft</span>
+                <span v-if="!page.published" class="draft-badge">{{ $t('Draft') }}</span>
               </div>
               <div class="slug">/status/{{ page.slug }}</div>
 
             </div>
             <div v-if="canEdit" class="actions">
-              <button class="btn btn-sm btn-outline" @click.prevent="navigateTo(`/status-pages/${page.slug}/edit`)">Configure monitors</button>
+              <button class="btn btn-sm btn-outline" @click.prevent="navigateTo(`/status-pages/${page.slug}/edit`)">{{ $t('Configure monitors') }}</button>
               <button class="btn btn-sm btn-outline" @click.prevent="openEditModal(page)">
-                Edit
+                {{ $t('Edit') }}
               </button>
               <button class="btn btn-sm btn-outline text-danger" @click.prevent="openDeleteModal(page)">
-                Delete
+                {{ $t('Delete') }}
               </button>
             </div>
           </a>
         </template>
 
         <div v-else class="empty-state">
-          No status pages
+          {{ $t('No status pages') }}
         </div>
       </div>
 
@@ -54,34 +54,34 @@
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h5>{{ editingStatusPage ? 'Edit Status Page' : 'Add New Status Page' }}</h5>
+              <h5>{{ editingStatusPage ? $t('Edit Status Page') : $t('Add New Status Page') }}</h5>
               <button class="btn-close" @click="showModal = false">&times;</button>
             </div>
             <div class="modal-body">
               <form @submit.prevent="handleSubmit(formData)">
                 <div class="mb-4">
-                  <label class="form-label">Title</label>
+                  <label class="form-label">{{ $t('Title') }}</label>
                   <input v-model="formData.title" type="text" class="form-control" required />
                 </div>
                 <div class="mb-4">
-                  <label class="form-label">Slug</label>
+                  <label class="form-label">{{ $t('Slug') }}</label>
                   <input v-model="formData.slug" type="text" class="form-control" required />
-                  <div class="form-text">URL: /status/{{ formData.slug || 'your-slug' }}</div>
+                  <div class="form-text">{{ $t('URL: /status/{slug}', { slug: formData.slug || 'your-slug' }) }}</div>
                 </div>
                 <div class="mb-4">
-                  <label class="form-label">Description</label>
+                  <label class="form-label">{{ $t('Description') }}</label>
                   <textarea v-model="formData.description" class="form-control" rows="3"></textarea>
                 </div>
                 <div class="mb-4">
                   <div class="form-check">
                     <input id="published" v-model="formData.published" type="checkbox" class="form-check-input" />
-                    <label class="form-check-label" for="published">Published</label>
+                    <label class="form-check-label" for="published">{{ $t('Published') }}</label>
                   </div>
                 </div>
                 <div class="modal-footer">
-                  <button type="button" class="btn btn-outline" @click="showModal = false">Cancel</button>
+                  <button type="button" class="btn btn-outline" @click="showModal = false">{{ $t('Cancel') }}</button>
                   <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
-                    {{ isSubmitting ? 'Saving...' : 'Save' }}
+                    {{ isSubmitting ? $t('Saving...') : $t('Save') }}
                   </button>
                 </div>
               </form>
@@ -95,14 +95,14 @@
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h5>Delete Status Page</h5>
+              <h5>{{ $t('Delete Status Page') }}</h5>
             </div>
             <div class="modal-body">
-              Are you sure you want to delete "{{ deletingStatusPage?.title }}"?
+              {{ $t('Are you sure you want to delete "{title}"?', { title: deletingStatusPage?.title }) }}
             </div>
             <div class="modal-footer">
-              <button class="btn btn-outline" @click="showDeleteModal = false">No</button>
-              <button class="btn btn-danger" @click="handleDelete">Yes</button>
+              <button class="btn btn-outline" @click="showDeleteModal = false">{{ $t('No') }}</button>
+              <button class="btn btn-danger" @click="handleDelete">{{ $t('Yes') }}</button>
             </div>
           </div>
         </div>
@@ -132,6 +132,7 @@ interface StatusPage {
 }
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const showModal = ref(false)
 const showDeleteModal = ref(false)
 const editingStatusPage = ref<StatusPage | null>(null)
@@ -184,18 +185,18 @@ async function handleSubmit(data: any) {
         method: 'PUT',
         body: data
       })
-      toast.add({ title: 'Success', description: 'Status page updated', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Status page updated'), color: 'success' })
     } else {
       await $fetch('/api/v1/status-pages', {
         method: 'POST',
         body: data
       })
-      toast.add({ title: 'Success', description: 'Status page created', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Status page created'), color: 'success' })
     }
     showModal.value = false
     refresh()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save'), color: 'error' })
   } finally {
     isSubmitting.value = false
   }
@@ -208,12 +209,12 @@ async function handleDelete() {
     await $fetch(`/api/v1/status-pages/${deletingStatusPage.value.slug}`, {
       method: 'DELETE'
     })
-    toast.add({ title: 'Success', description: 'Status page deleted', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Status page deleted'), color: 'success' })
     showDeleteModal.value = false
     deletingStatusPage.value = null
     refresh()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to delete', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to delete'), color: 'error' })
   }
 }
 </script>

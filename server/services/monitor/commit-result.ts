@@ -10,6 +10,15 @@ function safeAssertions(input:any){
   if(!input||!Array.isArray(input.rules))return undefined
   return {passed:!!input.passed,...(input.error&&['INVALID_JSON','JSON_LIMIT'].includes(input.error)?{error:input.error}:{}),rules:input.rules.slice(0,21).map((row:any)=>({ruleId:String(row.ruleId||'').slice(0,100),source:String(row.source||'').slice(0,20),operator:String(row.operator||'').slice(0,30),passed:!!row.passed,reason:/^[a-z_]{1,64}$/.test(row.reason)?row.reason:'evaluated'}))}
 }
+/** 只收 32 hex 的 W3C trace id。 */
+function safeTraceId(value:unknown){return typeof value==='string'&&/^[0-9a-f]{32}$/.test(value)?value:null}
+/** 時間分段只收有限、非負的毫秒整數；格式不對就整筆不存。 */
+function safeTiming(input:any){
+  if(!input||typeof input!=='object')return undefined
+  const ms=(value:unknown,nullable=false)=>value===null&&nullable?null:typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=600000?Math.round(value):undefined
+  const timing={dns:ms(input.dns),connect:ms(input.connect,true),tls:ms(input.tls,true),ttfb:ms(input.ttfb),download:ms(input.download)}
+  return Object.values(timing).some(value=>value===undefined)?undefined:timing
+}
 export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult){
     const now=(await tx.$queryRaw`SELECT clock_timestamp() AS now`)[0].now as Date
     let previous=await tx.monitorState.findUnique({where:{monitorId:monitor.id}})
@@ -20,8 +29,8 @@ export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult)
     if(changed&&[1,3].includes(result.status)){
       await tx.notificationOutbox.deleteMany({where:{monitorId:monitor.id,eventType:'status',completedAt:null,nextAttemptAt:{gt:now},payload:{path:['status'],equals:0}}})
     }
-    const heartbeat=await tx.heartbeat.create({data:{monitorId:monitor.id,runId:monitor.runId,scheduledFor:monitor.scheduledFor,configVersion:monitor.configVersion,coverageSeconds:Math.min(7200,Math.max(2,monitor.interval*2)),time:now,status:result.status,ping,msg:result.status===1?'Up':result.status===3?'Under maintenance':result.status===2?'Pending':'Check failed',checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,important:changed,duration:previous?Math.max(0,Math.floor((now.getTime()-previous.checkedAt.getTime())/1000)):0}})
-    const state=await tx.monitorState.upsert({where:{monitorId:monitor.id},create:{monitorId:monitor.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,heartbeatId:heartbeat.id,runId:monitor.runId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:now},update:{heartbeatId:heartbeat.id,runId:monitor.runId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:changed?now:previous.statusChangedAt,revision:{increment:1}}})
+    const heartbeat=await tx.heartbeat.create({data:{monitorId:monitor.id,runId:monitor.runId,scheduledFor:monitor.scheduledFor,configVersion:monitor.configVersion,coverageSeconds:Math.min(7200,Math.max(2,monitor.interval*2)),time:now,status:result.status,ping,msg:result.status===1?'Up':result.status===3?'Under maintenance':result.status===2?'Pending':'Check failed',checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,traceId:safeTraceId(result.traceId),timing:safeTiming(result.timing)??Prisma.DbNull,important:changed,duration:previous?Math.max(0,Math.floor((now.getTime()-previous.checkedAt.getTime())/1000)):0}})
+    const state=await tx.monitorState.upsert({where:{monitorId:monitor.id},create:{monitorId:monitor.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,heartbeatId:heartbeat.id,runId:monitor.runId,traceId:heartbeat.traceId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:now},update:{heartbeatId:heartbeat.id,runId:monitor.runId,traceId:heartbeat.traceId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:changed?now:previous.statusChangedAt,revision:{increment:1}}})
     if(changed)try{await syncAutoIncident(tx,monitor,result.status,now)}catch{/* 事件自動化失敗不影響判定 */}
     const tls=(result as any).tlsInfo
     const tlsWarning=monitor.expiryNotification&&!monitor.ignoreTls&&tls&&Number.isFinite(tls.daysRemaining)&&typeof tls.fingerprint==='string'&&tls.fingerprint.length>0

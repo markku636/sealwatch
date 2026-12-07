@@ -22,7 +22,7 @@ const config = computed({
 <template>
   <div class="space-y-4">
     <!-- Webhook URL -->
-    <UFormField label="Feishu Webhook URL" required>
+    <UFormField :label="$t('Feishu Webhook URL')" required>
       <UInput
         v-model="config.feishuWebHookUrl"
         type="url"

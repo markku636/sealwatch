@@ -11,7 +11,7 @@
         class="w-2 h-2 rounded-full mr-2" 
         :class="currentNodeOnline ? 'bg-emerald-500' : 'bg-gray-500'"
       ></span>
-      <span class="text-sm">Node: {{ currentNodeDisplay }}</span>
+      <span class="text-sm">{{ $t('Node: {name}', { name: currentNodeDisplay }) }}</span>
     </UButton>
 
     <!-- Custom Modal using Teleport -->
@@ -30,8 +30,8 @@
             <!-- Header -->
             <div class="flex items-center justify-between p-4 border-b border-[var(--border-color)]">
               <div>
-                <h3 class="text-lg font-semibold text-[var(--text-primary)]">Select Node</h3>
-                <p class="text-sm text-[var(--text-tertiary)]">Choose which backend node OpenResty should route you to.</p>
+                <h3 class="text-lg font-semibold text-[var(--text-primary)]">{{ $t('Select Node') }}</h3>
+                <p class="text-sm text-[var(--text-tertiary)]">{{ $t('Choose which backend node OpenResty should route you to.') }}</p>
               </div>
               <button 
                 @click="showModal = false"
@@ -50,20 +50,20 @@
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <p class="text-sm text-[var(--text-tertiary)] mt-2">Loading nodes...</p>
+                <p class="text-sm text-[var(--text-tertiary)] mt-2">{{ $t('Loading nodes...') }}</p>
               </div>
               
               <div v-else-if="nodes.length === 0" class="py-8 text-center">
                 <svg class="w-8 h-8 mx-auto text-[var(--text-tertiary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2" />
                 </svg>
-                <p class="text-[var(--text-secondary)] mt-2">No nodes configured</p>
+                <p class="text-[var(--text-secondary)] mt-2">{{ $t('No nodes configured') }}</p>
                 <NuxtLink 
                   to="/settings/nodes" 
                   class="text-sm text-emerald-500 hover:underline" 
                   @click="showModal = false"
                 >
-                  Add nodes in Settings
+                  {{ $t('Add nodes in Settings') }}
                 </NuxtLink>
               </div>
               
@@ -96,12 +96,12 @@
                     v-if="selectedNodeId === node.nodeId" 
                     class="px-2 py-1 text-xs rounded bg-emerald-500 text-white"
                   >
-                    Current
+                    {{ $t('Current') }}
                   </span>
                   
                   <!-- Monitor Count -->
                   <span class="text-xs text-[var(--text-tertiary)]">
-                    Monitors: {{ node.monitorCount || 0 }}
+                    {{ $t('Monitors: {count}', { count: node.monitorCount || 0 }) }}
                   </span>
                 </button>
               </div>
@@ -114,13 +114,13 @@
                 color="neutral"
                 @click="useAutoMode"
               >
-                Use Load Balancer (auto)
+                {{ $t('Use Load Balancer (auto)') }}
               </UButton>
               <UButton
                 color="neutral"
                 @click="showModal = false"
               >
-                Cancel
+                {{ $t('Cancel') }}
               </UButton>
             </div>
           </div>
@@ -142,6 +142,7 @@ interface Node {
 }
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const showModal = ref(false)
 const nodes = ref<Node[]>([])
 const loading = ref(false)
@@ -149,7 +150,7 @@ const selectedNodeId = ref<string>('auto')
 
 const currentNodeDisplay = computed(() => {
   if (selectedNodeId.value === 'auto') {
-    return 'All Nodes'
+    return t('All Nodes')
   }
   const node = nodes.value.find(n => n.nodeId === selectedNodeId.value)
   return node?.nodeName || node?.nodeId || selectedNodeId.value
@@ -202,8 +203,8 @@ async function selectNode(node: Node) {
     showModal.value = false
     
     toast.add({
-      title: 'Node Switched',
-      description: `Now using ${node.nodeName || node.nodeId}`,
+      title: t('Node Switched'),
+      description: t('Now using {name}', { name: node.nodeName || node.nodeId }),
       color: 'success'
     })
     
@@ -212,8 +213,8 @@ async function selectNode(node: Node) {
   } catch (error) {
     console.error('Failed to switch node:', error)
     toast.add({
-      title: 'Error',
-      description: 'Failed to switch node',
+      title: t('Error'),
+      description: t('Failed to switch node'),
       color: 'error'
     })
   }
@@ -230,8 +231,8 @@ async function useAutoMode() {
     showModal.value = false
     
     toast.add({
-      title: 'Auto Mode',
-      description: 'Now using load balancer',
+      title: t('Auto Mode'),
+      description: t('Now using load balancer'),
       color: 'success'
     })
   } catch (error) {

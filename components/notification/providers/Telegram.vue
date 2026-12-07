@@ -8,6 +8,8 @@ interface Props {
   modelValue: Record<string, any>
 }
 
+const { t } = (useI18n as any)()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: Record<string, any>): void
@@ -26,7 +28,7 @@ onMounted(() => {
 })
 
 const parseModesOptions = [
-  { label: 'Plain Text', value: 'plain' },
+  { label: t('Plain Text'), value: 'plain' },
   { label: 'HTML', value: 'HTML' },
   { label: 'MarkdownV2', value: 'MarkdownV2' }
 ]
@@ -80,7 +82,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
 <template>
   <div class="space-y-4">
     <!-- Bot Token -->
-    <UFormField label="Bot Token" required>
+    <UFormField :label="$t('Bot Token')" required>
       <UInput
         v-model="config.telegramBotToken"
         type="password"
@@ -103,7 +105,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     </UFormField>
 
     <!-- Chat ID -->
-    <UFormField label="Chat ID" required>
+    <UFormField :label="$t('Chat ID')" required>
       <div class="flex gap-2">
         <UInput
           v-model="config.telegramChatID"
@@ -135,7 +137,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     </UFormField>
 
     <!-- Message Thread ID (Supergroup topics) -->
-    <UFormField label="Message Thread ID (Optional)">
+    <UFormField :label="$t('Message Thread ID (Optional)')">
       <UInput
         v-model="config.telegramMessageThreadID"
         placeholder="12345"
@@ -148,7 +150,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     </UFormField>
 
     <!-- Custom Server URL -->
-    <UFormField label="Server URL (Optional)">
+    <UFormField :label="$t('Server URL (Optional)')">
       <UInput
         v-model="config.telegramServerUrl"
         placeholder="https://api.telegram.org"
@@ -171,7 +173,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     <UFormField>
       <UCheckbox
         v-model="config.telegramUseTemplate"
-        label="Use custom message template"
+        :label="$t('Use custom message template')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -182,7 +184,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
 
     <!-- Template Settings -->
     <template v-if="config.telegramUseTemplate">
-      <UFormField label="Message Format" required>
+      <UFormField :label="$t('Message Format')" required>
         <CommonAppSelect
           v-model="config.telegramTemplateParseMode"
           value-key="value"
@@ -201,7 +203,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
         </template>
       </UFormField>
 
-      <UFormField label="Message Template" required>
+      <UFormField :label="$t('Message Template')" required>
         <UTextarea
           v-model="config.telegramTemplate"
           :placeholder="templatePlaceholder"
@@ -215,7 +217,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     <UFormField>
       <UCheckbox
         v-model="config.telegramSendSilently"
-        label="Send Silently"
+        :label="$t('Send Silently')"
       />
       <template #help>
         <p class="text-sm text-gray-500">
@@ -228,7 +230,7 @@ SealWatch Alert{% if monitorJSON %} - {{ monitorJSON['name'] }}{% endif %}
     <UFormField>
       <UCheckbox
         v-model="config.telegramProtectContent"
-        label="Protect Content"
+        :label="$t('Protect Content')"
       />
       <template #help>
         <p class="text-sm text-gray-500">

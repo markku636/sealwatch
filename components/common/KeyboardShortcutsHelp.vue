@@ -11,7 +11,7 @@
           <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
             <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <UIcon name="i-heroicons-command-line" class="w-6 h-6" />
-              Keyboard Shortcuts
+              {{ $t('Keyboard Shortcuts') }}
             </h2>
             <button 
               @click="close"
@@ -30,7 +30,7 @@
                 class="flex justify-between items-center"
               >
                 <span class="text-gray-700 dark:text-gray-300">
-                  {{ shortcut.description }}
+                  {{ $t(shortcut.description) }}
                 </span>
                 <kbd class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-sm font-mono text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-600">
                   {{ formatShortcut(shortcut) }}
@@ -41,7 +41,7 @@
 
           <!-- Footer -->
           <div class="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 text-center text-sm text-gray-500 dark:text-gray-400">
-            Press <kbd class="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Esc</kbd> to close
+            <i18n-t keypath="Press {key} to close" tag="span" scope="global"><template #key><kbd class="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Esc</kbd></template></i18n-t>
           </div>
         </div>
       </div>

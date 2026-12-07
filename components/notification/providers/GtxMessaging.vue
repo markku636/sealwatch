@@ -23,7 +23,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="API Key" required>
+    <UFormField :label="$t('API Key')" required>
       <UInput
         v-model="localConfig.gtxApiKey"
         type="password"
@@ -31,14 +31,14 @@ const localConfig = computed({
       />
     </UFormField>
 
-    <UFormField label="From (Sender)">
+    <UFormField :label="$t('From (Sender)')">
       <UInput
         v-model="localConfig.gtxFrom"
-        placeholder="Sender name or number"
+        :placeholder="$t('Sender name or number')"
       />
     </UFormField>
 
-    <UFormField label="To Number" required>
+    <UFormField :label="$t('To Number')" required>
       <UInput
         v-model="localConfig.gtxTo"
         placeholder="+1234567890"

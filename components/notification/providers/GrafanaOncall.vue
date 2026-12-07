@@ -21,7 +21,7 @@ const localConfig = computed({
 
 <template>
   <div class="space-y-4">
-    <UFormField label="Webhook URL" required>
+    <UFormField :label="$t('Webhook URL')" required>
       <UInput
         v-model="localConfig.grafanaOncallWebhookURL"
         placeholder="https://oncall-prod-us-central-0.grafana.net/oncall/..."
@@ -29,7 +29,7 @@ const localConfig = computed({
       />
       <template #hint>
         <span class="text-xs text-gray-500">
-          Get the webhook URL from Grafana OnCall integration settings
+          {{ $t('Get the webhook URL from Grafana OnCall integration settings') }}
         </span>
       </template>
     </UFormField>

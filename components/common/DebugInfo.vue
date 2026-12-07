@@ -24,6 +24,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { t } = (useI18n as any)()
 const isOpen = defineModel<boolean>('modelValue', { default: false })
 
 const debugData = ref<DebugData | null>(null)
@@ -57,7 +58,7 @@ const fetchDebugInfo = async () => {
       serverTimezoneOffset: info.serverTimezoneOffset || 'UTC',
     }
   } catch (err) {
-    error.value = 'Failed to fetch debug information'
+    error.value = t('Failed to fetch debug information')
     console.error(err)
   } finally {
     loading.value = false
@@ -121,7 +122,7 @@ User Agent: ${navigator.userAgent}
   
   try {
     await navigator.clipboard.writeText(info)
-    alert('Debug info copied to clipboard!')
+    alert(t('Debug info copied to clipboard!'))
   } catch (err) {
     console.error('Failed to copy:', err)
   }
@@ -134,13 +135,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <UModal v-model:open="isOpen" :title="'Debug Info'" :description="'System and application information'">
+  <UModal v-model:open="isOpen" :title="$t('Debug Info')" :description="$t('System and application information')">
     <template #body>
       <div class="space-y-6">
         <!-- Loading state -->
         <div v-if="loading" class="flex items-center justify-center py-8">
           <UIcon name="i-heroicons-arrow-path" class="w-6 h-6 animate-spin text-primary-500" />
-          <span class="ml-2">Loading debug info...</span>
+          <span class="ml-2">{{ $t('Loading debug info...') }}</span>
         </div>
         
         <!-- Error state -->
@@ -155,26 +156,26 @@ onMounted(() => {
         <template v-else-if="debugData">
           <!-- Server Info -->
           <div>
-            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">Server Information</h3>
+            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">{{ $t('Server Information') }}</h3>
             <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 space-y-2">
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Version</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Version') }}</span>
                 <span class="font-mono">{{ debugData.version }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Latest Version</span>
-                <span class="font-mono">{{ debugData.latestVersion || 'Unable to check' }}</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Latest Version') }}</span>
+                <span class="font-mono">{{ debugData.latestVersion || $t('Unable to check') }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Is Container</span>
-                <span>{{ debugData.isContainer ? 'Yes' : 'No' }}</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Is Container') }}</span>
+                <span>{{ debugData.isContainer ? $t('Yes') : $t('No') }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Primary Base URL</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Primary Base URL') }}</span>
                 <span class="font-mono text-sm truncate max-w-[200px]">{{ debugData.primaryBaseURL }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Runtime</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Runtime') }}</span>
                 <span class="font-mono">{{ debugData.nodeVersion }}</span>
               </div>
             </div>
@@ -182,18 +183,18 @@ onMounted(() => {
           
           <!-- Database Info -->
           <div>
-            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">Database Information</h3>
+            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">{{ $t('Database Information') }}</h3>
             <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 space-y-2">
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Type</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Type') }}</span>
                 <span>{{ debugData.databaseType }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Version</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Version') }}</span>
                 <span class="font-mono">{{ debugData.databaseVersion }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Timezone</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Timezone') }}</span>
                 <span>{{ debugData.serverTimezone }} ({{ debugData.serverTimezoneOffset }})</span>
               </div>
             </div>
@@ -201,22 +202,22 @@ onMounted(() => {
           
           <!-- Browser Info -->
           <div>
-            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">Browser Information</h3>
+            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">{{ $t('Browser Information') }}</h3>
             <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 space-y-2">
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Browser</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Browser') }}</span>
                 <span>{{ browserInfo }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Platform</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Platform') }}</span>
                 <span>{{ platformInfo }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Screen</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Screen') }}</span>
                 <span class="font-mono text-sm">{{ screenInfo }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600 dark:text-gray-400">Language</span>
+                <span class="text-gray-600 dark:text-gray-400">{{ $t('Language') }}</span>
                 <span>{{ languageInfo }}</span>
               </div>
             </div>
@@ -233,10 +234,10 @@ onMounted(() => {
           icon="i-heroicons-clipboard"
           @click="copyToClipboard"
         >
-          Copy to Clipboard
+          {{ $t('Copy to Clipboard') }}
         </UButton>
         <UButton @click="isOpen = false">
-          Close
+          {{ $t('Close') }}
         </UButton>
       </div>
     </template>
