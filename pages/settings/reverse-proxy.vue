@@ -118,52 +118,52 @@ async function saveSettings() {
       <div class="space-y-2 mb-4">
         <div class="flex items-center gap-2">
           <span class="text-secondary">cloudflared:</span>
-          <span v-if="cloudflaredInstalled === true" class="text-emerald-500">Installed</span>
-          <span v-else-if="cloudflaredInstalled === false" class="text-red-500">Not installed</span>
-          <span v-else class="text-tertiary">Checking...</span>
+          <span v-if="cloudflaredInstalled === true" class="text-emerald-500">{{ $t('Installed') }}</span>
+          <span v-else-if="cloudflaredInstalled === false" class="text-red-500">{{ $t('Not installed') }}</span>
+          <span v-else class="text-tertiary">{{ $t('Checking...') }}</span>
         </div>
         
         <div v-if="cloudflaredInstalled" class="flex items-center gap-2">
-          <span class="text-secondary">Status:</span>
-          <span v-if="cloudflaredRunning" class="text-emerald-500">Running</span>
-          <span v-else class="text-red-500">Not running</span>
+          <span class="text-secondary">{{ $t('Status:') }}</span>
+          <span v-if="cloudflaredRunning" class="text-emerald-500">{{ $t('Running') }}</span>
+          <span v-else class="text-red-500">{{ $t('Not running') }}</span>
         </div>
 
         <div v-if="cloudflaredMessage" class="mt-2">
-          <span class="text-secondary">Message:</span>
+          <span class="text-secondary">{{ $t('Message:') }}</span>
           <pre class="code-block mt-1">{{ cloudflaredMessage }}</pre>
         </div>
       </div>
 
       <!-- Installation Guide -->
       <p v-if="cloudflaredInstalled === false" class="text-secondary mb-4">
-        To use Cloudflare Tunnel, you need to install cloudflared. Visit 
+        {{ $t('To use Cloudflare Tunnel, you need to install cloudflared. Visit') }} 
         <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/" 
            target="_blank" class="link">
-          Cloudflare's website
-        </a> for installation instructions.
+          {{ $t('Cloudflare\'s website') }}
+        </a> {{ $t('for installation instructions.') }}
       </p>
 
       <!-- Token Input -->
       <div v-if="cloudflaredInstalled" class="space-y-4">
-        <UFormField label="Cloudflare Tunnel Token">
+        <UFormField :label="$t('Cloudflare Tunnel Token')">
           <UInput
             v-model="cloudflareTunnelToken"
             type="password"
             :disabled="cloudflaredRunning"
-            :placeholder="tokenConfigured ? 'Configured — leave blank to keep' : 'Enter your Cloudflare Tunnel token'"
+            :placeholder="tokenConfigured ? $t('Configured — leave blank to keep') : $t('Enter your Cloudflare Tunnel token')"
           />
           <template #hint>
             <div class="text-xs text-tertiary mt-1">
               <a v-if="cloudflareTunnelToken && !cloudflaredRunning" 
                  @click.prevent="removeToken" 
                  class="text-red-400 hover:underline cursor-pointer mr-4">
-                Remove Token
+                {{ $t('Remove Token') }}
               </a>
-              <span>Don't know how to get the token? </span>
+              <span>{{ $t('Don\'t know how to get the token?') }} </span>
               <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy-with-Cloudflare-Tunnel" 
                  target="_blank" class="link">
-                Read the guide
+                {{ $t('Read the guide') }}
               </a>
             </div>
           </template>
@@ -177,7 +177,7 @@ async function saveSettings() {
             :loading="loading"
             color="primary"
           >
-            Start cloudflared
+            {{ $t('Start cloudflared') }}
           </UButton>
           
           <UButton 
@@ -185,7 +185,7 @@ async function saveSettings() {
             @click="showStopConfirm = true"
             color="error"
           >
-            Stop cloudflared
+            {{ $t('Stop cloudflared') }}
           </UButton>
         </div>
       </div>
@@ -193,41 +193,41 @@ async function saveSettings() {
 
     <!-- Other Reverse Proxy -->
     <div class="section-card">
-      <h4 class="text-lg font-semibold text-primary mb-4">Other Software</h4>
+      <h4 class="text-lg font-semibold text-primary mb-4">{{ $t('Other Software') }}</h4>
       <p class="text-secondary">
-        For other reverse proxy software like nginx, Apache, and Traefik, please read the 
+        {{ $t('For other reverse proxy software like nginx, Apache, and Traefik, please read the') }} 
         <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" 
            target="_blank" class="link">
-          Reverse Proxy Wiki
+          {{ $t('Reverse Proxy Wiki') }}
         </a>.
       </p>
     </div>
 
     <!-- HTTP Headers -->
     <div class="section-card">
-      <h4 class="text-lg font-semibold text-primary mb-4">HTTP Headers</h4>
+      <h4 class="text-lg font-semibold text-primary mb-4">{{ $t('HTTP Headers') }}</h4>
       
-      <UFormField label="Trust Proxy">
-        <p class="text-xs text-amber-500 mb-2">Compatibility setting — stored but not applied by this runtime. Client IP handling is managed by the ingress/proxy configuration.</p>
+      <UFormField :label="$t('Trust Proxy')">
+        <p class="text-xs text-amber-500 mb-2">{{ $t('Compatibility setting — stored but not applied by this runtime. Client IP handling is managed by the ingress/proxy configuration.') }}</p>
         <div class="space-y-2">
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="trustProxy" type="radio" name="trustProxy" :value="true" class="checkbox" />
-            <span class="text-secondary">Yes (Recommended if using a reverse proxy)</span>
+            <span class="text-secondary">{{ $t('Yes (Recommended if using a reverse proxy)') }}</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="trustProxy" type="radio" name="trustProxy" :value="false" class="checkbox" />
-            <span class="text-secondary">No</span>
+            <span class="text-secondary">{{ $t('No') }}</span>
           </label>
         </div>
         <template #hint>
           <p class="text-xs text-tertiary mt-2">
-            Legacy preference kept for configuration compatibility; this deployment does not read it when resolving client addresses.
+            {{ $t('Legacy preference kept for configuration compatibility; this deployment does not read it when resolving client addresses.') }}
           </p>
         </template>
       </UFormField>
 
       <div class="mt-4">
-        <UButton @click="saveSettings" color="primary">Save</UButton>
+        <UButton @click="saveSettings" color="primary">{{ $t('Save') }}</UButton>
       </div>
     </div>
 
@@ -235,7 +235,7 @@ async function saveSettings() {
     <UModal 
       :open="showStopConfirm"
       @update:open="showStopConfirm = $event"
-      title="Stop Cloudflared?"
+      :title="$t('Stop Cloudflared?')"
       :ui="{ footer: 'justify-end' }"
     >
       <template #default>
@@ -245,27 +245,26 @@ async function saveSettings() {
       <template #body>
         <div class="space-y-4">
           <p class="text-secondary">
-            The current connection may be lost if you are currently connecting via Cloudflare Tunnel. 
-            Are you sure you want to stop it?
+            {{ $t('The current connection may be lost if you are currently connecting via Cloudflare Tunnel. Are you sure you want to stop it?') }}
           </p>
           <p class="text-amber-500 text-sm">
-            If authentication is disabled, cloudflared cannot be stopped for security reasons.
+            {{ $t('If authentication is disabled, cloudflared cannot be stopped for security reasons.') }}
           </p>
           
-          <UFormField label="Current Password">
+          <UFormField :label="$t('Current Password')">
             <UInput
               v-model="currentPassword"
               type="password"
-              placeholder="Enter your password to confirm"
+              :placeholder="$t('Enter your password to confirm')"
             />
           </UFormField>
         </div>
       </template>
 
       <template #footer="{ close }">
-        <UButton variant="ghost" @click="close">Cancel</UButton>
+        <UButton variant="ghost" @click="close">{{ $t('Cancel') }}</UButton>
         <UButton color="error" @click="stopCloudflared" :loading="loading">
-          Stop cloudflared
+          {{ $t('Stop cloudflared') }}
         </UButton>
       </template>
     </UModal>

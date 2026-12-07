@@ -14,7 +14,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <p v-if="!permissionReady">Loading permissions…</p>
-  <p v-else-if="!platformAdmin" role="status">Platform administrator permission required.</p>
+  <p v-if="!permissionReady">{{ $t('Loading permissions…') }}</p>
+  <p v-else-if="!platformAdmin" role="status">{{ $t('Platform administrator permission required.') }}</p>
   <SettingsWorkerRuntime v-else />
 </template>

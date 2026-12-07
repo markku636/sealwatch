@@ -39,10 +39,10 @@ async function save() {
 
 <template>
   <div class="max-w-6xl space-y-6">
-    <p v-if="pending" role="status">Loading profile…</p>
+    <p v-if="pending" role="status">{{ $t('Loading profile…') }}</p>
     <div v-else-if="error" role="alert" class="section-card space-y-3">
-      <p>Unable to load your profile.</p>
-      <button class="btn btn-secondary" @click="refresh()">Retry</button>
+      <p>{{ $t('Unable to load your profile.') }}</p>
+      <button class="btn btn-secondary" @click="refresh()">{{ $t('Retry') }}</button>
     </div>
     <template v-else-if="profile">
       <section class="section-card">
@@ -50,63 +50,63 @@ async function save() {
           <div class="rounded-full bg-emerald-500/15 text-emerald-400 w-14 h-14 flex items-center justify-center text-xl font-semibold" aria-hidden="true">{{ profile.username.charAt(0).toUpperCase() }}</div>
           <div class="min-w-0">
             <h3 class="text-xl font-semibold break-words">{{ profile.username }}</h3>
-            <p class="text-sm text-gray-400">Your account</p>
+            <p class="text-sm text-gray-400">{{ $t('Your account') }}</p>
           </div>
         </div>
 
         <form class="space-y-6" @submit.prevent="save">
           <div class="grid gap-5 sm:grid-cols-2">
             <div>
-              <label for="profile-username" class="block text-sm font-medium mb-1">Username</label>
+              <label for="profile-username" class="block text-sm font-medium mb-1">{{ $t('Username') }}</label>
               <input
                 id="profile-username"
                 :value="profile.username"
                 readonly
-                aria-label="Profile username"
+                :aria-label="$t('Profile username')"
                 class="input-field w-full cursor-default opacity-80"
               />
-              <p class="text-xs text-gray-400 mt-1">Username cannot be changed here.</p>
+              <p class="text-xs text-gray-400 mt-1">{{ $t('Username cannot be changed here.') }}</p>
             </div>
             <div>
-              <label for="profile-timezone" class="block text-sm font-medium mb-1">Timezone <span class="text-red-400">*</span></label>
+              <label for="profile-timezone" class="block text-sm font-medium mb-1">{{ $t('Timezone') }} <span class="text-red-400">*</span></label>
               <input
                 id="profile-timezone"
                 v-model="timezone"
                 :disabled="!interactive || saving"
-                aria-label="Profile timezone"
+                :aria-label="$t('Profile timezone')"
                 class="input-field w-full"
                 maxlength="100"
                 placeholder="UTC or Asia/Taipei"
                 required
               />
               <p class="text-xs text-gray-400 mt-1">Use an IANA timezone name, e.g. <code>Asia/Taipei</code>.</p>
-              <button type="button" class="btn btn-secondary btn-sm mt-2" :disabled="!interactive || saving" @click="useBrowserTimezone">Use my browser timezone</button>
+              <button type="button" class="btn btn-secondary btn-sm mt-2" :disabled="!interactive || saving" @click="useBrowserTimezone">{{ $t('Use my browser timezone') }}</button>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <button class="btn btn-primary" :disabled="!interactive || saving">{{ saving ? 'Saving…' : 'Save profile' }}</button>
+            <button class="btn btn-primary" :disabled="!interactive || saving">{{ saving ? $t('Saving…') : $t('Save profile') }}</button>
             <p v-if="saveError" role="alert" class="text-sm text-red-400">{{ saveError }}</p>
-            <p v-else-if="saved" role="status" class="text-sm text-emerald-400">Profile saved.</p>
+            <p v-else-if="saved" role="status" class="text-sm text-emerald-400">{{ $t('Profile saved.') }}</p>
           </div>
         </form>
       </section>
 
       <section class="section-card">
-        <h3 class="font-semibold mb-2">Member since</h3>
+        <h3 class="font-semibold mb-2">{{ $t('Member since') }}</h3>
         <time :datetime="profile.createdAt">{{ createdLabel || profile.createdAt.slice(0, 10) }}</time>
       </section>
     </template>
 
     <section class="section-card">
-      <h3 class="font-semibold mb-4">Account settings</h3>
+      <h3 class="font-semibold mb-4">{{ $t('Account settings') }}</h3>
       <div class="grid sm:grid-cols-2 gap-3">
         <NuxtLink
           v-for="link in [
-            { to: '/settings/security', name: 'Security and two-factor authentication' },
-            { to: '/settings/appearance', name: 'Appearance' },
-            { to: '/settings/notifications', name: 'Notifications' },
-            { to: '/settings/api-keys', name: 'API keys' },
+            { to: '/settings/security', name: $t('Security and two-factor authentication') },
+            { to: '/settings/appearance', name: $t('Appearance') },
+            { to: '/settings/notifications', name: $t('Notifications') },
+            { to: '/settings/api-keys', name: $t('API keys') },
           ]"
           :key="link.to"
           :to="link.to"

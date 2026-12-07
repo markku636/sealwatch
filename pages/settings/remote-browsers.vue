@@ -1,1 +1,1 @@
-<template><SettingsResourceSettings kind="remoteBrowser" title="Remote Browsers" /></template>
+<template><SettingsResourceSettings kind="remoteBrowser" :title="$t('Remote Browsers')" /></template>

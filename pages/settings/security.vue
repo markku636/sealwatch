@@ -232,42 +232,42 @@ function copyToClipboard(text: string) {
 <template>
   <div class="space-y-6">
     <div class="flex justify-end">
-      <button class="btn btn-secondary" @click="logout">Log out</button>
+      <button class="btn btn-secondary" @click="logout">{{ $t('Logout') }}</button>
     </div>
     <!-- Global API key -->
     <div class="section-card">
-      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Global API key</h5>
+      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{{ $t('Global API key') }}</h5>
       <p class="text-sm text-secondary mb-4">A platform-wide key for integrations. Only its SHA-256 hash is stored; the plaintext is shown once when generated. Use it as <code>x-api-key: gk_...</code> on <code>/api/v1</code> endpoints.</p>
       <div v-if="globalKeyValue" class="mb-4 p-3 rounded bg-tertiary">
-        <p class="text-xs text-secondary mb-1">Copy this key now — it will not be shown again.</p>
+        <p class="text-xs text-secondary mb-1">{{ $t('Copy this key now — it will not be shown again.') }}</p>
         <code class="break-all text-sm">{{ globalKeyValue }}</code>
       </div>
-      <p v-else-if="globalKeyConfigured" class="text-sm text-secondary mb-4">Configured ({{ globalKeyPrefix }}…). Generate a new key to rotate it.</p>
-      <p v-else class="text-sm text-secondary mb-4">No global API key configured.</p>
+      <p v-else-if="globalKeyConfigured" class="text-sm text-secondary mb-4">{{ $t('Configured ({prefix}…). Generate a new key to rotate it.', { prefix: globalKeyPrefix }) }}</p>
+      <p v-else class="text-sm text-secondary mb-4">{{ $t('No global API key configured.') }}</p>
       <div class="flex gap-2">
-        <button class="btn btn-primary" @click="rotateGlobalKey">{{ globalKeyConfigured ? 'Rotate key' : 'Generate key' }}</button>
-        <button v-if="globalKeyConfigured" class="btn btn-danger" @click="revokeGlobalKey">Revoke key</button>
+        <button class="btn btn-primary" @click="rotateGlobalKey">{{ globalKeyConfigured ? $t('Rotate key') : $t('Generate key') }}</button>
+        <button v-if="globalKeyConfigured" class="btn btn-danger" @click="revokeGlobalKey">{{ $t('Revoke key') }}</button>
       </div>
     </div>
 
     <!-- Change Password -->
     <div class="section-card">
-      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Change Password</h5>
+      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{{ $t('Change Password') }}</h5>
       <form @submit.prevent="changePassword" class="space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Password</label>
-          <input v-model="passwordForm.currentPassword" type="password" class="input-field" autocomplete="current-password" aria-label="Current password" />
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $t('Current Password') }}</label>
+          <input v-model="passwordForm.currentPassword" type="password" class="input-field" autocomplete="current-password" :aria-label="$t('Current password')" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">New Password</label>
-          <input v-model="passwordForm.newPassword" type="password" class="input-field" autocomplete="new-password" aria-label="New password" />
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $t('New Password') }}</label>
+          <input v-model="passwordForm.newPassword" type="password" class="input-field" autocomplete="new-password" :aria-label="$t('New password')" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Confirm New Password</label>
-          <input v-model="passwordForm.confirmPassword" type="password" class="input-field" autocomplete="new-password" aria-label="Confirm new password" />
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $t('Confirm New Password') }}</label>
+          <input v-model="passwordForm.confirmPassword" type="password" class="input-field" autocomplete="new-password" :aria-label="$t('Confirm new password')" />
         </div>
         <button type="submit" class="btn btn-primary" :disabled="changingPassword">
-          {{ changingPassword ? 'Changing...' : 'Change Password' }}
+          {{ changingPassword ? $t('Changing...') : $t('Change Password') }}
         </button>
       </form>
     </div>
@@ -275,26 +275,26 @@ function copyToClipboard(text: string) {
     <!-- Two-Factor Authentication -->
     <div class="section-card">
       <div class="flex justify-between items-center mb-4">
-        <h5 class="text-lg font-semibold text-gray-900 dark:text-white">Two-Factor Authentication</h5>
+        <h5 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('Two-Factor Authentication') }}</h5>
         <span :class="twoFactorEnabled ? 'badge badge-success' : 'badge badge-secondary'">
-          {{ twoFactorEnabled ? 'Enabled' : 'Disabled' }}
+          {{ twoFactorEnabled ? $t('enabled') : $t('Disabled') }}
         </span>
       </div>
-      <p class="text-gray-600 dark:text-gray-400 mb-4">Add an extra layer of security to your account using a TOTP authenticator app.</p>
-      <button v-if="!twoFactorEnabled" class="btn btn-primary" @click="startTwoFactorSetup">Enable 2FA</button>
-      <button v-else class="btn btn-danger" @click="showTwoFactorDisable = true">Disable 2FA</button>
+      <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('Add an extra layer of security to your account using a TOTP authenticator app.') }}</p>
+      <button v-if="!twoFactorEnabled" class="btn btn-primary" @click="startTwoFactorSetup">{{ $t('Enable 2FA') }}</button>
+      <button v-else class="btn btn-danger" @click="showTwoFactorDisable = true">{{ $t('Disable 2FA') }}</button>
     </div>
 
     <!-- Advanced Security -->
     <div class="section-card border border-red-500/30">
-      <h5 class="text-lg font-semibold text-red-600 dark:text-red-400 mb-4">⚠️ Advanced Security</h5>
+      <h5 class="text-lg font-semibold text-red-600 dark:text-red-400 mb-4">{{ $t('⚠️ Advanced Security') }}</h5>
       
       <!-- Disable Auth Toggle -->
       <div class="mb-6">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-gray-900 dark:text-white font-medium">Disable Authentication</p>
-            <p class="text-gray-600 dark:text-gray-400 text-sm">Allow anyone to access the dashboard without logging in</p>
+            <p class="text-gray-900 dark:text-white font-medium">{{ $t('Disable Authentication') }}</p>
+            <p class="text-gray-600 dark:text-gray-400 text-sm">{{ $t('Allow anyone to access the dashboard without logging in') }}</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" :checked="disableAuth" class="sr-only peer" @change="toggleDisableAuth">
@@ -302,7 +302,7 @@ function copyToClipboard(text: string) {
           </label>
         </div>
         <div v-if="disableAuth" class="mt-3 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
-          <p class="text-red-700 dark:text-red-300 text-sm">⚠️ Authentication is currently disabled. Anyone can access your dashboard!</p>
+          <p class="text-red-700 dark:text-red-300 text-sm">{{ $t('⚠️ Authentication is currently disabled. Anyone can access your dashboard!') }}</p>
         </div>
       </div>
     </div>
@@ -310,27 +310,27 @@ function copyToClipboard(text: string) {
     <!-- Active Sessions -->
     <div class="section-card">
       <div class="flex justify-between items-center mb-4">
-        <h5 class="text-lg font-semibold text-gray-900 dark:text-white">Active Sessions</h5>
+        <h5 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('Active Sessions') }}</h5>
         <button v-if="activeSessions.length > 1" class="btn btn-sm btn-secondary" @click="revokeAllSessions">
-          Revoke All Others
+          {{ $t('Revoke All Others') }}
         </button>
       </div>
       
-      <div v-if="loadingSessions" class="text-center py-8 text-gray-600 dark:text-gray-400">Loading sessions...</div>
-      <div v-else-if="activeSessions.length === 0" class="text-center py-8 text-gray-600 dark:text-gray-400">No active sessions</div>
+      <div v-if="loadingSessions" class="text-center py-8 text-gray-600 dark:text-gray-400">{{ $t('Loading sessions...') }}</div>
+      <div v-else-if="activeSessions.length === 0" class="text-center py-8 text-gray-600 dark:text-gray-400">{{ $t('No active sessions') }}</div>
       <div v-else class="space-y-3">
         <div v-for="session in activeSessions" :key="session.id" class="flex justify-between items-center gap-3 p-3 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
           <div class="flex items-center gap-3 min-w-0 flex-1">
             <UIcon :name="session.current ? 'i-heroicons-device-phone-mobile' : 'i-heroicons-computer-desktop'" class="w-6 h-6 shrink-0 text-gray-600 dark:text-gray-300" />
             <div class="min-w-0">
-              <p class="font-medium text-gray-900 dark:text-white truncate" :title="session.userAgent || 'Unknown Device'">{{ session.userAgent || 'Unknown Device' }}</p>
+              <p class="font-medium text-gray-900 dark:text-white truncate" :title="session.userAgent || $t('Unknown Device')">{{ session.userAgent || $t('Unknown Device') }}</p>
               <p class="text-sm text-gray-700 dark:text-gray-300">
-                {{ session.ip || 'Unknown IP' }} · Last active: {{ new Date(session.lastActive).toLocaleString() }}
-                <span v-if="session.current" class="text-green-800 dark:text-green-400 ml-2">(Current)</span>
+                {{ session.ip || $t('Unknown IP') }} · {{ $t('Last active: {time}', { time: new Date(session.lastActive).toLocaleString() }) }}
+                <span v-if="session.current" class="text-green-800 dark:text-green-400 ml-2">{{ $t('(Current)') }}</span>
               </p>
             </div>
           </div>
-          <button v-if="!session.current" class="btn btn-sm btn-danger" @click="revokeSession(session.id)">Revoke</button>
+          <button v-if="!session.current" class="btn btn-sm btn-danger" @click="revokeSession(session.id)">{{ $t('Revoke') }}</button>
         </div>
       </div>
     </div>
@@ -338,37 +338,37 @@ function copyToClipboard(text: string) {
     <!-- 2FA Setup Modal -->
     <div v-if="showTwoFactorSetup" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Setup Two-Factor Authentication</h3>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">{{ $t('Setup Two-Factor Authentication') }}</h3>
         <div v-if="twoFactorSetupData" class="space-y-4">
           <div>
-            <p class="text-gray-700 dark:text-gray-300 mb-2">1. Scan this QR code with your authenticator app</p>
+            <p class="text-gray-700 dark:text-gray-300 mb-2">{{ $t('1. Scan this QR code with your authenticator app') }}</p>
             <div class="bg-white p-4 rounded-lg text-center">
-              <img :src="twoFactorSetupData.qrCode" alt="2FA QR Code" class="mx-auto" style="max-width: 200px" />
+              <img :src="twoFactorSetupData.qrCode" :alt="$t('2FA QR Code')" class="mx-auto" style="max-width: 200px" />
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-2 text-center">
-              Or enter manually: 
+              {{ $t('Or enter manually:') }} 
               <code class="bg-gray-200 dark:bg-gray-700 dark:text-gray-200 px-2 py-1 rounded cursor-pointer" @click="copyToClipboard(twoFactorSetupData.secret)">
                 {{ twoFactorSetupData.secret }}
               </code>
             </p>
           </div>
           <div>
-            <p class="text-gray-700 dark:text-gray-300 mb-2">2. Save these backup codes in a safe place</p>
+            <p class="text-gray-700 dark:text-gray-300 mb-2">{{ $t('2. Save these backup codes in a safe place') }}</p>
             <div class="grid grid-cols-2 gap-2 p-3 bg-gray-200 dark:bg-gray-700 rounded-lg font-mono text-sm">
               <span v-for="code in twoFactorSetupData.backupCodes" :key="code" class="text-gray-700 dark:text-gray-300">{{ code }}</span>
             </div>
             <button class="text-green-700 dark:text-green-400 text-sm mt-2" @click="copyToClipboard(twoFactorSetupData.backupCodes.join('\n'))">
-              Copy all codes
+              {{ $t('Copy all codes') }}
             </button>
           </div>
           <div>
-            <p class="text-gray-700 dark:text-gray-300 mb-2">3. Enter the 6-digit code from your app</p>
+            <p class="text-gray-700 dark:text-gray-300 mb-2">{{ $t('3. Enter the 6-digit code from your app') }}</p>
             <input v-model="twoFactorToken" type="text" class="input-field text-center text-2xl tracking-widest" maxlength="6" placeholder="000000" />
           </div>
           <div class="flex gap-3">
-            <button class="btn btn-secondary flex-1" @click="showTwoFactorSetup = false">Cancel</button>
+            <button class="btn btn-secondary flex-1" @click="showTwoFactorSetup = false">{{ $t('Cancel') }}</button>
             <button class="btn btn-primary flex-1" :disabled="settingUpTwoFactor" @click="verifyAndEnableTwoFactor">
-              {{ settingUpTwoFactor ? 'Verifying...' : 'Verify & Enable' }}
+              {{ settingUpTwoFactor ? $t('Verifying...') : $t('Verify & Enable') }}
             </button>
           </div>
         </div>
@@ -378,13 +378,13 @@ function copyToClipboard(text: string) {
     <!-- 2FA Disable Modal -->
     <div v-if="showTwoFactorDisable" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">Disable Two-Factor Authentication</h3>
-        <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your password to confirm disabling 2FA.</p>
-        <input v-model="disablePassword" type="password" class="input-field mb-4" placeholder="Password" aria-label="Password" />
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">{{ $t('Disable Two-Factor Authentication') }}</h3>
+        <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('Enter your password to confirm disabling 2FA.') }}</p>
+        <input v-model="disablePassword" type="password" class="input-field mb-4" :placeholder="$t('Password')" :aria-label="$t('Password')" />
         <div class="flex gap-3">
-          <button class="btn btn-secondary flex-1" @click="showTwoFactorDisable = false">Cancel</button>
+          <button class="btn btn-secondary flex-1" @click="showTwoFactorDisable = false">{{ $t('Cancel') }}</button>
           <button class="btn btn-danger flex-1" :disabled="disablingTwoFactor" @click="disableTwoFactor">
-            {{ disablingTwoFactor ? 'Disabling...' : 'Disable 2FA' }}
+            {{ disablingTwoFactor ? $t('Disabling...') : $t('Disable 2FA') }}
           </button>
         </div>
       </div>
@@ -393,19 +393,18 @@ function copyToClipboard(text: string) {
     <!-- Disable Auth Warning Modal -->
     <div v-if="showDisableAuthWarning" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Warning: Disable Authentication</h3>
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">{{ $t('⚠️ Warning: Disable Authentication') }}</h3>
         <div class="bg-red-500/20 border border-red-500/30 rounded-lg p-4 mb-4">
           <p class="text-red-700 dark:text-red-300 text-sm">
-            This will allow <strong>anyone</strong> to access your SealWatch dashboard without logging in. 
-            Only do this if you're sure your instance is not publicly accessible.
+            {{ $t('This will allow') }} <strong>{{ $t('anyone') }}</strong> {{ $t('to access your SealWatch dashboard without logging in. Only do this if you\'re sure your instance is not publicly accessible.') }}
           </p>
         </div>
-        <p class="text-gray-600 dark:text-gray-400 mb-4">Enter your password to confirm.</p>
-        <input v-model="disableAuthPassword" type="password" class="input-field mb-4" placeholder="Password" aria-label="Password" />
+        <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('Enter your password to confirm.') }}</p>
+        <input v-model="disableAuthPassword" type="password" class="input-field mb-4" :placeholder="$t('Password')" :aria-label="$t('Password')" />
         <div class="flex gap-3">
-          <button class="btn btn-secondary flex-1" @click="showDisableAuthWarning = false">Cancel</button>
+          <button class="btn btn-secondary flex-1" @click="showDisableAuthWarning = false">{{ $t('Cancel') }}</button>
           <button class="btn btn-danger flex-1" @click="confirmDisableAuth">
-            Disable Auth
+            {{ $t('Disable Auth') }}
           </button>
         </div>
       </div>

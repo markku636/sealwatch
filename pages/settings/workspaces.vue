@@ -1,13 +1,13 @@
 <template>
   <div class="space-y-6 max-w-6xl">
     <div class="card card-body">
-      <h2 class="text-lg font-semibold">Workspaces</h2>
-      <p class="text-sm text-secondary mt-1">Workspaces separate monitors and settings. Each monitor belongs to one environment.</p>
+      <h2 class="text-lg font-semibold">{{ $t('Workspaces') }}</h2>
+      <p class="text-sm text-secondary mt-1">{{ $t('Workspaces separate monitors and settings. Each monitor belongs to one environment.') }}</p>
       <p v-if="error" role="alert" class="text-red-500 text-sm mt-3">{{ error }}</p>
       <p v-if="notice" role="status" class="text-emerald-500 text-sm mt-3">{{ notice }}</p>
       <form class="flex flex-wrap gap-3 mt-4" @submit.prevent="createWorkspace">
-        <input v-model="workspaceName" required maxlength="100" class="field flex-1 min-w-52" placeholder="New workspace name" aria-label="New workspace name">
-        <UButton type="submit" :loading="busy">Create workspace</UButton>
+        <input v-model="workspaceName" required maxlength="100" class="field flex-1 min-w-52" :placeholder="$t('New workspace name')" :aria-label="$t('New workspace name')">
+        <UButton type="submit" :loading="busy">{{ $t('Create workspace') }}</UButton>
       </form>
     </div>
 
@@ -17,29 +17,29 @@
           <h2 class="text-lg font-semibold">{{ current.name }}</h2>
           <span class="text-xs text-secondary rounded-full border border-current/15 px-2 py-0.5">{{ current.role }}</span>
         </div>
-        <p v-if="!canManage" class="text-sm text-secondary mt-2">Workspace owners manage members and environment variables.</p>
+        <p v-if="!canManage" class="text-sm text-secondary mt-2">{{ $t('Workspace owners manage members and environment variables.') }}</p>
 
         <template v-if="canManage">
           <div class="mt-6">
-            <h3 class="font-medium mb-2">Members</h3>
+            <h3 class="font-medium mb-2">{{ $t('Members') }}</h3>
             <div v-for="member in members" :key="member.userId" class="flex items-center justify-between gap-3 border-b border-current/10 py-2 text-sm">
               <span>{{ member.user.username }} · <span class="text-secondary">{{ member.role }}</span></span>
-              <UButton color="neutral" variant="ghost" size="sm" :disabled="busy" @click="removeMember(member.userId)">Remove</UButton>
+              <UButton color="neutral" variant="ghost" size="sm" :disabled="busy" @click="removeMember(member.userId)">{{ $t('Remove') }}</UButton>
             </div>
             <form class="flex flex-wrap gap-3 mt-3" @submit.prevent="saveMember">
-              <input v-model="memberName" required class="field flex-1 min-w-48" placeholder="Existing account username" aria-label="Member username">
-              <CommonAppNativeSelect v-model="memberRole" class="field" aria-label="Member role"><option>viewer</option><option>editor</option><option>owner</option></CommonAppNativeSelect>
-              <UButton type="submit" :loading="busy">Add / update member</UButton>
+              <input v-model="memberName" required class="field flex-1 min-w-48" :placeholder="$t('Existing account username')" :aria-label="$t('Member username')">
+              <CommonAppNativeSelect v-model="memberRole" class="field" :aria-label="$t('Member role')"><option>viewer</option><option>editor</option><option>owner</option></CommonAppNativeSelect>
+              <UButton type="submit" :loading="busy">{{ $t('Add / update member') }}</UButton>
             </form>
           </div>
 
           <div class="mt-6">
-            <h3 class="font-medium mb-2">Environments</h3>
+            <h3 class="font-medium mb-2">{{ $t('Environments') }}</h3>
             <form class="flex flex-wrap gap-3" @submit.prevent="createEnvironment">
-              <input v-model="environmentName" required maxlength="100" class="field flex-1 min-w-48" placeholder="New environment name" aria-label="New environment name">
-              <UButton type="submit" :loading="busy">Create environment</UButton>
+              <input v-model="environmentName" required maxlength="100" class="field flex-1 min-w-48" :placeholder="$t('New environment name')" :aria-label="$t('New environment name')">
+              <UButton type="submit" :loading="busy">{{ $t('Create environment') }}</UButton>
             </form>
-            <CommonAppNativeSelect v-model.number="editingEnvironmentId" class="field mt-3 min-w-52" aria-label="Edit environment" @change="selectEditingEnvironment">
+            <CommonAppNativeSelect v-model.number="editingEnvironmentId" class="field mt-3 min-w-52" :aria-label="$t('Edit environment')" @change="selectEditingEnvironment">
               <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
             </CommonAppNativeSelect>
           </div>
@@ -47,13 +47,13 @@
           <form class="mt-6 space-y-4" @submit.prevent="saveVariables">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-medium">Environment variables <span class="text-xs text-secondary">({{ variableDraftCount }}/200)</span></h3>
+                <h3 class="font-medium">{{ $t('Environment variables') }} <span class="text-xs text-secondary">({{ variableDraftCount }}/200)</span></h3>
                 <p class="text-xs text-secondary mt-1">Use <code v-pre>{{variableName}}</code> in URLs, headers and bodies. Values are stored as a JSON object. Saving reschedules every monitor in this environment.</p>
               </div>
               <div class="flex items-center gap-3">
-                <button type="button" class="text-xs text-primary hover:underline" @click="selectEditingEnvironment()">Reset changes</button>
+                <button type="button" class="text-xs text-primary hover:underline" @click="selectEditingEnvironment()">{{ $t('Reset changes') }}</button>
                 <button type="button" class="text-xs text-primary hover:underline" @click="rawMode = !rawMode">
-                  {{ rawMode ? 'Use key/value editor' : 'Edit JSON directly' }}
+                  {{ rawMode ? $t('Use key/value editor') : $t('Edit JSON directly') }}
                 </button>
               </div>
             </div>
@@ -61,50 +61,50 @@
             <div v-if="!rawMode" class="space-y-2">
               <div v-for="(row, index) in variableRows" :key="index" class="flex flex-wrap gap-2 items-center">
                 <div class="flex-1 min-w-40">
-                  <input v-model="row.key" class="field w-full" placeholder="VARIABLE_NAME" :aria-label="`Variable name ${index + 1}`">
-                  <p v-if="row.key.trim() && !isValidVariableName(row.key.trim())" class="text-xs text-red-500 mt-1">Invalid variable name</p>
+                  <input v-model="row.key" class="field w-full" placeholder="VARIABLE_NAME" :aria-label="$t('Variable name {n}', { n: index + 1 })">
+                  <p v-if="row.key.trim() && !isValidVariableName(row.key.trim())" class="text-xs text-red-500 mt-1">{{ $t('Invalid variable name') }}</p>
                 </div>
-                <input v-model="row.value" class="field flex-[2] min-w-48" placeholder="value" :aria-label="`Variable value ${index + 1}`">
-                <UButton type="button" color="neutral" variant="ghost" size="sm" :disabled="!row.key.trim()" :aria-label="`Copy token for variable ${index + 1}`" @click="copyToken(row.key)">Copy token</UButton>
-                <UButton type="button" color="neutral" variant="ghost" size="sm" :aria-label="`Remove variable ${index + 1}`" @click="variableRows.splice(index, 1)">Remove</UButton>
+                <input v-model="row.value" class="field flex-[2] min-w-48" :placeholder="$t('value')" :aria-label="$t('Variable value {n}', { n: index + 1 })">
+                <UButton type="button" color="neutral" variant="ghost" size="sm" :disabled="!row.key.trim()" :aria-label="$t('Copy token for variable {n}', { n: index + 1 })" @click="copyToken(row.key)">{{ $t('Copy token') }}</UButton>
+                <UButton type="button" color="neutral" variant="ghost" size="sm" :aria-label="$t('Remove variable {n}', { n: index + 1 })" @click="variableRows.splice(index, 1)">{{ $t('Remove') }}</UButton>
               </div>
-              <UButton type="button" color="neutral" variant="soft" size="sm" @click="variableRows.push({ key: '', value: '' })">+ Add variable</UButton>
+              <UButton type="button" color="neutral" variant="soft" size="sm" @click="variableRows.push({ key: '', value: '' })">{{ $t('+ Add variable') }}</UButton>
             </div>
-            <textarea v-else v-model="rawJson" class="field min-h-32 w-full font-mono" aria-label="Static environment variables" spellcheck="false" />
+            <textarea v-else v-model="rawJson" class="field min-h-32 w-full font-mono" :aria-label="$t('Static environment variables')" spellcheck="false" />
 
             <div class="border-t border-current/10 pt-4">
-              <label class="text-xs text-secondary" for="settings-env-preview">Preview placeholders</label>
+              <label class="text-xs text-secondary" for="settings-env-preview">{{ $t('Preview placeholders') }}</label>
               <input id="settings-env-preview" v-model="previewText" class="field w-full mt-1" placeholder="&#123;&#123;baseUrl&#125;&#125;/health">
               <p v-if="previewResult" class="text-xs mt-1" :class="previewResult.missing.length ? 'text-amber-500' : 'text-emerald-500'">
-                Resolved: <code class="break-all">{{ previewResult.preview }}</code><span v-if="previewResult.missing.length"> · Unknown: {{ previewResult.missing.join(', ') }}</span>
+                {{ $t('Resolved:') }} <code class="break-all">{{ previewResult.preview }}</code><span v-if="previewResult.missing.length"> · {{ $t('Unknown:') }} {{ previewResult.missing.join(', ') }}</span>
               </p>
             </div>
 
             <div class="border-t border-current/10 pt-4">
-              <h4 class="font-medium text-sm">Secrets</h4>
-              <p class="text-xs text-secondary mt-1">Secret values are encrypted and never returned after saving.</p>
+              <h4 class="font-medium text-sm">{{ $t('Secrets') }}</h4>
+              <p class="text-xs text-secondary mt-1">{{ $t('Secret values are encrypted and never returned after saving.') }}</p>
               <div class="flex flex-wrap gap-3 mt-2">
-                <input v-model="secretName" class="field flex-1 min-w-40" placeholder="Secret variable name" aria-label="Secret variable name">
-                <input v-model="secretValue" type="password" autocomplete="new-password" class="field flex-1 min-w-40" placeholder="New secret value" aria-label="Secret variable value">
+                <input v-model="secretName" class="field flex-1 min-w-40" :placeholder="$t('Secret variable name')" :aria-label="$t('Secret variable name')">
+                <input v-model="secretValue" type="password" autocomplete="new-password" class="field flex-1 min-w-40" :placeholder="$t('New secret value')" :aria-label="$t('Secret variable value')">
               </div>
               <div v-if="selectedEnvironment?.secretNames.length" class="flex flex-wrap gap-2 mt-3">
-                <UButton v-for="name in selectedEnvironment.secretNames" :key="name" type="button" color="neutral" variant="soft" size="sm" @click="deleteSecret(name)">Remove {{ name }}</UButton>
+                <UButton v-for="name in selectedEnvironment.secretNames" :key="name" type="button" color="neutral" variant="soft" size="sm" @click="deleteSecret(name)">{{ $t('Remove {name}', { name }) }}</UButton>
               </div>
-              <p v-else class="text-xs text-secondary mt-3">No secrets configured.</p>
+              <p v-else class="text-xs text-secondary mt-3">{{ $t('No secrets configured.') }}</p>
             </div>
 
-            <UButton type="submit" :loading="busy">Save variables</UButton>
+            <UButton type="submit" :loading="busy">{{ $t('Save variables') }}</UButton>
           </form>
         </template>
       </div>
     </template>
 
     <div v-if="platformAdmin" class="card card-body">
-      <h2 class="text-lg font-semibold">Create an account</h2>
+      <h2 class="text-lg font-semibold">{{ $t('Create an account') }}</h2>
       <form class="flex flex-wrap gap-3 mt-4" @submit.prevent="createAccount">
-        <input v-model="accountName" required minlength="3" class="field flex-1 min-w-40" placeholder="Username" aria-label="Account username">
-        <input v-model="accountPassword" required minlength="12" type="password" autocomplete="new-password" class="field flex-1 min-w-48" placeholder="Password (12+ characters)" aria-label="Account password">
-        <UButton type="submit" :loading="busy">Create account</UButton>
+        <input v-model="accountName" required minlength="3" class="field flex-1 min-w-40" :placeholder="$t('Username')" :aria-label="$t('Account username')">
+        <input v-model="accountPassword" required minlength="12" type="password" autocomplete="new-password" class="field flex-1 min-w-48" :placeholder="$t('Password (12+ characters)')" :aria-label="$t('Account password')">
+        <UButton type="submit" :loading="busy">{{ $t('Create account') }}</UButton>
       </form>
     </div>
   </div>

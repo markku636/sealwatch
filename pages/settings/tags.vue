@@ -72,15 +72,15 @@ async function deleteTag(id: number) {
 <template>
   <div>
     <div class="flex justify-between items-center mb-6">
-      <h4 class="text-lg font-semibold text-gray-900 dark:text-white">Tags</h4>
-      <button class="btn btn-primary" @click="openAddForm">Add Tag</button>
+      <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('Tags') }}</h4>
+      <button class="btn btn-primary" @click="openAddForm">{{ $t('Add Tag') }}</button>
     </div>
 
-    <div v-if="loading" class="text-center py-8 text-gray-600 dark:text-gray-400">Loading...</div>
+    <div v-if="loading" class="text-center py-8 text-gray-600 dark:text-gray-400">{{ $t('Loading...') }}</div>
 
     <div v-else-if="tags.length === 0" class="section-card text-center py-8">
-      <p class="text-gray-600 dark:text-gray-400 mb-4">No tags created yet.</p>
-      <button class="btn btn-primary" @click="openAddForm">Create Your First Tag</button>
+      <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('No tags created yet.') }}</p>
+      <button class="btn btn-primary" @click="openAddForm">{{ $t('Create Your First Tag') }}</button>
     </div>
 
     <div v-else class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -90,8 +90,8 @@ async function deleteTag(id: number) {
           <span class="text-gray-900 dark:text-white font-medium">{{ tag.name }}</span>
         </div>
         <div class="flex gap-2">
-          <button class="btn btn-secondary text-sm flex-1" @click="openEditForm(tag)">Edit</button>
-          <button class="btn btn-danger text-sm flex-1" @click="deleteTag(tag.id)">Delete</button>
+          <button class="btn btn-secondary text-sm flex-1" @click="openEditForm(tag)">{{ $t('Edit') }}</button>
+          <button class="btn btn-danger text-sm flex-1" @click="deleteTag(tag.id)">{{ $t('Delete') }}</button>
         </div>
       </div>
     </div>
@@ -99,14 +99,14 @@ async function deleteTag(id: number) {
     <!-- Add/Edit Modal -->
     <div v-if="showForm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
-        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">{{ editingTag ? 'Edit' : 'Add' }} Tag</h3>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">{{ editingTag ? $t('Edit Tag') : $t('Add Tag') }}</h3>
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Name</label>
-            <input v-model="form.name" type="text" class="input-field" placeholder="Tag name" />
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $t('Name') }}</label>
+            <input v-model="form.name" type="text" class="input-field" :placeholder="$t('Tag name')" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Color</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $t('color') }}</label>
             <div class="flex gap-2 flex-wrap">
               <button v-for="color in colorOptions" :key="color" type="button"
                 class="w-8 h-8 rounded-full border-2 transition-all"
@@ -117,8 +117,8 @@ async function deleteTag(id: number) {
             </div>
           </div>
           <div class="flex gap-3 pt-4">
-            <button type="button" class="btn btn-secondary flex-1" @click="showForm = false">Cancel</button>
-            <button type="submit" class="btn btn-primary flex-1">{{ editingTag ? 'Update' : 'Create' }}</button>
+            <button type="button" class="btn btn-secondary flex-1" @click="showForm = false">{{ $t('Cancel') }}</button>
+            <button type="submit" class="btn btn-primary flex-1">{{ editingTag ? $t('Update') : $t('Create') }}</button>
           </div>
         </form>
       </div>

@@ -2,7 +2,7 @@
   <UModal 
     :open="isOpen"
     @update:open="isOpen = $event"
-    title="Setup 2FA"
+    :title="$t('Setup 2FA')"
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -11,9 +11,9 @@
     
     <template #header>
       <div class="flex items-center gap-2">
-        <span>Setup 2FA</span>
-        <span v-if="twoFAStatus === true" class="badge badge-success text-xs">Active</span>
-        <span v-if="twoFAStatus === false" class="badge bg-gray-600 text-xs">Inactive</span>
+        <span>{{ $t('Setup 2FA') }}</span>
+        <span v-if="twoFAStatus === true" class="badge badge-success text-xs">{{ $t('Active') }}</span>
+        <span v-if="twoFAStatus === false" class="badge bg-gray-600 text-xs">{{ $t('Inactive') }}</span>
       </div>
     </template>
 
@@ -23,15 +23,15 @@
         <!-- QR Code for setup -->
         <div v-if="uri && !twoFAStatus" class="text-center">
           <div class="bg-white p-4 rounded-lg inline-block mb-4">
-            <img :src="qrCodeUrl" alt="2FA QR Code" class="w-48 h-48" />
+            <img :src="qrCodeUrl" :alt="$t('2FA QR Code')" class="w-48 h-48" />
           </div>
-          <p class="text-sm text-gray-400 mb-2">Scan this QR code with your authenticator app</p>
+          <p class="text-sm text-gray-400 mb-2">{{ $t('Scan this QR code with your authenticator app') }}</p>
           <button 
             v-if="!showUri" 
             @click="showUri = true" 
             class="text-sm text-blue-400 hover:text-blue-300"
           >
-            Show setup key
+            {{ $t('Show setup key') }}
           </button>
           <p v-if="showUri" class="text-xs text-gray-500 break-all bg-gray-800 p-2 rounded mt-2">
             {{ uri }}
@@ -40,13 +40,13 @@
 
         <!-- Password input (for enable/disable) -->
         <div v-if="!uri || twoFAStatus">
-          <label class="block text-sm font-medium text-gray-300 mb-2">Current Password</label>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Current Password') }}</label>
           <input 
             v-model="currentPassword" 
             type="password" 
             class="input w-full"
             autocomplete="current-password"
-            placeholder="Enter your password"
+            :placeholder="$t('Enter your password')"
           />
         </div>
 
@@ -59,7 +59,7 @@
           color="primary"
           class="w-full"
         >
-          Enable 2FA
+          {{ $t('Enable 2FA') }}
         </UButton>
 
         <!-- Disable 2FA button -->
@@ -71,13 +71,13 @@
           color="error"
           class="w-full"
         >
-          Disable 2FA
+          {{ $t('Disable 2FA') }}
         </UButton>
 
         <!-- Token verification -->
         <div v-if="uri && !twoFAStatus" class="mt-6">
-          <label class="block text-sm font-medium text-gray-300 mb-2">Verify Token</label>
-          <p class="text-xs text-gray-500 mb-2">Enter the 6-digit code from your authenticator app</p>
+          <label class="block text-sm font-medium text-gray-300 mb-2">{{ $t('Verify Token') }}</label>
+          <p class="text-xs text-gray-500 mb-2">{{ $t('Enter the 6-digit code from your authenticator app') }}</p>
           <div class="flex gap-2">
             <input 
               v-model="token" 
@@ -88,12 +88,12 @@
               autocomplete="one-time-code"
             />
             <UButton @click="verifyToken" :disabled="!token || token.length !== 6" variant="outline">
-              Verify
+              {{ $t('Verify') }}
             </UButton>
           </div>
           <p v-if="tokenValid" class="text-sm text-emerald-400 mt-2">
             <UIcon name="i-heroicons-check-circle" class="w-4 h-4 inline" />
-            Token verified successfully!
+            {{ $t('Token verified successfully!') }}
           </p>
         </div>
 
@@ -105,14 +105,14 @@
           color="primary"
           class="w-full"
         >
-          Save & Enable 2FA
+          {{ $t('Save & Enable 2FA') }}
         </UButton>
       </div>
     </template>
 
     <template #footer="{ close }">
       <UButton variant="ghost" @click="close" :disabled="processing">
-        Close
+        {{ $t('Close') }}
       </UButton>
     </template>
   </UModal>
@@ -120,14 +120,14 @@
   <!-- Confirm Disable Modal -->
   <UModal 
     v-model:open="showDisableConfirm" 
-    title="Disable 2FA"
-    description="Are you sure you want to disable two-factor authentication? This will make your account less secure."
+    :title="$t('Disable 2FA')"
+    :description="$t('Are you sure you want to disable two-factor authentication? This will make your account less secure.')"
     :ui="{ footer: 'justify-end' }"
   >
     <template #footer="{ close }">
-      <UButton variant="ghost" @click="close">Cancel</UButton>
+      <UButton variant="ghost" @click="close">{{ $t('Cancel') }}</UButton>
       <UButton color="error" @click="disable2FA" :loading="processing">
-        Disable 2FA
+        {{ $t('Disable 2FA') }}
       </UButton>
     </template>
   </UModal>

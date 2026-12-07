@@ -1,1 +1,1 @@
-<template><SettingsResourceSettings kind="proxy" title="Proxies" /></template>
+<template><SettingsResourceSettings kind="proxy" :title="$t('Proxies')" /></template>

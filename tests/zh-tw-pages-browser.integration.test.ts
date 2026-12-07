@@ -48,6 +48,15 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await visit('/dashboard', 'dashboard', ['剩餘天數'], ['Days left', 'with certificate data'])
     await visit('/site-audit', 'site-audit', ['健檢'], ['Bulk website audit', 'Load examples', 'Clear list'])
     await visit('/settings/general', 'settings-general', ['Trace 網址範本'], ['Trace URL template', 'Send a W3C traceparent header'])
+    // 設定內頁：點左側選單不會跳回英文；沒帶前綴的站內連結也會被補回 /zh-TW
+    await page.goto(`${base}/zh-TW/settings/general`)
+    await page.waitForLoadState('networkidle')
+    await page.locator('.settings-nav-item[href$="/settings/vulnerability-db"]').click()
+    await page.waitForURL(/\/zh-TW\/settings\/vulnerability-db/)
+    assert.match(await page.locator('.settings-content-header').innerText(), /漏洞資料庫/)
+    assert.ok(!(await page.locator('main').innerText()).includes('Deployment mode'), 'vulnerability DB page is translated')
+    await page.goto(`${base}/settings/notifications`)
+    await page.waitForURL(/\/zh-TW\/settings\/notifications/)
     assert.deepEqual(errors, [])
     await context.close()
   } finally {

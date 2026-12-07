@@ -247,36 +247,36 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
 
 </script>
 <template>
-<div class="space-y-8"><SettingsResourceSettings kind="notification" title="Notifications" />
+<div class="space-y-8"><SettingsResourceSettings kind="notification" :title="$t('Notifications')" />
 <section v-if="platformAdmin" class="section-card space-y-4">
   <div>
-    <h3 class="font-semibold text-lg">Alert delay</h3>
-    <p class="text-sm text-secondary mt-1">Wait before notifying on a DOWN state. If the monitor recovers within the delay, no alert is sent. Set 0 for immediate alerts.</p>
+    <h3 class="font-semibold text-lg">{{ $t('Alert delay') }}</h3>
+    <p class="text-sm text-secondary mt-1">{{ $t('Wait before notifying on a DOWN state. If the monitor recovers within the delay, no alert is sent. Set 0 for immediate alerts.') }}</p>
   </div>
   <div class="flex flex-wrap items-end gap-3">
-    <label class="block">Delay (minutes)
+    <label class="block">{{ $t('Delay (minutes)') }}
       <input v-model.number="alertDelay" type="number" min="0" max="1440" class="input-field mt-1 max-w-40" />
     </label>
-    <button class="btn btn-primary" @click="saveAlertDelay">Save alert delay</button>
+    <button class="btn btn-primary" @click="saveAlertDelay">{{ $t('Save alert delay') }}</button>
   </div>
 </section>
 
 <section v-if="platformAdmin" class="section-card space-y-5">
   <div>
-    <h3 class="font-semibold text-lg">TLS certificate expiry notifications</h3>
-    <p class="text-sm text-secondary mt-1">Global notification days before expiry</p>
+    <h3 class="font-semibold text-lg">{{ $t('TLS certificate expiry notifications') }}</h3>
+    <p class="text-sm text-secondary mt-1">{{ $t('Global notification days before expiry') }}</p>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <button v-for="day in tlsExpiryDays" :key="day" class="btn btn-secondary" @click="removeTlsExpiryDay(day)">{{day}} days ×</button>
-    <span v-if="!tlsExpiryDays.length" class="text-sm text-secondary">No thresholds configured.</span>
+    <button v-for="day in tlsExpiryDays" :key="day" class="btn btn-secondary" @click="removeTlsExpiryDay(day)">{{ $t('{day} days ×', { day }) }}</button>
+    <span v-if="!tlsExpiryDays.length" class="text-sm text-secondary">{{ $t('No thresholds configured.') }}</span>
   </div>
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-end">
-    <label class="block">Days
-      <input v-model.number="newTlsExpiryDay" type="number" min="1" max="365" class="input-field mt-1 max-w-xs" placeholder="e.g. 30" />
+    <label class="block">{{ $t('Days') }}
+      <input v-model.number="newTlsExpiryDay" type="number" min="1" max="365" class="input-field mt-1 max-w-xs" :placeholder="$t('e.g. 30')" />
     </label>
     <div class="flex flex-wrap gap-2">
-      <button class="btn btn-secondary" @click="addTlsExpiryDay">Add day</button>
-      <button class="btn btn-primary" @click="saveTlsExpirySettings">Save TLS settings</button>
+      <button class="btn btn-secondary" @click="addTlsExpiryDay">{{ $t('Add day') }}</button>
+      <button class="btn btn-primary" @click="saveTlsExpirySettings">{{ $t('Save TLS settings') }}</button>
     </div>
   </div>
 </section>
@@ -284,29 +284,29 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
 <section class="section-card space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h3 class="font-semibold">Channel health</h3>
-      <p class="text-sm text-secondary">{{ channels.length }} channels · {{ channels.filter(row => row.active !== false).length }} active · {{ testResults.filter(row => !row.ok).length }} failed test(s)</p>
+      <h3 class="font-semibold">{{ $t('Channel health') }}</h3>
+      <p class="text-sm text-secondary">{{ $t('{channels} channels · {active} active · {failed} failed test(s)', { channels: channels.length, active: channels.filter(row => row.active !== false).length, failed: testResults.filter(row => !row.ok).length }) }}</p>
     </div>
     <button class="btn btn-secondary" :disabled="testingAll || !channels.some(row => row.active !== false)" @click="testAllChannels">
-      {{ testingAll ? 'Testing…' : 'Test all active channels' }}
+      {{ testingAll ? $t('mcpTesting') : $t('Test all active channels') }}
     </button>
   </div>
   <div v-if="channelHealth.length" class="mt-3 overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Channel</th><th>Type</th><th>Last delivery</th><th>Delivered 24h</th><th>Failed 24h</th><th>Actions</th></tr></thead>
+      <thead><tr><th>{{ $t('Channel') }}</th><th>{{ $t('Type') }}</th><th>{{ $t('Last delivery') }}</th><th>{{ $t('Delivered 24h') }}</th><th>{{ $t('Failed 24h') }}</th><th>{{ $t('Actions') }}</th></tr></thead>
       <tbody>
         <tr v-for="row in channelHealth" :key="row.id">
           <td>{{ row.name }}</td>
           <td class="text-secondary text-sm">{{ row.type }}</td>
           <td class="text-sm">
             <span :class="row.last?.status === 'dead' ? 'text-red-400' : row.last?.status === 'delivered' ? 'text-emerald-400' : 'text-secondary'">
-              {{ row.last?.status || 'no attempts' }}
+              {{ row.last?.status || $t('no attempts') }}
             </span>
             <span v-if="row.last?.error" class="text-tertiary ml-1">· {{ row.last.error }}</span>
           </td>
           <td class="text-secondary">{{ row.delivered24h }}</td>
           <td class="text-secondary">{{ row.failed24h }}</td>
-          <td><button class="btn btn-secondary text-xs" @click="toggleChannel(row)">{{ row.active === false ? 'Enable' : 'Mute' }}</button></td>
+          <td><button class="btn btn-secondary text-xs" @click="toggleChannel(row)">{{ row.active === false ? $t('Enable') : $t('Mute') }}</button></td>
         </tr>
       </tbody>
     </table>
@@ -314,7 +314,7 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
   <div v-if="testResults.length" class="mt-3 space-y-1">
     <div v-for="row in testResults" :key="row.name" class="flex flex-wrap gap-2 text-sm">
       <span class="font-medium">{{ row.name }}</span>
-      <span :class="row.ok ? 'text-emerald-400' : 'text-red-400'">{{ row.ok ? 'OK' : 'FAIL' }}</span>
+      <span :class="row.ok ? 'text-emerald-400' : 'text-red-400'">{{ row.ok ? $t('OK') : $t('FAIL') }}</span>
       <span class="text-secondary">{{ row.message }}</span>
     </div>
   </div>
@@ -323,37 +323,37 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
 <section v-if="platformAdmin" class="section-card space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h3 class="font-semibold">{{ 'Delivery log' }}</h3>
-      <p class="text-sm text-secondary">{{ 'Recent notification attempts. Payloads and integration URLs are never shown.' }}</p>
+      <h3 class="font-semibold">{{ $t('settingsDeliveryLog') }}</h3>
+      <p class="text-sm text-secondary">{{ $t('settingsDeliveryLogHint') }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <input v-model="outboxSearch" type="search" maxlength="120" placeholder="Search monitor, channel or error" aria-label="Search delivery log" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
-      <CommonAppNativeSelect v-model="outboxEvent" class="select-field" aria-label="Filter delivery event" @change="fetchOutbox()">
-        <option value="">All events</option><option value="status">Status</option><option value="tls-expiry">TLS expiry</option><option value="response-time">Response time</option><option value="resend">Still down</option>
+      <input v-model="outboxSearch" type="search" maxlength="120" :placeholder="$t('Search monitor, channel or error')" :aria-label="$t('Search delivery log')" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
+      <CommonAppNativeSelect v-model="outboxEvent" class="select-field" :aria-label="$t('Filter delivery event')" @change="fetchOutbox()">
+        <option value="">{{ $t('All events') }}</option><option value="status">{{ $t('Status') }}</option><option value="tls-expiry">{{ $t('TLS expiry') }}</option><option value="response-time">{{ $t('Response time') }}</option><option value="resend">{{ $t('Still down') }}</option>
       </CommonAppNativeSelect>
-      <CommonAppNativeSelect v-model="outboxStatus" class="select-field" aria-label="Filter delivery status">
-        <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="dead">Failed</option>
+      <CommonAppNativeSelect v-model="outboxStatus" class="select-field" :aria-label="$t('Filter delivery status')">
+        <option value="">{{ $t('All statuses') }}</option><option value="pending">{{ $t('Pending') }}</option><option value="processing">{{ $t('Processing') }}</option><option value="delivered">{{ $t('Delivered') }}</option><option value="cancelled">{{ $t('Cancelled') }}</option><option value="dead">{{ $t('Failed') }}</option>
       </CommonAppNativeSelect>
-      <CommonAppNativeSelect v-model="logOrder" class="select-field" aria-label="Delivery log order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></CommonAppNativeSelect>
-      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" aria-label="Workspace ID filter" placeholder="Workspace ID">
-      <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">Refresh</button>
-      <button class="btn btn-secondary" @click="exportOutbox">Export CSV</button>
+      <CommonAppNativeSelect v-model="logOrder" class="select-field" :aria-label="$t('Delivery log order')"><option value="desc">{{ $t('Newest first') }}</option><option value="asc">{{ $t('Oldest first') }}</option></CommonAppNativeSelect>
+      <input v-model="outboxWorkspace" type="number" min="1" class="input-field max-w-32" :aria-label="$t('Workspace ID filter')" :placeholder="$t('Workspace ID')">
+      <button class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox()">{{ $t('Refresh') }}</button>
+      <button class="btn btn-secondary" @click="exportOutbox">{{ $t('Export CSV') }}</button>
       <button v-if="(outboxSummary.dead || 0) > 0" class="btn btn-secondary" :disabled="retryingAll || outboxLoading" @click="retryAllDead">
-        {{ retryingAll ? 'Queuing…' : `Retry failed (${Math.min(outboxSummary.dead || 0, 100)})` }}
+        {{ retryingAll ? $t('Queuing…') : $t('Retry failed ({count})', { count: Math.min(outboxSummary.dead || 0, 100) }) }}
       </button>
-      <button class="btn btn-secondary" aria-label="Copy delivery log summary" :disabled="!visibleOutbox.length" @click="copyLogSummary">Copy summary</button>
+      <button class="btn btn-secondary" :aria-label="$t('Copy delivery log summary')" :disabled="!visibleOutbox.length" @click="copyLogSummary">{{ $t('Copy summary') }}</button>
     </div>
   </div>
-  <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm" aria-label="Delivery summary">
-    <span class="badge badge-success">Delivered {{ outboxSummary.delivered || 0 }}</span>
-    <span class="badge badge-danger">Failed {{ outboxSummary.dead || 0 }}</span>
-    <span class="badge badge-warning">Pending {{ (outboxSummary.pending || 0) + (outboxSummary.processing || 0) }}</span>
-    <span class="badge">Cancelled {{ outboxSummary.cancelled || 0 }}</span>
+  <div v-if="Object.keys(outboxSummary).length" class="flex flex-wrap gap-2 my-3 text-sm" :aria-label="$t('Delivery summary')">
+    <span class="badge badge-success">{{ $t('Delivered {count}', { count: outboxSummary.delivered || 0 }) }}</span>
+    <span class="badge badge-danger">{{ $t('Failed {count}', { count: outboxSummary.dead || 0 }) }}</span>
+    <span class="badge badge-warning">{{ $t('Pending {count}', { count: (outboxSummary.pending || 0) + (outboxSummary.processing || 0) }) }}</span>
+    <span class="badge">{{ $t('Cancelled {count}', { count: outboxSummary.cancelled || 0 }) }}</span>
   </div>
   <p v-if="outboxError" role="alert" class="text-sm text-red-400">{{ outboxError }}</p>
   <div class="overflow-x-auto">
     <table class="table">
-      <thead><tr><th>Time</th><th>Workspace</th><th>Monitor</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Error</th><th>Actions</th></tr></thead>
+      <thead><tr><th>{{ $t('Time') }}</th><th>{{ $t('Workspace') }}</th><th>{{ $t('Monitor') }}</th><th>{{ $t('Channel') }}</th><th>{{ $t('Event') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Attempts') }}</th><th>{{ $t('Error') }}</th><th>{{ $t('Actions') }}</th></tr></thead>
       <tbody>
         <tr v-for="row in visibleOutbox" :key="row.id">
           <td class="text-secondary">{{ row.createdAt.slice(0, 19).replace('T', ' ') }}</td>
@@ -372,30 +372,30 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
           </td>
           <td>
             <button v-if="row.status === 'dead'" class="btn btn-secondary text-xs" :disabled="!!retryingDelivery" @click="retryDelivery(row.id)">
-              {{ retryingDelivery === row.id ? 'Queuing…' : 'Retry' }}
+              {{ retryingDelivery === row.id ? $t('Queuing…') : $t('Retry') }}
             </button>
           </td>
         </tr>
         <tr v-if="!visibleOutbox.length && !outboxLoading">
           <td colspan="9" class="text-center text-secondary py-6">
-            <p>{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace || logOrder ? 'No attempts match these filters.' : 'No delivery attempts yet.' }}</p>
-            <p class="text-xs mt-1">{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace ? 'Try clearing a filter.' : 'Use Test on a channel above, or wait for a monitor status change.' }}</p>
+            <p>{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace || logOrder ? $t('No attempts match these filters.') : $t('No delivery attempts yet.') }}</p>
+            <p class="text-xs mt-1">{{ outboxSearch || outboxStatus || outboxEvent || outboxWorkspace ? $t('Try clearing a filter.') : $t('Use Test on a channel above, or wait for a monitor status change.') }}</p>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
-  <button v-if="outboxHasMore" class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox(false)">Load more</button>
+  <button v-if="outboxHasMore" class="btn btn-secondary" :disabled="outboxLoading" @click="fetchOutbox(false)">{{ $t('Load more') }}</button>
   <div class="flex flex-wrap items-center gap-2 mt-4 border-t border-default pt-4">
-    <label class="text-sm text-toned">Cleanup finished deliveries older than
+    <label class="text-sm text-toned">{{ $t('Cleanup finished deliveries older than') }}
       <input v-model.number="cleanupDays" type="number" min="30" max="365" class="input-field w-24 ml-1" />
-      days
+      {{ $t('days') }}
     </label>
-    <button class="btn btn-secondary text-xs" @click="previewCleanup">Preview</button>
+    <button class="btn btn-secondary text-xs" @click="previewCleanup">{{ $t('Preview') }}</button>
     <button v-if="cleanupPreview !== null" class="btn btn-secondary text-xs" :disabled="!cleanupPreview || cleaning" @click="cleanupOld">
-      {{ cleaning ? 'Deleting…' : `Delete ${Math.min(cleanupPreview, 1000)} rows` }}
+      {{ cleaning ? $t('Deleting…') : $t('Delete {count} rows', { count: Math.min(cleanupPreview, 1000) }) }}
     </button>
-    <span v-if="cleanupPreview !== null" class="text-xs text-secondary">{{ cleanupPreview }} matched (max 1000 per run)</span>
+    <span v-if="cleanupPreview !== null" class="text-xs text-secondary">{{ $t('{count} matched (max 1000 per run)', { count: cleanupPreview }) }}</span>
   </div>
 </section>
 

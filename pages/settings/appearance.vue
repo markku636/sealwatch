@@ -1,6 +1,6 @@
 ﻿<template>
   <div class="section-card">
-    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Appearance</h4>
+    <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">{{ $t('Appearance') }}</h4>
 
     <form @submit.prevent="saveAppearance" class="space-y-6">
       <!-- Theme -->
@@ -12,7 +12,7 @@
             :class="theme === t.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="setTheme(t.value)">
             <span class="text-2xl">{{ t.icon }}</span>
-            <span class="text-gray-900 dark:text-white">{{ t.label }}</span>
+            <span class="text-gray-900 dark:text-white">{{ $t(t.label) }}</span>
           </button>
         </div>
       </div>
@@ -24,7 +24,7 @@
           <button v-for="color in colorOptions" :key="color.value" type="button"
             class="w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all"
             :class="primaryColor === color.value ? 'border-gray-900 dark:border-white scale-110' : 'border-transparent'"
-            :style="{ backgroundColor: color.hex }" :title="color.label"
+            :style="{ backgroundColor: color.hex }" :title="$t(color.label)"
             @click="primaryColor = color.value">
             <svg v-if="primaryColor === color.value" class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -46,11 +46,11 @@
         <div class="space-y-2">
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="uptimeDisplayStyle" type="radio" name="uptimeStyle" value="percentage" />
-            <span class="text-gray-700 dark:text-gray-300">Percentage (99.99%)</span>
+            <span class="text-gray-700 dark:text-gray-300">{{ $t('Percentage (99.99%)') }}</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input v-model="uptimeDisplayStyle" type="radio" name="uptimeStyle" value="nines" />
-            <span class="text-gray-700 dark:text-gray-300">Nines (4 nines)</span>
+            <span class="text-gray-700 dark:text-gray-300">{{ $t('Nines (4 nines)') }}</span>
           </label>
         </div>
       </div>
@@ -64,7 +64,7 @@
             class="flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all text-gray-900 dark:text-white"
             :class="heartbeatBarStyle === style.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="heartbeatBarStyle = style.value">
-            <span class="text-gray-900 dark:text-white">{{ style.label }}</span>
+            <span class="text-gray-900 dark:text-white">{{ $t(style.label) }}</span>
           </button>
         </div>
       </div>
@@ -78,7 +78,7 @@
             class="flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all text-gray-900 dark:text-white"
             :class="elapsedTimeStyle === style.value ? 'border-green-500 bg-gray-200 dark:bg-gray-700' : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'"
             @click="elapsedTimeStyle = style.value">
-            <span class="text-gray-900 dark:text-white text-sm">{{ style.label }}</span>
+            <span class="text-gray-900 dark:text-white text-sm">{{ $t(style.label) }}</span>
           </button>
         </div>
       </div>
@@ -94,7 +94,7 @@
 
       <div class="pt-4">
         <button type="submit" class="btn btn-primary" :disabled="loading">
-          {{ loading ? 'Saving...' : 'Save' }}
+          {{ loading ? $t('Saving...') : $t('Save') }}
         </button>
       </div>
     </form>

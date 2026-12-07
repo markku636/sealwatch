@@ -189,98 +189,98 @@ watch(tab, value => { if (value === 'keys') void loadKeys() })
 <template>
   <div class="space-y-6 max-w-6xl">
     <div class="card card-body">
-      <h1 class="text-xl font-semibold">Variables & Keys</h1>
-      <p class="text-sm text-secondary mt-1">Manage environment variables, secrets and API keys for {{ current?.name || 'this workspace' }} in one place.</p>
+      <h1 class="text-xl font-semibold">{{ $t('Variables & Keys') }}</h1>
+      <p class="text-sm text-secondary mt-1">{{ $t('Manage environment variables, secrets and API keys for {name} in one place.', { name: current?.name || $t('this workspace') }) }}</p>
       <div class="flex gap-2 mt-4">
-        <button class="btn btn-secondary" :class="tab === 'variables' ? 'ring-2 ring-primary' : ''" @click="tab = 'variables'">Environment variables</button>
-        <button class="btn btn-secondary" :class="tab === 'keys' ? 'ring-2 ring-primary' : ''" @click="tab = 'keys'">API keys</button>
+        <button class="btn btn-secondary" :class="tab === 'variables' ? 'ring-2 ring-primary' : ''" @click="tab = 'variables'">{{ $t('Environment variables') }}</button>
+        <button class="btn btn-secondary" :class="tab === 'keys' ? 'ring-2 ring-primary' : ''" @click="tab = 'keys'">{{ $t('API keys') }}</button>
       </div>
     </div>
 
     <div v-if="tab === 'variables'" class="card card-body space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-semibold">Environment variables</h2>
+          <h2 class="font-semibold">{{ $t('Environment variables') }}</h2>
           <p class="text-xs text-secondary mt-1">Use <code v-pre>{{name}}</code> in URLs, headers and bodies. Saved as a JSON object.</p>
         </div>
-        <CommonAppNativeSelect v-model.number="environmentId" class="field min-w-40" aria-label="Environment" @change="selectEnvironment">
+        <CommonAppNativeSelect v-model.number="environmentId" class="field min-w-40" :aria-label="$t('alertaEnvironment')" @change="selectEnvironment">
           <option v-for="item in environments" :key="item.id" :value="item.id">{{ item.name }}</option>
         </CommonAppNativeSelect>
       </div>
 
       <template v-if="canManage">
         <div class="flex justify-end">
-          <button type="button" class="text-xs text-primary hover:underline" @click="rawMode = !rawMode">{{ rawMode ? 'Use key/value editor' : 'Edit JSON directly' }}</button>
+          <button type="button" class="text-xs text-primary hover:underline" @click="rawMode = !rawMode">{{ rawMode ? $t('Use key/value editor') : $t('Edit JSON directly') }}</button>
         </div>
         <div v-if="!rawMode" class="space-y-2">
           <div v-for="(row, index) in rows" :key="index" class="flex flex-wrap gap-2">
-            <input v-model="row.key" class="field flex-1 min-w-40" placeholder="VARIABLE_NAME" :aria-label="`Variable name ${index + 1}`">
-            <input v-model="row.value" class="field flex-[2] min-w-48" placeholder="value" :aria-label="`Variable value ${index + 1}`">
-            <UButton type="button" color="neutral" variant="ghost" size="sm" @click="rows.splice(index, 1)">Remove</UButton>
+            <input v-model="row.key" class="field flex-1 min-w-40" placeholder="VARIABLE_NAME" :aria-label="$t('Variable name {n}', { n: index + 1 })">
+            <input v-model="row.value" class="field flex-[2] min-w-48" :placeholder="$t('value')" :aria-label="$t('Variable value {n}', { n: index + 1 })">
+            <UButton type="button" color="neutral" variant="ghost" size="sm" @click="rows.splice(index, 1)">{{ $t('Remove') }}</UButton>
           </div>
-          <UButton type="button" color="neutral" variant="soft" size="sm" @click="rows.push({ key: '', value: '' })">+ Add variable</UButton>
+          <UButton type="button" color="neutral" variant="soft" size="sm" @click="rows.push({ key: '', value: '' })">{{ $t('+ Add variable') }}</UButton>
         </div>
-        <textarea v-else v-model="rawJson" class="field min-h-32 w-full font-mono" aria-label="Variables JSON" spellcheck="false" />
+        <textarea v-else v-model="rawJson" class="field min-h-32 w-full font-mono" :aria-label="$t('Variables JSON')" spellcheck="false" />
 
         <div class="border-t border-current/10 pt-4">
-          <h3 class="font-medium text-sm">Secrets</h3>
+          <h3 class="font-medium text-sm">{{ $t('Secrets') }}</h3>
           <div class="flex flex-wrap gap-3 mt-2">
-            <input v-model="secretName" class="field flex-1 min-w-40" placeholder="Secret name" aria-label="Secret name">
-            <input v-model="secretValue" type="password" autocomplete="new-password" class="field flex-1 min-w-40" placeholder="Secret value" aria-label="Secret value">
+            <input v-model="secretName" class="field flex-1 min-w-40" :placeholder="$t('Secret name')" :aria-label="$t('Secret name')">
+            <input v-model="secretValue" type="password" autocomplete="new-password" class="field flex-1 min-w-40" :placeholder="$t('Secret value')" :aria-label="$t('Secret value')">
           </div>
           <div v-if="selectedEnvironment?.secretNames.length" class="flex flex-wrap gap-2 mt-3">
-            <UButton v-for="name in selectedEnvironment.secretNames" :key="name" type="button" color="neutral" variant="soft" size="sm" @click="removeSecret(name)">Remove {{ name }}</UButton>
+            <UButton v-for="name in selectedEnvironment.secretNames" :key="name" type="button" color="neutral" variant="soft" size="sm" @click="removeSecret(name)">{{ $t('Remove {name}', { name }) }}</UButton>
           </div>
         </div>
-        <UButton :loading="variablesLoading" @click="saveVariables">Save variables</UButton>
+        <UButton :loading="variablesLoading" @click="saveVariables">{{ $t('Save variables') }}</UButton>
       </template>
-      <p v-else class="text-sm text-secondary">Only workspace owners can manage variables and secrets.</p>
+      <p v-else class="text-sm text-secondary">{{ $t('Only workspace owners can manage variables and secrets.') }}</p>
     </div>
 
     <div v-else class="space-y-6">
       <div class="card card-body">
-        <h2 class="font-semibold">Workspace API keys</h2>
-        <p class="text-xs text-secondary mt-1">Scoped keys can be read-only or read/write, and can be pinned to an environment.</p>
+        <h2 class="font-semibold">{{ $t('Workspace API keys') }}</h2>
+        <p class="text-xs text-secondary mt-1">{{ $t('Scoped keys can be read-only or read/write, and can be pinned to an environment.') }}</p>
         <div class="flex flex-wrap gap-3 mt-4">
-          <input v-model="keyName" class="field flex-1 min-w-40" placeholder="Key name" aria-label="Key name">
-          <CommonAppNativeSelect v-model="keyScope" class="field" aria-label="Key scope"><option value="read">Read</option><option value="write">Read / write</option></CommonAppNativeSelect>
-          <label class="flex items-center gap-2 text-sm"><input v-model="pinEnvironment" type="checkbox"> Pin to environment</label>
-          <input v-model="keyExpiry" type="datetime-local" class="field" aria-label="Expiry">
-          <UButton @click="generateKey">Generate</UButton>
+          <input v-model="keyName" class="field flex-1 min-w-40" :placeholder="$t('Key name')" :aria-label="$t('Key name')">
+          <CommonAppNativeSelect v-model="keyScope" class="field" :aria-label="$t('Key scope')"><option value="read">{{ $t('Read') }}</option><option value="write">{{ $t('Read / write') }}</option></CommonAppNativeSelect>
+          <label class="flex items-center gap-2 text-sm"><input v-model="pinEnvironment" type="checkbox"> {{ $t('Pin to environment') }}</label>
+          <input v-model="keyExpiry" type="datetime-local" class="field" :aria-label="$t('Expiry')">
+          <UButton @click="generateKey">{{ $t('Generate') }}</UButton>
         </div>
         <div v-if="newKeyValue" class="mt-4 p-3 rounded bg-tertiary break-all text-sm">
           <code>{{ newKeyValue }}</code>
-          <UButton class="ml-2" size="xs" @click="copy(newKeyValue)">Copy</UButton>
+          <UButton class="ml-2" size="xs" @click="copy(newKeyValue)">{{ $t('Copy') }}</UButton>
         </div>
-        <div v-if="keysLoading" class="text-sm text-secondary mt-4">Loading…</div>
+        <div v-if="keysLoading" class="text-sm text-secondary mt-4">{{ $t('Loading…') }}</div>
         <div v-else class="mt-4 divide-y divide-current/10">
           <div v-for="key in apiKeys" :key="key.id" class="flex flex-wrap items-center justify-between gap-2 py-3">
             <div>
               <span class="font-medium">{{ key.name }}</span>
-              <span class="text-xs ml-2" :class="key.active ? 'text-emerald-500' : 'text-secondary'">{{ key.active ? 'Active' : 'Disabled' }}</span>
+              <span class="text-xs ml-2" :class="key.active ? 'text-emerald-500' : 'text-secondary'">{{ key.active ? $t('Active') : $t('Disabled') }}</span>
               <span class="text-xs text-secondary ml-2">{{ key.scope }} · {{ key.prefix }}…</span>
             </div>
             <div class="flex gap-2">
-              <UButton size="xs" color="neutral" variant="soft" @click="toggleKey(key)">{{ key.active ? 'Disable' : 'Enable' }}</UButton>
-              <UButton size="xs" color="error" variant="soft" @click="deleteKey(key.id)">Delete</UButton>
+              <UButton size="xs" color="neutral" variant="soft" @click="toggleKey(key)">{{ key.active ? $t('Disable') : $t('Enable') }}</UButton>
+              <UButton size="xs" color="error" variant="soft" @click="deleteKey(key.id)">{{ $t('Delete') }}</UButton>
             </div>
           </div>
-          <p v-if="!apiKeys.length" class="py-4 text-sm text-secondary">No API keys generated yet.</p>
+          <p v-if="!apiKeys.length" class="py-4 text-sm text-secondary">{{ $t('No API keys generated yet.') }}</p>
         </div>
       </div>
 
       <div class="card card-body">
-        <h2 class="font-semibold">Global API key</h2>
+        <h2 class="font-semibold">{{ $t('Global API key') }}</h2>
         <p class="text-xs text-secondary mt-1">A platform-wide <code>gk_...</code> key for integrations. Only its SHA-256 hash is stored.</p>
         <div v-if="globalValue" class="mt-4 p-3 rounded bg-tertiary break-all text-sm">
           <code>{{ globalValue }}</code>
-          <UButton class="ml-2" size="xs" @click="copy(globalValue)">Copy</UButton>
+          <UButton class="ml-2" size="xs" @click="copy(globalValue)">{{ $t('Copy') }}</UButton>
         </div>
-        <p v-else-if="globalConfigured" class="text-sm text-secondary mt-4">Configured ({{ globalPrefix }}…). Generate a new key to rotate it.</p>
-        <p v-else class="text-sm text-secondary mt-4">No global API key configured.</p>
+        <p v-else-if="globalConfigured" class="text-sm text-secondary mt-4">{{ $t('Configured ({prefix}…). Generate a new key to rotate it.', { prefix: globalPrefix }) }}</p>
+        <p v-else class="text-sm text-secondary mt-4">{{ $t('No global API key configured.') }}</p>
         <div class="flex gap-2 mt-4">
-          <UButton @click="rotateGlobalKey">{{ globalConfigured ? 'Rotate key' : 'Generate key' }}</UButton>
-          <UButton v-if="globalConfigured" color="error" variant="soft" @click="revokeGlobalKey">Revoke</UButton>
+          <UButton @click="rotateGlobalKey">{{ globalConfigured ? $t('Rotate key') : $t('Generate key') }}</UButton>
+          <UButton v-if="globalConfigured" color="error" variant="soft" @click="revokeGlobalKey">{{ $t('Revoke') }}</UButton>
         </div>
       </div>
     </div>

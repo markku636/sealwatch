@@ -139,19 +139,19 @@ async function copy(text: string, label: string) {
               {{ key.active ? $t('mcpActive') : $t('mcpDisabled') }}
             </span>
             <span class="text-xs text-gray-600 dark:text-gray-400 ml-2">
-              {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name || `env ${key.environmentId}` : $t('mcpAllEnvironments') }}
+              {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name || $t('env {id}', { id: key.environmentId }) : $t('mcpAllEnvironments') }}
             </span>
           </div>
           <label class="flex items-center gap-2 text-sm">
             {{ $t('mcpScope') }}
             <CommonAppNativeSelect
               class="input-field w-28"
-              aria-label="API key permission"
+              :aria-label="$t('API key permission')"
               :model-value="key.scope"
               @update:model-value="setScope(key, $event as 'read' | 'write')"
             >
-              <option value="read">read</option>
-              <option value="write">write</option>
+              <option value="read">{{ $t('read') }}</option>
+              <option value="write">{{ $t('write') }}</option>
             </CommonAppNativeSelect>
           </label>
         </div>

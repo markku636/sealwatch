@@ -20,7 +20,7 @@
               <NuxtLink
                 v-for="item in group.items"
                 :key="item.to"
-                :to="item.to"
+                :to="localePath(item.to)"
                 class="settings-nav-item"
                 :class="{ 'settings-nav-item-active': isActive(item.to) }"
               >
@@ -29,7 +29,7 @@
               </NuxtLink>
             </nav>
           </div>
-          <p v-if="!visibleGroups.length" class="text-xs text-secondary px-3 py-4">{{ 'No matching settings.' }}</p>
+          <p v-if="!visibleGroups.length" class="text-xs text-secondary px-3 py-4">{{ $t('No matching settings.') }}</p>
         </div>
       </div>
 
@@ -39,7 +39,7 @@
           <!-- Content Header -->
           <div v-if="currentPageTitle" class="settings-content-header">
             <div class="flex items-center gap-2 text-sm text-secondary">
-              <NuxtLink :to="localePath('/settings/general')" class="hover:text-primary">Settings</NuxtLink>
+              <NuxtLink :to="localePath('/settings/general')" class="hover:text-primary">{{ $t('Settings') }}</NuxtLink>
               <span>/</span>
               <span class="text-primary font-medium">{{ currentPageTitle }}</span>
             </div>
@@ -65,7 +65,7 @@ const route = useRoute()
 const router = useRouter()
 // template 直接呼叫 localePath，切換語系後的 re-render 會取到正確前綴。
 const localePath = useLocalePath()
-const selectedSettingsPage = computed({get:()=>route.path,set:(value:string)=>{void router.push(value)}})
+const selectedSettingsPage = computed({get:()=>barePath.value,set:(value:string)=>{void router.push(localePath(value))}})
 
 const navSearch = ref('')
 
@@ -92,10 +92,17 @@ const settingsNav = [
   { label: 'About', to: '/settings/about', icon: 'i-heroicons-information-circle' },
 ]
 
+// 去掉語系前綴（/zh-TW/settings/x → /settings/x），選單比對與標題才找得到目前頁面
+const { localeCodes, t } = (useI18n as any)()
+const barePath = computed(() => {
+  const first = route.path.split('/')[1] || ''
+  return (localeCodes?.value || []).includes(first) ? route.path.slice(first.length + 1) || '/' : route.path
+})
+
 onMounted(() => {
   // Redirect to general if accessing /settings directly
-  if (route.path === '/settings' || route.path === '/settings/') {
-    router.push('/settings/general')
+  if (barePath.value === '/settings' || barePath.value === '/settings/') {
+    router.push(localePath('/settings/general'))
   }
 })
 
@@ -117,11 +124,11 @@ const visibleGroups = computed(() => {
 })
 
 const currentPageTitle = computed(() => {
-  const item = settingsNav.find(i => i.to === route.path)
-  return item?.label || ''
+  const item = settingsNav.find(i => i.to === barePath.value)
+  return item ? t(item.label) : ''
 })
 
-const isActive = (path: string) => route.path === path
+const isActive = (path: string) => barePath.value === path
 </script>
 
 <style scoped>

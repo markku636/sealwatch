@@ -40,36 +40,36 @@ async function test(){testing.value=true;result.value='';try{
 </script>
 <template>
 <form class="space-y-4" @submit.prevent="save">
-  <p class="text-sm">Stored credentials are write-only. Leave blank to keep them, enter replacement values, or select a field to clear.</p>
-  <label v-if="kind!=='proxy'" class="block">Name<input v-model="form.name" aria-label="Name" required maxlength="200" class="input-field mt-1" /></label>
+  <p class="text-sm">{{ $t('Stored credentials are write-only. Leave blank to keep them, enter replacement values, or select a field to clear.') }}</p>
+  <label v-if="kind!=='proxy'" class="block">{{ $t('Name') }}<input v-model="form.name" :aria-label="$t('Name')" required maxlength="200" class="input-field mt-1" /></label>
   <template v-if="kind==='notification'">
-    <label class="block">Provider<CommonAppNativeSelect v-model="form.type" aria-label="Provider" class="select-field mt-1"><option v-for="value in ['webhook','discord','slack','telegram','line','email']" :key="value" :value="value">{{value}}</option><option v-if="!['webhook','discord','slack','telegram','line','email'].includes(form.type)" :value="form.type">{{form.type}} (unsupported)</option></CommonAppNativeSelect></label>
-    <p class="text-sm">Supported delivery: webhook, Discord, Slack, Telegram, LINE Messaging API and email (requires operator-configured SMTP relay). Other providers are unavailable.</p>
-    <label class="block">Test event<CommonAppNativeSelect v-model="testEvent" aria-label="Test event status" class="select-field mt-1"><option value="up">UP (recovery)</option><option value="down">DOWN (alert)</option></CommonAppNativeSelect><span class="text-xs text-secondary">DOWN sends agent instructions and alert-only content.</span></label>
-    <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" aria-label="Replace stored configuration" />Replace stored configuration</label>
+    <label class="block">{{ $t('Provider') }}<CommonAppNativeSelect v-model="form.type" :aria-label="$t('Provider')" class="select-field mt-1"><option v-for="value in ['webhook','discord','slack','telegram','line','email']" :key="value" :value="value">{{value}}</option><option v-if="!['webhook','discord','slack','telegram','line','email'].includes(form.type)" :value="form.type">{{$t('{type} (unsupported)', { type: form.type })}}</option></CommonAppNativeSelect></label>
+    <p class="text-sm">{{ $t('Supported delivery: webhook, Discord, Slack, Telegram, LINE Messaging API and email (requires operator-configured SMTP relay). Other providers are unavailable.') }}</p>
+    <label class="block">{{ $t('Test event') }}<CommonAppNativeSelect v-model="testEvent" :aria-label="$t('Test event status')" class="select-field mt-1"><option value="up">{{ $t('UP (recovery)') }}</option><option value="down">{{ $t('DOWN (alert)') }}</option></CommonAppNativeSelect><span class="text-xs text-secondary">{{ $t('DOWN sends agent instructions and alert-only content.') }}</span></label>
+    <label v-if="editing" class="flex gap-2"><input v-model="replaceConfig" type="checkbox" :aria-label="$t('Replace stored configuration')" />{{ $t('Replace stored configuration') }}</label>
     <fieldset v-if="replaceConfig" class="space-y-3">
       <label v-for="field in configFields" :key="field[0]" class="block">{{field[1]}}<input v-model="form.config[field[0]!]" :aria-label="field[1]" :type="/token/i.test(field[0]!)?'password':'text'" :placeholder="configPlaceholder(field[0]!)" autocomplete="off" maxlength="8192" class="input-field mt-1" /></label>
       <p v-if="form.type==='discord'" class="text-xs text-secondary">Agent instruction 只在 DOWN 告警出現；Message content 可放 @提及；Monitor URL base 會把監測 ID 變成可點擊標題。</p>
-      <label v-if="form.type==='discord'" class="flex gap-2 text-sm"><input v-model="form.config.mentionEveryone" type="checkbox" aria-label="Allow everyone mention" />Allow @everyone / @here (off by default)</label>
-      <label v-if="form.type==='webhook'" class="block">Headers (JSON)<textarea v-model="headers" aria-label="Headers (JSON)" class="input-field mt-1" rows="3" maxlength="32768" /></label>
+      <label v-if="form.type==='discord'" class="flex gap-2 text-sm"><input v-model="form.config.mentionEveryone" type="checkbox" :aria-label="$t('Allow everyone mention')" />Allow @everyone / @here (off by default)</label>
+      <label v-if="form.type==='webhook'" class="block">{{ $t('Headers (JSON)') }}<textarea v-model="headers" :aria-label="$t('Headers (JSON)')" class="input-field mt-1" rows="3" maxlength="32768" /></label>
     </fieldset>
   </template>
   <template v-if="kind==='proxy'">
-    <label class="block">Protocol<CommonAppNativeSelect v-model="form.protocol" aria-label="Protocol" class="select-field"><option v-for="value in ['http','https','socks','socks5']" :value="value">{{value}}</option></CommonAppNativeSelect></label>
-    <label class="block">Port<input v-model.number="form.port" aria-label="Port" type="number" min="1" max="65535" class="input-field" /></label>
-    <label class="flex gap-2"><input v-model="form.auth" type="checkbox" />Authentication</label>
+    <label class="block">{{ $t('Protocol') }}<CommonAppNativeSelect v-model="form.protocol" :aria-label="$t('Protocol')" class="select-field"><option v-for="value in ['http','https','socks','socks5']" :value="value">{{value}}</option></CommonAppNativeSelect></label>
+    <label class="block">{{ $t('Port') }}<input v-model.number="form.port" :aria-label="$t('Port')" type="number" min="1" max="65535" class="input-field" /></label>
+    <label class="flex gap-2"><input v-model="form.auth" type="checkbox" />{{ $t('Authentication') }}</label>
   </template>
-  <label v-if="kind==='dockerHost'" class="block">Connection type<CommonAppNativeSelect v-model="form.dockerType" aria-label="Connection type" class="select-field"><option value="socket">Socket</option><option value="tcp">TCP</option></CommonAppNativeSelect></label>
+  <label v-if="kind==='dockerHost'" class="block">{{ $t('Connection type') }}<CommonAppNativeSelect v-model="form.dockerType" :aria-label="$t('Connection type')" class="select-field"><option value="socket">{{ $t('Socket') }}</option><option value="tcp">TCP</option></CommonAppNativeSelect></label>
   <template v-if="kind!=='notification'">
     <div v-for="field in secretFields" :key="field">
-      <label class="block">{{field}}<input v-model="form[field]" :aria-label="field" :type="field==='password'?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" :placeholder="resource?.configured?.[field]?'Configured — leave blank to preserve':''" /></label>
-      <label v-if="editing" class="flex gap-2 text-sm"><input v-model="clear" type="checkbox" :value="field" :aria-label="'Clear '+field" />Clear {{field}} <span v-if="resource?.configured?.[field]">(configured)</span></label>
+      <label class="block">{{field}}<input v-model="form[field]" :aria-label="field" :type="field==='password'?'password':'text'" autocomplete="off" maxlength="8192" class="input-field mt-1" :placeholder="resource?.configured?.[field]?$t('Configured — leave blank to preserve'):''" /></label>
+      <label v-if="editing" class="flex gap-2 text-sm"><input v-model="clear" type="checkbox" :value="field" :aria-label="$t('Clear {field}', { field })" />{{ $t('Clear {field}', { field }) }} <span v-if="resource?.configured?.[field]">{{ $t('(configured)') }}</span></label>
     </div>
   </template>
-  <label v-if="editing&&kind==='notification'" class="flex gap-2"><input v-model="clear" type="checkbox" value="config" aria-label="Clear config" />Clear stored configuration <span v-if="resource?.configured?.config">(configured)</span></label>
-  <label class="flex gap-2"><input v-model="form.active" type="checkbox" aria-label="Active" />Active</label>
-  <label v-if="kind==='notification'||kind==='proxy'" class="flex gap-2"><input v-model="form.isDefault" type="checkbox" />Default for this workspace</label>
+  <label v-if="editing&&kind==='notification'" class="flex gap-2"><input v-model="clear" type="checkbox" value="config" :aria-label="$t('Clear config')" />{{ $t('Clear stored configuration') }} <span v-if="resource?.configured?.config">{{ $t('(configured)') }}</span></label>
+  <label class="flex gap-2"><input v-model="form.active" type="checkbox" :aria-label="$t('Active')" />{{ $t('Active') }}</label>
+  <label v-if="kind==='notification'||kind==='proxy'" class="flex gap-2"><input v-model="form.isDefault" type="checkbox" />{{ $t('Default for this workspace') }}</label>
   <p v-if="result" role="status">{{result}}</p>
-  <div class="flex flex-wrap gap-2"><button class="btn btn-primary" type="submit" :disabled="loading">Save resource</button><button v-if="kind!=='proxy'" class="btn btn-secondary" type="button" :disabled="testing||loading" @click="test">{{testing?'Testing…':'Test connection'}}</button><button class="btn btn-secondary" type="button" @click="emit('cancel')">Cancel</button></div>
+  <div class="flex flex-wrap gap-2"><button class="btn btn-primary" type="submit" :disabled="loading">{{ $t('Save resource') }}</button><button v-if="kind!=='proxy'" class="btn btn-secondary" type="button" :disabled="testing||loading" @click="test">{{testing?$t('mcpTesting'):$t('Test connection')}}</button><button class="btn btn-secondary" type="button" @click="emit('cancel')">{{ $t('Cancel') }}</button></div>
 </form>
 </template>

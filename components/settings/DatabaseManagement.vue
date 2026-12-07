@@ -1,25 +1,25 @@
 <template>
   <div class="shadow-box">
-    <h4 class="mb-4">Database Management</h4>
+    <h4 class="mb-4">{{ $t('Database Management') }}</h4>
 
     <!-- Database Info -->
     <div class="info-box mb-4">
-      <h5 class="mb-3">Database Information</h5>
+      <h5 class="mb-3">{{ $t('Database Information') }}</h5>
       <div class="row">
         <div class="col-6 mb-2">
-          <span class="text-muted">Type:</span>
+          <span class="text-muted">{{ $t('Type:') }}</span>
           <code class="ms-2">{{ dbInfo.type }}</code>
         </div>
         <div class="col-6 mb-2">
-          <span class="text-muted">Size:</span>
+          <span class="text-muted">{{ $t('Size:') }}</span>
           <code class="ms-2">{{ formatSize(dbInfo.size) }}</code>
         </div>
         <div class="col-6 mb-2">
-          <span class="text-muted">Monitors:</span>
+          <span class="text-muted">{{ $t('Monitors:') }}</span>
           <code class="ms-2">{{ dbInfo.monitors }}</code>
         </div>
         <div class="col-6 mb-2">
-          <span class="text-muted">Heartbeats:</span>
+          <span class="text-muted">{{ $t('Heartbeats:') }}</span>
           <code class="ms-2">{{ formatNumber(dbInfo.heartbeats) }}</code>
         </div>
       </div>
@@ -27,35 +27,35 @@
 
     <!-- Shrink Database -->
     <div class="mb-4">
-      <h5>Shrink Database</h5>
+      <h5>{{ $t('Shrink Database') }}</h5>
       <p class="text-muted small">
-        Reclaim disk space by removing unused space from the database.
+        {{ $t('Reclaim disk space by removing unused space from the database.') }}
       </p>
       <button class="btn btn-outline-secondary" :disabled="isShrinking" @click="shrinkDatabase">
         <span v-if="isShrinking" class="spinner-border spinner-border-sm me-1"></span>
         <i v-else class="fas fa-compress me-1"></i>
-        Shrink Database
+        {{ $t('Shrink Database') }}
       </button>
     </div>
 
     <!-- Export Data -->
     <div class="mb-4">
-      <h5>Export Data</h5>
+      <h5>{{ $t('Export Data') }}</h5>
       <p class="text-muted small">
-        Export all monitors and settings as a JSON backup file.
+        {{ $t('Export all monitors and settings as a JSON backup file.') }}
       </p>
       <button class="btn btn-outline-secondary" :disabled="isExporting" @click="exportData">
         <span v-if="isExporting" class="spinner-border spinner-border-sm me-1"></span>
         <i v-else class="fas fa-download me-1"></i>
-        Export
+        {{ $t('Export') }}
       </button>
     </div>
 
     <!-- Import Data -->
     <div class="mb-4">
-      <h5>Import Data</h5>
+      <h5>{{ $t('Import Data') }}</h5>
       <p class="text-muted small">
-        Import monitors and settings from a backup file.
+        {{ $t('Import monitors and settings from a backup file.') }}
       </p>
       <div class="d-flex align-items-center gap-2">
         <input
@@ -68,7 +68,7 @@
         <button class="btn btn-outline-secondary" :disabled="isImporting" @click="triggerFileInput">
           <span v-if="isImporting" class="spinner-border spinner-border-sm me-1"></span>
           <i v-else class="fas fa-upload me-1"></i>
-          Import
+          {{ $t('Import') }}
         </button>
         <span v-if="selectedFile" class="text-muted small">
           {{ selectedFile.name }}
@@ -79,76 +79,76 @@
     <!-- Danger Zone -->
     <div class="danger-zone">
       <h5 class="text-danger mb-3">
-        <i class="fas fa-exclamation-triangle me-1"></i> Danger Zone
+        <i class="fas fa-exclamation-triangle me-1"></i> {{ $t('Danger Zone') }}
       </h5>
 
       <!-- Clear Heartbeats -->
       <div class="danger-item mb-3">
-        <h6>Clear All Heartbeats</h6>
+        <h6>{{ $t('Clear All Heartbeats') }}</h6>
         <p class="text-muted small mb-2">
-          Delete all heartbeat history. Monitor configurations will be kept.
+          {{ $t('Delete all heartbeat history. Monitor configurations will be kept.') }}
         </p>
         <div class="input-group" style="max-width: 300px;">
           <input
             v-model="clearHeartbeatsConfirm"
             type="text"
             class="form-control"
-            placeholder='Type "DELETE" to confirm'
+            :placeholder='$t("Type \"DELETE\" to confirm")'
           />
           <button
             class="btn btn-outline-danger"
             :disabled="clearHeartbeatsConfirm !== 'DELETE' || !!historyJob && historyJob.status !== 'completed'"
             @click="clearHeartbeats"
           >
-            Clear
+            {{ $t('Clear') }}
           </button>
         </div>
       </div>
 
-      <p v-if="historyJob" role="status">History job: {{ historyJob.status }} · {{ historyJob.processedMonitors }} monitors · {{ historyJob.deletedRows }} rows removed. Current status is retained.</p>
+      <p v-if="historyJob" role="status">{{ $t('History job: {status} · {monitors} monitors · {rows} rows removed. Current status is retained.', { status: historyJob.status, monitors: historyJob.processedMonitors, rows: historyJob.deletedRows }) }}</p>
 
       <!-- Clear Statistics -->
       <div class="danger-item mb-3">
-        <h6>Clear All Statistics</h6>
+        <h6>{{ $t('Clear All Statistics') }}</h6>
         <p class="text-muted small mb-2">
-          Delete all uptime statistics and daily aggregates.
+          {{ $t('Delete all uptime statistics and daily aggregates.') }}
         </p>
         <div class="input-group" style="max-width: 300px;">
           <input
             v-model="clearStatsConfirm"
             type="text"
             class="form-control"
-            placeholder='Type "DELETE" to confirm'
+            :placeholder='$t("Type \"DELETE\" to confirm")'
           />
           <button
             class="btn btn-outline-danger"
             :disabled="clearStatsConfirm !== 'DELETE'"
             @click="clearStatistics"
           >
-            Clear
+            {{ $t('Clear') }}
           </button>
         </div>
       </div>
 
       <!-- Clear All Data -->
       <div class="danger-item danger-critical">
-        <h6 class="text-danger">Clear All Data</h6>
+        <h6 class="text-danger">{{ $t('Clear All Data') }}</h6>
         <p class="text-muted small mb-2">
-          Delete ALL data including monitors, notifications, and settings. This cannot be undone!
+          {{ $t('Delete ALL data including monitors, notifications, and settings. This cannot be undone!') }}
         </p>
         <div class="input-group" style="max-width: 350px;">
           <input
             v-model="clearAllConfirm"
             type="text"
             class="form-control"
-            placeholder='Type "DELETE ALL" to confirm'
+            :placeholder='$t("Type \"DELETE ALL\" to confirm")'
           />
           <button
             class="btn btn-danger"
             :disabled="clearAllConfirm !== 'DELETE ALL'"
             @click="clearAllData"
           >
-            Clear All
+            {{ $t('Clear All') }}
           </button>
         </div>
       </div>

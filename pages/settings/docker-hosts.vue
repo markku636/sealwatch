@@ -1,1 +1,1 @@
-<template><SettingsResourceSettings kind="dockerHost" title="Docker Hosts" /></template>
+<template><SettingsResourceSettings kind="dockerHost" :title="$t('Docker Hosts')" /></template>

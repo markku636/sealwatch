@@ -71,68 +71,68 @@ function clearImportFile() {
   <div class="space-y-6">
     <!-- Export Section -->
     <div class="section-card">
-      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Export Backup</h5>
-      <p class="text-gray-600 dark:text-gray-400 mb-4">Export all your monitors, notifications, status pages, and settings to a JSON file.</p>
+      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{{ $t('Export Backup') }}</h5>
+      <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('Export all your monitors, notifications, status pages, and settings to a JSON file.') }}</p>
       <div class="alert alert-info mb-4">
-        The backup file will include: Monitors, Notifications, Status Pages, Maintenances, Proxies, Docker Hosts
+        {{ $t('The backup file will include: Monitors, Notifications, Status Pages, Maintenances, Proxies, Docker Hosts') }}
       </div>
       <button class="btn btn-primary" :disabled="isExporting" @click="exportBackup">
-        {{ isExporting ? 'Exporting...' : 'Export Backup' }}
+        {{ isExporting ? $t('Exporting...') : $t('Export Backup') }}
       </button>
     </div>
 
     <!-- Import Section -->
     <div class="section-card">
-      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Import Backup</h5>
-      <p class="text-gray-600 dark:text-gray-400 mb-4">Restore your data from a previously exported backup file.</p>
+      <h5 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{{ $t('Import Backup') }}</h5>
+      <p class="text-gray-600 dark:text-gray-400 mb-4">{{ $t('Restore your data from a previously exported backup file.') }}</p>
       
       <input ref="fileInput" type="file" accept=".json" class="hidden" @change="handleFileSelect" />
       
       <div v-if="!importFile" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors" @click="selectFile">
-        <p class="text-gray-600 dark:text-gray-400">Click to select a backup file (.json)</p>
+        <p class="text-gray-600 dark:text-gray-400">{{ $t('Click to select a backup file (.json)') }}</p>
       </div>
       
       <div v-else class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg mb-4">
         <div class="flex justify-between items-center">
           <span class="text-gray-900 dark:text-white">{{ importFile.name }}</span>
-          <button class="text-red-400 hover:text-red-300" @click="clearImportFile">Remove</button>
+          <button class="text-red-400 hover:text-red-300" @click="clearImportFile">{{ $t('Remove') }}</button>
         </div>
       </div>
 
       <div v-if="importFile" class="space-y-3 mb-4">
-        <h6 class="text-gray-900 dark:text-white font-medium">Import Options</h6>
+        <h6 class="text-gray-900 dark:text-white font-medium">{{ $t('Import Options') }}</h6>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.overwrite" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Overwrite existing data</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Overwrite existing data') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importMonitors" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Monitors</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Monitors') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importNotifications" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Notifications</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Notifications') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importStatusPages" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Status Pages</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Status Pages') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importMaintenances" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Maintenance windows</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Maintenance windows') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importProxies" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Proxies</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Proxies') }}</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
           <input v-model="importOptions.importDockerHosts" type="checkbox" />
-          <span class="text-gray-700 dark:text-gray-300">Import Docker Hosts</span>
+          <span class="text-gray-700 dark:text-gray-300">{{ $t('Import Docker Hosts') }}</span>
         </label>
       </div>
 
       <button v-if="importFile" class="btn btn-primary" :disabled="isImporting" @click="importBackup">
-        {{ isImporting ? 'Importing...' : 'Import Backup' }}
+        {{ isImporting ? $t('Importing...') : $t('Import Backup') }}
       </button>
     </div>
   </div>

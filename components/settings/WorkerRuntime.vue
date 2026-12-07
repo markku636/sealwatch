@@ -106,66 +106,66 @@ function usage(row: RuntimeInstance) {
   <section class="section-card runtime" aria-labelledby="runtime-title">
     <div class="runtime-header">
       <div>
-        <h3 id="runtime-title" class="runtime-title">Runtime topology</h3>
-        <p class="runtime-subtitle">Live view of API and worker Pods. Refreshes every {{ REFRESH_MS / 1000 }} seconds.</p>
+        <h3 id="runtime-title" class="runtime-title">{{ $t('Runtime topology') }}</h3>
+        <p class="runtime-subtitle">{{ $t('Live view of API and worker Pods. Refreshes every {seconds} seconds.', { seconds: REFRESH_MS / 1000 }) }}</p>
       </div>
-      <button class="btn btn-secondary" :disabled="loading" @click="refresh">{{ loading ? 'Refreshing…' : 'Refresh' }}</button>
+      <button class="btn btn-secondary" :disabled="loading" @click="refresh">{{ loading ? $t('Refreshing…') : $t('Refresh') }}</button>
     </div>
 
     <p v-if="message" role="alert" class="runtime-alert">{{ message }}</p>
 
     <template v-if="value">
-      <div class="runtime-flow" role="group" aria-label="Request and check flow">
+      <div class="runtime-flow" role="group" :aria-label="$t('Request and check flow')">
         <div class="flow-box">
           <span class="flow-label-row"><span class="flow-label">API</span><CommonRuntimeHint kind="api" /></span>
           <strong class="flow-value">{{ value.summary.api }}</strong>
-          <span class="flow-unit">{{ value.summary.api === 1 ? 'instance' : 'instances' }}</span>
-          <p class="flow-note">Serve the UI, REST API and live updates. Never run checks.</p>
+          <span class="flow-unit">{{ value.summary.api === 1 ? $t('instance') : $t('instances') }}</span>
+          <p class="flow-note">{{ $t('Serve the UI, REST API and live updates. Never run checks.') }}</p>
         </div>
         <div class="flow-arrow" aria-hidden="true">→</div>
         <div class="flow-box flow-box-queue">
-          <span class="flow-label">PostgreSQL queue</span>
+          <span class="flow-label">{{ $t('PostgreSQL queue') }}</span>
           <strong class="flow-value">{{ value.queue.due }}</strong>
-          <span class="flow-unit">due now · {{ value.queue.scheduled }} active monitors</span>
-          <p class="flow-note">Shared by every worker. Each monitor is leased to one worker at a time.</p>
+          <span class="flow-unit">{{ $t('due now · {count} active monitors', { count: value.queue.scheduled }) }}</span>
+          <p class="flow-note">{{ $t('Shared by every worker. Each monitor is leased to one worker at a time.') }}</p>
         </div>
         <div class="flow-arrow" aria-hidden="true">←</div>
         <div class="flow-box">
-          <span class="flow-label-row"><span class="flow-label">Workers</span><CommonRuntimeHint kind="worker" /></span>
+          <span class="flow-label-row"><span class="flow-label">{{ $t('Workers') }}</span><CommonRuntimeHint kind="worker" /></span>
           <strong class="flow-value">{{ value.summary.workers }}</strong>
-          <span class="flow-unit">{{ value.summary.workers === 1 ? 'instance' : 'instances' }}<template v-if="slotFormula"> · {{ slotFormula }} slots</template></span>
-          <p class="flow-note">{{ value.summary.inflight }} of {{ value.summary.slots }} check slots in use.</p>
+          <span class="flow-unit">{{ value.summary.workers === 1 ? $t('instance') : $t('instances') }}<template v-if="slotFormula"> · {{ $t('{slots} slots', { slots: slotFormula }) }}</template></span>
+          <p class="flow-note">{{ $t('{inflight} of {slots} check slots in use.', { inflight: value.summary.inflight, slots: value.summary.slots }) }}</p>
         </div>
       </div>
 
       <p class="runtime-answer" role="status">{{ answer }}</p>
 
       <dl class="runtime-stats">
-        <div><dt><span class="flow-label-row">Check slots in use <CommonRuntimeHint kind="slots" /></span></dt><dd>{{ value.summary.inflight }} / {{ value.summary.slots }}</dd></div>
-        <div><dt>Oldest waiting check</dt><dd>{{ duration(value.queue.oldestDueMs) }}</dd></div>
-        <div><dt>Kubernetes nodes</dt><dd>{{ value.summary.nodes || '—' }}</dd></div>
-        <div><dt>Notification outbox</dt><dd>{{ value.outbox.pending }} pending<template v-if="value.outbox.dead"> · <span class="text-danger">{{ value.outbox.dead }} failed</span></template></dd></div>
+        <div><dt><span class="flow-label-row">{{ $t('Check slots in use') }} <CommonRuntimeHint kind="slots" /></span></dt><dd>{{ value.summary.inflight }} / {{ value.summary.slots }}</dd></div>
+        <div><dt>{{ $t('Oldest waiting check') }}</dt><dd>{{ duration(value.queue.oldestDueMs) }}</dd></div>
+        <div><dt>{{ $t('Kubernetes nodes') }}</dt><dd>{{ value.summary.nodes || '—' }}</dd></div>
+        <div><dt>{{ $t('Notification outbox') }}</dt><dd>{{ $t('{count} pending', { count: value.outbox.pending }) }}<template v-if="value.outbox.dead"> · <span class="text-danger">{{ $t('{count} failed', { count: value.outbox.dead }) }}</span></template></dd></div>
       </dl>
 
-      <h4 class="runtime-section-title">Workers <span class="count">{{ workers.length }}</span></h4>
+      <h4 class="runtime-section-title">{{ $t('Workers') }} <span class="count">{{ workers.length }}</span></h4>
       <div class="overflow-auto">
         <table class="table runtime-table">
-          <thead><tr><th>Pod</th><th>Node</th><th><span class="flow-label-row">Slots in use <CommonRuntimeHint kind="slots" /></span></th><th class="num">Checks done</th><th class="num">Failures</th><th>Last seen</th></tr></thead>
+          <thead><tr><th>{{ $t('Pod') }}</th><th>{{ $t('Node') }}</th><th><span class="flow-label-row">{{ $t('Slots in use') }} <CommonRuntimeHint kind="slots" /></span></th><th class="num">{{ $t('Checks done') }}</th><th class="num">{{ $t('Failures') }}</th><th>{{ $t('Last seen') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in workers" :key="row.instanceId">
-              <td><span class="mono" :title="row.instanceId">{{ podName(row) }}</span><span v-if="row.role === 'all'" class="role-tag">API + worker</span></td>
+              <td><span class="mono" :title="row.instanceId">{{ podName(row) }}</span><span v-if="row.role === 'all'" class="role-tag">{{ $t('API + worker') }}</span></td>
               <td class="mono">{{ row.node || '—' }}</td>
               <td>
-                <div class="slots" :aria-label="`${row.inflight} of ${row.concurrency} slots in use`">
+                <div class="slots" :aria-label="$t('{inflight} of {concurrency} slots in use', { inflight: row.inflight, concurrency: row.concurrency })">
                   <div class="slots-bar"><div class="slots-fill" :style="{ width: usage(row) + '%' }" /></div>
                   <span>{{ row.inflight }} / {{ row.concurrency }}</span>
                 </div>
               </td>
               <td class="num">{{ row.completed }}</td>
               <td class="num" :class="{ 'text-danger': row.failures }">{{ row.failures }}</td>
-              <td :title="`Started ${new Date(row.startedAt).toLocaleString()}`">{{ ago(row.lastSeen) }}</td>
+              <td :title="$t('Started {time}', { time: new Date(row.startedAt).toLocaleString() })">{{ ago(row.lastSeen) }}</td>
             </tr>
-            <tr v-if="!workers.length"><td colspan="6" class="empty">No running worker.</td></tr>
+            <tr v-if="!workers.length"><td colspan="6" class="empty">{{ $t('No running worker.') }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -173,25 +173,25 @@ function usage(row: RuntimeInstance) {
       <h4 class="runtime-section-title">API <span class="count">{{ apis.length }}</span></h4>
       <div class="overflow-auto">
         <table class="table runtime-table">
-          <thead><tr><th>Pod</th><th>Node</th><th>Release</th><th>Started</th><th>Last seen</th></tr></thead>
+          <thead><tr><th>{{ $t('Pod') }}</th><th>{{ $t('Node') }}</th><th>{{ $t('Release') }}</th><th>{{ $t('Started') }}</th><th>{{ $t('Last seen') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in apis" :key="row.instanceId">
-              <td><span class="mono" :title="row.instanceId">{{ podName(row) }}</span><span v-if="row.role === 'all'" class="role-tag">API + worker</span></td>
+              <td><span class="mono" :title="row.instanceId">{{ podName(row) }}</span><span v-if="row.role === 'all'" class="role-tag">{{ $t('API + worker') }}</span></td>
               <td class="mono">{{ row.node || '—' }}</td>
               <td class="mono">{{ row.release || '—' }}</td>
               <td :title="new Date(row.startedAt).toLocaleString()">{{ ago(row.startedAt) }}</td>
               <td :title="new Date(row.lastSeen).toLocaleString()">{{ ago(row.lastSeen) }}</td>
             </tr>
-            <tr v-if="!apis.length"><td colspan="5" class="empty">No running API instance.</td></tr>
+            <tr v-if="!apis.length"><td colspan="5" class="empty">{{ $t('No running API instance.') }}</td></tr>
           </tbody>
         </table>
       </div>
 
       <details v-if="stopped.length" class="runtime-stopped">
-        <summary>Stopped in the last 24 hours ({{ stopped.length }}) — old Pods from restarts and rollouts</summary>
+        <summary>{{ $t('Stopped in the last 24 hours ({count}) — old Pods from restarts and rollouts', { count: stopped.length }) }}</summary>
         <div class="overflow-auto">
           <table class="table runtime-table">
-            <thead><tr><th>Pod</th><th>Role</th><th>Node</th><th>State</th><th>Last seen</th></tr></thead>
+            <thead><tr><th>{{ $t('Pod') }}</th><th>{{ $t('Role') }}</th><th>{{ $t('Node') }}</th><th>{{ $t('State') }}</th><th>{{ $t('Last seen') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in stopped" :key="row.instanceId">
                 <td class="mono" :title="row.instanceId">{{ podName(row) }}</td>
@@ -206,9 +206,9 @@ function usage(row: RuntimeInstance) {
       </details>
 
       <p class="runtime-footnote">
-        Scheduled check types: HTTP, keyword and JSON query.
+        {{ $t('Scheduled check types: HTTP, keyword and JSON query.') }}
         <template v-if="value.unsupported.length">
-          Active monitors of other types are stored but not scheduled:
+          {{ $t('Active monitors of other types are stored but not scheduled:') }}
           {{ value.unsupported.map(row => `${row.type} (${row.count})`).join(', ') }}.
         </template>
       </p>
