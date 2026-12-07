@@ -1,0 +1,42 @@
+<template>
+  <div class="lab-metrics" data-testid="lab-metrics">
+    <div class="flex items-baseline justify-between gap-2 mb-2">
+      <h4 class="text-sm font-semibold">{{ $t('Real-browser lab metrics') }}</h4>
+      <span class="text-xs text-tertiary">{{ $t('{requests} requests · {weight} KB ({third} KB third-party)', { requests: lab.requests, weight: kb(lab.transferBytes), third: kb(lab.thirdPartyBytes) }) }}</span>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div v-for="tile in tiles" :key="tile.id" class="lab-tile" :class="tile.rating ? `lab-${tile.rating}` : ''" :data-testid="`lab-${tile.id}`">
+        <div class="text-xs text-toned">{{ $t(tile.label) }}</div>
+        <div class="text-lg font-semibold">{{ tile.text }}</div>
+        <div v-if="tile.rating" class="text-xs">{{ ratingLabel(tile.rating) }}</div>
+      </div>
+    </div>
+    <p v-if="lab.blockedRequests" class="text-xs text-tertiary mt-1">{{ $t('{count} requests to private addresses were blocked during the measurement.', { count: lab.blockedRequests }) }}</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { rateLab, type LabMetrics, type LabRating } from '#shared/lab-metrics'
+
+const props = defineProps<{ lab: LabMetrics }>()
+const { t } = (useI18n as any)()
+const ms = (value: number | null) => value == null ? '—' : value >= 1000 ? `${Math.round(value / 100) / 10} s` : `${value} ms`
+const kb = (bytes: number) => Math.round(bytes / 1024)
+const tiles = computed(() => [
+  { id: 'lcp', label: 'Largest Contentful Paint', text: ms(props.lab.lcpMs), rating: rateLab('lcpMs', props.lab.lcpMs) },
+  { id: 'cls', label: 'Cumulative Layout Shift', text: props.lab.cls == null ? '—' : String(props.lab.cls), rating: rateLab('cls', props.lab.cls) },
+  { id: 'tbt', label: 'Total Blocking Time', text: ms(props.lab.tbtMs), rating: rateLab('tbtMs', props.lab.tbtMs) },
+  { id: 'fcp', label: 'First Contentful Paint', text: ms(props.lab.fcpMs), rating: rateLab('fcpMs', props.lab.fcpMs) },
+])
+function ratingLabel(rating: LabRating): string {
+  return rating === 'good' ? t('Good') : rating === 'poor' ? t('Poor') : t('Needs improvement')
+}
+</script>
+
+<style scoped>
+.lab-tile { border: 1px solid var(--ui-border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.lab-good { border-color: color-mix(in srgb, var(--ui-success) 50%, transparent); color: var(--ui-success); }
+.lab-needs-improvement { border-color: color-mix(in srgb, var(--ui-warning) 60%, transparent); color: var(--ui-warning); }
+.lab-poor { border-color: color-mix(in srgb, var(--ui-error) 60%, transparent); color: var(--ui-error); }
+.lab-tile .text-toned { color: var(--ui-text-toned); }
+</style>

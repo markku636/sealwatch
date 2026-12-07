@@ -21,6 +21,9 @@ export interface CompareAudit {
   /** 分類分數（shared/audit-insights.ts；舊報告沒有）。 */
   insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
   /** C5：資源組成（只數 HTML 標籤）。 */
+  /** L1：真瀏覽器量測（選填）。 */
+  lab?: { lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
+  labError?: string
   composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }
 
@@ -66,7 +69,7 @@ export interface CompareUptime { monitorName: string; uptime: number | null; avg
 export type CompareDirection = 'higher' | 'lower' | 'status' | 'none'
 
 export interface CompareCell { text: string; value: number | null; isBest: boolean; isWorst: boolean; differsFromBaseline: boolean }
-export interface CompareRow { id: string; section: 'summary' | 'uptime' | 'categories' | 'composition' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
+export interface CompareRow { id: string; section: 'summary' | 'uptime' | 'lab' | 'categories' | 'composition' | 'audit' | 'seo' | 'security' | 'technology'; label: string; direction: CompareDirection; cells: CompareCell[] }
 
 const STATUS_RANK: Record<string, number> = { pass: 3, warn: 2, skip: 1, fail: 0 }
 const SEVERE = new Set(['high', 'critical'])
@@ -152,6 +155,20 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     rows.push(makeRow('uptime-30d', 'uptime', 'Uptime (30 days)', 'higher', sites.map(s => s.uptime?.uptime != null ? { text: `${s.uptime.uptime}%`, value: s.uptime.uptime } : { text: '—', value: null }), baseline))
     rows.push(makeRow('uptime-downtime', 'uptime', 'Downtime (30 days)', 'lower', sites.map(s => s.uptime && s.uptime.uptime != null ? { text: s.uptime.downtimeMs ? minutes(s.uptime.downtimeMs) : '0', value: s.uptime.downtimeMs } : { text: '—', value: null }), baseline))
     rows.push(makeRow('uptime-ping', 'uptime', 'Avg response (30 days)', 'lower', sites.map(s => numberCell(s.uptime?.avgPing, ' ms')), baseline))
+  }
+
+  // L1：真瀏覽器量測（Core Web Vitals，參考 PageSpeed Insights 的 lab data）
+  if (sites.some(s => s.audit?.lab)) {
+    const lab = (id: string, label: string, pick: (m: NonNullable<CompareAudit['lab']>) => { text: string; value: number | null }) =>
+      rows.push(makeRow(`lab-${id}`, 'lab', label, 'lower', sites.map(s => s.audit?.lab ? pick(s.audit.lab) : { text: s.audit?.labError ? 'error' : '—', value: null }), baseline))
+    const ms = (value: number | null) => value == null ? { text: '—', value: null } : { text: value >= 1000 ? `${Math.round(value / 100) / 10} s` : `${value} ms`, value }
+    lab('lcp', 'Largest Contentful Paint', m => ms(m.lcpMs))
+    lab('cls', 'Cumulative Layout Shift', m => m.cls == null ? { text: '—', value: null } : { text: String(m.cls), value: m.cls })
+    lab('tbt', 'Total Blocking Time', m => ms(m.tbtMs))
+    lab('fcp', 'First Contentful Paint', m => ms(m.fcpMs))
+    lab('requests', 'Requests', m => numberCell(m.requests))
+    lab('weight', 'Page weight', m => ({ text: `${Math.round(m.transferBytes / 1024)} KB`, value: m.transferBytes }))
+    lab('third-party', 'Third-party weight', m => ({ text: `${Math.round(m.thirdPartyBytes / 1024)} KB`, value: m.thirdPartyBytes }))
   }
 
   // 分類分數（Lighthouse 式）：只有新報告有
@@ -250,7 +267,7 @@ export function technologyUnion(sites: CompareSite[]): string[] {
 /** 每站領先列數（用於分數卡「勝出 N 項」）。 */
 /** C8：基準站落後的地方（DebugBear／GTmetrix 的「競品領先處」）：基準站那一格是最差、且有別站是最佳。 */
 export interface CompareGap { rowId: string; section: CompareRow['section']; label: string; yours: string; best: string; bestIndex: number }
-const GAP_PRIORITY: CompareRow['section'][] = ['summary', 'uptime', 'categories', 'security', 'composition', 'seo', 'audit', 'technology']
+const GAP_PRIORITY: CompareRow['section'][] = ['summary', 'uptime', 'lab', 'categories', 'security', 'composition', 'seo', 'audit', 'technology']
 export function baselineGaps(rows: CompareRow[], baselineIndex = 0, limit = 8): CompareGap[] {
   const gaps: CompareGap[] = []
   for (const row of rows) {

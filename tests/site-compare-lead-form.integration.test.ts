@@ -29,7 +29,9 @@ test('site-compare form saves and restores the competitor (lead) mode', {timeout
     assert.equal(body.leadMargin, 5)
     assert.equal(body.urlB, 'https://rival.example/')
     // 重新打開表單會還原
-    await page.goto(`${base}/monitors/${id}/edit`, {waitUntil:'networkidle'})
+    // 儲存後頁面可能還有輪詢／socket，等元素而不是 networkidle
+    await page.goto(`${base}/monitors/${id}/edit`, {waitUntil:'domcontentloaded'})
+    await page.waitForFunction(() => (document.querySelector('[data-testid="compare-mode"]') as HTMLSelectElement | null)?.value === 'lead', null, {timeout:20000})
     assert.equal(await page.getByTestId('compare-mode').inputValue(), 'lead')
     assert.equal(await page.getByTestId('compare-lead-margin').inputValue(), '5')
   } finally {

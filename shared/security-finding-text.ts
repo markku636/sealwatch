@@ -22,6 +22,26 @@ export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
     detail: 'The domain has MX records but the _dmarc subdomain has no v=DMARC1 TXT record, so receivers cannot apply a policy to spoofed mail.',
     recommendation: 'Publish SPF and DKIM first, then roll out DMARC gradually, starting with p=none.',
   },
+  'dns.caa.missing': {
+    title: 'No CAA record',
+    detail: 'Neither the host nor its parent domains publish a CAA record, so any public certificate authority may issue certificates for it.',
+    recommendation: 'Publish CAA records that allow only the CAs you use (for example 0 issue "letsencrypt.org"), optionally with iodef for violation reports.',
+  },
+  'dns.spf.multiple': {
+    title: 'Multiple SPF records',
+    detail: 'The domain publishes more than one v=spf1 record. RFC 7208 treats this as a permanent error, so receivers act as if there were no SPF.',
+    recommendation: 'Merge them into a single SPF record.',
+  },
+  'dns.spf.permissive': {
+    title: 'SPF does not reject unauthorised senders',
+    detail: 'The SPF record ends with +all or ?all, or has no all mechanism, so servers that are not listed still pass or get a neutral result.',
+    recommendation: 'End the record with ~all (soft fail) or -all (fail), and pair it with DMARC.',
+  },
+  'dns.dmarc.monitor_only': {
+    title: 'DMARC is monitor-only (p=none)',
+    detail: 'The DMARC policy is p=none (or missing), so spoofed mail is neither quarantined nor rejected.',
+    recommendation: 'Once the reports show your legitimate senders pass, move to p=quarantine and then p=reject.',
+  },
   'dns.spf.missing': {
     title: 'No SPF record found',
     detail: 'The domain has MX records but no v=spf1 TXT record, which makes it easier to spoof as a mail sender.',

@@ -1,0 +1,68 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { measureLab, rateLab } from '../server/services/site-audit/lab'
+import { runSiteAudit, type AuditFetcher } from '../server/services/site-audit/audit'
+import { buildCompareMatrix } from '../utils/site-compare'
+
+function fakeBrowser(evaluated: any, requests: string[]) {
+  const closed: string[] = []
+  let handler: any
+  const page = {
+    route: async (_: string, fn: any) => { handler = fn },
+    addInitScript: async () => {},
+    goto: async () => {
+      // 模擬頁面發出的子請求都經過 route
+      for (const url of requests) await handler({ request: () => ({ url: () => url }), continue: async () => {}, abort: async () => {} })
+    },
+    waitForTimeout: async () => {},
+    url: () => 'https://shop.example/',
+    evaluate: async () => evaluated,
+  }
+  return { closed, launch: async () => ({ newContext: async () => ({ newPage: async () => page }), close: async () => { closed.push('closed') } }) }
+}
+
+test('實驗室量測：LCP／CLS／TBT（FCP 之後超過 50 ms 的部分）、請求數、第三方傳輸量；私網子請求被擋', async () => {
+  const browser = fakeBrowser({
+    lab: { lcp: 2345.6, cls: 0.12345, longTasks: [[100, 300], [900, 120], [1500, 40]] }, fcp: 800, dcl: 1200, load: 2100, navBytes: 20_000,
+    resources: [['https://shop.example/app.js', 50_000], ['https://cdn.other.net/lib.js', 30_000], ['data:image/png;base64,xx', 0]],
+  }, ['https://shop.example/app.js', 'http://10.0.0.5/admin', 'https://cdn.other.net/lib.js'])
+  const metrics = await measureLab('https://shop.example/', {
+    launch: browser.launch, settleMs: 0,
+    guard: async url => { if (url.hostname.startsWith('10.')) throw new Error('DESTINATION_DENIED') },
+  })
+  assert.deepEqual(metrics, { lcpMs: 2346, fcpMs: 800, cls: 0.123, tbtMs: 70, longestTaskMs: 300, domContentLoadedMs: 1200, loadMs: 2100,
+    requests: 4, transferBytes: 100_000, thirdPartyBytes: 30_000, blockedRequests: 1 })
+  assert.deepEqual(browser.closed, ['closed'], 'browser is always closed')
+  await assert.rejects(measureLab('http://169.254.169.254/', { launch: browser.launch, guard: async () => { throw new Error('DESTINATION_DENIED') } }), /DESTINATION_DENIED/)
+  assert.equal(rateLab('lcpMs', 2400), 'good'); assert.equal(rateLab('cls', 0.2), 'needs-improvement'); assert.equal(rateLab('tbtMs', 700), 'poor')
+})
+
+test('健檢只在要求時量測；量測失敗只記 labError，不影響總分', async () => {
+  const fetcher: AuditFetcher = async url => ({ status: 200, headers: { 'content-type': 'text/html' }, body: '<html lang="en"><title>t</title></html>', elapsed: 1, finalUrl: url })
+  const lookupFn = (async () => [{ address: '93.184.216.34', family: 4 }]) as any
+  const base = { url: 'http://a.example/', checks: { links: false, crawl: false } as const }
+  let calls = 0
+  const lab = async () => { calls++; return { lcpMs: 1000, fcpMs: 500, cls: 0, tbtMs: 0, longestTaskMs: 0, domContentLoadedMs: 600, loadMs: 900, requests: 3, transferBytes: 1000, thirdPartyBytes: 0, blockedRequests: 0 } }
+  const off = await runSiteAudit(base, { fetcher, lookupFn, lab })
+  assert.equal(calls, 0); assert.equal(off.lab, undefined)
+  const on = await runSiteAudit({ ...base, lab: true }, { fetcher, lookupFn, lab })
+  assert.equal(on.lab?.lcpMs, 1000)
+  const failed = await runSiteAudit({ ...base, lab: true }, { fetcher, lookupFn, lab: async () => { throw new Error('browser crashed') } })
+  assert.equal(failed.labError, 'browser crashed')
+  assert.equal(failed.score, on.score)
+})
+
+test('比對表：真瀏覽器量測一段，低者最佳；量測失敗顯示 error', () => {
+  const audit = (lab: any, labError?: string) => ({ score: 90, grade: 'A', durationMs: 1, checks: [], ...(lab ? { lab } : {}), ...(labError ? { labError } : {}) })
+  const rows = buildCompareMatrix([
+    { url: 'https://a.example', audit: audit({ lcpMs: 1800, fcpMs: 900, cls: 0.02, tbtMs: 50, requests: 40, transferBytes: 900_000, thirdPartyBytes: 100_000 }) },
+    { url: 'https://b.example', audit: audit({ lcpMs: 4200, fcpMs: 1500, cls: 0.3, tbtMs: 700, requests: 120, transferBytes: 3_500_000, thirdPartyBytes: 1_800_000 }) },
+    { url: 'https://c.example', audit: audit(null, 'TIMEOUT') },
+  ] as any, 0)
+  const lcp = rows.find(r => r.id === 'lab-lcp')!
+  assert.equal(lcp.section, 'lab')
+  assert.deepEqual(lcp.cells.map(c => c.text), ['1.8 s', '4.2 s', 'error'])
+  assert.equal(lcp.cells[0]!.isBest, true)
+  assert.deepEqual(rows.find(r => r.id === 'lab-cls')!.cells.map(c => c.text), ['0.02', '0.3', 'error'])
+  assert.deepEqual(rows.find(r => r.id === 'lab-tbt')!.cells.map(c => c.text), ['50 ms', '700 ms', 'error'])
+})

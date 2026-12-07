@@ -26,16 +26,22 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
       {name:'workspace_id',value:String(scope.workspaceId),url:base},
       {name:'environment_id',value:String(scope.environmentId),url:base},
     ])
+    const labRequested: boolean[] = []
     await context.route('**/*', async route => {
       const url = new URL(route.request().url())
       if (!['localhost','127.0.0.1'].includes(url.hostname)) return route.abort()
       if (route.request().method() === 'POST' && (url.pathname === '/api/v1/site-audit' || url.pathname === '/api/v1/security-scan')) {
-        const target = String(JSON.parse(route.request().postData() || '{}').url || '')
+        const posted = JSON.parse(route.request().postData() || '{}')
+        const target = String(posted.url || '')
+        if (url.pathname === '/api/v1/site-audit') labRequested.push(posted.lab === true)
         const isAudit = url.pathname === '/api/v1/site-audit'
         if (target.includes('broken')) return route.fulfill({status:504, contentType:'application/json', body:JSON.stringify({message:'Target timed out'})})
         const body = target.includes('mine')
           ? (isAudit ? audit(70, 'C', 'warn') : scan(66, 'C', [{category:'headers',severity:'medium'},{category:'cookies',severity:'high'}], ['Nuxt']))
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
+        if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
+          ? {lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
+          : {lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -50,6 +56,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     await compare.getByRole('textbox', {name:/site 2/i}).fill('https://rival.example')
     await compare.getByRole('button', {name:/Add site/}).click()
     await compare.getByRole('textbox', {name:/site 3/i}).fill('https://broken.example')
+    await compare.getByTestId('compare-lab').check()
     await page.getByTestId('site-compare-run').click()
     const table = page.getByTestId('site-compare-table')
     await table.waitFor()
@@ -73,6 +80,10 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await canonical.locator('td.compare-best').count(), 1)
     assert.match(await table.locator('tr', {hasText:'Open Graph'}).innerText(), /1\/3[\s\S]*3\/3/)
 
+    // L1：真瀏覽器量測
+    assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site')
+    assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
+    assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
     // C8：基準站落後處
     const gapsBox = page.getByTestId('compare-gaps')
     assert.match(await gapsBox.innerText(), /Where mine\.example is behind/)

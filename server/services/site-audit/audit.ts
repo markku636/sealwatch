@@ -5,6 +5,7 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
 import { checkCrawlability, type CrawlabilityInfo } from './crawlability'
+import type { LabMetrics } from '../../../shared/lab-metrics'
 import { executeHttpRequest, isForbiddenAddress, HttpCheckError, type HttpTiming } from '../monitor/checkers/http-request'
 
 export type AuditStatus = 'pass' | 'warn' | 'fail' | 'skip'
@@ -34,6 +35,9 @@ export interface AuditReport {
   composition?: PageComposition
   /** robots.txt／sitemap 結果（選填；舊報告與關閉 crawl 檢查時沒有）。 */
   crawlability?: CrawlabilityInfo
+  /** L1：真瀏覽器量測（只有要求 lab 時存在）；量測失敗時只有 labError。不影響總分。 */
+  lab?: LabMetrics
+  labError?: string
 }
 export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword' | 'crawl'
 export const auditChecksSchema = z.object({
@@ -48,6 +52,8 @@ export interface AuditInput {
   linkLimit?: number
   /** 預期 HTTP 狀態碼（例如 API 預期 404）；未提供時用 2xx 判定。 */
   expectedStatus?: number
+  /** L1：另外用 headless Chromium 量 LCP／CLS／TBT（慢，只在單站／比對時開）。 */
+  lab?: boolean
 }
 export interface AuditFetchResult {
   status: number
@@ -60,7 +66,7 @@ export interface AuditFetchResult {
   timing?: HttpTiming
 }
 export type AuditFetcher = (url: string, method: 'GET' | 'HEAD') => Promise<AuditFetchResult>
-export interface AuditDeps { fetcher?: AuditFetcher; lookupFn?: typeof lookup }
+export interface AuditDeps { fetcher?: AuditFetcher; lookupFn?: typeof lookup; lab?: (url: string) => Promise<LabMetrics> }
 
 const SECURITY_HEADERS = [
   ['strict-transport-security', 'HSTS'],
@@ -353,6 +359,13 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     crawlability = result.info
   }
 
+  // L1：真瀏覽器量測（選填；失敗不影響其他結果）
+  let lab: LabMetrics | undefined, labError: string | undefined
+  if (input.lab && page && page.status > 0 && page.status < 500) {
+    try { lab = await (deps.lab || (await import('./lab')).measureLab)(page.finalUrl) }
+    catch (error) { labError = errorSummary(error).slice(0, 120) }
+  }
+
   const { score, grade } = scoreChecks(checks)
   // 只用已抓到的這一頁；不多送請求。HTML 才做 SEO／最佳實務規則。
   const isHtml = !!page && /html/.test(contentType)
@@ -370,6 +383,7 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     ...(page?.timing ? { timing: page.timing } : {}),
     ...(insights ? { insights } : {}),
     ...(crawlability ? { crawlability } : {}),
+    ...(lab ? { lab } : {}), ...(labError ? { labError } : {}),
     ...(page && isHtml ? { composition: pageComposition(page.body || '', page.finalUrl, Buffer.byteLength(page.body || '')) } : {}),
   }
 }

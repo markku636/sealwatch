@@ -42,6 +42,7 @@ export interface SecurityScanDeps {
   lookupFn?: typeof lookup
   resolveTxtFn?: typeof resolveTxt
   resolveMxFn?: typeof resolveMx
+  resolveCaaFn?: import('./dns').DnsDeps['resolveCaaFn']
   /** 由 API 注入：只有持有該 host 的驗證 token 才回 true。引擎本身不信任 input.verify。 */
   verifyOwnership?: (input: SecurityScanInput) => Promise<boolean>
   /** TLS 版本探測；可注入以便測試，不注入時用釘 IP 的 handshake。 */
@@ -512,7 +513,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   if (enabled('dns')) {
     try {
       const dns = await dnsFindings(normalizedHost(target), target.href, {
-        lookupFn, resolveTxtFn, resolveMxFn: deps.resolveMxFn || resolveMx,
+        lookupFn, resolveTxtFn, resolveMxFn: deps.resolveMxFn || resolveMx, ...(deps.resolveCaaFn ? { resolveCaaFn: deps.resolveCaaFn } : {}),
       })
       findings.push(...dns.findings)
       warnings.push(...dns.warnings)

@@ -162,6 +162,8 @@
                 <div class="finding-panel">
                   <div v-if="row.status === 'error'" class="text-sm text-red-400">{{ $t('The audit could not complete: {error}', { error: row.error }) }}</div>
                   <template v-else>
+                    <SiteAuditLabMetrics v-if="labResults[row.url]?.lab" :lab="labResults[row.url]!.lab!" class="mb-4" />
+                    <p v-else-if="labResults[row.url]?.error" class="text-xs text-amber-500 mb-3">{{ $t('The real-browser measurement failed: {error}', { error: labResults[row.url]!.error }) }}</p>
                     <SiteAuditInsights v-if="row.insights" :insights="row.insights" class="mb-4" />
                     <div v-for="group in findingGroups(row)" :key="group.severity" class="mb-3">
                       <h4 class="text-sm font-semibold mb-1" :class="group.severity === 'fail' ? 'text-red-400' : 'text-amber-500'">
@@ -193,6 +195,10 @@
                       <button type="button" class="btn btn-secondary small-btn" :disabled="!!rechecking"
                         :aria-label="$t('Re-check {url}', { url: row.url })" @click.stop="recheckRow(row)">
                         {{ rechecking === row.url ? $t('Re-checking…') : $t('Re-check this URL') }}
+                      </button>
+                      <button type="button" class="btn btn-secondary small-btn" :disabled="!!measuring" data-testid="row-lab"
+                        :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')" @click.stop="measureRow(row)">
+                        {{ measuring === row.url ? $t('Measuring…') : $t('Measure Core Web Vitals') }}
                       </button>
                       <button type="button" class="btn btn-secondary small-btn" @click.stop="copyRow(row)">{{ $t('Copy report summary') }}</button>
                       <button type="button" class="btn btn-secondary small-btn" :aria-label="$t('Use {url} as comparison baseline', { url: row.url })" @click.stop="setCompare('A', row.url)">{{ $t('Compare as baseline') }}</button>
@@ -500,6 +506,24 @@ function copyFinding(row: BatchRow, finding: BatchFinding): void { void copyText
 function copyAllSummary(): void {
   if (!result.value) return
   void copyText(result.value.results.map(rowSummary).join('\n\n'), 'all')
+}
+
+// L1：逐列在真瀏覽器量 Core Web Vitals（批次本身不量，太慢）
+const labResults = ref<Record<string, { lab?: import('#shared/lab-metrics').LabMetrics; error?: string }>>({})
+const measuring = ref('')
+async function measureRow(row: BatchRow): Promise<void> {
+  if (measuring.value) return
+  measuring.value = row.url
+  try {
+    const response = await $fetch<{ ok: boolean; data: { lab?: import('#shared/lab-metrics').LabMetrics; labError?: string } }>('/api/v1/site-audit', {
+      method: 'POST', body: { url: row.url, lab: true, checks: { links: false, crawl: false } },
+    })
+    labResults.value = { ...labResults.value, [row.url]: response.data.lab ? { lab: response.data.lab } : { error: response.data.labError || t('No result') } }
+  } catch (caught: any) {
+    labResults.value = { ...labResults.value, [row.url]: { error: caught?.data?.message || caught?.message || t('No result') } }
+  } finally {
+    measuring.value = ''
+  }
 }
 
 async function recheckRow(row: BatchRow): Promise<void> {

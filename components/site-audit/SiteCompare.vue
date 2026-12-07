@@ -14,6 +14,7 @@ const { t, te } = (useI18n as any)()
 
 const baselineIndex = ref(0)
 const includeSecurity = ref(true)
+const includeLab = ref(false)
 const running = ref(false)
 const progress = ref({ done: 0, total: 0 })
 const sites = ref<CompareSite[]>([])
@@ -26,6 +27,7 @@ const gaps = computed(() => baselineGaps(rows.value, baselineIndex.value))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
   { id: 'uptime', title: t('Monitoring history') },
+  { id: 'lab', title: t('Real-browser lab metrics') },
   { id: 'categories', title: t('Category scores') },
   { id: 'composition', title: t('Page composition') },
   { id: 'audit', title: t('Website audit checks') },
@@ -80,7 +82,7 @@ async function compare(): Promise<void> {
     // C10：已在監控中的站補上近 30 天可用率（只讀 rollup；失敗就不顯示這一段）
     const uptimeRequest = $fetch<{ data: any[] }>('/api/v1/site-compare/uptime', { method: 'POST', body: { urls: normalized.urls } }).then(r => r.data).catch(() => [] as any[])
     const [audits, scans] = await Promise.all([
-      runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/site-audit', { method: 'POST', body: { url } }).then(r => r.data)),
+      runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/site-audit', { method: 'POST', body: { url, ...(includeLab.value ? { lab: true } : {}) } }).then(r => r.data)),
       includeSecurity.value
         ? runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/security-scan', { method: 'POST', body: { url } }).then(r => r.data))
         : Promise.resolve([] as any[]),
@@ -154,6 +156,9 @@ function downloadCsv(): void {
     <div class="flex flex-wrap items-center gap-3 mt-3">
       <button v-if="urls.length < COMPARE_MAX_SITES" type="button" class="btn btn-secondary small-btn" @click="addSite">+ {{ $t('Add site') }}</button>
       <label class="flex items-center gap-2 text-sm"><input v-model="includeSecurity" type="checkbox" /> {{ $t('Include passive security scan') }}</label>
+      <label class="flex items-center gap-2 text-sm" :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')">
+        <input v-model="includeLab" type="checkbox" data-testid="compare-lab" /> {{ $t('Measure Core Web Vitals in a real browser') }}
+      </label>
       <button type="button" class="btn btn-primary" :disabled="running || filledCount < 2" data-testid="site-compare-run" @click="compare">
         {{ running ? $t('Comparing… {done}/{total}', progress) : $t('Compare') }}
       </button>

@@ -27,6 +27,9 @@
             {{ $t(item.label) }}
           </label>
         </div>
+        <label class="flex items-center gap-2 text-sm text-toned" :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')">
+          <input v-model="measureLab" type="checkbox" data-testid="audit-lab" /> {{ $t('Measure Core Web Vitals in a real browser') }}
+        </label>
         <label class="block">
           <span class="text-sm text-toned">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional, e.g. 404 for an API)') }}</span></span>
           <input v-model.number="expectedStatus" type="number" min="100" max="599" :aria-label="$t('Expected HTTP status')"
@@ -62,6 +65,8 @@
             <div>{{ report.durationMs }} ms · {{ formatTime(report.checkedAt) }}</div>
           </div>
         </div>
+        <SiteAuditLabMetrics v-if="report.lab" :lab="report.lab" class="mb-4" />
+        <p v-else-if="report.labError" class="text-xs text-amber-500 mb-3">{{ $t('The real-browser measurement failed: {error}', { error: report.labError }) }}</p>
         <SiteAuditInsights v-if="report.insights" :insights="report.insights" class="mb-4" />
         <div class="space-y-2">
           <div v-for="check in report.checks" :key="check.id" class="card card-body !p-3">
@@ -93,6 +98,8 @@ interface AuditReportView {
   grade: string
   checks: AuditCheckView[]
   insights?: import('#shared/audit-insights').AuditInsights
+  lab?: import('#shared/lab-metrics').LabMetrics
+  labError?: string
 }
 
 const props = defineProps<{ open: boolean }>()
@@ -108,6 +115,7 @@ const checkOptions = [
   { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' },
   { id: 'meta', label: 'Metadata' }, { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
 ] as const
+const measureLab = ref(false)
 const enabledChecks = ref<Record<string, boolean>>({ tls: true, dns: true, headers: true, meta: true, links: true, keyword: true, crawl: true })
 const busy = ref(false)
 const error = ref('')
@@ -145,7 +153,7 @@ async function run(): Promise<void> {
   try {
     const response = await $fetch<{ ok: boolean; data: AuditReportView }>('/api/v1/site-audit', {
       method: 'POST',
-      body: { url: url.value.trim(), ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}), checks: checksConfig(), ...statusConfig() },
+      body: { url: url.value.trim(), ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}), checks: checksConfig(), ...statusConfig(), ...(measureLab.value ? { lab: true } : {}) },
     })
     report.value = response.data
   } catch (caught: any) {

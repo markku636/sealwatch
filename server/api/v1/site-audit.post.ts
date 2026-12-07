@@ -9,6 +9,7 @@ const auditInput = z.object({
   checks: auditChecksSchema.optional(),
   linkLimit: z.number().int().min(1).max(20).optional(),
   expectedStatus: z.number().int().min(100).max(599).optional(),
+  lab: z.boolean().optional(),
 })
 
 export default defineEventHandler(async event => {
