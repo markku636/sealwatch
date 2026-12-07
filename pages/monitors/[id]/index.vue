@@ -15,9 +15,10 @@
         </NuxtLink>
         
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-3">
-              <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ monitor.name }}</h1>
+          <!-- min-w：短的中文名稱不會被按鈕列擠成一個字一行 -->
+          <div class="min-w-[14rem] md:flex-1">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words" data-testid="monitor-title">{{ monitor.name }}</h1>
               <span class="text-gray-500 text-sm">#{{ monitor.id }}</span>
               <span 
                 :class="[statusBadgeClass, latestStatus === 1 ? 'status-up' : latestStatus === 0 ? 'status-down' : '']" 
@@ -28,7 +29,7 @@
             </div>
             <p v-if="monitor.description" class="text-gray-600 dark:text-gray-400 mt-1">{{ monitor.description }}</p>
             <div class="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400">
-              <span class="uppercase font-medium text-gray-700 dark:text-gray-300">{{ monitor.type }}</span>
+              <span class="uppercase font-medium text-gray-700 dark:text-gray-300">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
               <span>|</span>
               <a v-if="target?.href" :href="target.href" target="_blank" rel="noopener noreferrer" class="link truncate max-w-md">
                 {{ target.text }}
@@ -814,6 +815,7 @@
 </template>
 
 <script setup lang="ts">
+import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'

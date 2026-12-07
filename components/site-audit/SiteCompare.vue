@@ -5,7 +5,7 @@
  * 和基準站不同的格子加琥珀色點。網站健檢與被動安全掃描都沿用既有 API 與其速率限制。
  */
 import {
-  buildCompareMatrix, compareCsv, normalizeCompareUrls, winsPerSite, baselineGaps,
+  buildCompareMatrix, compareCsv, normalizeCompareUrls,
   COMPARE_MAX_SITES, COMPARE_MIN_SITES, type CompareRow, type CompareSite,
 } from '~/utils/site-compare'
 
@@ -20,21 +20,13 @@ const progress = ref({ done: 0, total: 0 })
 const sites = ref<CompareSite[]>([])
 const inputErrors = ref<string[]>([])
 const copied = ref(false)
+// C11：唯讀分享連結
+const shareTtl = ref(30)
+const sharing = ref(false)
+const shareLink = ref<{ token: string; url: string; expires: string } | null>(null)
+const shareCopied = ref(false)
 
 const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baselineIndex.value))
-const wins = computed(() => winsPerSite(rows.value, sites.value.length))
-const gaps = computed(() => baselineGaps(rows.value, baselineIndex.value))
-const sections = computed(() => ([
-  { id: 'summary', title: t('Overview') },
-  { id: 'uptime', title: t('Monitoring history') },
-  { id: 'lab', title: t('Real-browser lab metrics') },
-  { id: 'categories', title: t('Category scores') },
-  { id: 'composition', title: t('Page composition') },
-  { id: 'audit', title: t('Website audit checks') },
-  { id: 'seo', title: 'SEO' },
-  { id: 'security', title: t('Security findings by category') },
-  { id: 'technology', title: t('Technology') },
-] as const).map(section => ({ ...section, rows: rows.value.filter(row => row.section === section.id) })).filter(section => section.rows.length))
 const filledCount = computed(() => urls.value.filter(value => value.trim()).length)
 
 // 以新陣列回寫 v-model（不就地修改父層陣列）
@@ -104,17 +96,44 @@ async function compare(): Promise<void> {
   }
 }
 
-function cellClass(cell: CompareRow['cells'][number]): string {
-  if (cell.isBest) return 'compare-best'
-  if (cell.isWorst) return 'compare-worst'
-  return ''
-}
 
 function hostOf(url: string): string { try { return new URL(url).host } catch { return url } }
 
 async function copyComparison(): Promise<void> {
   const text = rows.value.map(row => `${row.label}: ${row.cells.map((cell, i) => `${hostOf(sites.value[i]!.url)} ${cell.text}`).join(' | ')}`).join('\n')
   try { await navigator.clipboard.writeText(text); copied.value = true; setTimeout(() => { copied.value = false }, 1500) } catch { /* 剪貼簿不可用時忽略 */ }
+}
+
+async function createShare(): Promise<void> {
+  if (sharing.value || sites.value.length < 2) return
+  sharing.value = true
+  try {
+    const hosts = sites.value.map(site => hostOf(site.url))
+    const response = await $fetch<{ data: { token: string; url: string; expiresAt: string } }>('/api/v1/shares', {
+      method: 'POST',
+      body: { kind: 'site-compare', title: hosts.join(' vs ').slice(0, 200), ttlDays: shareTtl.value, payload: { baselineIndex: baselineIndex.value, sites: sites.value } },
+    })
+    shareLink.value = { token: response.data.token, url: response.data.url, expires: new Date(response.data.expiresAt).toLocaleDateString() }
+  } catch (caught: any) {
+    inputErrors.value = [caught?.data?.message || t('Could not create the share link.')]
+  } finally {
+    sharing.value = false
+  }
+}
+async function copyShare(): Promise<void> {
+  if (!shareLink.value) return
+  try { await navigator.clipboard.writeText(shareLink.value.url); shareCopied.value = true; setTimeout(() => { shareCopied.value = false }, 1500) } catch { /* 剪貼簿不可用時忽略 */ }
+}
+const shares = ref<Array<{ token: string; title: string; url: string; expiresAt: string }>>([])
+async function loadShares(): Promise<void> {
+  try { shares.value = (await $fetch<{ data: typeof shares.value }>('/api/v1/shares')).data.filter(item => item) } catch { shares.value = [] }
+}
+async function revokeShare(token: string): Promise<void> {
+  try {
+    await $fetch(`/api/v1/shares/${token}`, { method: 'DELETE' })
+    if (shareLink.value?.token === token) shareLink.value = null
+    shares.value = shares.value.filter(item => item.token !== token)
+  } catch (caught: any) { inputErrors.value = [caught?.data?.message || t('Could not revoke the share link.')] }
 }
 
 function downloadCsv(): void {
@@ -165,83 +184,40 @@ function downloadCsv(): void {
       <template v-if="sites.length && !running">
         <button type="button" class="btn btn-secondary" @click="copyComparison">{{ copied ? $t('Copied') : $t('Copy comparison') }}</button>
         <button type="button" class="btn btn-secondary" @click="downloadCsv">{{ $t('Download CSV') }}</button>
+        <CommonAppNativeSelect v-model.number="shareTtl" class="select-field w-auto" :aria-label="$t('Link expires after')">
+          <option v-for="days in [1, 7, 30, 90]" :key="days" :value="days">{{ $t('{days} days', { days }) }}</option>
+        </CommonAppNativeSelect>
+        <button type="button" class="btn btn-secondary" :disabled="sharing" data-testid="compare-share" @click="createShare">{{ sharing ? $t('Creating link…') : $t('Share read-only link') }}</button>
       </template>
     </div>
+    <div v-if="shareLink" class="mt-3 flex flex-wrap items-center gap-2 text-sm" data-testid="compare-share-link">
+      <span class="text-toned">{{ $t('Anyone with this link can view this comparison until {date}:', { date: shareLink.expires }) }}</span>
+      <input :value="shareLink.url" readonly class="input-field flex-1 min-w-64 font-mono text-xs" :aria-label="$t('Share link')" @focus="($event.target as HTMLInputElement).select()" />
+      <button type="button" class="btn btn-secondary small-btn" @click="copyShare">{{ shareCopied ? $t('Copied') : $t('Copy') }}</button>
+      <button type="button" class="btn btn-secondary small-btn" data-testid="compare-share-revoke" @click="revokeShare(shareLink.token)">{{ $t('Revoke link') }}</button>
+    </div>
+    <details class="mt-3 text-sm" data-testid="share-list" @toggle="($event.target as HTMLDetailsElement).open && loadShares()">
+      <summary class="cursor-pointer text-toned">{{ $t('Active share links') }}<span v-if="shares.length"> ({{ shares.length }})</span></summary>
+      <p v-if="!shares.length" class="text-xs text-tertiary mt-1">{{ $t('No active share links.') }}</p>
+      <ul v-else class="mt-2 space-y-1">
+        <li v-for="item in shares" :key="item.token" class="flex flex-wrap items-center gap-2" data-testid="share-item">
+          <a :href="item.url" target="_blank" rel="noopener" class="underline">{{ item.title }}</a>
+          <span class="text-xs text-tertiary">{{ $t('expires {date}', { date: new Date(item.expiresAt).toLocaleDateString() }) }}</span>
+          <button type="button" class="btn btn-secondary small-btn" @click="revokeShare(item.token)">{{ $t('Revoke link') }}</button>
+        </li>
+      </ul>
+    </details>
     <ul v-if="inputErrors.length" role="alert" class="text-sm text-red-500 mt-2 list-disc ps-5">
       <li v-for="error in inputErrors" :key="error">{{ error }}</li>
     </ul>
 
     <template v-if="sites.length && !running">
-      <!-- 分數卡 -->
-      <div class="grid gap-3 mt-5" :style="{ gridTemplateColumns: `repeat(${Math.min(sites.length, 5)}, minmax(0, 1fr))` }" data-testid="site-compare-cards">
-        <div v-for="(site, index) in sites" :key="site.url" class="compare-card" :class="{ 'compare-card-baseline': index === baselineIndex }">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="truncate font-medium" :title="site.url">{{ hostOf(site.url) }}</span>
-            <span v-if="index === baselineIndex" class="compare-badge">{{ $t('Baseline') }}</span>
-          </div>
-          <dl class="grid grid-cols-2 gap-x-2 gap-y-1 mt-2 text-sm">
-            <dt class="text-toned">{{ $t('Audit') }}</dt><dd>{{ site.audit ? `${site.audit.score} · ${site.audit.grade}` : (site.auditError ? $t('Error') : '—') }}</dd>
-            <dt class="text-toned">{{ $t('Security') }}</dt><dd>{{ site.security ? `${site.security.score} · ${site.security.grade}` : (site.securityError ? $t('Error') : '—') }}</dd>
-            <dt class="text-toned">{{ $t('Leads in') }}</dt><dd>{{ $t('{n} rows', { n: wins[index] }) }}</dd>
-          </dl>
-          <p v-if="site.auditError || site.securityError" class="text-xs text-red-500 mt-1 break-words">{{ site.auditError || site.securityError }}</p>
-        </div>
-      </div>
-
-      <!-- C8：基準站落後的地方 -->
-      <div v-if="sites.length > 1" class="mt-4 p-3 rounded-lg compare-gaps" data-testid="compare-gaps">
-        <h3 class="text-sm font-semibold mb-1">{{ $t('Where {site} is behind', { site: hostOf(sites[baselineIndex]!.url) }) }}</h3>
-        <p v-if="!gaps.length" class="text-sm text-toned">{{ $t('Your baseline is not last in any compared row.') }}</p>
-        <ul v-else class="text-sm space-y-1">
-          <li v-for="gap in gaps" :key="gap.rowId" data-testid="compare-gap">
-            <span class="font-medium">{{ te(gap.label) ? $t(gap.label) : gap.label }}</span>:
-            {{ $t('{yours} vs {best} on {site}', { yours: te(gap.yours) ? $t(gap.yours) : gap.yours, best: te(gap.best) ? $t(gap.best) : gap.best, site: hostOf(sites[gap.bestIndex]!.url) }) }}
-          </li>
-        </ul>
-      </div>
-
-      <!-- 對照表 -->
-      <div class="overflow-x-auto mt-5">
-        <table class="table compare-table" data-testid="site-compare-table">
-          <thead>
-            <tr>
-              <th class="compare-sticky">{{ $t('Check') }}</th>
-              <th v-for="(site, index) in sites" :key="site.url" :title="site.url">{{ hostOf(site.url) }}<span v-if="index === baselineIndex" class="compare-badge ms-1">{{ $t('Baseline') }}</span></th>
-            </tr>
-          </thead>
-          <tbody v-for="section in sections" :key="section.id">
-            <tr class="compare-section"><th :colspan="sites.length + 1">{{ section.title }}</th></tr>
-            <tr v-for="row in section.rows" :key="row.id">
-              <td class="compare-sticky font-medium">{{ te(row.label) ? $t(row.label) : row.label }}</td>
-              <td v-for="(cell, index) in row.cells" :key="index" :class="cellClass(cell)">
-                <span v-if="cell.differsFromBaseline" class="compare-dot" :title="$t('Differs from baseline')" aria-hidden="true" />
-                <span class="break-words">{{ te(cell.text) ? $t(cell.text) : cell.text }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="text-xs text-toned mt-2">
-          <span class="compare-legend compare-best">{{ $t('Best') }}</span>
-          <span class="compare-legend compare-worst">{{ $t('Behind') }}</span>
-          <span class="inline-flex items-center gap-1"><span class="compare-dot" /> {{ $t('Differs from baseline') }}</span>
-        </p>
-      </div>
+      <SiteAuditCompareResult :sites="sites" :baseline-index="baselineIndex" />
     </template>
     <p v-else-if="!running" class="text-sm text-tertiary mt-4">{{ $t('Enter at least two URLs to compare them side by side.') }}</p>
   </div>
 </template>
 
 <style scoped>
-.compare-gaps { border: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-error) 6%, transparent); }
 .small-btn { padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 32px; }
-.compare-card { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.75rem; background: var(--bg-secondary); min-width: 0; }
-.compare-card-baseline { border-color: var(--uk-primary); box-shadow: 0 0 0 1px var(--uk-primary) inset; }
-.compare-badge { font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--uk-primary-soft); color: var(--uk-primary-text); white-space: nowrap; }
-.compare-table td, .compare-table th { vertical-align: top; min-width: 10rem; }
-.compare-sticky { position: sticky; left: 0; background: var(--bg-secondary); z-index: 1; min-width: 12rem; }
-.compare-section th { text-align: start; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); background: var(--bg-primary); }
-.compare-best, .compare-table td.compare-best { background: rgba(16, 185, 129, 0.12) !important; }
-.compare-worst, .compare-table td.compare-worst { background: rgba(225, 29, 72, 0.10) !important; }
-.compare-dot { display: inline-block; width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #f59e0b; margin-inline-end: 0.35rem; vertical-align: middle; }
-.compare-legend { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 0.25rem; margin-inline-end: 0.5rem; }
 </style>

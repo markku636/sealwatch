@@ -616,6 +616,7 @@ model Workspace {
   monitors Monitor[]
   notifications Notification[]
   statusPages StatusPage[]
+  sharedSnapshots SharedSnapshot[]
   tags Tag[]
   proxies Proxy[]
   dockerHosts DockerHost[]
@@ -921,4 +922,21 @@ model SecurityFindingState {
   @@unique([monitorId,key])
   @@index([workspaceId,environmentId,monitorId])
   @@map("security_finding_states")
+}
+
+/// C11：唯讀分享連結（例如網站比對結果的快照）。token 是不可猜的隨機值；到期或撤銷後公開頁回 404。
+model SharedSnapshot {
+  id Int @id @default(autoincrement())
+  token String @unique @db.VarChar(48)
+  workspaceId Int @map("workspace_id")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy Int @map("created_by")
+  kind String @db.VarChar(32)
+  title String @db.VarChar(200)
+  payload Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  @@index([workspaceId, createdAt])
+  @@map("shared_snapshots")
 }

@@ -58,6 +58,9 @@ test('security finding lifecycle tracks, triages and shows findings', {timeout:1
     await page.goto(`${base}/monitors/${monitorId}`, {waitUntil:'networkidle'})
     const panel = page.getByTestId('finding-lifecycle')
     await panel.waitFor()
+    // 短的中文名稱不會被按鈕列擠成直排
+    const title = await page.getByTestId('monitor-title').boundingBox()
+    assert.ok(title && title.width > title.height, `title box ${JSON.stringify(title)}`)
     await panel.getByTestId('lifecycle-tab-resolved').click()
     assert.match(await panel.innerText(), /Cookie without Secure[\s\S]*Resolved/)
     await panel.getByTestId('lifecycle-tab-triaged').click()

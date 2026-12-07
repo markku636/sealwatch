@@ -103,6 +103,22 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     let csv = ''
     for await (const chunk of await (await download).createReadStream()) csv += chunk
     assert.match(csv.split('\n')[0], /"\[baseline\] https:\/\/rival\.example"/)
+    // C11：唯讀分享連結
+    await compare.getByTestId('compare-share').click()
+    const shareBox = compare.getByTestId('compare-share-link')
+    await shareBox.waitFor()
+    const shareUrl = await shareBox.locator('input').inputValue()
+    assert.match(shareUrl, /\/share\/[A-Za-z0-9_-]{32}$/)
+    const shared = await fetch(`${base}/api/public/shares/${shareUrl.split('/').pop()}`)
+    assert.equal(shared.status, 200)
+    assert.equal((await shared.json()).data.payload.baselineIndex, 1, 'the current baseline is kept')
+    // 有效連結清單看得到這一筆
+    await compare.getByTestId('share-list').locator('summary').click()
+    await compare.getByTestId('share-item').first().waitFor()
+    assert.equal(await compare.getByTestId('share-item').count(), 1)
+    await compare.getByTestId('compare-share-revoke').click()
+    await shareBox.waitFor({state:'detached'})
+    assert.equal((await fetch(`${base}/api/public/shares/${shareUrl.split('/').pop()}`)).status, 404)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

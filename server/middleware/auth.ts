@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
     || /^\/api\/v1\/status-pages?\/[^/]+(?:\/(monitors|heartbeat|incidents|incidents\/history|config|maintenances))?$/.test(path))) return
   if (method === 'POST' && /^\/api\/v1\/status-pages\/[^/]+\/unlock$/.test(path)) return
   if (['GET', 'POST'].includes(method) && /^\/api\/push\/[^/]+$/.test(path)) return
+  // C11：唯讀分享快照（token 本身就是授權）
+  if (method === 'GET' && /^\/api\/public\/shares\/[^/]{1,64}$/.test(path)) return
   const session = await requireRequestSession(event)
   if (/^\/api\/(cluster(?:\/|$)|node-info$|cloudflared\/|settings\/)/.test(path)
     || /^\/api\/v1\/(users(?:\/|$)|nodes(?:\/|$)|settings\/|maintenance\/shrink-database)/.test(path)
