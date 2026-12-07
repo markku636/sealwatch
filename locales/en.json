@@ -4755,5 +4755,6 @@
   "Overall score": "Overall score",
   "Not included in this monitor": "Not included in this monitor",
   "Minimum {score}": "Minimum {score}",
-  "No reports yet.": "No reports yet."
+  "No reports yet.": "No reports yet.",
+  "Monitoring paused": "Monitoring paused"
 }

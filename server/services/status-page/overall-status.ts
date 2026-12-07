@@ -8,7 +8,8 @@ const INCIDENT_STATUS: Record<string, string> = {
 const SEVERITY = ['operational', 'maintenance', 'degraded-performance', 'partial-outage', 'major-outage']
 
 export function raiseStatusByIncidents(current: string, incidents: Array<{ impact?: string | null; updates?: Array<{ status?: string }> }>): string {
-  let status = SEVERITY.includes(current) ? current : 'unknown'
+  // paused（頁面上的監控全部暫停）與 unknown 一樣是最低嚴重度，進行中的事件仍會把它往上提
+  let status = SEVERITY.includes(current) || current === 'paused' ? current : 'unknown'
   for (const incident of incidents) {
     if (incident.updates?.[0]?.status === 'resolved') continue
     const candidate = INCIDENT_STATUS[String(incident.impact || '')]

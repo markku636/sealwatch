@@ -32,6 +32,8 @@ test('status page page size: owner default applies on first load, visitors can c
     assert.match(await range(), /1–10 \/ 23/, 'the owner default (10) applies on the very first load')
     assert.match(await range(), /Page 1 of 3/)
     assert.equal(await page.getByTestId('status-page-size').inputValue(), '10')
+    // 所有監控都暫停：頁首狀態是「監控已暫停」，不是「等待第一次檢查」
+    await page.getByText('Monitoring paused').first().waitFor()
     assert.deepEqual(await page.getByTestId('status-page-size').locator('option').allInnerTexts(), ['5', '10', '20', '50'])
 
     // 訪客改成 20：回第 1 頁、寫進網址

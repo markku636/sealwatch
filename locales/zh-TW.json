@@ -4797,5 +4797,6 @@
   "Overall score": "整體分數",
   "Not included in this monitor": "此監控未包含",
   "Minimum {score}": "最低 {score} 分",
-  "No reports yet.": "尚無報告。"
+  "No reports yet.": "尚無報告。",
+  "Monitoring paused": "監控已暫停"
 }

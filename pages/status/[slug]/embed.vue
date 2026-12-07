@@ -27,6 +27,7 @@ const statusLabel = computed<Record<string, string>>(() => ({
   'major-outage': t('Major outage'),
   maintenance: t('Under maintenance'),
   unknown: t('Status unknown'),
+  paused: t('Monitoring paused'),
 }))
 const statusColor: Record<string, string> = {
   operational: '#10b981',
@@ -35,6 +36,7 @@ const statusColor: Record<string, string> = {
   'major-outage': '#ef4444',
   maintenance: '#3b82f6',
   unknown: '#9ca3af',
+  paused: '#9ca3af',
 }
 const tone = computed(() => statusLabel.value[overallStatusType.value] || statusLabel.value.unknown!)
 const color = computed(() => statusColor[overallStatusType.value] || statusColor.unknown!)

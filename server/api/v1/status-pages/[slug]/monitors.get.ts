@@ -52,7 +52,8 @@ export default defineEventHandler(async (event) => {
   const activeStatuses = linkedMonitors
     .filter(link => link.monitor.active)
     .map(link => link.monitor.states[0]?.status ?? 2)
-  let pageOverallStatus = 'unknown'
+  // 有監控但全部暫停：顯示「監控已暫停」，不是「等待第一次檢查」（後者會讓訪客以為馬上就有資料）
+  let pageOverallStatus = linkedMonitors.length && !activeStatuses.length ? 'paused' : 'unknown'
   if (activeStatuses.length) {
     const down = activeStatuses.filter(status => status === 0).length
     const maintenance = activeStatuses.filter(status => status === 3).length

@@ -296,6 +296,9 @@ const overallStatusConfig = computed(() => {
   if (!hasMonitors) {
     return { text: t('No monitors configured'), icon: 'ℹ', bgClass: 'bg-slate-500', textClass: 'text-white' }
   }
+  if (overallStatusType.value === 'paused') {
+    return { text: t('Monitoring paused'), icon: '⏸', bgClass: 'bg-slate-500', textClass: 'text-white' }
+  }
   if (overallStatusType.value === 'unknown') {
     return { text: t('Waiting for first check'), icon: '◷', bgClass: 'bg-slate-500', textClass: 'text-white' }
   }
