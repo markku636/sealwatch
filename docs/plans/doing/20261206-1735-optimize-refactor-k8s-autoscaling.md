@@ -902,3 +902,5 @@ C2+ ✅ 真瀏覽器量測加 TTFB（navigation responseStart；web.dev 門檻 8
 
 MCP ✅ `get_compare_trend`（唯讀，第 22 個工具）：site-compare 監控的競品趨勢（各次兩站分數、A 領先次數、最新差距、超越時間點），只回解析出的分數；非 site-compare 或其他工作區回錯誤。文件 `docs/MCP.md`；整合測試含不外流心跳原文與工作區隔離。
   - 補（C5）：waterfall 上方列出「主要第三方主機」（sitespeed.io Coach 式，依傳輸量取前 5，含請求數與大小）。
+
+C8+ ✅ 比對結果一鍵建立競品基準監控：選一個競品（失敗的站不能選）→ 建立 `site-compare` 監控（每天一次、lead 模式、minScore 60、urlA＝基準站），完成後給監控連結；瀏覽器測試驗證設定內容。

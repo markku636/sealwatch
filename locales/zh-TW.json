@@ -4699,5 +4699,12 @@
   "Print the comparison or save it as PDF from the print dialog": "列印比較結果，或在列印視窗中另存為 PDF",
   "Time to First Byte": "首位元組時間（TTFB）",
   "Top third-party hosts": "主要第三方主機",
-  "Requests: {count}": "請求數：{count}"
+  "Requests: {count}": "請求數：{count}",
+  "Track daily against": "每日追蹤對象",
+  "Competitor to track": "要追蹤的競爭對手",
+  "Creating…": "建立中…",
+  "Create benchmark monitor": "建立基準比較監控",
+  "Open monitor #{id}": "開啟監控 #{id}",
+  "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.": "每天執行一次；當您的網站落後於競爭對手時（領先模式），監控會變為異常，並透過其通知管道提醒您。",
+  "Could not create the monitor.": "無法建立監控。"
 }

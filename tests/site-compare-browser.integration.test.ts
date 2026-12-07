@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
+import {base,user,workspace,cleanup,prisma,type Identity,type Scope} from './helpers/http'
+import {hydrateMonitor} from '../server/utils/monitor-secrets'
 
 // P8-C1／C3／C7：3 站比較、基準站、最佳／落後標示、安全類別、技術堆疊、單站錯誤隔離。
 // 健檢與安全掃描 API 以固定報告攔截（實際 API 會擋私有網段，測試環境也沒有外網）。
@@ -117,6 +118,14 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     await page.emulateMedia({media:'screen'})
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
     assert.equal(await page.locator('[data-testid=compare-waterfalls]').evaluate(el => (el as HTMLDetailsElement).open), false, 'collapsed sections are restored')
+    // C8：把「基準 vs 競品」存成每天跑的排程比較（壞掉的網站不能選）
+    const track = page.getByTestId('compare-track')
+    assert.deepEqual(await track.getByTestId('compare-track-target').locator('option').allInnerTexts(), ['rival.example'])
+    await track.getByTestId('compare-track-create').click()
+    await track.getByTestId('compare-track-link').waitFor()
+    const benchmark = await prisma.monitor.findFirstOrThrow({where:{workspaceId:scope!.workspaceId, type:'site-compare'}})
+    assert.equal(benchmark.interval, 86400)
+    assert.deepEqual(JSON.parse(hydrateMonitor(benchmark).body), {urlA:'https://mine.example', urlB:'https://rival.example', minScore:60, mode:'lead', leadMargin:0})
     // C8：基準站落後處
     const gapsBox = page.getByTestId('compare-gaps')
     assert.match(await gapsBox.innerText(), /Where mine\.example is behind/)

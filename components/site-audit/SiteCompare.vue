@@ -105,6 +105,28 @@ async function compare(): Promise<void> {
 
 function hostOf(url: string): string { try { return new URL(url).host } catch { return url } }
 
+// C8：競品基準排程
+const localePath = useLocalePath()
+const trackTarget = ref('')
+const tracking = ref(false)
+const trackedId = ref<number | null>(null)
+const trackCandidates = computed(() => sites.value.filter((site, index) => index !== baselineIndex.value && !site.auditError))
+watch(trackCandidates, candidates => { if (!candidates.some(site => site.url === trackTarget.value)) trackTarget.value = candidates[0]?.url || '' }, { immediate: true })
+async function trackDaily(): Promise<void> {
+  const baseline = sites.value[baselineIndex.value]
+  if (tracking.value || !baseline || !trackTarget.value) return
+  tracking.value = true
+  try {
+    const response = await $fetch<{ data: { id: number } }>('/api/v1/monitors', { method: 'POST', body: {
+      name: `${hostOf(baseline.url)} vs ${hostOf(trackTarget.value)}`.slice(0, 200), type: 'site-compare', url: baseline.url, interval: 86400,
+      body: JSON.stringify({ urlA: baseline.url, urlB: trackTarget.value, minScore: 60, mode: 'lead', leadMargin: 0 }),
+    } })
+    trackedId.value = response.data?.id ?? null
+  } catch (caught: any) {
+    inputErrors.value = [caught?.data?.message || t('Could not create the monitor.')]
+  } finally { tracking.value = false }
+}
+
 async function copyComparison(): Promise<void> {
   const text = rows.value.map(row => `${row.label}: ${row.cells.map((cell, i) => `${hostOf(sites.value[i]!.url)} ${cell.text}`).join(' | ')}`).join('\n')
   try { await navigator.clipboard.writeText(text); copied.value = true; setTimeout(() => { copied.value = false }, 1500) } catch { /* 剪貼簿不可用時忽略 */ }
@@ -231,6 +253,16 @@ function downloadCsv(): void {
         </li>
       </ul>
     </details>
+    <!-- C8：把「基準站 vs 某競品」存成每天跑的排程比較（lead 模式：落後就通知） -->
+    <div v-if="sites.length > 1 && !running && trackCandidates.length" class="mt-3 flex flex-wrap items-center gap-2 text-sm" data-testid="compare-track">
+      <span class="text-toned">{{ $t('Track daily against') }}</span>
+      <CommonAppNativeSelect v-model="trackTarget" class="select-field w-auto" data-testid="compare-track-target" :aria-label="$t('Competitor to track')">
+        <option v-for="site in trackCandidates" :key="site.url" :value="site.url">{{ hostOf(site.url) }}</option>
+      </CommonAppNativeSelect>
+      <button type="button" class="btn btn-secondary small-btn" :disabled="tracking" data-testid="compare-track-create" @click="trackDaily">{{ tracking ? $t('Creating…') : $t('Create benchmark monitor') }}</button>
+      <NuxtLink v-if="trackedId" :to="localePath(`/monitors/${trackedId}`)" class="underline" data-testid="compare-track-link">{{ $t('Open monitor #{id}', { id: trackedId }) }}</NuxtLink>
+      <span class="text-xs text-tertiary w-full">{{ $t('Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.') }}</span>
+    </div>
     <ul v-if="inputErrors.length" role="alert" class="text-sm text-red-500 mt-2 list-disc ps-5">
       <li v-for="error in inputErrors" :key="error">{{ error }}</li>
     </ul>

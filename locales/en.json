@@ -4657,5 +4657,12 @@
   "Print the comparison or save it as PDF from the print dialog": "Print the comparison or save it as PDF from the print dialog",
   "Time to First Byte": "Time to First Byte",
   "Top third-party hosts": "Top third-party hosts",
-  "Requests: {count}": "Requests: {count}"
+  "Requests: {count}": "Requests: {count}",
+  "Track daily against": "Track daily against",
+  "Competitor to track": "Competitor to track",
+  "Creating…": "Creating…",
+  "Create benchmark monitor": "Create benchmark monitor",
+  "Open monitor #{id}": "Open monitor #{id}",
+  "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.": "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.",
+  "Could not create the monitor.": "Could not create the monitor."
 }
