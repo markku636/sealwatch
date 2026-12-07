@@ -21,7 +21,7 @@
       <div class="flex flex-wrap items-start gap-3">
         <label class="block flex-1">
           <span class="text-sm text-toned">{{ $t('Target URL') }}</span>
-          <input v-model="url" type="url" maxlength="8192" :aria-label="$t('Target URL')" class="input-field mt-1 font-mono text-sm" placeholder="https://example.com" />
+          <input v-model="url" type="url" maxlength="8192" :aria-label="$t('Target URL')" class="input-field mt-1 font-mono text-sm" placeholder="https://esim.226network.com/" />
           <span v-if="urlError" role="alert" class="block text-xs text-red-400 mt-1">{{ urlError }}</span>
           <span v-else class="block text-xs text-tertiary mt-1">{{ $t('Only http(s) targets. Private, loopback and metadata addresses are always blocked.') }}</span>
         </label>
@@ -145,7 +145,7 @@
       <label class="block">
         <span class="text-sm text-toned">{{ $t('URLs (one per line, max 20)') }}</span>
         <textarea v-model="batchRaw" rows="6" maxlength="20000" :aria-label="$t('URLs to scan')"
-          placeholder="https://example.com&#10;https://example.org" class="input-field mt-1 font-mono text-sm"></textarea>
+          placeholder="https://esim.226network.com/&#10;https://www.airalo.com/" class="input-field mt-1 font-mono text-sm"></textarea>
       </label>
       <div class="flex flex-wrap gap-2 mt-3">
         <button type="button" class="btn btn-secondary" :disabled="batchBusy || !batchUrls.length" @click="runBatch">
@@ -842,7 +842,8 @@ const urlValid = computed(() => !!url.value.trim() && !urlError.value)
 const canRun = computed(() => urlValid.value && !busy.value)
 const canSchedule = computed(() => urlValid.value && profile.value === 'passive' && !scheduling.value)
 const clampedMinScore = computed(() => Math.max(0, Math.min(100, Number(minScore.value) || 60)))
-function useSampleTarget(): void { url.value = 'https://example.com' }
+// 範例：使用者的 eSIM 網站（被動掃描，不需驗證擁有權）
+function useSampleTarget(): void { url.value = 'https://esim.226network.com/' }
 
 interface ScanHistoryRow {
   id: string; checkedAt: string; score: number | null; grade: string | null

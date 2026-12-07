@@ -17,8 +17,13 @@ test('desktop/mobile bounded monitor pages search beyond 201 and picker preserve
   await context.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort())
   const page=await context.newPage(),errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));await page.goto(base+'/dashboard');await page.getByRole('heading',{name:/Monitor overview|監控總覽/}).waitFor({timeout:10000}).catch(async error=>{console.info('Scale browser initial page',page.url(),(await page.locator('body').innerText()).slice(0,1600),'errors',errors);await page.screenshot({path:'.data/validation-logs/scale-browser-failure.png',fullPage:true});throw error})
   // Socket connection state may be Offline in CI; the dashboard heading above is the real readiness signal.
-  await page.getByRole('link',{name:'Browser 0000',exact:false}).first().waitFor();assert.ok(await page.locator('a[href^="/monitors/"]').count()<=102)
-  await page.getByRole('button',{name:'Next page',exact:true}).click();await page.getByRole('link',{name:'Browser 0100',exact:false}).first().waitFor()
+  await page.getByRole('link',{name:'Browser 0000',exact:false}).first().waitFor();assert.ok(await page.locator('a[href^="/monitors/"]').count()<=26,'default page size is 24')
+  // 每頁筆數可選；顯示「第 N／M 頁」（篩選後總數）
+  // 選單可能早於 hydration 被改：沒生效就再選一次（先切回 24 再選 96）
+  for(let attempt=0;attempt<3;attempt++){await page.getByTestId('monitor-page-size').first().selectOption(attempt?'24':'96');if(attempt)await page.getByTestId('monitor-page-size').first().selectOption('96');if(await page.waitForFunction(()=>document.querySelectorAll('a[href^="/monitors/"]').length>=90,null,{timeout:8000}).then(()=>true,()=>false))break}
+  assert.match(await page.getByTestId('monitor-pagination').first().innerText(),/Page 1 of 4 · 350 monitors/)
+  await page.getByRole('button',{name:'Next page',exact:true}).click();await page.getByRole('link',{name:'Browser 0096',exact:false}).first().waitFor()
+  assert.match(await page.getByTestId('monitor-pagination').first().innerText(),/Page 2 of 4/)
   await page.locator('[data-search-input]').fill('Browser 0349');await page.getByRole('link',{name:'Browser 0349',exact:false}).first().waitFor()
   mkdirSync('.data/validation-logs',{recursive:true});await page.screenshot({path:'.data/validation-logs/scale-desktop.png',fullPage:true})
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth), 'mobile page must not overflow its viewport')

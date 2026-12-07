@@ -99,18 +99,14 @@
             <option value="unknown">{{ $t('Pending') }}</option>
             <option value="paused">{{ $t('Paused') }}</option><option value="stale">{{ $t('Stale') }}</option>
           </CommonAppNativeSelect>
-          <CommonAppNativeSelect v-model="groupFilter" class="select-field" :aria-label="$t('Group filter')">
+          <CommonAppNativeSelect v-model="groupFilter" class="select-field" :aria-label="$t('Group filter')" data-testid="dashboard-group-filter">
             <option value="">{{ $t('dashAllGroups') }}</option>
             <option v-for="group in groups" :key="group.id" :value="String(group.id)">{{ group.name }}</option>
           </CommonAppNativeSelect>
-          <CommonAppNativeSelect v-model="typeFilter" class="select-field">
+          <!-- 類型清單與 /monitors 共用（utils/monitor-type-meta），不寫死 -->
+          <CommonAppNativeSelect v-model="typeFilter" class="select-field" :aria-label="$t('Monitor type')" data-testid="dashboard-type-filter">
             <option value="all">{{ $t('dashAllTypes') }}</option>
-            <option value="http">HTTP(s)</option>
-            <option value="tcp">TCP</option>
-            <option value="ping">Ping</option>
-            <option value="dns">DNS</option>
-            <option value="docker">Docker</option>
-            <option value="push">Push</option>
+            <option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </CommonAppNativeSelect>
         </div>
       </div>
@@ -138,7 +134,8 @@
     </div>
 
     <p v-if="error" role="alert">{{ $t('Unable to load monitors.') }} <button type="button" class="link ml-1" :disabled="pending" @click="refresh()">{{ $t('Retry') }}</button></p>
-    <MonitorPagination v-if="!failedEmpty" :count="monitors.length" :total="stats.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
+    <MonitorPagination v-if="!failedEmpty" :count="monitors.length" :total="filteredTotal" :page="pageNumber" :page-count="pageCount" :page-size="pageSize"
+      :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" @first="first" @update:page-size="pageSize = $event" />
     <div v-if="pending" class="text-center py-8">
       <div class="spinner w-8 h-8 mx-auto"></div>
       <p class="text-secondary mt-2">{{ $t('Loading monitors...') }}</p>
@@ -385,6 +382,7 @@
 </template>
 
 <script setup lang="ts">
+import { MONITOR_FILTER_TYPES } from '~/utils/monitor-type-meta'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 const { t } = (useI18n as any)()
@@ -459,17 +457,19 @@ const viewMode = ref<'grid' | 'list'>('grid')
 const searchQuery = ref('')
 const statusFilter = ref('all')
 const typeFilter = ref('all')
-
-const {monitors,pending,error,page,summary:stats,next,back,canBack,refresh}=useMonitorPageForDashboard()
-const failedEmpty = computed(() => !!error && monitors.value.length === 0)
-function useMonitorPageForDashboard(){const result=useMonitorPage();watch(searchQuery,value=>result.search.value=value);watch(statusFilter,value=>result.status.value=value);watch(typeFilter,value=>result.type.value=value);return result}
-const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats=heartbeatsMap.value[m.id]||m.heartbeats||[],latest=beats[0],now=renderNow.value??0,fresh=latest&&now-new Date(latest.time).getTime()<=Math.max(m.interval*2,m.interval+m.timeout)*1000;return {...m,viewStatus:!m.active?'paused':!latest?'pending':!fresh?'stale':latest.status===1?'up':latest.status===0?'down':latest.status===3?'maintenance':'pending',heartbeats:beats}}))
 const groups=ref<any[]>([]),groupFilter=ref('')
+
+const {monitors,pending,error,page,summary:stats,filteredTotal,pageNumber,pageCount,pageSize,next,back,first,canBack,refresh}=useMonitorPageForDashboard()
+const failedEmpty = computed(() => !!error && monitors.value.length === 0)
+function useMonitorPageForDashboard(){const result=useMonitorPage();watch(searchQuery,value=>result.search.value=value);watch(statusFilter,value=>result.status.value=value);watch(typeFilter,value=>result.type.value=value);watch(groupFilter,value=>result.group.value=value);return result}
+// 所有監控類型（翻譯後依名稱排序）
+const typeOptions=computed(()=>MONITOR_FILTER_TYPES.map(option=>({value:option.value,label:t(option.label)})).sort((a,b)=>a.label.localeCompare(b.label)))
+const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats=heartbeatsMap.value[m.id]||m.heartbeats||[],latest=beats[0],now=renderNow.value??0,fresh=latest&&now-new Date(latest.time).getTime()<=Math.max(m.interval*2,m.interval+m.timeout)*1000;return {...m,viewStatus:!m.active?'paused':!latest?'pending':!fresh?'stale':latest.status===1?'up':latest.status===0?'down':latest.status===3?'maintenance':'pending',heartbeats:beats}}))
 onMounted(async()=>{
   try{const result=await $fetch<any>('/api/v1/groups');groups.value=Array.isArray(result)?result:(result?.data?.groups||[])}catch{groups.value=[]}
   try{const result=await $fetch<any>('/api/v1/monitors/certificates',{query:{limit:50}});expiringCerts.value=result?.data||[]}catch{expiringCerts.value=[]}
 })
-const filteredMonitors=computed(()=>groupFilter.value?monitorsWithLiveData.value.filter((m:any)=>String(m.groupId||'')===groupFilter.value):monitorsWithLiveData.value)
+const filteredMonitors=computed(()=>monitorsWithLiveData.value)
 const {data:eventData,pending:eventsPending,error:eventsError,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
 let historySequence=0
 watch(monitors,async rows=>{

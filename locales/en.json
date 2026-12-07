@@ -1357,7 +1357,7 @@
   "dashCertificateExpiry": "Certificate expiry",
   "dashSearchMonitors": "Search monitors...",
   "dashAllStatus": "All Status",
-  "dashAllGroups": "All groups (this page)",
+  "dashAllGroups": "All groups",
   "dashAllTypes": "All Types",
   "dashPreviousPage": "Previous page",
   "dashNextPage": "Next page",
@@ -4723,5 +4723,8 @@
   "robots.txt: {disallow} Disallow and {allow} Allow rules (User-agent: *)": "robots.txt: {disallow} Disallow and {allow} Allow rules (User-agent: *)",
   "sitemap could not be fetched: {error}": "sitemap could not be fetched: {error}",
   "{url} is not sitemap XML (it returns HTML)": "{url} is not sitemap XML (it returns HTML)",
-  "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} is not sitemap XML (no <urlset> or <sitemapindex>)"
+  "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} is not sitemap XML (no <urlset> or <sitemapindex>)",
+  "Chart period": "Chart period",
+  "Page {page} of {pages} · {total} monitors": "Page {page} of {pages} · {total} monitors",
+  "Per page": "Per page"
 }

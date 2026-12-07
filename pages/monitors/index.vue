@@ -55,7 +55,8 @@
       </label>
     </div>
     <p v-if="error" role="alert">{{ $t('Unable to load monitors.') }}</p>
-    <MonitorPagination :count="monitors.length" :total="summary.total" :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" />
+    <MonitorPagination :count="monitors.length" :total="filteredTotal" :page="pageNumber" :page-count="pageCount" :page-size="pageSize"
+      :can-back="canBack" :has-more="!!page?.hasMore" :loading="pending" @back="back" @next="next" @first="first" @update:page-size="pageSize = $event" />
     <div class="card card-body">
       <div v-if="pending" class="text-center py-12">
         <div class="spinner w-8 h-8 mx-auto"></div>
@@ -137,7 +138,7 @@ definePageMeta({
   middleware: ['auth']
 })
 
-const {search,status,type,monitors,pending,error,page,summary,next,back,canBack,refresh}=useMonitorPage()
+const {search,status,type,monitors,pending,error,page,summary,filteredTotal,pageNumber,pageCount,pageSize,next,back,first,canBack,refresh}=useMonitorPage()
 const {canEdit}=useWorkspace()
 const toast=useToast()
 const selected=ref<Set<number>>(new Set())

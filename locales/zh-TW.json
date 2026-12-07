@@ -1398,7 +1398,7 @@
   "dashCertificateExpiry": "憑證到期",
   "dashSearchMonitors": "搜尋監控...",
   "dashAllStatus": "所有狀態",
-  "dashAllGroups": "所有群組（本頁）",
+  "dashAllGroups": "所有群組",
   "dashAllTypes": "所有類型",
   "dashPreviousPage": "上一頁",
   "dashNextPage": "下一頁",
@@ -4765,5 +4765,8 @@
   "robots.txt: {disallow} Disallow and {allow} Allow rules (User-agent: *)": "robots.txt：{disallow} 條 Disallow、{allow} 條 Allow（User-agent: *）",
   "sitemap could not be fetched: {error}": "sitemap 無法取得：{error}",
   "{url} is not sitemap XML (it returns HTML)": "{url} 不是 sitemap XML（回的是 HTML）",
-  "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} 不是 sitemap XML（找不到 <urlset> 或 <sitemapindex>）"
+  "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} 不是 sitemap XML（找不到 <urlset> 或 <sitemapindex>）",
+  "Chart period": "圖表期間",
+  "Page {page} of {pages} · {total} monitors": "第 {page} / {pages} 頁 · 共 {total} 個監控",
+  "Per page": "每頁筆數"
 }

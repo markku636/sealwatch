@@ -503,8 +503,8 @@
       <div class="card card-body mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }} ({{ chartPeriodLabel }})</h3>
-          <div class="flex gap-1">
-            <button v-for="p in chartPeriods" :key="p.value" type="button" class="btn btn-secondary text-xs" :aria-pressed="chartPeriod===p.value" :class="chartPeriod===p.value?'ring-2 ring-primary':''" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
+          <div class="rt-periods" role="group" :aria-label="$t('Chart period')">
+            <button v-for="p in chartPeriods" :key="p.value" type="button" class="rt-period" :aria-pressed="chartPeriod===p.value" :class="{ 'rt-period-active': chartPeriod===p.value }" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
           </div>
         </div>
         <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
@@ -1707,6 +1707,13 @@ const confirmDelete = async () => {
 </script>
 
 <style scoped>
+/* 圖表期間：分段按鈕 */
+.rt-periods { display: inline-flex; border: 1px solid var(--border-color); border-radius: 0.5rem; overflow: hidden; background: var(--bg-tertiary); }
+.rt-period { padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.rt-period + .rt-period { border-left: 1px solid var(--border-color); }
+.rt-period:hover { color: var(--text-primary); }
+.rt-period-active { background: var(--uk-primary); color: var(--uk-on-primary, #fff); }
+.rt-period-active:hover { color: var(--uk-on-primary, #fff); }
 /* 回應時間分布：小藥丸，跟圖表同一套邊框色 */
 .rt-stats > span { padding: 0.15rem 0.6rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-tertiary); font-variant-numeric: tabular-nums; }
 .origin-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); }
