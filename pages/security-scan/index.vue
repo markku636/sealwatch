@@ -487,6 +487,11 @@
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadJson">JSON</button>
           <button type="button" class="btn btn-secondary btn-sm" @click="downloadFindingsCsv">CSV</button>
           <button type="button" class="btn btn-secondary btn-sm" title="SARIF 2.1.0 (GitHub code scanning, CI)" data-testid="download-sarif" @click="downloadSarif">SARIF</button>
+          <button type="button" class="btn btn-secondary btn-sm" :disabled="sharingReport" data-testid="share-report" @click="shareReport">{{ sharingReport ? $t('Creating link…') : $t('Share read-only link') }}</button>
+        </div>
+        <div v-if="reportShareUrl" class="w-full flex flex-wrap items-center gap-2 text-sm" data-testid="report-share-link">
+          <span class="text-toned">{{ $t('Anyone with this link can view this report for 30 days:') }}</span>
+          <input :value="reportShareUrl" readonly class="input-field flex-1 min-w-64 font-mono text-xs" :aria-label="$t('Share link')" />
         </div>
       </div>
 
@@ -1191,6 +1196,25 @@ function changeScheduleInterval(event: Event): void {
 const issuing = ref(false)
 const error = ref('')
 const report = ref<Report | null>(null)
+// C11：把這份報告分享成唯讀連結（30 天）
+const sharingReport = ref(false)
+const reportShareUrl = ref('')
+async function shareReport(): Promise<void> {
+  if (!report.value || sharingReport.value) return
+  sharingReport.value = true
+  try {
+    let host = report.value.url
+    try { host = new URL(report.value.url).host } catch { /* 用原字串 */ }
+    const response = await $fetch<{ data: { url: string } }>('/api/v1/shares', {
+      method: 'POST', body: { kind: 'security-scan', title: t('Security scan · {host}', { host }).slice(0, 200), ttlDays: 30, payload: { report: { ...report.value, findings: report.value.findings.slice(0, 200) } } },
+    })
+    reportShareUrl.value = response.data.url
+  } catch (caught: any) {
+    error.value = caught?.data?.message || t('Could not create the share link.')
+  } finally {
+    sharingReport.value = false
+  }
+}
 const showInfo = ref(false)
 const showLow = ref(true)
 const findingSeverity = ref<'all' | Finding['severity']>('all')
@@ -1378,6 +1402,7 @@ async function run(): Promise<void> {
   busy.value = true
   error.value = ''
   report.value = null
+  reportShareUrl.value = ''
   try {
     const body: Record<string, unknown> = {
       url: url.value,

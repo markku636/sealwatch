@@ -1,14 +1,19 @@
 import { z } from 'zod'
-import { newShareToken, redactSharePayload, sharePublicUrl, SHARE_KINDS, SHARE_MAX_BYTES, SHARE_TTL_DAYS } from '../../utils/shared-snapshot'
+import { newShareToken, redactSharePayload, sharePublicUrl, SHARE_MAX_BYTES, SHARE_TTL_DAYS } from '../../utils/shared-snapshot'
 
 // C11：建立唯讀分享連結（目前只有網站比對結果）。編輯者以上；每個工作區最多 200 個有效連結。
 const siteSchema = z.object({ url: z.string().url().max(2048) }).passthrough()
-const bodySchema = z.object({
-  kind: z.enum(SHARE_KINDS),
+const common = {
   title: z.string().trim().min(1).max(200),
   ttlDays: z.number().int().refine(value => (SHARE_TTL_DAYS as readonly number[]).includes(value)).default(30),
-  payload: z.object({ baselineIndex: z.number().int().min(0).max(4), sites: z.array(siteSchema).min(2).max(5) }).strict(),
-}).strict()
+}
+const bodySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('site-compare'), ...common, payload: z.object({ baselineIndex: z.number().int().min(0).max(4), sites: z.array(siteSchema).min(2).max(5) }).strict() }).strict(),
+  // 安全掃描報告：只收報告本身（分數、發現、TLS、攻擊面…），發現最多 200 筆
+  z.object({ kind: z.literal('security-scan'), ...common, payload: z.object({ report: z.object({
+    url: z.string().url().max(2048), score: z.number().min(0).max(100), grade: z.string().max(4), findings: z.array(z.object({ rule: z.string().max(300), severity: z.string().max(16) }).passthrough()).max(200),
+  }).passthrough() }).strict() }).strict(),
+])
 
 export default defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'editor')

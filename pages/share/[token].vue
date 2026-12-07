@@ -35,6 +35,7 @@ useHead(() => ({
         <p class="text-sm text-toned mb-4">{{ $t('Captured {date} · link expires {expires}', { date: fmt(snapshot.createdAt), expires: fmt(snapshot.expiresAt) }) }}</p>
         <div class="section-card">
           <SiteAuditCompareResult v-if="snapshot.kind === 'site-compare'" :sites="snapshot.payload.sites" :baseline-index="snapshot.payload.baselineIndex" />
+          <SecurityScanSharedReport v-else-if="snapshot.kind === 'security-scan'" :report="snapshot.payload.report" />
         </div>
         <p class="text-xs text-tertiary mt-4">{{ $t('A read-only snapshot. URLs are shown without query strings, and internal monitor names are hidden.') }}</p>
       </template>

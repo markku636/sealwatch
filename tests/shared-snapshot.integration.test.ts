@@ -51,6 +51,19 @@ test('site compare share links are public, redacted, revocable and scoped', {tim
     assert.ok(!page.url().includes('/login'), 'no login required')
     await page.screenshot({path:'.data/validation-logs/shared-compare.png', fullPage:true})
 
+    // 安全掃描報告也能分享：英文頁顯示英文標題（掃描器原文是繁中）
+    const scanShare = (await data(await request('/api/v1/shares', 'POST', owner, scope, {kind:'security-scan', title:'Security scan · shop.example', ttlDays:1, payload:{report:{
+      url:'https://shop.example/?session=abc', finalUrl:'https://shop.example/', score:78, grade:'B', riskLevel:'medium', fingerprint:{status:200, technologies:[]},
+      findings:[{key:'headers.csp.missing|https://shop.example/|', rule:'headers.csp.missing', category:'headers', severity:'medium', title:'缺少 Content-Security-Policy', detail:'回應沒有 CSP。', recommendation:'加入 CSP', location:{url:'https://shop.example/'}, evidence:{}, cwe:[], refs:[], tags:[]}],
+    }}}))).data
+    assert.equal((await request('/api/v1/shares', 'POST', owner, scope, {kind:'security-scan', title:'x', payload:{report:{url:'not a url', score:1, grade:'F', findings:[]}}})).status, 400)
+    const scanJson = JSON.stringify((await (await fetch(`${base}/api/public/shares/${scanShare.token}`)).json()).data)
+    assert.ok(!scanJson.includes('session=abc'), 'query strings are stripped from shared reports')
+    await page.goto(`${base}/share/${scanShare.token}`, {waitUntil:'networkidle'})
+    const shared = page.getByTestId('shared-security-report')
+    assert.match(await shared.innerText(), /78[\s\S]*B/)
+    assert.match(await page.getByTestId('shared-finding').innerText(), /Missing Content-Security-Policy header/)
+
     // 撤銷後立即失效；別的工作區不能撤銷
     assert.equal((await request(`/api/v1/shares/${created.token}`, 'DELETE', viewer, scope)).status, 403)
     await data(await request(`/api/v1/shares/${created.token}`, 'DELETE', owner, scope))

@@ -57,6 +57,11 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     assert.match(await page.getByTestId('surface-third-party').filter({hasText:'fonts'}).innerText(), /fonts\.googleapis\.com[\s\S]*stylesheet/)
     assert.match(await page.getByTestId('surface-form').innerText(), /session[\s\S]*post[\s\S]*password/i)
     assert.match(await surface.innerText(), /1 of 3 scripts load from another origin; 1 without Subresource Integrity/)
+    // C11：分享這份報告
+    await page.getByTestId('share-report').click()
+    const reportLink = page.getByTestId('report-share-link')
+    await reportLink.waitFor()
+    assert.match(await reportLink.locator('input').inputValue(), /\/share\/[A-Za-z0-9_-]{32}$/)
     // 排程時一起帶爬蟲設定（排程上限 10 頁）
     await page.getByRole('button', {name:'Schedule', exact:true}).click()
     let saved: any = null

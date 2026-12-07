@@ -4566,5 +4566,8 @@
   "Sensitive file may be exposed: {path}": "Sensitive file may be exposed: {path}",
   "Block public access to {path} on the web server and check whether its contents ever leaked.": "Block public access to {path} on the web server and check whether its contents ever leaked.",
   "Lab performance score": "Lab performance score",
-  "Lighthouse-style performance score (desktop weights, without Speed Index)": "Lighthouse-style performance score (desktop weights, without Speed Index)"
+  "Lighthouse-style performance score (desktop weights, without Speed Index)": "Lighthouse-style performance score (desktop weights, without Speed Index)",
+  "Anyone with this link can view this report for 30 days:": "Anyone with this link can view this report for 30 days:",
+  "No findings.": "No findings.",
+  "Security scan · {host}": "Security scan · {host}"
 }

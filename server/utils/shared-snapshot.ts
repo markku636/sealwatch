@@ -2,7 +2,7 @@
 // 快照只放使用者主動分享的比對結果；網址一律去掉 query／hash（可能帶 token），內部監控名稱不外流。
 import { randomBytes } from 'node:crypto'
 
-export const SHARE_KINDS = ['site-compare'] as const
+export const SHARE_KINDS = ['site-compare', 'security-scan'] as const
 export const SHARE_MAX_BYTES = 512 * 1024
 export const SHARE_TTL_DAYS = [1, 7, 30, 90] as const
 const URL_PATTERN = /https?:\/\/[^\s"'<>)），,]+/gi
