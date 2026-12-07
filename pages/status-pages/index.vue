@@ -307,7 +307,8 @@ async function handleDelete() {
 
 .logo { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; }
 
-.info { flex: 1; }
+.info { flex: 1; min-width: 0; }
+.info .slug { overflow-wrap: anywhere; }
 .info .title {
   font-weight: bold;
   font-size: 1.1rem;
@@ -329,7 +330,9 @@ async function handleDelete() {
   font-weight: normal;
 }
 
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 手機：按鈕換到下一列整排，不再被推出卡片右緣 */
+@media (max-width: 640px) { .item { flex-wrap: wrap; } .actions { width: 100%; } }
 
 /* Modal */
 .modal-overlay {

@@ -1,6 +1,6 @@
 <template>
   <div class="page-container">
-    <div class="mb-6 flex items-start justify-between gap-3">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ $t('Import & export monitors') }}</h1>
         <p class="text-xs text-tertiary mt-0.5">{{ $t('Monitoring as code') }} · JSON / YAML</p>

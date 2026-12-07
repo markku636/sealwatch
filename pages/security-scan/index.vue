@@ -1,6 +1,6 @@
 <template>
   <div class="page-container">
-    <div class="mb-6 flex items-start justify-between gap-3">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ $t('Security scan') }}</h1>
         <p class="text-secondary mt-1">{{ riskHint }}</p>
@@ -18,8 +18,8 @@
     </nav>
 
     <div class="card card-body mb-6">
-      <div class="flex flex-wrap items-start gap-3">
-        <label class="block flex-1">
+      <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+        <label class="block flex-1 min-w-[16rem]">
           <span class="text-sm text-toned">{{ $t('Target URL') }}</span>
           <input v-model="url" type="url" maxlength="8192" :aria-label="$t('Target URL')" class="input-field mt-1 font-mono text-sm" placeholder="https://esim.226network.com/" />
           <span v-if="urlError" role="alert" class="block text-xs text-red-400 mt-1">{{ urlError }}</span>
