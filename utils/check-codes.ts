@@ -40,6 +40,13 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   DNS_ERROR: 'DNS lookup failed',
   DNS_NO_RECORDS: 'No DNS records of this type',
   DNS_MISMATCH: 'DNS records did not include the expected values',
+  // WebSocket
+  WS_REFUSED: 'WebSocket connection refused by the host',
+  WS_UNREACHABLE: 'WebSocket host or network unreachable',
+  WS_HANDSHAKE_FAILED: 'Server did not accept the WebSocket upgrade',
+  WS_CLOSED: 'Server closed the WebSocket before replying',
+  WS_KEYWORD_MISSING: 'WebSocket reply did not contain the expected text',
+  TLS_ERROR: 'TLS handshake failed',
   DNS_RESOLVED: 'DNS records exist but the check expects none',
   PORT_OPEN: 'Port is open but the check expects it closed',
   // 健檢／比較／掃描

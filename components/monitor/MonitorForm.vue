@@ -41,7 +41,7 @@
             v-model="form.url" 
             type="text" 
             class="input-field" 
-            placeholder="https://example.com"
+            :placeholder="form.type === 'websocket' ? 'wss://example.com/socket' : 'https://example.com'"
             :disabled="loading"
           />
           <p class="text-xs text-gray-400 mt-1">
@@ -1173,6 +1173,29 @@
       <p v-if="trialResult" data-testid="tcp-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
     </div>
 
+    <div v-if="form.type === 'websocket'" class="section-card space-y-3" data-testid="websocket-settings">
+      <h2 class="section-title">{{ $t('WebSocket') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Connects to the ws:// or wss:// URL and completes the WebSocket handshake. Optionally sends a text message and waits for a reply that contains the expected text.') }}</p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="form-group">
+          <label class="input-label" for="ws-message">{{ $t('Message to send (optional)') }}</label>
+          <textarea id="ws-message" v-model="form.body" rows="3" maxlength="4096" class="input-field font-mono text-xs" placeholder='{"type":"ping"}' :disabled="loading" data-testid="ws-message"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="input-label" for="ws-expect">{{ $t('Reply must contain (optional)') }}</label>
+          <input id="ws-expect" v-model="form.keyword" type="text" maxlength="500" class="input-field" placeholder="pong" :disabled="loading" data-testid="ws-expect" />
+          <p class="text-xs text-secondary mt-1">{{ $t('Without a message, waits for the server to push a matching message.') }}</p>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input v-model="form.ignoreTls" type="checkbox" class="checkbox" :disabled="loading" />
+        <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
+      </label>
+      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.url" data-testid="ws-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
+      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
+      <p v-if="trialResult" data-testid="ws-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
+    </div>
+
     <div v-if="supportsConditions" class="section-card">
       <h2 class="section-title">{{ $t('Monitor Conditions') }}</h2>
       <p class="text-sm text-secondary">{{ $t('Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.') }}</p>
@@ -1899,6 +1922,7 @@ const monitorTypes = computed(() => [
   { value: 'tcp', label: t('TCP Port') },
   { value: 'ping', label: 'Ping' },
   { value: 'dns', label: 'DNS' },
+  { value: 'websocket', label: 'WebSocket' },
   { value: 'push', label: 'Push' },
   { value: 'snmp', label: 'SNMP' },
   { value: 'docker', label: t('Docker Container') },
@@ -1941,7 +1965,7 @@ const gameTypes = [
 
 // Computed properties for conditional fields
 const showUrlField = computed(() => 
-  ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'].includes(form.type)
+  ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit', 'websocket'].includes(form.type)
 )
 
 const showHostnameField = computed(() => 
@@ -2100,6 +2124,8 @@ const handleSubmit = async (trial=false) => {
   // Bruno monitors keep the declarative .bru request in body even though they
   // have no URL field; assign it unconditionally so create + trial both work.
   if (form.type === 'bruno') data.body = form.body
+  // WebSocket：body 是連上後要送的文字（空白＝只做握手）。body 是加密欄位：編輯時空白＝保留原值（下方 secretFieldNames 會刪掉空字串），要清除用「Clear configured body」
+  if (form.type === 'websocket') data.body = form.body
   if (form.type === 'composite') {
     if (compositeError.value) return // 錯誤已顯示在組合監控區塊
     data.body = compositeBody.value

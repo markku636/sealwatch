@@ -31,6 +31,7 @@ import { checkSiteCompare } from './checkers/site-audit-checker'
 import { checkWebsiteSecurityAudit } from './checkers/website-security-audit-checker'
 import { checkComposite } from './checkers/composite-checker'
 import { checkTcpPort } from './checkers/tcp-checker'
+import { checkWebSocket } from './checkers/websocket-checker'
 import { checkDnsRecords } from './checkers/dns-checker'
 
 export interface CheckResult {
@@ -79,6 +80,9 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
       
       case 'tcp':
         return await checkTcpPort(monitor, startTime, signal)
+
+      case 'websocket':
+        return await checkWebSocket(monitor, startTime, signal)
       
       case 'ping':
         return await checkPing(monitor, startTime)

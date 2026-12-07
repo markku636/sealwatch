@@ -6,6 +6,7 @@ import { startMonitorJob } from '../../../services/monitor/scheduler'
 
 import { createMonitorSchema } from '../../../utils/monitor-input'
 import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/website-security-audit-checker'
+import { assertWebSocketInput } from '../../../services/monitor/checkers/websocket-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
 
 export default defineEventHandler(async (event) => {
@@ -57,6 +58,8 @@ export default defineEventHandler(async (event) => {
       message: 'Hostname is required for this monitor type'
     })
   }
+
+  if (data.type === 'websocket') assertWebSocketInput(data.url, data.body)
 
   if (data.type === 'tcp' && !data.port) {
     throw createError({ statusCode: 400, message: 'Port is required for TCP monitors' })

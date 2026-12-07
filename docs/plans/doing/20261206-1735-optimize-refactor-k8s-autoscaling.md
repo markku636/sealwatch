@@ -1013,3 +1013,10 @@ D11 錄製匯入 ✅（Datadog 瀏覽器測試錄製；Playwright codegen）
   - 對照：click／fill／selectOption／check／uncheck／press／waitFor、keyboard.press、waitForTimeout、goto；expect：toBeVisible／not.toBeVisible／toBeHidden／toContainText／toHaveText／toHaveValue／toHaveCount／toBeChecked、expect(page).toHaveURL／toHaveTitle。dblclick、hover、popup、download、expect.soft、toHaveURL 正規表示式等不猜，逐行列出原因；超過 20 步截斷並告知。
   - 介面：流程頁「匯入流程」加「流程 JSON／Playwright 腳本」切換；轉換後載入編輯器（網址取第一個 goto、名稱空白時用主機名），列出略過的行與原因。純前端轉換，存檔時伺服器照舊驗證。
   - 測試：unit 3（典型錄製 19 種寫法、library 模式與多行、上限、拒絕清單）；整合 2（轉出的 19 步在真 Chromium 跑既有 checker 全過——驗證選擇器語法；流程頁貼上→轉換→略過行→步驟載入）；流程頁相關迴歸 6/6。
+D4 WebSocket 監控 ✅（Datadog WebSocket test、Uptime Kuma websocket-upgrade；D4 第三個網路層型別）
+  - `server/services/monitor/checkers/websocket-checker.ts`：自己做 RFC 6455 握手與分框（不依賴 ws 套件），用與 HTTP／TCP 相同的目的地規則先解析、驗證，再直接連已驗證的 IP（防 DNS rebinding）；wss 帶 SNI、預設驗憑證（可勾忽略）。
+  - 設定沿用既有欄位、不改資料表：url（ws:// 或 wss://）、body＝連上後送的文字（≤4096 bytes，加密欄位）、keyword＝回覆必須包含的文字；沒訊息只設關鍵字＝等伺服器主動推送。回應 ping、重組分片、單則訊息上限 1 MB；結束或失敗後照協定送 close。
+  - 檢查碼：WS_REFUSED／WS_UNREACHABLE／TLS_ERROR／WS_HANDSHAKE_FAILED（附 HTTP 狀態）／WS_CLOSED（附 close code）／WS_KEYWORD_MISSING／DESTINATION_DENIED／TIMEOUT，白話說明與繁中都有。
+  - API：建立／更新檢查協定與訊息大小（網址可含 {{變數}}）；試跑支援；OpenAPI 說明、型別註冊表、Helm 擴縮型別清單同步。表單：WebSocket 區塊（訊息、回覆必須包含、忽略憑證、測試連線）。
+  - 測試：unit 2（網址解析、RFC 6455 範例 accept key、三種長度的框、握手驗證、本機伺服器：純握手／回聲＋分片／關鍵字不符／主動推送＋ping／403／close 1011／metadata 位址／TLS 錯誤／拒絕連線）；整合 1（API 驗證、試跑、排程 UP→關伺服器 DOWN WS_REFUSED、詳情頁類型、表單測試連線）；相關迴歸 4/4。
+  - 修：等關鍵字逾時那條路徑原本沒送 close，半開連線會留在伺服器端；改成升級後任何結束都送 close。

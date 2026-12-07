@@ -4798,5 +4798,16 @@
   "No steps could be converted from the script.": "No steps could be converted from the script.",
   "Converted {count} steps from the Playwright script. Review the inline validation, then save.": "Converted {count} steps from the Playwright script. Review the inline validation, then save.",
   "Could not read the script.": "Could not read the script.",
-  "codegenImportHint": "Paste a script recorded with `npx playwright codegen` (JavaScript or TypeScript). It is read, never run: page actions and expect() checks become steps, and lines that cannot be expressed as steps are listed with the reason."
+  "codegenImportHint": "Paste a script recorded with `npx playwright codegen` (JavaScript or TypeScript). It is read, never run: page actions and expect() checks become steps, and lines that cannot be expressed as steps are listed with the reason.",
+  "WebSocket": "WebSocket",
+  "Connects to the ws:// or wss:// URL and completes the WebSocket handshake. Optionally sends a text message and waits for a reply that contains the expected text.": "Connects to the ws:// or wss:// URL and completes the WebSocket handshake. Optionally sends a text message and waits for a reply that contains the expected text.",
+  "Message to send (optional)": "Message to send (optional)",
+  "Reply must contain (optional)": "Reply must contain (optional)",
+  "Without a message, waits for the server to push a matching message.": "Without a message, waits for the server to push a matching message.",
+  "WebSocket connection refused by the host": "WebSocket connection refused by the host",
+  "WebSocket host or network unreachable": "WebSocket host or network unreachable",
+  "Server did not accept the WebSocket upgrade": "Server did not accept the WebSocket upgrade",
+  "Server closed the WebSocket before replying": "Server closed the WebSocket before replying",
+  "WebSocket reply did not contain the expected text": "WebSocket reply did not contain the expected text",
+  "TLS handshake failed": "TLS handshake failed"
 }

@@ -5,6 +5,7 @@ export enum MonitorType {
   TCP = 'tcp',
   PING = 'ping',
   DNS = 'dns',
+  WEBSOCKET = 'websocket',
   PUSH = 'push',
   DOCKER = 'docker',
   KEYWORD = 'keyword',

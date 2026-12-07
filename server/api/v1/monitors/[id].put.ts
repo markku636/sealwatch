@@ -1,5 +1,6 @@
 import {fenceMonitorData} from '../../../utils/monitor-mutation'
 import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/website-security-audit-checker'
+import { assertWebSocketInput } from '../../../services/monitor/checkers/websocket-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
 // server/api/v1/monitors/[id].put.ts
 import { Prisma } from '@prisma/client'
@@ -73,6 +74,10 @@ export default defineEventHandler(async (event) => {
     if (monitorData.type === 'visual-diff') {
       const url = Object.hasOwn(monitorData, 'url') ? monitorData.url : hydrateMonitor(current).url
       if (!url) throw createError({statusCode:400,message:'URL is required for visual-diff monitors'})
+    }
+    if ((monitorData.type ?? current.type) === 'websocket' && ['type', 'url', 'body'].some(key => Object.hasOwn(monitorData, key))) {
+      const stored = hydrateMonitor(current)
+      assertWebSocketInput(Object.hasOwn(monitorData, 'url') ? monitorData.url : stored.url, Object.hasOwn(monitorData, 'body') ? monitorData.body : stored.body)
     }
     if (monitorData.proxyId) { await assertWorkspaceIds(tx, 'proxy', [monitorData.proxyId], session.workspaceId); throw createError({statusCode:400,message:'HTTP proxy transport is not supported'}) }
     if (monitorData.dockerHost && /^\d+$/.test(monitorData.dockerHost)) await assertWorkspaceIds(tx, 'dockerHost', [Number(monitorData.dockerHost)], session.workspaceId)
