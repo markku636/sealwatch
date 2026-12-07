@@ -897,3 +897,5 @@ C11+ ✅ 網站比對列印／PDF＋文件
   - 抽出 `composables/usePrintReport.ts`（安全報告與比對共用）；CSS 改用 `:has(.print-report-root)` 判斷要保留的祖先，`.print-scope` 內只留結果與標題。比對結果旁加「列印／PDF」，只印比較結果、展開收合的 waterfall。
   - 新文件 `docs/SITE_COMPARE.md`：比較內容、真瀏覽器量測（裝置、次數、filmstrip、waterfall）、匯出分享、排程比較與競品趨勢。
   - 全量整合 256／257（唯一失敗是測試改完未重建，重建後綠）。
+
+C2+ ✅ 真瀏覽器量測加 TTFB（navigation responseStart；web.dev 門檻 800／1800 ms）：指標卡第 5 格（有資料才出現）、比對表一列；舊結果沒有這欄不受影響。驗證：unit（門檻、有資料才出列）、真 Chromium（0 ≤ TTFB ≤ FCP）。

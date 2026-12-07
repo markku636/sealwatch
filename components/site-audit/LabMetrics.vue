@@ -8,7 +8,7 @@
       </h4>
       <span class="text-xs text-tertiary">{{ $t('{requests} requests · {weight} KB ({third} KB third-party)', { requests: lab.requests, weight: kb(lab.transferBytes), third: kb(lab.thirdPartyBytes) }) }}</span>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <div class="grid grid-cols-2 gap-2" :class="tiles.length > 4 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'">
       <div v-for="tile in tiles" :key="tile.id" class="lab-tile" :class="tile.rating ? `lab-${tile.rating}` : ''" :data-testid="`lab-${tile.id}`">
         <div class="text-xs text-toned">{{ $t(tile.label) }}</div>
         <div class="text-lg font-semibold">{{ tile.text }}</div>
@@ -45,6 +45,7 @@ const tiles = computed(() => [
   { id: 'cls', label: 'Cumulative Layout Shift', text: props.lab.cls == null ? '—' : String(props.lab.cls), rating: rateLab('cls', props.lab.cls) },
   { id: 'tbt', label: 'Total Blocking Time', text: ms(props.lab.tbtMs), rating: rateLab('tbtMs', props.lab.tbtMs) },
   { id: 'fcp', label: 'First Contentful Paint', text: ms(props.lab.fcpMs), rating: rateLab('fcpMs', props.lab.fcpMs) },
+  ...(props.lab.ttfbMs != null ? [{ id: 'ttfb', label: 'Time to First Byte', text: ms(props.lab.ttfbMs), rating: rateLab('ttfbMs', props.lab.ttfbMs) }] : []),
 ])
 function ratingLabel(rating: LabRating): string {
   return rating === 'good' ? t('Good') : rating === 'poor' ? t('Poor') : t('Needs improvement')

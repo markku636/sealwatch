@@ -4696,5 +4696,6 @@
   "Referrer-Policy header": "Referrer-Policy 標頭",
   "Permissions-Policy header": "Permissions-Policy 標頭",
   "First seen {first}; last seen {last}; seen {count} times.": "首次發現於 {first}；最後發現於 {last}；共發現 {count} 次。",
-  "Print the comparison or save it as PDF from the print dialog": "列印比較結果，或在列印視窗中另存為 PDF"
+  "Print the comparison or save it as PDF from the print dialog": "列印比較結果，或在列印視窗中另存為 PDF",
+  "Time to First Byte": "首位元組時間（TTFB）"
 }

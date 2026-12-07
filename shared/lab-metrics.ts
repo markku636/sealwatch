@@ -2,6 +2,8 @@
 export interface LabMetrics {
   lcpMs: number | null
   fcpMs: number | null
+  /** 首位元組時間（navigation responseStart；舊結果沒有）。 */
+  ttfbMs?: number | null
   cls: number | null
   tbtMs: number | null
   longestTaskMs: number | null
@@ -39,8 +41,8 @@ export type LabDevice = 'desktop' | 'mobile'
 export interface LabOptions { device?: LabDevice; runs?: 1 | 3 }
 export type LabRating = 'good' | 'needs-improvement' | 'poor'
 
-/** web.dev 的門檻（TBT 用 Lighthouse 桌面版的分界）。 */
-export const LAB_THRESHOLDS = { lcpMs: [2500, 4000], cls: [0.1, 0.25], tbtMs: [200, 600], fcpMs: [1800, 3000] } as const
+/** web.dev 的門檻（TBT 用 Lighthouse 桌面版的分界；TTFB 用 web.dev 的 800／1800 ms）。 */
+export const LAB_THRESHOLDS = { lcpMs: [2500, 4000], cls: [0.1, 0.25], tbtMs: [200, 600], fcpMs: [1800, 3000], ttfbMs: [800, 1800] } as const
 export function rateLab(metric: keyof typeof LAB_THRESHOLDS, value: number | null): LabRating | null {
   if (value == null) return null
   const [good, poor] = LAB_THRESHOLDS[metric]

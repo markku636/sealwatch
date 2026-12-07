@@ -22,7 +22,7 @@ export interface CompareAudit {
   insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
   /** C5：資源組成（只數 HTML 標籤）。 */
   /** L1：真瀏覽器量測（選填）。 */
-  lab?: { score?: number | null; screenshot?: string; filmstrip?: Array<{ ms: number; image: string }>; waterfall?: Array<{ url: string; type: string; startMs: number; durationMs: number; bytes: number; thirdParty: boolean }>; loadMs?: number | null; device?: 'desktop' | 'mobile'; runs?: number; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
+  lab?: { score?: number | null; ttfbMs?: number | null; screenshot?: string; filmstrip?: Array<{ ms: number; image: string }>; waterfall?: Array<{ url: string; type: string; startMs: number; durationMs: number; bytes: number; thirdParty: boolean }>; loadMs?: number | null; device?: 'desktop' | 'mobile'; runs?: number; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
   labError?: string
   composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }
@@ -174,6 +174,7 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     lab('cls', 'Cumulative Layout Shift', m => m.cls == null ? { text: '—', value: null } : { text: String(m.cls), value: m.cls })
     lab('tbt', 'Total Blocking Time', m => ms(m.tbtMs))
     lab('fcp', 'First Contentful Paint', m => ms(m.fcpMs))
+    if (sites.some(s => s.audit?.lab?.ttfbMs != null)) lab('ttfb', 'Time to First Byte', m => ms(m.ttfbMs ?? null))
     lab('requests', 'Requests', m => numberCell(m.requests))
     lab('weight', 'Page weight', m => ({ text: `${Math.round(m.transferBytes / 1024)} KB`, value: m.transferBytes }))
     lab('third-party', 'Third-party weight', m => ({ text: `${Math.round(m.thirdPartyBytes / 1024)} KB`, value: m.thirdPartyBytes }))

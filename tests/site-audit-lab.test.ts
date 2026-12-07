@@ -167,3 +167,12 @@ test('C5：waterfall 第一筆是文件、依開始時間排序、網址去掉 q
   const many = buildWaterfall('https://a.example/', 1, 10, Array.from({ length: 100 }, (_, i) => [`https://a.example/${i}.js`, 1, i, i + 1, 'script']) as any, 'https://a.example')
   assert.equal(many.length, 60)
 })
+
+test('TTFB：門檻 800／1800 ms；比對表只有在有資料時才出這一列', () => {
+  assert.equal(rateLab('ttfbMs', 600), 'good'); assert.equal(rateLab('ttfbMs', 1200), 'needs-improvement'); assert.equal(rateLab('ttfbMs', 2000), 'poor')
+  const audit = (lab: any) => ({ score: 90, grade: 'A', durationMs: 1, checks: [], lab: { score: 80, lcpMs: 1000, fcpMs: 500, cls: 0, tbtMs: 0, requests: 1, transferBytes: 1, thirdPartyBytes: 0, ...lab } })
+  const withTtfb = buildCompareMatrix([{ url: 'https://a.example', audit: audit({ ttfbMs: 300 }) }, { url: 'https://b.example', audit: audit({ ttfbMs: 1400 }) }] as any, 0)
+  assert.deepEqual(withTtfb.find(r => r.id === 'lab-ttfb')!.cells.map(c => c.text), ['300 ms', '1.4 s'])
+  const without = buildCompareMatrix([{ url: 'https://a.example', audit: audit({}) }, { url: 'https://b.example', audit: audit({}) }] as any, 0)
+  assert.equal(without.some(r => r.id === 'lab-ttfb'), false)
+})

@@ -25,6 +25,7 @@ test('lab metrics come from a real browser', {timeout:180000}, async () => {
     })
     assert.ok(metrics.lcpMs !== null && metrics.lcpMs > 0, `LCP ${metrics.lcpMs}`)
     assert.ok(metrics.fcpMs !== null && metrics.fcpMs > 0)
+    assert.ok(typeof metrics.ttfbMs === 'number' && metrics.ttfbMs >= 0 && metrics.ttfbMs <= (metrics.fcpMs ?? Infinity), `TTFB ${metrics.ttfbMs}`)
     assert.ok((metrics.cls ?? 0) > 0, `CLS ${metrics.cls}`)
     assert.ok((metrics.longestTaskMs ?? 0) >= 150, `longest task ${metrics.longestTaskMs}`)
     assert.equal(metrics.blockedRequests, 1, 'the private-address image is blocked')

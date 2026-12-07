@@ -119,8 +119,8 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
       const fcp = performance.getEntriesByName('first-contentful-paint')[0];
       const resources = performance.getEntriesByType('resource').map(r => [r.name, r.transferSize || 0, r.startTime, r.responseEnd, r.initiatorType || 'other']);
       return { lab: w.__lab || null, fcp: fcp ? fcp.startTime : null, dcl: nav.domContentLoadedEventEnd || null, load: nav.loadEventEnd || null,
-        navBytes: nav.transferSize || 0, navEnd: nav.responseEnd || null, resources };
-    })()`) as { lab: { lcp: number | null; cls: number; longTasks: Array<[number, number]> } | null; fcp: number | null; dcl: number | null; load: number | null; navBytes: number; navEnd?: number | null; resources: Array<[string, number, number?, number?, string?]> }
+        navBytes: nav.transferSize || 0, navEnd: nav.responseEnd || null, ttfb: nav.responseStart || null, resources };
+    })()`) as { lab: { lcp: number | null; cls: number; longTasks: Array<[number, number]> } | null; fcp: number | null; dcl: number | null; load: number | null; navBytes: number; navEnd?: number | null; ttfb?: number | null; resources: Array<[string, number, number?, number?, string?]> }
     const round = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? null : Math.round(value)
     const fcp = raw.fcp
     // TBT：FCP 之後、每個長任務超過 50 ms 的部分（Lighthouse 的定義；沒有 TTI 就算到量測結束）
@@ -134,6 +134,7 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
       tbtMs: raw.lab ? Math.round(tbt) : null,
       longestTaskMs: tasks.length ? Math.round(Math.max(...tasks.map(([, duration]) => duration))) : (raw.lab ? 0 : null),
       domContentLoadedMs: round(raw.dcl), loadMs: round(raw.load),
+      ...(raw.ttfb != null ? { ttfbMs: round(raw.ttfb) } : {}),
       requests: raw.resources.length + 1,
       transferBytes: raw.navBytes + raw.resources.reduce((sum, [, bytes]) => sum + bytes, 0),
       thirdPartyBytes, blockedRequests,

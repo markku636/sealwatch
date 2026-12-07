@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 總覽 | 健檢分數、安全分數、健檢耗時、高風險發現數、重新導向次數 | 健檢＋（選填）被動安全掃描 |
 | 監控歷史 | 已有監控的網站：30 天可用率與平均回應時間 | 既有 http／keyword／json-query 監控（以網址比對） |
-| 真瀏覽器實驗室指標 | 量測條件、Lighthouse 式效能分數、LCP、CLS、TBT、FCP、請求數、頁面大小、第三方大小 | 勾「在真瀏覽器中量測」才跑 |
+| 真瀏覽器實驗室指標 | 量測條件、Lighthouse 式效能分數、LCP、CLS、TBT、FCP、TTFB、請求數、頁面大小、第三方大小 | 勾「在真瀏覽器中量測」才跑 |
 | 分類分數 | 效能、SEO、安全性、最佳實務（Lighthouse 式） | 健檢 |
 | 頁面組成 | HTML 大小、外部／行內指令碼、阻塞渲染、樣式表、圖片、iframe、第三方網域 | 健檢（只看已抓到的 HTML） |
 | 健檢檢查 | TLS、安全標頭、中繼資料、連結、Robots 與 Sitemap… | 健檢 |
@@ -19,7 +19,7 @@
 
 ## 真瀏覽器量測
 
-- 用 headless Chromium 載入頁面，量 LCP、CLS、TBT、FCP、請求數與傳輸量；每個子請求都經過公開位址檢查（私網、metadata 一律擋）。
+- 用 headless Chromium 載入頁面，量 LCP、CLS、TBT、FCP、TTFB（web.dev 門檻 800／1800 ms）、請求數與傳輸量；每個子請求都經過公開位址檢查（私網、metadata 一律擋）。
 - **裝置**：桌機（1350px）或手機（412px 視窗、Moto G Power UA、4 倍 CPU 降速、slow 4G：150 ms RTT、1.6 Mbps 下行）。手機的效能分數用 Lighthouse 手機版曲線。降速是套在實際頁面上的（不是 Lighthouse 的模擬式），數字會比 PageSpeed Insights 稍慢，但同一組條件下比較各站是公平的。
 - **次數**：1 次，或 3 次取中位數（各次都用新的瀏覽器環境、冷快取；回傳 LCP 中位數那一次的完整數據，不混不同次的指標），並顯示各次 LCP 範圍。
 - **首屏縮圖**、**載入過程 filmstrip**（每 0.5 秒一格，畫面有變的格子加框）與**請求 waterfall**（時間軸橫條＋FCP／LCP／Load 標線，第一方／第三方分色，網址只留 origin＋path）。3 次量測時這三項取自最後一次。
