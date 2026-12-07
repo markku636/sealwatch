@@ -2723,5 +2723,6 @@
   "Depth": "Depth",
   "start page": "start page",
   "A rule found on several pages is listed once; its evidence shows how many pages are affected.": "A rule found on several pages is listed once; its evidence shows how many pages are affected.",
-  "{count} pages": "{count} pages"
+  "{count} pages": "{count} pages",
+  "navMonitors": "Monitors"
 }

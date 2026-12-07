@@ -1325,5 +1325,6 @@
   "Enter the 6-digit code from your authenticator app, or a backup code.": "Geben Sie den 6-stelligen Code aus Ihrer Authentifizierungs-App oder einen Backup-Code ein.",
   "Login failed": "Anmeldung fehlgeschlagen",
   "Unable to load monitors.": "Monitore konnten nicht geladen werden.",
-  "Loading monitors...": "Monitore werden geladen..."
+  "Loading monitors...": "Monitore werden geladen...",
+  "navMonitors": "Monitore"
 }

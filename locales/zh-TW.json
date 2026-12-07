@@ -2765,5 +2765,6 @@
   "Depth": "深度",
   "start page": "起始頁",
   "A rule found on several pages is listed once; its evidence shows how many pages are affected.": "同一規則出現在多個頁面時只列一次，證據中會顯示受影響的頁數。",
-  "{count} pages": "{count} 頁"
+  "{count} pages": "{count} 頁",
+  "navMonitors": "監控"
 }

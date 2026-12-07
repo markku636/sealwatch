@@ -1330,5 +1330,6 @@
   "Enter the 6-digit code from your authenticator app, or a backup code.": "認証アプリの 6 桁コード、またはバックアップコードを入力してください。",
   "Login failed": "ログインに失敗しました",
   "Unable to load monitors.": "モニターを読み込めません。",
-  "Loading monitors...": "モニターを読み込み中..."
+  "Loading monitors...": "モニターを読み込み中...",
+  "navMonitors": "モニター"
 }

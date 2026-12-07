@@ -11,7 +11,7 @@
           <span>{{ $t('Dashboard') }}</span>
         </NuxtLink>
         <NuxtLink :to="localePath('/monitors')" class="sidebar-link" :class="{ 'sidebar-link-active': monitorsActive }"><UIcon name="i-heroicons-server" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>{{ $t('Monitors') }}</span>
+          <span>{{ $t('navMonitors') }}</span>
         </NuxtLink>
         <NuxtLink :to="localePath('/monitors/groups')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Groups') }}</span>
@@ -62,7 +62,7 @@
               class="nav-link"
               :class="{ 'nav-link-active': monitorsActive }"
             >
-              {{ $t('Monitors') }}
+              {{ $t('navMonitors') }}
             </NuxtLink>
             <NuxtLink
               :to="localePath('/monitors/groups')"
@@ -193,7 +193,7 @@
               :class="{ 'mobile-nav-link-active': monitorsActive }"
               @click="mobileMenuOpen = false"
             >
-              {{ $t('Monitors') }}
+              {{ $t('navMonitors') }}
             </NuxtLink>
             <NuxtLink
               :to="localePath('/monitors/groups')"

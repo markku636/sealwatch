@@ -48,6 +48,8 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await visit('/dashboard', 'dashboard', ['剩餘天數'], ['Days left', 'with certificate data'])
     await visit('/site-audit', 'site-audit', ['健檢'], ['Bulk website audit', 'Load examples', 'Clear list'])
     await visit('/settings/general', 'settings-general', ['Trace 網址範本'], ['Trace URL template', 'Send a W3C traceparent header'])
+    // 側欄導覽是「監控」，不是報表計數用的「監控數」
+    assert.ok(await page.locator('aside, nav').getByText('監控', {exact:true}).first().isVisible())
     // 設定內頁：點左側選單不會跳回英文；沒帶前綴的站內連結也會被補回 /zh-TW
     await page.goto(`${base}/zh-TW/settings/general`)
     await page.waitForLoadState('networkidle')
