@@ -901,3 +901,4 @@ C11+ ✅ 網站比對列印／PDF＋文件
 C2+ ✅ 真瀏覽器量測加 TTFB（navigation responseStart；web.dev 門檻 800／1800 ms）：指標卡第 5 格（有資料才出現）、比對表一列；舊結果沒有這欄不受影響。驗證：unit（門檻、有資料才出列）、真 Chromium（0 ≤ TTFB ≤ FCP）。
 
 MCP ✅ `get_compare_trend`（唯讀，第 22 個工具）：site-compare 監控的競品趨勢（各次兩站分數、A 領先次數、最新差距、超越時間點），只回解析出的分數；非 site-compare 或其他工作區回錯誤。文件 `docs/MCP.md`；整合測試含不外流心跳原文與工作區隔離。
+  - 補（C5）：waterfall 上方列出「主要第三方主機」（sitespeed.io Coach 式，依傳輸量取前 5，含請求數與大小）。

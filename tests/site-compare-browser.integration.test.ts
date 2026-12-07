@@ -100,6 +100,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await waterfalls.getByTestId('waterfall-row').count(), 2)
     assert.match(await waterfalls.getByTestId('waterfall-row').nth(1).innerText(), /cdn\.rival-cdn\.net[\s\S]*script[\s\S]*88 KB/)
     assert.equal(await waterfalls.locator('.wf-third').count() >= 2, true, 'third-party bar and legend use the third-party colour')
+    assert.match(await waterfalls.getByTestId('waterfall-third-party').innerText(), /cdn\.rival-cdn\.net · Requests: 1 · 88 KB/)
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
     // C11：列印／PDF——只印比較結果：網址欄、批次健檢表單與按鈕隱藏，收合的 waterfall 展開

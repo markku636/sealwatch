@@ -18,6 +18,19 @@ const markers = computed(() => [
 function shortName(url: string): string {
   try { const parsed = new URL(url); const path = parsed.pathname.length > 1 ? parsed.pathname.split('/').filter(Boolean).at(-1) || parsed.pathname : '/'; return `${parsed.host}${path === '/' ? '/' : ` …/${path}`}` } catch { return url }
 }
+// sitespeed.io Coach 式：第三方依主機彙總（請求數、傳輸量），只看 waterfall 內的請求
+const thirdPartyHosts = computed(() => {
+  const byHost = new Map<string, { host: string; requests: number; bytes: number }>()
+  for (const entry of props.entries) {
+    if (!entry.thirdParty) continue
+    let host = entry.url
+    try { host = new URL(entry.url).host } catch { /* 保留原字串 */ }
+    const row = byHost.get(host) || { host, requests: 0, bytes: 0 }
+    row.requests++; row.bytes += entry.bytes
+    byHost.set(host, row)
+  }
+  return [...byHost.values()].sort((a, b) => b.bytes - a.bytes || b.requests - a.requests).slice(0, 5)
+})
 const kb = (bytes: number) => bytes >= 1024 ? `${Math.round(bytes / 1024)} KB` : `${bytes} B`
 const ms = (value: number) => value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${value} ms`
 </script>
@@ -28,6 +41,10 @@ const ms = (value: number) => value >= 1000 ? `${(value / 1000).toFixed(2)} s` :
       <span><span class="wf-legend wf-first" /> {{ t('First-party') }}</span>
       <span><span class="wf-legend wf-third" /> {{ t('Third-party') }}</span>
       <span v-for="marker in markers" :key="marker.id"><span class="wf-legend-line" :class="`wf-${marker.id}`" /> {{ marker.label }} {{ ms(marker.ms) }}</span>
+    </div>
+    <div v-if="thirdPartyHosts.length" class="flex flex-wrap gap-x-4 gap-y-1 text-xs mb-2" data-testid="waterfall-third-party">
+      <span class="text-tertiary">{{ t('Top third-party hosts') }}:</span>
+      <span v-for="row in thirdPartyHosts" :key="row.host"><span class="font-mono">{{ row.host }}</span> · {{ t('Requests: {count}', { count: row.requests }) }} · {{ kb(row.bytes) }}</span>
     </div>
     <div class="overflow-x-auto">
       <table class="wf-table">
