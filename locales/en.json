@@ -2773,5 +2773,17 @@
   "none": "none",
   "noindex": "noindex",
   "Page composition": "Page composition",
-  "hreflang alternates": "hreflang alternates"
+  "hreflang alternates": "hreflang alternates",
+  "HTTP response": "HTTP response",
+  "TLS certificate": "TLS certificate",
+  "DNS resolution": "DNS resolution",
+  "Page metadata": "Page metadata",
+  "Local links": "Local links",
+  "Robots & sitemap": "Robots & sitemap",
+  "Metadata": "Metadata",
+  "DNS": "DNS",
+  "Availability": "Availability",
+  "Network": "Network",
+  "Other": "Other",
+  "robots.txt and sitemaps (Google)": "robots.txt and sitemaps (Google)"
 }

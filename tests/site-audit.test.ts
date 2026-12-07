@@ -81,7 +81,7 @@ test('site audit produces a full report with a keyword check', async () => {
   assert.equal(report.url, 'https://example.com/')
   assert.equal(report.grade, 'A')
   const byId = Object.fromEntries(report.checks.map(check => [check.id, check.status]))
-  assert.deepEqual(byId, { http: 'pass', tls: 'pass', dns: 'pass', headers: 'pass', meta: 'pass', links: 'pass', keyword: 'pass' })
+  assert.deepEqual(byId, { http: 'pass', tls: 'pass', dns: 'pass', headers: 'pass', meta: 'pass', links: 'pass', keyword: 'pass', crawl: 'warn' }) // 假 fetcher 對 robots.txt 也回 HTML（SPA 軟 404）
 })
 
 test('site audit reports failures and does not throw on network errors', async () => {
@@ -107,10 +107,10 @@ test('expectedStatus overrides the default 2xx gate', async () => {
 test('site audit honours disabled checks without scoring them', async () => {
   const report = await runSiteAudit({
     url: 'https://example.com/',
-    checks: { tls: false, dns: false, headers: false, meta: false, links: false, keyword: false },
+    checks: { tls: false, dns: false, headers: false, meta: false, links: false, keyword: false, crawl: false },
   }, { fetcher: fakeFetcher({ status: 503, body: '', headers: {} }), lookupFn: fakeLookup })
   const byId = Object.fromEntries(report.checks.map(check => [check.id, check.status]))
-  assert.deepEqual(byId, { http: 'fail', tls: 'skip', dns: 'skip', headers: 'skip', meta: 'skip', links: 'skip', keyword: 'skip' })
+  assert.deepEqual(byId, { http: 'fail', tls: 'skip', dns: 'skip', headers: 'skip', meta: 'skip', links: 'skip', keyword: 'skip', crawl: 'skip' })
   const allPass = await runSiteAudit({ url: 'https://example.com/' }, { fetcher: fakeFetcher(), lookupFn: fakeLookup })
   assert.equal(allPass.score > report.score, true)
 })

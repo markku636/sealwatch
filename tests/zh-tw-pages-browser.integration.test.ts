@@ -50,7 +50,7 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await visit(`/monitors/${tcp}/edit`, 'edit-tcp', ['儲存監控', '編輯監控', '返回監控列表'], ['Save Monitor', 'Edit Monitor', 'Back to Monitors'])
     await visit('/monitors/certificates', 'certificates', ['TLS 憑證', '剩餘天數', '簽發者', ' 天'], ['Days left', 'Issuer', 'Expiring in 30 days'])
     await visit('/dashboard', 'dashboard', ['剩餘天數'], ['Days left', 'with certificate data'])
-    await visit('/site-audit', 'site-audit', ['健檢'], ['Bulk website audit', 'Load examples', 'Clear list'])
+    await visit('/site-audit', 'site-audit', ['健檢', 'Robots 與 Sitemap'], ['Bulk website audit', 'Load examples', 'Clear list'])
     await visit('/settings/general', 'settings-general', ['Trace 網址範本'], ['Trace URL template', 'Send a W3C traceparent header'])
     assert.deepEqual(iconRequests, [], 'icons are bundled, no runtime iconify requests')
     assert.deepEqual(iconWarnings, [], 'no icon load warnings')

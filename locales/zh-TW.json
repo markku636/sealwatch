@@ -2815,5 +2815,17 @@
   "none": "無",
   "noindex": "noindex",
   "Page composition": "頁面組成",
-  "hreflang alternates": "hreflang 替代語系"
+  "hreflang alternates": "hreflang 替代語系",
+  "HTTP response": "HTTP 回應",
+  "TLS certificate": "TLS 憑證",
+  "DNS resolution": "DNS 解析",
+  "Page metadata": "頁面中繼資料",
+  "Local links": "站內連結",
+  "Robots & sitemap": "Robots 與 Sitemap",
+  "Metadata": "中繼資料",
+  "DNS": "DNS",
+  "Availability": "可用性",
+  "Network": "網路",
+  "Other": "其他",
+  "robots.txt and sitemaps (Google)": "robots.txt 與 sitemap（Google）"
 }

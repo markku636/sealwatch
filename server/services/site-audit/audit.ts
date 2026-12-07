@@ -4,6 +4,7 @@ import { buildAuditInsights, pageComposition, type AuditInsights, type PageCompo
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
+import { checkCrawlability, type CrawlabilityInfo } from './crawlability'
 import { executeHttpRequest, isForbiddenAddress, HttpCheckError, type HttpTiming } from '../monitor/checkers/http-request'
 
 export type AuditStatus = 'pass' | 'warn' | 'fail' | 'skip'
@@ -31,11 +32,13 @@ export interface AuditReport {
   insights?: AuditInsights
   /** C5：資源組成（只數 HTML 裡的標籤，不下載資源；選填）。 */
   composition?: PageComposition
+  /** robots.txt／sitemap 結果（選填；舊報告與關閉 crawl 檢查時沒有）。 */
+  crawlability?: CrawlabilityInfo
 }
-export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword'
+export type AuditCheckId = 'tls' | 'dns' | 'headers' | 'meta' | 'links' | 'keyword' | 'crawl'
 export const auditChecksSchema = z.object({
   tls: z.boolean().optional(), dns: z.boolean().optional(), headers: z.boolean().optional(),
-  meta: z.boolean().optional(), links: z.boolean().optional(), keyword: z.boolean().optional(),
+  meta: z.boolean().optional(), links: z.boolean().optional(), keyword: z.boolean().optional(), crawl: z.boolean().optional(),
 }).strict()
 export interface AuditInput {
   url: string
@@ -80,6 +83,7 @@ export const AUDIT_CHECK_CATEGORIES: Readonly<Record<string, string>> = {
   meta: 'SEO',
   links: 'Content',
   keyword: 'SEO',
+  crawl: 'SEO',
 }
 
 /** Optional human-readable references shown alongside findings. Static data only —
@@ -91,6 +95,7 @@ export const AUDIT_CHECK_REFERENCES: Readonly<Record<string, { label: string; ur
   headers: { label: 'OWASP Secure Headers', url: 'https://owasp.org/www-project-secure-headers/' },
   meta: { label: 'HTML metadata (MDN)', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta' },
   links: { label: 'Crawlable links (Google)', url: 'https://developers.google.com/search/docs/crawling-indexing/links-crawlable' },
+  crawl: { label: 'robots.txt and sitemaps (Google)', url: 'https://developers.google.com/search/docs/crawling-indexing/robots/intro' },
 }
 
 function normalizedHost(url: URL): string {
@@ -338,6 +343,16 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     checks.push({ id: 'keyword', label: 'Keyword', status: 'skip', summary: '未指定關鍵字' })
   }
 
+  // robots.txt＋sitemap：固定多兩個請求；只在首頁有回應時做。不計入總分（scoreChecks 不認得 crawl）。
+  let crawlability: CrawlabilityInfo | undefined
+  if (!enabled('crawl')) checks.push(skipped('crawl', 'Robots & sitemap'))
+  else if (!page) checks.push({ id: 'crawl', label: 'Robots & sitemap', status: 'skip', summary: '首頁無回應，未檢查' })
+  else {
+    const result = await checkCrawlability(page.finalUrl, fetcher)
+    checks.push(result.check)
+    crawlability = result.info
+  }
+
   const { score, grade } = scoreChecks(checks)
   // 只用已抓到的這一頁；不多送請求。HTML 才做 SEO／最佳實務規則。
   const isHtml = !!page && /html/.test(contentType)
@@ -354,6 +369,7 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
     ...(seo ? { seo } : {}),
     ...(page?.timing ? { timing: page.timing } : {}),
     ...(insights ? { insights } : {}),
+    ...(crawlability ? { crawlability } : {}),
     ...(page && isHtml ? { composition: pageComposition(page.body || '', page.finalUrl, Buffer.byteLength(page.body || '')) } : {}),
   }
 }

@@ -45,7 +45,7 @@
       <div class="flex flex-wrap gap-3 mt-3">
         <label v-for="item in checkOptions" :key="item.id" class="flex items-center gap-1 text-sm text-toned">
           <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="`Enable ${item.id} check`" />
-          {{ item.label }}
+          {{ $t(item.label) }}
         </label>
       </div>
       <p v-if="batchError" role="alert" class="text-sm text-red-400 mt-3">
@@ -168,10 +168,10 @@
                         {{ group.label }} ({{ group.count }})
                       </h4>
                       <div v-for="category in group.categories" :key="category.category">
-                        <p class="category-title">{{ category.category }}</p>
+                        <p class="category-title">{{ $t(category.category) }}</p>
                         <div v-for="finding in category.items" :key="finding.id" class="finding-card">
                           <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-medium text-sm">{{ finding.label }}</span>
+                            <span class="font-medium text-sm">{{ $t(finding.label) }}</span>
                             <button type="button" class="text-xs text-emerald-400 hover:underline" @click.stop="copyFinding(row, finding)">
                               {{ copiedKey === `${row.url}:${finding.id}` ? $t('Copied') : $t('Copy finding') }}
                             </button>
@@ -362,9 +362,9 @@ const schedulableRows = computed(() => (result.value?.results || []).filter(row 
 
 const checkOptions = [
   { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' },
-  { id: 'meta', label: 'Metadata' }, { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' },
+  { id: 'meta', label: 'Metadata' }, { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
 ] as const
-const enabledChecks = ref<Record<string, boolean>>({ tls: true, dns: true, headers: true, meta: true, links: true, keyword: true })
+const enabledChecks = ref<Record<string, boolean>>({ tls: true, dns: true, headers: true, meta: true, links: true, keyword: true, crawl: true })
 
 const urlEntries = computed<UrlEntry[]>(() => {
   const lines = rawUrls.value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean)

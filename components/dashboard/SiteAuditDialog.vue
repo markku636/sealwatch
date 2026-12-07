@@ -24,7 +24,7 @@
         <div class="flex flex-wrap gap-3">
           <label v-for="item in checkOptions" :key="item.id" class="flex items-center gap-1 text-sm text-toned">
             <input v-model="enabledChecks[item.id]" type="checkbox" :aria-label="`Enable ${item.id} check`" />
-            {{ item.label }}
+            {{ $t(item.label) }}
           </label>
         </div>
         <label class="block">
@@ -66,7 +66,7 @@
         <div class="space-y-2">
           <div v-for="check in report.checks" :key="check.id" class="card card-body !p-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-medium text-highlighted">{{ check.label }}</span>
+              <span class="font-medium text-highlighted">{{ $t(check.label) }}</span>
               <span class="badge" :class="badgeClass(check.status)">{{ statusLabel(check.status) }}</span>
             </div>
             <p class="text-sm text-toned mt-1">{{ check.summary }}</p>
@@ -105,9 +105,9 @@ const minScore = ref(60)
 const expectedStatus = ref<number | null>(null)
 const checkOptions = [
   { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' },
-  { id: 'meta', label: 'Metadata' }, { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' },
+  { id: 'meta', label: 'Metadata' }, { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
 ] as const
-const enabledChecks = ref<Record<string, boolean>>({ tls: true, dns: true, headers: true, meta: true, links: true, keyword: true })
+const enabledChecks = ref<Record<string, boolean>>({ tls: true, dns: true, headers: true, meta: true, links: true, keyword: true, crawl: true })
 const busy = ref(false)
 const error = ref('')
 const report = ref<AuditReportView | null>(null)
@@ -118,7 +118,7 @@ watch(() => props.open, value => {
   keyword.value = ''
   minScore.value = 60
   expectedStatus.value = null
-  enabledChecks.value = { tls: true, dns: true, headers: true, meta: true, links: true, keyword: true }
+  enabledChecks.value = { tls: true, dns: true, headers: true, meta: true, links: true, keyword: true, crawl: true }
   error.value = ''
   report.value = null
   busy.value = false
