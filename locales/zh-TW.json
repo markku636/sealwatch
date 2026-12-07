@@ -4686,5 +4686,13 @@
   "Identification and Authentication Failures": "識別與驗證失效",
   "Software and Data Integrity Failures": "軟體與資料完整性失效",
   "Security Logging and Monitoring Failures": "安全日誌與監控失效",
-  "Server-Side Request Forgery": "伺服器端請求偽造"
+  "Server-Side Request Forgery": "伺服器端請求偽造",
+  "Security headers and findings": "安全標頭與發現",
+  "present": "已設定",
+  "HSTS header": "HSTS 標頭",
+  "CSP header": "CSP 標頭",
+  "X-Content-Type-Options header": "X-Content-Type-Options 標頭",
+  "X-Frame-Options header": "X-Frame-Options 標頭",
+  "Referrer-Policy header": "Referrer-Policy 標頭",
+  "Permissions-Policy header": "Permissions-Policy 標頭"
 }

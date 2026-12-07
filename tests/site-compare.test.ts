@@ -47,7 +47,7 @@ test('健檢項目依 pass > warn > fail 排名；全部相同不標', () => {
 
 test('安全類別只列有發現的類別；技術堆疊並排', () => {
   const rows = buildCompareMatrix(sites, 1)
-  assert.deepEqual(rows.filter(r => r.section === 'security').map(r => r.id), ['security-headers', 'security-cookies'])
+  assert.deepEqual(rows.filter(r => r.section === 'security' && r.id.startsWith('security-')).map(r => r.id), ['security-headers', 'security-cookies'])
   assert.equal(rows.find(r => r.id === 'technologies')!.cells[1].text, 'Next.js, React')
   assert.equal(rows.find(r => r.id === 'technologies')!.cells[0].differsFromBaseline, true, '基準換成第 2 站')
 })
@@ -162,4 +162,21 @@ test('C8：從比較心跳訊息取出兩站分數趨勢（排序、略過錯誤
     { time: '2026-12-07T04:00:00Z', msg: null },
   ])
   assert.deepEqual(points, [{ time: '2026-12-07T01:00:00Z', a: 90, b: 80 }, { time: '2026-12-07T03:00:00Z', a: 70, b: 95 }])
+})
+
+test('安全標頭逐項並排：從 headers 檢查解析；http 網址不比 HSTS；沒有檢查就不出這幾列', () => {
+  const site = (url: string, status: string, summary: string) => ({ url, audit: { score: 80, grade: 'B', durationMs: 1, checks: [{ id: 'headers', label: 'Security headers', status, summary }] } })
+  const rows = buildCompareMatrix([
+    site('https://a.example', 'warn', 'Missing 2: CSP, Permissions-Policy'),
+    site('https://b.example', 'pass', 'All 6 checks present'),
+    site('http://c.example', 'fail', 'Missing 3: CSP, X-Frame-Options, Referrer-Policy'),
+  ] as any, 0)
+  const csp = rows.find(r => r.id === 'header-csp')!
+  assert.equal(csp.section, 'security')
+  assert.deepEqual(csp.cells.map(c => c.text), ['missing', 'present', 'missing'])
+  assert.equal(csp.cells[1]!.isBest, true)
+  assert.deepEqual(rows.find(r => r.id === 'header-hsts')!.cells.map(c => c.text), ['present', 'present', '—'])
+  assert.deepEqual(rows.find(r => r.id === 'header-x-frame-options')!.cells.map(c => c.text), ['present', 'present', 'missing'])
+  const none = buildCompareMatrix([{ url: 'https://a.example', audit: { score: 1, grade: 'F', durationMs: 1, checks: [] } }, { url: 'https://b.example', audit: { score: 1, grade: 'F', durationMs: 1, checks: [] } }] as any, 0)
+  assert.equal(none.some(r => r.id.startsWith('header-')), false)
 })

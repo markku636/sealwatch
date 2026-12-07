@@ -236,6 +236,17 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     seoRow('favicon', 'Favicon', 'higher', seo => optional(seo.favicon, 'yes'))
   }
 
+  // 安全標頭逐項並排（參考 securityheaders.com）：從健檢的 headers 檢查解析，不需要另外送請求
+  const headerStates = sites.map(site => securityHeaderStates(site))
+  if (headerStates.some(Boolean)) {
+    for (const label of SECURITY_HEADER_LABELS) {
+      rows.push(makeRow(`header-${label.toLowerCase()}`, 'security', `${label} header`, 'higher', headerStates.map(state => {
+        const value = state?.[label]
+        return value === undefined ? { text: '—', value: null } : value ? { text: 'present', value: 1 } : { text: 'missing', value: 0 }
+      }), baseline))
+    }
+  }
+
   const categories = Object.keys(SECURITY_CATEGORY_LABELS).filter(category => sites.some(s => s.security?.findings.some(f => f.category === category)))
   for (const category of categories) {
     rows.push(makeRow(`security-${category}`, 'security', SECURITY_CATEGORY_LABELS[category]!, 'lower', sites.map(site => site.security
@@ -302,4 +313,20 @@ function csvCell(value: string): string {
 export function compareCsv(sites: CompareSite[], rows: CompareRow[], baselineIndex = 0): string {
   const header = ['Section', 'Check', ...sites.map((site, index) => `${index === baselineIndex ? '[baseline] ' : ''}${site.url}`)]
   return [header.map(csvCell).join(','), ...rows.map(row => [row.section, row.label, ...row.cells.map(cell => cell.text)].map(csvCell).join(','))].join('\n')
+}
+
+const SECURITY_HEADER_LABELS = ['HSTS', 'CSP', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy'] as const
+/** 健檢 headers 檢查 → 每個標頭有沒有；pass＝全有（http 網址不檢查 HSTS）；沒有這項檢查回 null。 */
+export function securityHeaderStates(site: CompareSite): Partial<Record<typeof SECURITY_HEADER_LABELS[number], boolean>> | null {
+  const check = site.audit?.checks?.find(item => item.id === 'headers')
+  if (!check) return null
+  const isHttp = /^http:/i.test(site.url)
+  const missing = check.status === 'pass' ? [] : (/^Missing \d+: (.+)$/.exec(check.summary || '')?.[1] || '').split(',').map(label => label.trim()).filter(Boolean)
+  if (check.status !== 'pass' && !missing.length) return null
+  const states: Partial<Record<typeof SECURITY_HEADER_LABELS[number], boolean>> = {}
+  for (const label of SECURITY_HEADER_LABELS) {
+    if (label === 'HSTS' && isHttp) continue
+    states[label] = !missing.includes(label)
+  }
+  return states
 }

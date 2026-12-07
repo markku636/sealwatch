@@ -4644,5 +4644,13 @@
   "Identification and Authentication Failures": "Identification and Authentication Failures",
   "Software and Data Integrity Failures": "Software and Data Integrity Failures",
   "Security Logging and Monitoring Failures": "Security Logging and Monitoring Failures",
-  "Server-Side Request Forgery": "Server-Side Request Forgery"
+  "Server-Side Request Forgery": "Server-Side Request Forgery",
+  "Security headers and findings": "Security headers and findings",
+  "present": "present",
+  "HSTS header": "HSTS header",
+  "CSP header": "CSP header",
+  "X-Content-Type-Options header": "X-Content-Type-Options header",
+  "X-Frame-Options header": "X-Frame-Options header",
+  "Referrer-Policy header": "Referrer-Policy header",
+  "Permissions-Policy header": "Permissions-Policy header"
 }

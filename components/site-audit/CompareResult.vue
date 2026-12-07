@@ -21,7 +21,7 @@ const sections = computed(() => ([
   { id: 'composition', title: t('Page composition') },
   { id: 'audit', title: t('Website audit checks') },
   { id: 'seo', title: 'SEO' },
-  { id: 'security', title: t('Security findings by category') },
+  { id: 'security', title: t('Security headers and findings') },
   { id: 'technology', title: t('Technology') },
 ] as const).map(section => ({ ...section, rows: rows.value.filter(row => row.section === section.id) })).filter(section => section.rows.length))
 
