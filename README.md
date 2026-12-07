@@ -31,13 +31,18 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
 - **Website audit（網站健檢）**：dashboard 一鍵對 URL 做 bounded 巡檢——HTTP 狀態／重新導向、
   TLS 憑證（有效期／信任／SAN）、DNS、六項 security headers、頁面 metadata、同站連結與混合內容，
   另可指定預期關鍵字與預期 HTTP 狀態碼；輸出 0–100 分／A–F 等級與逐項結果（含重新導向鏈）。
-  Bulk audit 頁面可一次查多筆 URL 或並排比較兩個站點。走 `POST /api/v1/site-audit`，
+  Bulk audit 頁面可一次查多筆 URL，或並排比較 2–5 個站點（基準站落後處、Lighthouse 式分類分數、
+  真瀏覽器 Core Web Vitals〔桌機／手機、3 次取中位數、TTFB〕、首屏縮圖、filmstrip、請求 waterfall、
+  安全標頭逐項、技術堆疊、監控可用率；可列印／PDF、唯讀分享連結、一鍵建立每日競品基準監控與趨勢圖），
+  見 [網站比較文件](docs/SITE_COMPARE.md)。走 `POST /api/v1/site-audit`，
   強制 deny private/metadata 目的地，不寫歷史、不發通知。對話框的「Schedule (hourly)」可建立
   `site-audit` monitor，分數進心跳、低於門檻發 DOWN 通知，最近 20 份去敏感報告可在監控詳情頁查看／下載。
 - **Security scan（弱點檢查）**：`/security-scan` 以 bounded、SSRF-strict 的方式檢查 security headers、
   cookie 屬性、TLS 憑證、DNS SPF／DMARC、技術指紋與舊版特徵；`active_light` 需先用 DNS TXT 或
-  well-known 檔證明擁有權才會做 6 條固定路徑的 HEAD 探測。報告給 0–100 分／A–F 等級、
-  仿 OCSF 的 finding（severity／CWE／CVE 參考／修正建議）並可下載 JSON，見 [Security scan 文件](docs/SECURITY_SCAN.md)。
+  well-known 檔證明擁有權才會做 6 條固定路徑的 HEAD 探測與 Nuclei 相容安全子集的偵測模板（含內建入門模板）。
+  另有同網域被動爬蟲、登入後掃描、CSP 品質、DNS（SPF／DMARC／CAA／MTA-STS／TLS-RPT）、攻擊面摘要、
+  發現生命週期與分流、OWASP Top 10 對照。報告給 0–100 分／A–F 等級、仿 OCSF 的 finding，可下載
+  JSON／CSV／SARIF、列印／PDF、唯讀分享、一鍵開 GitHub／GitLab issue，見 [Security scan 文件](docs/SECURITY_SCAN.md)。
 - **Browser flows（合成瀏覽器流程）**：`/browser-flows` 提供宣告式步驟編輯器
   （goto／click／fill／waitFor／assertVisible／assertText／assertValue）、Test draft、Save、Test now、
   間隔（預設每小時）；worker 以 Playwright headless Chromium 順序執行、逐步計時與失敗原因，不執行任意 JS。
