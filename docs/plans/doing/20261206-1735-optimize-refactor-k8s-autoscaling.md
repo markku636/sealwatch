@@ -991,3 +991,5 @@ D6 SLO 與錯誤預算 ✅（Datadog SLO、Google SRE Workbook 多視窗燒速�
   - 告警：worker 每 5 分鐘掃有 SLO 的啟用監控，`slo` 事件走 outbox＋dedupe（燒太快每 6 小時一次、用完每視窗一次）；通知標題「burning its error budget fast」／「used its whole error budget」。
   - 介面：表單「SLO 與錯誤預算」（預算即時換算）、詳情頁 SLO 卡（剩餘預算條、達成率、用掉的停機、1／6 小時燒速、狀態徽章）。
   - 測試：unit 3（預算、燒速雙視窗、用完優先、格式）；整合 1（API 驗證與預設、兩種狀態、告警只發一次、卡片、表單、清除）。
+D6 延伸 ✅ 報表依監控自己的 SLO 目標算預算與可用率顏色（其他監控照舊用報表上選的 SLA 目標），列上標「SLO 99.9%」；監控列表 API 回 sloTarget／sloWindowDays。
+深色模式巡檢 ✅ 主要頁面沒有對比或背景問題。

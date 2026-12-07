@@ -4815,5 +4815,6 @@
   "Budget exhausted": "預算已用完",
   "Burning fast": "消耗過快",
   "No data yet": "尚無資料",
-  "On track": "正常"
+  "On track": "正常",
+  "This monitor has its own SLO target": "此監控項目使用自己的 SLO 目標"
 }

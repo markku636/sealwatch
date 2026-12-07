@@ -64,6 +64,10 @@ test('SLO: target + window saved, fast burn and exhausted states, alert once per
     assert.equal(await page.getByTestId('slo-state').innerText(), 'Burning fast')
     assert.match(await page.getByTestId('slo-card').innerText(), /SLO 99\.9% · 30 days[\s\S]*43m 12s/)
     await page.screenshot({path:'.data/validation-logs/slo-card.png'})
+    // 報表：有 SLO 的監控用自己的目標算預算，並標出來
+    await page.goto(`${base}/reports`, {waitUntil:'domcontentloaded'})
+    await page.getByTestId('report-row-slo').first().waitFor({timeout:20000})
+    assert.deepEqual((await page.getByTestId('report-row-slo').allInnerTexts()).sort(), ['SLO 99%', 'SLO 99.9%'])
     await page.goto(`${base}/monitors/${burning.id}/edit`, {waitUntil:'domcontentloaded'})
     await page.getByTestId('slo-target').waitFor()
     assert.equal(await page.getByTestId('slo-target').inputValue(), '99.9')
