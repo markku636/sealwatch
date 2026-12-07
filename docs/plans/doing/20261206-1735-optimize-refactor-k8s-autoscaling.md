@@ -854,3 +854,9 @@ C4 ✅ 載入過程 filmstrip（參考 WebPageTest／GTmetrix 並排 filmstrip�
   - `components/site-audit/Filmstrip.vue`：每 0.5 秒一格（太長自動加倍間隔、最多 20 格），每格顯示當時畫面、畫面有變的格子加框；比對頁並排所有網站，單站指標卡也顯示。
   - 分享快照超過 900KB 時先拿掉 filmstrip（縮圖與數據保留），避免撞 1MB 上限。
   - 驗證：unit（去重、抽樣、依時間取格）、真 Chromium（有 frame、時間遞增）、比對頁瀏覽器測試（列數、格數、變化框）。
+
+S11 ✅ 一鍵開工單（參考 Intruder／Detectify 的發現→issue）
+  - 每個發現加「複製成 issue」（Markdown：嚴重度、類別、CWE、位置、說明、修正、證據 json 區塊、參考連結；反引號跳脫、內文 ≤6000 字）與「開 issue」。
+  - 發現清單上方設定 GitHub／GitLab（含自架）專案 https 網址（只存 localStorage，不保存 token）；github.com 開 `/issues/new?title&body`，其他主機開 GitLab `/-/issues/new?issue[title]&issue[description]`，使用者自行送出。拒絕 http、帶帳密、少於 owner/repo 的網址。
+  - `utils/finding-issue.ts`、`components/security-scan/FindingIssueActions.vue`；文件 `docs/SECURITY_SCAN.md`「開工單」。
+  - 驗證：unit（Markdown、fence 跳脫、長度上限、兩種網址格式、拒絕清單）、瀏覽器（未設專案→打開設定、http 被拒、預填 GitLab 網址內容、localStorage）。

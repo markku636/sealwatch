@@ -84,6 +84,12 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 模板只在**已驗證擁有權的 active_light** 掃描執行，與固定路徑探測同屬 `exposure` 類別；每次掃描最多 50 個啟用中的模板、
 30 個請求，比對成功就產生 `template.<id>` 發現（同一模板只報一次）。排程掃描一律被動，不執行模板。
 
+## 開工單
+
+每個發現都有「複製成 issue」（Markdown：嚴重度、類別、CWE、位置、說明、修正建議、證據、參考連結）與「開 issue」。
+在發現清單上方設定 GitHub 或 GitLab（含自架）專案的 https 網址後，「開 issue」會打開該專案預填好標題與內容的新 issue 頁，
+由使用者自己確認送出 —— SealWatch 不保存任何 token，專案網址只存在這個瀏覽器（localStorage）。
+
 ## 分享
 
 報告可建立唯讀分享連結（`POST /api/v1/shares`，`kind: "security-scan"`，1／7／30／90 天、可撤銷）。

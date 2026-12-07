@@ -672,6 +672,18 @@
         <span class="text-sm text-tertiary ml-auto">{{ $t('{shown} / {total} shown', { shown: visibleFindings.length, total: report.findings.length }) }}</span>
       </div>
 
+      <!-- S11：工單整合（只存在這個瀏覽器，不保存任何 token） -->
+      <details class="mb-3 text-sm" data-testid="issue-tracker-settings" :open="issueSettingsOpen" @toggle="issueSettingsOpen = ($event.target as HTMLDetailsElement).open">
+        <summary class="cursor-pointer text-toned">{{ issueRepo ? $t('Issue tracker: {repo}', { repo: issueRepo }) : $t('Issue tracker (GitHub or GitLab)') }}</summary>
+        <div class="flex flex-wrap items-center gap-2 mt-2">
+          <input ref="issueRepoInput" v-model="issueRepoDraft" class="input-field flex-1 min-w-64 font-mono text-xs" data-testid="issue-repo"
+            :aria-label="$t('GitHub or GitLab project URL')" placeholder="https://gitlab.example.com/group/project" />
+          <button type="button" class="btn btn-secondary small-btn" data-testid="issue-repo-save" @click="saveIssueRepo">{{ $t('Save') }}</button>
+          <span v-if="issueRepoError" class="text-xs text-error">{{ issueRepoError }}</span>
+        </div>
+        <p class="text-xs text-tertiary mt-1">{{ $t('“Open issue” opens a prefilled new-issue page in your project; nothing is sent until you submit it there. The URL is kept in this browser only.') }}</p>
+      </details>
+
       <p v-if="!visibleFindings.length" class="text-sm text-secondary py-4">{{ $t('No findings match the current filters.') }}</p>
       <div v-for="group in groupedFindings" :key="group.severity" class="mb-3 rounded-lg" style="border: 1px solid var(--border-color)">
         <details :open="group.severity !== 'info' && group.severity !== 'low'">
@@ -696,6 +708,7 @@
                 <p v-if="finding.cwe.length" class="text-xs text-tertiary">CWE: {{ finding.cwe.join(', ') }}</p>
                 <p v-if="Object.keys(finding.evidence || {}).length" class="text-xs text-tertiary">{{ $t('Evidence:') }} <code class="font-mono break-all">{{ formatEvidence(finding.evidence) }}</code></p>
                 <p v-if="finding.refs.length" class="text-xs text-tertiary">{{ $t('Refs:') }} <a v-for="ref in finding.refs" :key="ref" :href="ref" target="_blank" rel="noopener noreferrer" class="link mr-2">{{ ref }}</a></p>
+                <SecurityScanFindingIssueActions :finding="issueFindingOf(finding)" :target="report.finalUrl" :repo-url="issueRepo" @need-repo="focusIssueRepo" />
               </div>
             </details>
           </div>
@@ -709,6 +722,7 @@
 import type { SecurityTlsSummary } from '../../shared/types/security-scan'
 import { toSarif } from '#shared/security-gate'
 import { owaspFor, owaspSummary } from '#shared/owasp-top10'
+import { issueTrackerUrl, type IssueFinding } from '~/utils/finding-issue'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
 const { t } = (useI18n as any)()
 const { findingTitle, findingDetail, findingRecommendation } = useFindingText()
@@ -1341,6 +1355,26 @@ function gradeColor(grade: string): string {
 function formatCheckedAt(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+// S11：工單整合
+const ISSUE_REPO_KEY = 'sealwatch.issueRepo'
+const issueRepo = ref('')
+const issueRepoDraft = ref('')
+const issueRepoError = ref('')
+const issueSettingsOpen = ref(false)
+const issueRepoInput = ref<HTMLInputElement | null>(null)
+onMounted(() => { try { issueRepo.value = localStorage.getItem(ISSUE_REPO_KEY) || ''; issueRepoDraft.value = issueRepo.value } catch { /* 不能用 storage 就每次輸入 */ } })
+function saveIssueRepo(): void {
+  const value = issueRepoDraft.value.trim()
+  if (value && !issueTrackerUrl(value, { title: 'x', body: 'x' })) { issueRepoError.value = t('Use the https URL of a project, e.g. https://github.com/owner/repo'); return }
+  issueRepoError.value = ''
+  issueRepo.value = value
+  try { if (value) localStorage.setItem(ISSUE_REPO_KEY, value); else localStorage.removeItem(ISSUE_REPO_KEY) } catch { /* 只在這次頁面有效 */ }
+}
+function focusIssueRepo(): void { issueSettingsOpen.value = true; nextTick(() => issueRepoInput.value?.focus()) }
+function issueFindingOf(finding: Finding): IssueFinding {
+  return { title: findingTitle(finding), detail: findingDetail(finding), recommendation: finding.recommendation ? findingRecommendation(finding) : '', severity: finding.severity,
+    category: finding.category, location: finding.location, cwe: finding.cwe, refs: finding.refs, evidence: finding.evidence, key: finding.key }
 }
 function formatEvidence(evidence: Record<string, unknown>): string {
   const text = JSON.stringify(evidence)

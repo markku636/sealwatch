@@ -4650,5 +4650,18 @@
   "Frames every {step}; a highlighted frame means the screen changed.": "每 {step} 擷取一格；標示的影格代表畫面有變化。",
   "Site": "網站",
   "{site} at {time}": "{site}，{time}",
-  "Nothing painted yet": "尚未繪製任何內容"
+  "Nothing painted yet": "尚未繪製任何內容",
+  "Location": "位置",
+  "Fix": "修復建議",
+  "Evidence": "證據",
+  "References": "參考資料",
+  "Reported by SealWatch security scan": "由 SealWatch 安全掃描回報",
+  "Copy as issue": "複製為 Issue",
+  "Open issue": "開啟 Issue",
+  "Set your GitHub or GitLab project URL first": "請先設定你的 GitHub 或 GitLab 專案網址",
+  "Issue tracker: {repo}": "Issue 追蹤：{repo}",
+  "Issue tracker (GitHub or GitLab)": "Issue 追蹤（GitHub 或 GitLab）",
+  "GitHub or GitLab project URL": "GitHub 或 GitLab 專案網址",
+  "“Open issue” opens a prefilled new-issue page in your project; nothing is sent until you submit it there. The URL is kept in this browser only.": "「開啟 Issue」會在你的專案中開啟已預先填好內容的新增 Issue 頁面；在該頁面送出之前不會傳送任何資料。網址僅儲存在此瀏覽器中。",
+  "Use the https URL of a project, e.g. https://github.com/owner/repo": "請使用專案的 https 網址，例如 https://github.com/owner/repo"
 }

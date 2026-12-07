@@ -4608,5 +4608,18 @@
   "Frames every {step}; a highlighted frame means the screen changed.": "Frames every {step}; a highlighted frame means the screen changed.",
   "Site": "Site",
   "{site} at {time}": "{site} at {time}",
-  "Nothing painted yet": "Nothing painted yet"
+  "Nothing painted yet": "Nothing painted yet",
+  "Location": "Location",
+  "Fix": "Fix",
+  "Evidence": "Evidence",
+  "References": "References",
+  "Reported by SealWatch security scan": "Reported by SealWatch security scan",
+  "Copy as issue": "Copy as issue",
+  "Open issue": "Open issue",
+  "Set your GitHub or GitLab project URL first": "Set your GitHub or GitLab project URL first",
+  "Issue tracker: {repo}": "Issue tracker: {repo}",
+  "Issue tracker (GitHub or GitLab)": "Issue tracker (GitHub or GitLab)",
+  "GitHub or GitLab project URL": "GitHub or GitLab project URL",
+  "“Open issue” opens a prefilled new-issue page in your project; nothing is sent until you submit it there. The URL is kept in this browser only.": "“Open issue” opens a prefilled new-issue page in your project; nothing is sent until you submit it there. The URL is kept in this browser only.",
+  "Use the https URL of a project, e.g. https://github.com/owner/repo": "Use the https URL of a project, e.g. https://github.com/owner/repo"
 }
