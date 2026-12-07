@@ -231,3 +231,21 @@ test('site-compare degrades gracefully on audit errors and failed report saves',
   assert.equal(ok.code, 'COMPARE_OK')
   assert.equal(ok.ping, 90)
 })
+
+test('C8 競品模式：只看 Site A；落後超過容許分差才 DOWN，競品低分不影響', async () => {
+  const run = (a: number, b: number, extra: Record<string, unknown>) => checkSiteCompare(
+    { url: 'https://mine.example', body: JSON.stringify({ urlB: 'https://rival.example', minScore: 60, mode: 'lead', ...extra }) },
+    Date.now(), undefined, { audit: async ({ url }: any) => report(url.includes('mine') ? a : b) },
+  )
+  const ahead = await run(90, 40, {})
+  assert.equal(ahead.status, 1, 'competitor below minScore does not turn the monitor red')
+  assert.equal(ahead.ping, 90, 'ping is your own score in lead mode')
+  const behind = await run(80, 90, { leadMargin: 5 })
+  assert.equal(behind.status, 0)
+  assert.equal(behind.code, 'COMPARE_BEHIND')
+  assert.match(behind.msg, /lead mode ±5 · behind by 10/)
+  assert.equal((await run(86, 90, { leadMargin: 5 })).status, 1, 'within the allowed gap')
+  const low = await run(50, 40, {})
+  assert.equal(low.code, 'COMPARE_LOW', 'your own score below minScore is still LOW')
+  assert.equal(siteCompareConfigSchema.safeParse({ urlA: 'https://a.example', urlB: 'https://b.example', mode: 'lead', leadMargin: 51 }).success, false)
+})

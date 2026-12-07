@@ -32,6 +32,10 @@ const compareConfigBaseSchema = z.object({
   checks: auditChecksSchema.optional(),
   keyword: z.string().min(1).max(200).optional(),
   expectedStatus: z.number().int().min(100).max(599).optional(),
+  // C8：競品模式。both（預設）＝兩站都達 minScore 才 UP；lead＝只看 Site A：A 達 minScore、
+  // 且沒有落後 Site B 超過 leadMargin 分（競品自己分數低不會讓你的監控變紅）。
+  mode: z.enum(['both', 'lead']).optional(),
+  leadMargin: z.number().int().min(0).max(50).optional(),
 }).strict()
 
 export const siteCompareConfigSchema = compareConfigBaseSchema
@@ -199,10 +203,14 @@ export async function checkSiteCompare(
     const scoreA = Math.max(0, Math.min(100, a.score))
     const scoreB = Math.max(0, Math.min(100, b.score))
     const scoreDelta = Math.abs(scoreA - scoreB)
-    const up = scoreA >= minScore && scoreB >= minScore
+    const lead = config.mode === 'lead'
+    const margin = config.leadMargin ?? 0
+    const behind = lead && scoreA + margin < scoreB
+    const up = lead ? scoreA >= minScore && !behind : scoreA >= minScore && scoreB >= minScore
+    const code = up ? 'COMPARE_OK' : behind && scoreA >= minScore ? 'COMPARE_BEHIND' : 'COMPARE_LOW'
 
     // msg 只放分數與差值，不放任何可能帶 query/token 的 URL。
-    const msg = `Compare A ${scoreA}/B ${scoreB} · Δ${scoreDelta} (min ${minScore})`
+    const msg = `Compare A ${scoreA}/B ${scoreB} · Δ${scoreDelta} (min ${minScore})${lead ? ` · lead mode${margin ? ` ±${margin}` : ''}${scoreA < scoreB ? ` · behind by ${scoreB - scoreA}` : ''}` : ''}`
 
     if (!monitor.includeTrialResponse && monitor.id && deps.saveCompareReport) {
       const aChecks = new Map(a.checks.map(check => [check.id, check.status]))
@@ -218,7 +226,8 @@ export async function checkSiteCompare(
       try { await deps.saveCompareReport(monitor.id, summary) } catch { /* 報告保存失敗不影響判定 */ }
     }
 
-    return { status: up ? 1 : 0, ping: Math.min(scoreA, scoreB), code: up ? 'COMPARE_OK' : 'COMPARE_LOW', msg }
+    // lead 模式的 ping 存自己的分數（趨勢圖看的是自己）；both 模式存兩站較低分
+    return { status: up ? 1 : 0, ping: lead ? scoreA : Math.min(scoreA, scoreB), code, msg }
   } catch (error: any) {
     return failed('COMPARE_ERROR', `Compare failed: ${redactCompareText(String(error?.message || error)).slice(0, 200)}`)
   }

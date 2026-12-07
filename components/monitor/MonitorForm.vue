@@ -142,8 +142,21 @@
           <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
           <input v-model.number="compareMinScore" :aria-label="$t('Minimum score (0-100)')" type="number" min="0" max="100" class="input-field" :disabled="loading" />
         </div>
+        <div class="form-group">
+          <label class="input-label">{{ $t('Alert when') }}</label>
+          <CommonAppNativeSelect v-model="compareMode" :aria-label="$t('Alert when')" class="select-field" data-testid="compare-mode" :disabled="loading">
+            <option value="both">{{ $t('Either site drops below the minimum score') }}</option>
+            <option value="lead">{{ $t('Site A falls behind Site B (competitor benchmark)') }}</option>
+          </CommonAppNativeSelect>
+        </div>
+        <div v-if="compareMode === 'lead'" class="form-group">
+          <label class="input-label">{{ $t('Allowed gap (points)') }}</label>
+          <input v-model.number="compareLeadMargin" :aria-label="$t('Allowed gap (points)')" type="number" min="0" max="50" class="input-field" data-testid="compare-lead-margin" :disabled="loading" />
+        </div>
       </div>
-      <p role="status" class="text-sm">{{ $t('Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.') }}</p>
+      <p role="status" class="text-sm">{{ compareMode === 'lead'
+        ? $t('UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.')
+        : $t('Both sites must reach the minimum score for the monitor to be UP; content differences are recorded only.') }}</p>
     </div>
 
     <!-- P3-D8 組合監控：由其他監控的目前狀態決定，不對外送請求 -->
@@ -1608,6 +1621,8 @@ const form = reactive({
 // site-compare: Site A is the shared URL field; these hold Site B + threshold.
 const compareUrlB = ref('')
 const compareMinScore = ref(60)
+const compareMode = ref<'both' | 'lead'>('both')
+const compareLeadMargin = ref(0)
 
 // On edit, these checkers keep their target URL inside the JSON body (the editor
 // DTO hides `url`). Restore it into the visible field, but never overwrite a
@@ -1636,6 +1651,8 @@ if (props.initialData && form.type === 'site-compare') {
       if (!form.url && typeof body.urlA === 'string' && body.urlA) form.url = body.urlA
       if (typeof body.urlB === 'string') compareUrlB.value = body.urlB
       if (typeof body.minScore === 'number') compareMinScore.value = body.minScore
+      if (body.mode === 'lead') compareMode.value = 'lead'
+      if (typeof body.leadMargin === 'number') compareLeadMargin.value = body.leadMargin
     }
   } catch {
     // malformed / non-JSON body: keep the defaults
@@ -1891,6 +1908,7 @@ const handleSubmit = async (trial=false) => {
           urlA: form.url,
           urlB: compareUrlB.value,
           minScore: Number(compareMinScore.value),
+          ...(compareMode.value === 'lead' ? { mode: 'lead', leadMargin: Math.max(0, Math.min(50, Math.round(Number(compareLeadMargin.value) || 0))) } : {}),
           ...(checks !== undefined ? { checks } : {}),
           ...(keyword !== undefined ? { keyword } : {}),
           ...(expectedStatus !== undefined ? { expectedStatus } : {}),

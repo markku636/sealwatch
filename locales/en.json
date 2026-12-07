@@ -4519,5 +4519,11 @@
   "Single-process mode: one instance serves the API and runs up to {slots} checks at the same time.": "Single-process mode: one instance serves the API and runs up to {slots} checks at the same time.",
   "No worker is running, so no checks are being executed. API instances never run checks themselves.": "No worker is running, so no checks are being executed. API instances never run checks themselves.",
   "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve the API instance, up to {slots} checks at the same time.": "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve the API instance, up to {slots} checks at the same time.",
-  "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.": "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time."
+  "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.": "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.",
+  "Alert when": "Alert when",
+  "Allowed gap (points)": "Allowed gap (points)",
+  "Either site drops below the minimum score": "Either site drops below the minimum score",
+  "Site A falls behind Site B (competitor benchmark)": "Site A falls behind Site B (competitor benchmark)",
+  "UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.": "UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.",
+  "Your site fell behind the compared site by more than the allowed margin": "Your site fell behind the compared site by more than the allowed margin"
 }

@@ -4561,5 +4561,11 @@
   "Single-process mode: one instance serves the API and runs up to {slots} checks at the same time.": "單一程序模式：一個執行個體同時提供 API 服務，並最多同時執行 {slots} 個檢查。",
   "No worker is running, so no checks are being executed. API instances never run checks themselves.": "目前沒有任何工作程序在執行，因此不會執行任何檢查。API 執行個體本身不會執行檢查。",
   "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve the API instance, up to {slots} checks at the same time.": "工作程序不綁定特定 API 執行個體。所有 {workers} 個工作程序都會從共用的 PostgreSQL 佇列取得到期的檢查，並為該 API 執行個體提供服務，最多同時執行 {slots} 個檢查。",
-  "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.": "工作程序不綁定特定 API 執行個體。所有 {workers} 個工作程序都會從共用的 PostgreSQL 佇列取得到期的檢查，並為所有 {api} 個 API 執行個體提供服務，最多同時執行 {slots} 個檢查。"
+  "Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.": "工作程序不綁定特定 API 執行個體。所有 {workers} 個工作程序都會從共用的 PostgreSQL 佇列取得到期的檢查，並為所有 {api} 個 API 執行個體提供服務，最多同時執行 {slots} 個檢查。",
+  "Alert when": "觸發警報條件",
+  "Allowed gap (points)": "允許差距（分）",
+  "Either site drops below the minimum score": "任一網站低於最低分數",
+  "Site A falls behind Site B (competitor benchmark)": "網站 A 落後網站 B（競品基準）",
+  "UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.": "只要網站 A 達到最低分數，且落後網站 B 的差距未超過允許值，就維持 UP。網站 B 分數偏低時，此監控不會轉為紅色。",
+  "Your site fell behind the compared site by more than the allowed margin": "您的網站落後於比較網站，差距超過允許範圍"
 }

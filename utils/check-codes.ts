@@ -48,6 +48,7 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   AUDIT_ERROR: 'Audit could not run',
   COMPARE_OK: 'Both sites reached the minimum score',
   COMPARE_LOW: 'A compared site scored below the minimum',
+  COMPARE_BEHIND: 'Your site fell behind the compared site by more than the allowed margin',
   COMPARE_ERROR: 'Comparison could not run',
   COMPARE_CONFIG: 'Invalid comparison settings',
   SCAN_OK: 'Security scan passed',
