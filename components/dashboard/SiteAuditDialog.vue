@@ -14,7 +14,8 @@
         <label class="block">
           <span class="text-sm text-toned">{{ $t('Website URL') }}</span>
           <input v-model="url" type="url" inputmode="url" required maxlength="8192" autofocus
-            placeholder="https://example.com" :aria-label="$t('Audit URL')" class="input-field mt-1" />
+            placeholder="https://esim.226network.com/" :aria-label="$t('Audit URL')" class="input-field mt-1" />
+          <button type="button" class="text-xs underline text-toned mt-1" data-testid="audit-dialog-example" @click="url = 'https://esim.226network.com/'">{{ $t('Use example') }}: esim.226network.com</button>
         </label>
         <label class="block">
           <span class="text-sm text-toned">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></span>

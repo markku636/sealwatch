@@ -511,35 +511,11 @@
         <p v-else-if="chartError" role="alert" class="text-sm text-red-400">
           {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
         </p>
-        <div v-else-if="chartPoints" class="relative pl-14">
-          <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="w-full h-48 overflow-visible" role="img" :aria-label="$t('Response time chart')">
-            <defs>
-              <linearGradient id="responseTimeFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#5cdd8b" stop-opacity="0.35" />
-                <stop offset="100%" stop-color="#5cdd8b" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <line v-for="y in [20, 65, 110, 155]" :key="y" x1="0" :y1="y" x2="800" :y2="y" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />
-            <path :d="chartPoints.area" fill="url(#responseTimeFill)" />
-            <path :d="chartPoints.line" fill="none" stroke="#5cdd8b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-            <circle v-for="(point, i) in chartPoints.points" :key="i" :cx="point.x" :cy="point.y" r="3.5" :fill="latencyPointColor(point)" stroke="#0b1622" stroke-width="1.5">
-              <title>{{ point.label }}: {{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</title>
-            </circle>
-          </svg>
-          <div class="absolute left-0 top-0 bottom-0 w-12 flex flex-col justify-between text-xs text-gray-500 pointer-events-none">
-            <span>{{ chartPoints.max }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-            <span>{{ Math.round(chartPoints.max / 2) }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-            <span>{{ isScoreMonitor ? '0/100' : '0ms' }}</span>
-          </div>
-        </div>
+        <MonitorResponseTimeChart v-else-if="chartPoints" :points="pingSeries" :period="chartPeriod" :score="isScoreMonitor" :p95="latencyStats.p95" />
         <div v-else class="h-48 flex items-center justify-center text-sm text-secondary">
           {{ $t('No response data in this period.') }}
         </div>
-        <div v-if="chartPoints" class="flex justify-between text-xs text-gray-500 pl-14 mt-1">
-          <span>{{ chartPoints.startLabel }}</span>
-          <span>{{ chartPoints.endLabel }}</span>
-        </div>
-        <div v-if="chartPoints" class="flex flex-wrap gap-2 mt-3 text-xs" :aria-label="$t('Response time distribution')">
+        <div v-if="chartPoints" class="rt-stats flex flex-wrap gap-2 mt-3 text-xs" :aria-label="$t('Response time distribution')">
           <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
@@ -1490,12 +1466,6 @@ const chartHeartbeats = computed(() => {
 })
 
 const latencyStats = computed(() => summarizeLatency(pingSeries.value))
-function latencyPointColor(point:any) {
-  if (point.down) return '#f87171'
-  const p95 = latencyStats.value.p95
-  if (p95 !== null && Number(point.ping) > p95) return '#fbbf24'
-  return '#5cdd8b'
-}
 const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },
@@ -1733,6 +1703,8 @@ const confirmDelete = async () => {
 </script>
 
 <style scoped>
+/* 回應時間分布：小藥丸，跟圖表同一套邊框色 */
+.rt-stats > span { padding: 0.15rem 0.6rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-tertiary); font-variant-numeric: tabular-nums; }
 .origin-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); }
 .origin-chip.warning { border-color: rgba(245, 159, 11, 0.5); background: rgba(245, 159, 11, 0.1); color: var(--text-primary); }
 </style>

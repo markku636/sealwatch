@@ -48,6 +48,11 @@
             {{ $t('Supports {placeholder} placeholders resolved from the workspace environment variables in Settings → Workspaces.', { placeholder: variableToken }) }}
           </p>
           <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">{{ $t('This URL is Site A; set Site B and the minimum score in the Compare two sites section below.') }}</p>
+          <!-- 網站健檢／兩站比較：一鍵填入範例（esim.226network.com） -->
+          <div v-if="form.type === 'site-audit' || form.type === 'site-compare'" class="flex flex-wrap items-center gap-2 mt-2" data-testid="audit-example">
+            <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" data-testid="audit-example-fill" @click="fillAuditExample">{{ $t('Use example') }}</button>
+            <span class="text-xs text-secondary">{{ form.type === 'site-compare' ? $t('{a} vs {b}, daily, alert when Site A falls more than 5 points behind', { a: AUDIT_EXAMPLE.url, b: AUDIT_EXAMPLE.competitor }) : $t('{url}, daily, alert below 60 points', { url: AUDIT_EXAMPLE.url }) }}</span>
+          </div>
           <p v-if="urlVariablePreview" class="text-xs mt-1" :class="urlVariablePreview.missing.length ? 'text-amber-500' : 'text-emerald-500'">
             {{ $t('Resolved:') }} <code class="break-all">{{ urlVariablePreview.preview }}</code>
             <span v-if="urlVariablePreview.missing.length"> · {{ $t('Unknown: {names}', { names: urlVariablePreview.missing.join(', ') }) }}</span>
@@ -1619,6 +1624,22 @@ const form = reactive({
 })
 
 // site-compare: Site A is the shared URL field; these hold Site B + threshold.
+// 範例（使用者指定 esim.226network.com；競品用同類型的 eSIM 服務）
+const AUDIT_EXAMPLE = { url: 'https://esim.226network.com/', competitor: 'https://www.airalo.com/' } as const
+function fillAuditExample(): void {
+  form.url = AUDIT_EXAMPLE.url
+  form.interval = 86400
+  if (form.type === 'site-compare') {
+    form.name = form.name || 'esim.226network.com vs airalo.com'
+    compareUrlB.value = AUDIT_EXAMPLE.competitor
+    compareMinScore.value = 60
+    compareMode.value = 'lead'
+    compareLeadMargin.value = 5
+  } else {
+    form.name = form.name || `${t('Website audit')} · esim.226network.com`
+    form.body = JSON.stringify({ minScore: 60, checks: { tls: true, dns: true, headers: true, meta: true, links: true, crawl: true } }, null, 2)
+  }
+}
 const compareUrlB = ref('')
 const compareMinScore = ref(60)
 const compareMode = ref<'both' | 'lead'>('both')
@@ -1790,6 +1811,7 @@ const advancedDefaults: Record<string, string> = {
     { action: 'assertVisible', selector: 'body' },
   ] }, null, 2),
   'site-audit': JSON.stringify({ minScore: 60 }, null, 2),
+  'site-compare': JSON.stringify({ checks: { tls: true, headers: true, meta: true }, expectedStatus: 200 }, null, 2),
   'security-scan': JSON.stringify({ minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true, crawl: { maxPages: 5 } }, null, 2),
 }
 function loadAdvancedExample() {

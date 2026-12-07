@@ -4664,5 +4664,10 @@
   "Create benchmark monitor": "Create benchmark monitor",
   "Open monitor #{id}": "Open monitor #{id}",
   "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.": "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.",
-  "Could not create the monitor.": "Could not create the monitor."
+  "Could not create the monitor.": "Could not create the monitor.",
+  "Could not export the templates.": "Could not export the templates.",
+  "Export YAML": "Export YAML",
+  "Imported {count} templates.": "Imported {count} templates.",
+  "{a} vs {b}, daily, alert when Site A falls more than 5 points behind": "{a} vs {b}, daily, alert when Site A falls more than 5 points behind",
+  "{url}, daily, alert below 60 points": "{url}, daily, alert below 60 points"
 }

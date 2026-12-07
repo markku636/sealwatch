@@ -12,6 +12,9 @@ test('browser warns when heartbeat checks are delayed', {timeout:60000}, async (
     const stale = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Cadence stale',type:'http',url:'http://127.0.0.1:1/',active:true,interval:60}))
     const fresh = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Cadence fresh',type:'http',url:'http://127.0.0.1:2/',active:true,interval:60}))
     const now = Date.now()
+    // 排程器不能在測試期間跑「stale」：真的檢查一次就會產生新心跳，延遲警告就消失了（環境快時偶發失敗）
+    await prisma.monitor.update({where:{id:stale.data.id}, data:{nextCheckAt:new Date(now + 86_400_000)}})
+    await prisma.heartbeat.deleteMany({where:{monitorId:stale.data.id}})
     await prisma.heartbeat.createMany({data:[
       {monitorId:stale.data.id, status:1, time:new Date(now-10*60000), ping:5, coverageSeconds:60},
       {monitorId:stale.data.id, status:1, time:new Date(now-11*60000), ping:5, coverageSeconds:60},

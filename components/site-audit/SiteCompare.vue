@@ -42,6 +42,9 @@ function setUrl(index: number, value: string): void {
   urls.value = next
 }
 function addSite(): void { if (urls.value.length < COMPARE_MAX_SITES) urls.value = [...urls.value, ''] }
+// 範例：自己的 eSIM 網站當基準，對兩個同類競品
+const COMPARE_EXAMPLE = ['https://esim.226network.com/', 'https://www.airalo.com/', 'https://www.holafly.com/']
+function loadExample(): void { urls.value = [...COMPARE_EXAMPLE]; baselineIndex.value = 0; inputErrors.value = [] }
 function removeSite(index: number): void {
   if (urls.value.length <= COMPARE_MIN_SITES) return
   urls.value = urls.value.filter((_, i) => i !== index)
@@ -209,6 +212,7 @@ function downloadCsv(): void {
 
     <div class="flex flex-wrap items-center gap-3 mt-3">
       <button v-if="urls.length < COMPARE_MAX_SITES" type="button" class="btn btn-secondary small-btn" @click="addSite">+ {{ $t('Add site') }}</button>
+      <button type="button" class="btn btn-secondary small-btn" data-testid="compare-example" @click="loadExample">{{ $t('Load example') }}</button>
       <label class="flex items-center gap-2 text-sm"><input v-model="includeSecurity" type="checkbox" /> {{ $t('Include passive security scan') }}</label>
       <label class="flex items-center gap-2 text-sm" :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')">
         <input v-model="includeLab" type="checkbox" data-testid="compare-lab" /> {{ $t('Measure Core Web Vitals in a real browser') }}

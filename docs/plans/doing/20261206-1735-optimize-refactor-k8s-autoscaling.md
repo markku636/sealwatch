@@ -915,3 +915,12 @@ C8+ ✅ 比對結果一鍵建立競品基準監控：選一個競品（失敗的
   - 入門模板連點兩次可能 500：改 `createMany({ skipDuplicates })`。
   - 三次量測中單次失敗改為用其餘成功的（`runs` 回報實際成功次數），全部失敗才拋錯。
   - 未處理（記錄）：子資源主機仍由 Chromium 解析（每個請求有公開位址檢查，但理論上仍有 rebinding 視窗）。
+
+UI ✅ 回應時間圖重做（使用者 16:31 要求；參考 Grafana／Datadog 時間序列面板）
+  - 新元件 `components/monitor/ResponseTimeChart.vue`：依容器寬度繪製（不再 `preserveAspectRatio="none"` 把點拉成橢圓）、單調三次平滑曲線＋主題色漸層、1-2-2.5-5 整齊 Y 軸（ms／s）、依期間格式的 5–6 個時間刻度、p95 虛線參考線、停機區段紅色底帶、超過 p95 的點琥珀色、沒資料的時段斷線、滑鼠十字線＋提示（時間、回應時間、檢查數、停機數）；一般點隱藏但保留 `<circle><title>`（與資料表對應）。分布數字改成小藥丸。淺色／深色截圖確認。
+  - 順帶修兩個在環境變快後會偶發失敗的測試：`heartbeat-cadence-browser`、`reports-browser`（監控是 active，排程器在測試中途真的檢查一次會多一筆心跳；改為把 nextCheckAt 推到明天）。
+
+範例 ✅ Website audit／Compare two sites 範例改用 esim.226network.com（使用者 16:32 要求）
+  - 新增監控表單（網站健檢、兩站比較）加「使用範例」：健檢＝esim.226network.com、每天、低於 60 分告警；比較＝esim.226network.com vs airalo.com、每天、lead 模式落後超過 5 分告警。site-compare 也補上進階 JSON 範例。
+  - 批次健檢「載入範例」、網站比較「載入範例」：esim.226network.com＋airalo.com＋holafly.com（自己當基準）；儀表板健檢對話框 placeholder 與「使用範例」。
+  - 偵測模板：一次匯入多個（`---` 分隔，最多 20 個、同 id 重複會 400）、匯出成多文件 YAML（`?include=source`）；模板表格嚴重度徽章翻譯。

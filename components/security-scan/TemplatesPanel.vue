@@ -4,6 +4,7 @@
       <h2 class="section-title !mb-0">{{ $t('Detection templates') }}</h2>
       <div class="flex items-center gap-2">
         <span class="text-xs text-tertiary">{{ $t('{count} templates', { count: templates.length }) }}</span>
+        <button v-if="templates.length" type="button" class="btn btn-secondary btn-sm" data-testid="template-export" @click="exportTemplates">{{ $t('Export YAML') }}</button>
         <button v-if="canEdit" type="button" class="btn btn-secondary btn-sm" :disabled="saving" data-testid="template-starter" @click="addStarter">{{ $t('Add starter templates') }}</button>
       </div>
     </div>
@@ -24,7 +25,7 @@
       <tbody>
         <tr v-for="item in templates" :key="item.id" data-testid="template-row">
           <td><div class="font-medium">{{ item.name }}</div><div class="text-xs text-tertiary font-mono">{{ item.key }}</div></td>
-          <td><span class="badge" :class="item.severity === 'critical' || item.severity === 'high' ? 'badge-danger' : item.severity === 'medium' ? 'badge-warning' : 'badge-secondary'">{{ item.severity }}</span></td>
+          <td><span class="badge" :class="item.severity === 'critical' || item.severity === 'high' ? 'badge-danger' : item.severity === 'medium' ? 'badge-warning' : 'badge-secondary'">{{ sevLabel(item.severity) }}</span></td>
           <td>{{ item.requests }}</td>
           <td><input type="checkbox" :checked="item.active" :disabled="!canEdit" :aria-label="$t('Enable {name}', { name: item.key })" @change="toggle(item, ($event.target as HTMLInputElement).checked)" /></td>
           <td class="text-right"><button v-if="canEdit" type="button" class="text-xs underline" @click="remove(item)">{{ $t('Delete') }}</button></td>
@@ -73,13 +74,27 @@ async function importTemplate(): Promise<void> {
   saving.value = true
   message.value = ''
   try {
-    const response = await $fetch<{ data: TemplateRow }>('/api/v1/security-templates', { method: 'POST', body: { source: source.value } })
+    const response = await $fetch<{ data: TemplateRow; imported?: number }>('/api/v1/security-templates', { method: 'POST', body: { source: source.value } })
     source.value = ''
     await load()
-    message.value = t('Imported {name}.', { name: response.data.key }); messageError.value = false
+    message.value = response.imported && response.imported > 1 ? t('Imported {count} templates.', { count: response.imported }) : t('Imported {name}.', { name: response.data.key }); messageError.value = false
   } catch (caught: any) {
     message.value = caught?.data?.message || t('Could not import the template.'); messageError.value = true
   } finally { saving.value = false }
+}
+function sevLabel(severity: string): string {
+  const labels: Record<string, string> = { critical: t('Critical'), high: t('High'), medium: t('Medium'), low: t('Low'), info: t('Info') }
+  return labels[severity] || severity
+}
+// 匯出成多文件 YAML（--- 分隔），可整份貼到別的工作區匯入
+async function exportTemplates(): Promise<void> {
+  try {
+    const rows = (await $fetch<{ data: Array<TemplateRow & { source?: string }> }>('/api/v1/security-templates', { query: { include: 'source' } })).data
+    const text = rows.map(row => (row.source || '').trim()).filter(Boolean).join('\n---\n') + '\n'
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/yaml' }))
+    const link = document.createElement('a'); link.href = url; link.download = 'sealwatch-templates.yaml'; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch { message.value = t('Could not export the templates.'); messageError.value = true }
 }
 async function addStarter(): Promise<void> {
   saving.value = true

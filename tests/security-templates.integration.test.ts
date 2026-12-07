@@ -63,6 +63,20 @@ test('security templates import, validate, toggle and stay workspace-scoped', {t
     await panel.getByTestId('template-starter').click()
     await panel.getByText(/Added 8 of 8 starter templates/).waitFor()
     assert.equal(await panel.getByTestId('template-row').count(), 9)
+    // 一次匯入多個（--- 分隔）；匯出成多文件 YAML
+    const second = (id: string) => `id: ${id}\ninfo: {name: ${id}, severity: low}\nhttp:\n  - method: GET\n    path: ["{{BaseURL}}/${id}"]\n    matchers:\n      - type: word\n        words: ["${id}-marker"]`
+    if (!(await panel.locator('details').evaluate(el => (el as HTMLDetailsElement).open))) await panel.locator('summary').click()
+    await panel.getByTestId('template-source').fill(`${second('multi-one')}\n---\n${second('multi-two')}`)
+    await panel.getByTestId('template-import').click()
+    await panel.getByText('Imported 2 templates.').waitFor()
+    assert.equal(await panel.getByTestId('template-row').count(), 11)
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByTestId('template-export').click()])
+    assert.equal(download.suggestedFilename(), 'sealwatch-templates.yaml')
+    const exported = await (await import('node:fs/promises')).readFile(await download.path(), 'utf8')
+    assert.equal(exported.split(/^---$/m).length, 11, 'one YAML document per template')
+    assert.match(exported, /id: multi-two/)
+    const bad = await request('/api/v1/security-templates', 'POST', owner, scope, {source:`${second('dup-a')}\n---\n${second('dup-a')}`})
+    assert.equal(bad.status, 400)
   } finally {
     await browser.close()
     await cleanup([owner, viewer].filter(Boolean) as Identity[], scope ? [scope] : [])

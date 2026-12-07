@@ -12,6 +12,9 @@ test('browser report sorts columns, shows SLA summary and exports in displayed o
     const good = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'AAA good',type:'http',url:'http://127.0.0.1:1/',active:true}))
     const bad = await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'BBB bad',type:'http',url:'http://127.0.0.1:2/',active:true}))
     const since = new Date(Date.now() - 2 * 3600_000)
+    // 排程器不能在測試期間真的檢查這兩個監控（會多一筆 DOWN 心跳，24h 可用率就不是 100%）
+    await prisma.monitor.updateMany({where:{id:{in:[good.data.id, bad.data.id]}}, data:{nextCheckAt:new Date(Date.now() + 86_400_000)}})
+    await prisma.heartbeat.deleteMany({where:{monitorId:{in:[good.data.id, bad.data.id]}}})
     await prisma.heartbeat.createMany({data:[
       {monitorId:good.data.id, status:1, time:since, coverageSeconds:7200, ping:5},
       {monitorId:bad.data.id, status:0, time:since, coverageSeconds:7200, ping:5},

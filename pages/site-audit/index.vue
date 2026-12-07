@@ -22,7 +22,7 @@
         <label class="block flex-1 min-w-64">
           <span class="text-sm text-toned">{{ $t('URLs') }} <span class="text-tertiary">{{ $t('(one per line or comma/space separated, max {max})', { max: MAX_URLS }) }}</span></span>
           <textarea v-model="rawUrls" rows="8" maxlength="20000" :aria-label="$t('URLs to audit')"
-            placeholder="https://example.com&#10;https://markkulab.net" class="input-field mt-1 font-mono text-sm"></textarea>
+            placeholder="https://esim.226network.com/&#10;https://www.airalo.com/" class="input-field mt-1 font-mono text-sm"></textarea>
         </label>
       </div>
       <div class="mt-2 text-sm" aria-live="polite">
@@ -341,7 +341,8 @@ interface BatchResult { results: BatchRow[]; passed: number; failed: number; err
 interface UrlEntry { value: string; valid: boolean; reason: string }
 
 const MAX_URLS = 20
-const SAMPLE_URLS = ['https://example.com', 'https://example.org', 'https://example.net'].join('\n')
+// 範例：使用者的 eSIM 網站與兩個同類競品（批次健檢＋比較都用得到）
+const SAMPLE_URLS = ['https://esim.226network.com/', 'https://www.airalo.com/', 'https://www.holafly.com/'].join('\n')
 
 const rawUrls = ref('')
 const keyword = ref('')

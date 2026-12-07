@@ -4706,5 +4706,10 @@
   "Create benchmark monitor": "建立基準比較監控",
   "Open monitor #{id}": "開啟監控 #{id}",
   "Runs once a day; the monitor goes down when your site falls behind the competitor (lead mode), so its notification channels alert you.": "每天執行一次；當您的網站落後於競爭對手時（領先模式），監控會變為異常，並透過其通知管道提醒您。",
-  "Could not create the monitor.": "無法建立監控。"
+  "Could not create the monitor.": "無法建立監控。",
+  "Could not export the templates.": "無法匯出範本。",
+  "Export YAML": "匯出 YAML",
+  "Imported {count} templates.": "已匯入 {count} 個範本。",
+  "{a} vs {b}, daily, alert when Site A falls more than 5 points behind": "{a} 對比 {b}，每日執行，當網站 A 落後超過 5 分時發出警示",
+  "{url}, daily, alert below 60 points": "{url}，每日執行，低於 60 分時發出警示"
 }
