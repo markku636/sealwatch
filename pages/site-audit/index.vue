@@ -196,6 +196,10 @@
                         :aria-label="$t('Re-check {url}', { url: row.url })" @click.stop="recheckRow(row)">
                         {{ rechecking === row.url ? $t('Re-checking…') : $t('Re-check this URL') }}
                       </button>
+                      <CommonAppNativeSelect v-model="rowLabDevice" class="select-field w-auto small-btn" data-testid="row-lab-device" :aria-label="$t('Device')" @click.stop>
+                        <option value="desktop">{{ $t('Desktop') }}</option>
+                        <option value="mobile">{{ $t('Mobile (4× CPU, slow 4G)') }}</option>
+                      </CommonAppNativeSelect>
                       <button type="button" class="btn btn-secondary small-btn" :disabled="!!measuring" data-testid="row-lab"
                         :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')" @click.stop="measureRow(row)">
                         {{ measuring === row.url ? $t('Measuring…') : $t('Measure Core Web Vitals') }}
@@ -511,12 +515,14 @@ function copyAllSummary(): void {
 // L1：逐列在真瀏覽器量 Core Web Vitals（批次本身不量，太慢）
 const labResults = ref<Record<string, { lab?: import('#shared/lab-metrics').LabMetrics; error?: string }>>({})
 const measuring = ref('')
+// C2：單站量測也可選手機（PageSpeed Insights 的 mobile／desktop 切換）
+const rowLabDevice = ref<'desktop' | 'mobile'>('desktop')
 async function measureRow(row: BatchRow): Promise<void> {
   if (measuring.value) return
   measuring.value = row.url
   try {
     const response = await $fetch<{ ok: boolean; data: { lab?: import('#shared/lab-metrics').LabMetrics; labError?: string } }>('/api/v1/site-audit', {
-      method: 'POST', body: { url: row.url, lab: true, checks: { links: false, crawl: false } },
+      method: 'POST', body: { url: row.url, lab: { device: rowLabDevice.value }, checks: { links: false, crawl: false } },
     })
     labResults.value = { ...labResults.value, [row.url]: response.data.lab ? { lab: response.data.lab } : { error: response.data.labError || t('No result') } }
   } catch (caught: any) {

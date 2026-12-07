@@ -881,3 +881,5 @@ C5 ✅ 請求 waterfall（參考 WebPageTest／GTmetrix）
 
 i18n ✅ 繁中畫面巡檢（今天新功能，用真量測資料截圖）
   - 修正：filmstrip 標題「正在載入影格列」→「載入過程影格」；waterfall 的「Load」標線；安全報告的掃描層級徽章（passive）、OWASP Top 10 十個類別名稱、OWASP 列與分享頁的嚴重度徽章、發現的類別與來源（built-in）。
+  - 補：批次健檢逐列「量測 Core Web Vitals」旁加裝置選單（桌機／手機），送 `lab: {device}`；`audit-insights-browser` 測試驗證手機請求。
+  - 繁中巡檢（ZH_TOUR）：剩下的英文只有品牌與產品名（CISA KEV、NVD、GitHub Advisory、Cloudflare Tunnel、SQL Server…）、時區名稱與 API 文件頁的 OpenAPI 描述。

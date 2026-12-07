@@ -66,10 +66,11 @@ test('site audit shows category scores, severity filters and fixes', {timeout:90
       await page.route('**/api/v1/site-audit', route => { labBody = route.request().postDataJSON(); return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify({ok:true, data:{
         url:URL_A, finalUrl:URL_A, checkedAt:new Date().toISOString(), durationMs:9000, score:72, grade:'C', checks:[],
         lab:{lcpMs:3200, fcpMs:1200, cls:0.05, tbtMs:650, longestTaskMs:400, domContentLoadedMs:1500, loadMs:2600, requests:58, transferBytes:1_536_000, thirdPartyBytes:512_000, blockedRequests:0}}})}) })
+      await page.getByTestId('row-lab-device').first().selectOption('mobile')
       await page.getByTestId('row-lab').first().click()
       const labCard = page.getByTestId('lab-metrics')
       await labCard.waitFor()
-      assert.equal(labBody.lab, true)
+      assert.deepEqual(labBody.lab, {device:'mobile'}, 'C2: the row measurement can run on mobile')
       assert.match(await page.getByTestId('lab-lcp').innerText(), locale ? /3\.2 s[\s\S]*需要改善/ : /3\.2 s[\s\S]*Needs improvement/)
       assert.match(await page.getByTestId('lab-tbt').innerText(), locale ? /650 ms[\s\S]*不佳/ : /650 ms[\s\S]*Poor/)
       assert.match(await labCard.innerText(), /58[\s\S]*1500 KB[\s\S]*500 KB/)
