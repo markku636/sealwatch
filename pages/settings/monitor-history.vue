@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 const toast = useToast()
+const { t } = (useI18n as any)()
 const loading = ref(true)
 const clearing = ref(false)
 const retentionDays = ref(180)
@@ -7,26 +8,26 @@ const retentionDays = ref(180)
 onMounted(async () => { loading.value = false })
 
 async function clearHistory() {
-  if (!confirm(`This will delete all heartbeat data older than ${retentionDays.value} days. Continue?`)) return
+  if (!confirm(t('This will delete all heartbeat data older than {days} days. Continue?', { days: retentionDays.value }))) return
   clearing.value = true
   try {
     await $fetch('/api/v1/monitor-history/clear', { method: 'POST', body: { days: retentionDays.value } })
-    toast.add({ title: 'Success', description: 'Bounded cleanup job queued', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Bounded cleanup job queued'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to clear', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to clear'), color: 'error' })
   } finally {
     clearing.value = false
   }
 }
 
 async function clearAllHistory() {
-  if (!confirm('This will delete ALL heartbeat data. This cannot be undone. Continue?')) return
+  if (!confirm(t('This will delete ALL heartbeat data. This cannot be undone. Continue?'))) return
   clearing.value = true
   try {
     await $fetch('/api/v1/monitor-history/clear-all', { method: 'POST' })
-    toast.add({ title: 'Success', description: 'Full cleanup job queued', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Full cleanup job queued'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to clear', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to clear'), color: 'error' })
   } finally {
     clearing.value = false
   }

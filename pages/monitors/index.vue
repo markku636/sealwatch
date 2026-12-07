@@ -44,7 +44,7 @@
       <p class="text-sm text-secondary mt-1">{{ $t('Advanced tools keep multi-step suites, recording, batch operations and reports.') }}</p>
     </section>
 
-    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" :placeholder="$t('Search monitors...')" :aria-label="$t('Search monitors')" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">{{ $t('All statuses') }}</option><option value="up">{{ $t('Up') }}</option><option value="down">{{ $t('Down') }}</option><option value="pending">{{ $t('Pending') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option><option value="paused">{{ $t('Paused') }}</option><option value="stale">{{ $t('Stale') }}</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" :aria-label="$t('Monitor type')"><option value="all">{{ $t('All types') }}</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option></CommonAppNativeSelect></div>
+    <div class="flex flex-col sm:flex-row gap-3 mb-4"><input v-model="search" class="input-field" :placeholder="$t('Search monitors...')" :aria-label="$t('Search monitors')" data-search-input maxlength="200"/><CommonAppNativeSelect v-model="status" class="select-field"><option value="all">{{ $t('All statuses') }}</option><option value="up">{{ $t('Up') }}</option><option value="down">{{ $t('Down') }}</option><option value="pending">{{ $t('Pending') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option><option value="paused">{{ $t('Paused') }}</option><option value="stale">{{ $t('Stale') }}</option></CommonAppNativeSelect><CommonAppNativeSelect v-model="type" class="select-field" :aria-label="$t('Monitor type')"><option value="all">{{ $t('All types') }}</option><option v-for="option in MONITOR_FILTER_TYPES" :key="option.value" :value="option.value">{{ $t(option.label) }}</option></CommonAppNativeSelect></div>
     <div v-if="canEdit && monitors.length" class="flex flex-wrap items-center gap-2 mb-4 card card-body">
       <span class="text-sm text-secondary">{{ $t('{count} selected', { count: selected.size }) }}</span>
       <button class="btn btn-secondary" :disabled="!selected.size||bulkBusy" @click="bulkAction('pause')">{{ $t('Pause') }}</button>
@@ -87,11 +87,11 @@
               <span class="min-w-0 truncate font-semibold text-gray-900 dark:text-gray-100">{{ monitor.name }}</span>
               <span
                 class="flex shrink-0 items-center gap-1 text-gray-600 dark:text-gray-300"
-                :title="$t('Monitor type: {type}', { type: getMonitorTypeMeta(monitor.type).label })"
+                :title="$t('Monitor type: {type}', { type: $t(getMonitorTypeMeta(monitor.type).label) })"
               >
                 <UIcon :name="getMonitorTypeMeta(monitor.type).icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span class="sr-only">{{ $t('Monitor type: {type}', { type: getMonitorTypeMeta(monitor.type).label }) }}</span>
-                <span class="text-sm uppercase hidden sm:inline">{{ getMonitorTypeMeta(monitor.type).label }}</span>
+                <span class="sr-only">{{ $t('Monitor type: {type}', { type: $t(getMonitorTypeMeta(monitor.type).label) }) }}</span>
+                <span class="text-sm uppercase hidden sm:inline">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
               </span>
             </div>
             <span :class="getStatusBadgeClass(monitor)" class="badge">
@@ -99,7 +99,7 @@
             </span>
           </div>
           <template v-if="density !== 'compact'">
-            <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ getMonitorTypeMeta(monitor.type).label }}</div>
+            <div class="mt-1 ml-6 text-xs uppercase text-secondary sm:hidden">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</div>
             <div v-if="monitor.target" class="text-gray-600 dark:text-gray-400 text-sm mt-1 ml-6 truncate font-mono" data-testid="monitor-list-target">
               {{ monitor.target }}
             </div>

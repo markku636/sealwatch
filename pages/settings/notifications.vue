@@ -2,6 +2,7 @@
 import { deliveryErrorInfo } from '~/utils/notification-error'
 definePageMeta({middleware:['auth']})
 const toast=useToast()
+const { t } = (useI18n as any)()
 const platformAdmin=ref(false)
 // TLS Certificate Expiry Notification Settings
 const tlsExpiryDays = ref<number[]>([7, 14, 21])
@@ -17,9 +18,9 @@ async function fetchAlertDelay() {
 async function saveAlertDelay() {
   try {
     await $fetch('/api/settings/general', { method: 'POST', body: { alertDelayMinutes: alertDelay.value } })
-    toast.add({ title: 'Success', description: 'Alert delay saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Alert delay saved'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save alert delay', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save alert delay'), color: 'error' })
   }
 }
 
@@ -49,9 +50,9 @@ function removeTlsExpiryDay(day: number) {
 async function saveTlsExpirySettings() {
   try {
     await $fetch('/api/v1/settings/tls-expiry', { method: 'PUT', body: { days: tlsExpiryDays.value } })
-    toast.add({ title: 'Success', description: 'TLS expiry settings saved', color: 'success' })
+    toast.add({ title: t('Success'), description: t('TLS expiry settings saved'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save settings', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save settings'), color: 'error' })
   }
 }
 onMounted(async()=>{
@@ -78,7 +79,7 @@ async function previewCleanup(): Promise<void> {
     const res = await $fetch<any>('/api/v1/notifications/outbox/cleanup', { method: 'POST', body: { olderThanDays: cleanupDays.value } })
     cleanupPreview.value = res?.data?.matched ?? 0
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Preview failed', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Preview failed'), color: 'error' })
   }
 }
 async function cleanupOld(): Promise<void> {
@@ -86,11 +87,11 @@ async function cleanupOld(): Promise<void> {
   cleaning.value = true
   try {
     const res = await $fetch<any>('/api/v1/notifications/outbox/cleanup', { method: 'POST', body: { olderThanDays: cleanupDays.value, confirm: 'CLEAN' } })
-    toast.add({ title: 'Cleanup done', description: `Deleted ${res?.data?.deleted ?? 0} old deliveries (max 1000).`, color: 'success' })
+    toast.add({ title: t('Cleanup done'), description: t('Deleted {count} old deliveries (max 1000).', { count: res?.data?.deleted ?? 0 }), color: 'success' })
     cleanupPreview.value = null
     await Promise.all([fetchOutbox(), loadChannelHealth()])
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Cleanup failed', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Cleanup failed'), color: 'error' })
   } finally { cleaning.value = false }
 }
 async function retryAllDead(): Promise<void> {
@@ -98,10 +99,10 @@ async function retryAllDead(): Promise<void> {
   retryingAll.value = true
   try {
     const result = await $fetch<any>('/api/v1/notifications/outbox/retry-dead', { method: 'POST' })
-    toast.add({ title: 'Retry queued', description: `Queued ${result?.data?.queued ?? 0} deliveries (max 100 per batch).`, color: 'success' })
+    toast.add({ title: t('Retry queued'), description: t('Queued {count} deliveries (max 100 per batch).', { count: result?.data?.queued ?? 0 }), color: 'success' })
     await Promise.all([fetchOutbox(), loadChannelHealth()])
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not retry failed deliveries', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not retry failed deliveries'), color: 'error' })
   } finally {
     retryingAll.value = false
   }
@@ -114,10 +115,10 @@ async function toggleChannel(row: any): Promise<void> {
   const next = row.active !== false ? false : true
   try {
     await $fetch(`/api/v1/notifications/${row.id}`, { method: 'PUT', body: { active: next } })
-    toast.add({ title: next ? 'Channel enabled' : 'Channel muted', color: 'success' })
+    toast.add({ title: next ? t('Channel enabled') : t('Channel muted'), color: 'success' })
     await Promise.all([loadChannels(), loadChannelHealth()])
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not change channel', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not change channel'), color: 'error' })
   }
 }
 async function loadChannelHealth(): Promise<void> {
@@ -144,9 +145,9 @@ async function exportOutbox(): Promise<void> {
     anchor.download = `notification-deliveries-${Date.now()}.csv`
     anchor.click()
     URL.revokeObjectURL(url)
-    toast.add({ title: 'CSV exported', color: 'success' })
+    toast.add({ title: t('CSV exported'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not export CSV', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not export CSV'), color: 'error' })
   }
 }
 async function loadChannels(): Promise<void> {
@@ -165,23 +166,23 @@ async function testAllChannels(): Promise<void> {
       const result = await $fetch<any>('/api/v1/notifications/test', {
         method: 'POST', body: { id: channel.id, eventStatus: 'up' },
       })
-      testResults.value.push({ name: channel.name, ok: result?.ok !== false, message: result?.message || 'OK' })
+      testResults.value.push({ name: channel.name, ok: result?.ok !== false, message: result?.message || t('OK') })
     } catch (error: any) {
-      testResults.value.push({ name: channel.name, ok: false, message: error?.data?.message || error?.message || 'Failed' })
+      testResults.value.push({ name: channel.name, ok: false, message: error?.data?.message || error?.message || t('Failed') })
     }
   }
   testingAll.value = false
-  toast.add({ title: 'Channel tests finished', color: testResults.value.every(row => row.ok) ? 'success' : 'warning' })
+  toast.add({ title: t('Channel tests finished'), color: testResults.value.every(row => row.ok) ? 'success' : 'warning' })
 }
 async function retryDelivery(id: string): Promise<void> {
   if (retryingDelivery.value) return
   retryingDelivery.value = id
   try {
     await $fetch(`/api/v1/notifications/${id}/retry`, { method: 'POST' })
-    toast.add({ title: 'Retry queued', color: 'success' })
+    toast.add({ title: t('Retry queued'), color: 'success' })
     await fetchOutbox()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error?.data?.message || 'Could not retry', color: 'error' })
+    toast.add({ title: t('Error'), description: error?.data?.message || t('Could not retry'), color: 'error' })
   } finally {
     retryingDelivery.value = ''
   }
@@ -205,9 +206,9 @@ async function copyLogSummary() {
   ].map(value => String(value ?? '')).join('\t'))
   try {
     await navigator.clipboard.writeText([header.join('\t'), ...lines].join('\n'))
-    toast.add({title:'Copied', description:'Delivery log summary copied', color:'success'})
+    toast.add({title:t('Copied'), description:t('Delivery log summary copied'), color:'success'})
   } catch {
-    toast.add({title:'Error', description:'Clipboard unavailable', color:'error'})
+    toast.add({title:t('Error'), description:t('Clipboard unavailable'), color:'error'})
   }
 }
 
@@ -238,7 +239,7 @@ async function fetchOutbox(reset = true) {
     outboxCursor.value = result?.page?.nextCursor || null
     outboxHasMore.value = !!result?.page?.hasMore
   } catch (e: any) {
-    outboxError.value = e?.data?.message || 'Unable to load delivery log'
+    outboxError.value = e?.data?.message || t('Unable to load delivery log')
   } finally {
     outboxLoading.value = false
   }

@@ -1,0 +1,185 @@
+/** 內建安全規則的英文標題／說明／建議（掃描器產生的文字是繁中；非中文語系的介面用這份）。
+ *  動態的 exposure.* 與 vuln.*（使用者規則）不在這裡。 */
+export interface FindingText { title: string; detail: string; recommendation: string }
+export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
+  'content.sri.missing': {
+    title: 'Cross-origin scripts lack Subresource Integrity',
+    detail: 'Some <script> elements loaded from other origins have no integrity attribute. If the third-party host or CDN is compromised, tampered code runs directly in your page.',
+    recommendation: 'Add an integrity attribute (SHA-384) and crossorigin="anonymous" to pinned third-party scripts. For scripts that change over time (such as analytics), restrict their sources with a CSP instead.',
+  },
+  'cookies.attributes': {
+    title: 'Session cookie is missing security attributes',
+    detail: 'A session cookie is missing one or more of the Secure, HttpOnly and SameSite attributes.',
+    recommendation: 'Set Secure, HttpOnly and SameSite=Lax (or stricter) on session cookies.',
+  },
+  'cookies.samesite_none_without_secure': {
+    title: 'Session cookie uses SameSite=None without Secure',
+    detail: 'A cookie with SameSite=None and no Secure attribute may be rejected by browsers, or may be sent in cross-site contexts.',
+    recommendation: 'Add the Secure attribute. If cross-site delivery is not needed, use SameSite=Lax instead.',
+  },
+  'dns.dmarc.missing': {
+    title: 'No DMARC record found',
+    detail: 'The domain has MX records but the _dmarc subdomain has no v=DMARC1 TXT record, so receivers cannot apply a policy to spoofed mail.',
+    recommendation: 'Publish SPF and DKIM first, then roll out DMARC gradually, starting with p=none.',
+  },
+  'dns.spf.missing': {
+    title: 'No SPF record found',
+    detail: 'The domain has MX records but no v=spf1 TXT record, which makes it easier to spoof as a mail sender.',
+    recommendation: 'Publish an SPF record for the sending domain to reduce the risk of email spoofing.',
+  },
+  'fingerprint.jquery.outdated': {
+    title: 'Outdated jQuery version with known XSS flaws',
+    detail: 'The page or response headers reveal a jQuery version affected by known cross-site scripting vulnerabilities (CVE-2020-11022 / CVE-2020-11023).',
+    recommendation: 'Upgrade to a currently supported, patched release and rescan to confirm the version has changed.',
+  },
+  'fingerprint.version_disclosure': {
+    title: 'Response headers disclose technology or version',
+    detail: 'Headers such as Server, X-Powered-By, X-AspNet-Version or X-Generator reveal software names or versions, which helps attackers target known weaknesses.',
+    recommendation: 'Remove or mask the Server, X-Powered-By, X-AspNet-Version and similar headers to make targeted attacks harder.',
+  },
+  'forms.password.insecure_transport': {
+    title: 'Password field on an unencrypted (HTTP) page',
+    detail: 'The page is not served over HTTPS, so passwords entered in its form travel across the network in clear text.',
+    recommendation: 'Serve the whole site over HTTPS and permanently redirect http:// to https://.',
+  },
+  'headers.csp.base_uri': {
+    title: 'CSP does not set base-uri',
+    detail: 'Without base-uri, an injected <base> tag can rewrite the origin of all relative script URLs, a common way to bypass nonce-based CSPs.',
+    recommendation: "Add base-uri 'none' (or 'self').",
+  },
+  'headers.csp.bypass_host': {
+    title: 'CSP allowlist contains bypassable public hosts',
+    detail: 'An allowed host serves JSONP endpoints or legacy AngularJS, which attackers can abuse to bypass an allowlist-based CSP.',
+    recommendation: "Use a nonce with 'strict-dynamic', or allow only full file paths instead of whole hosts.",
+  },
+  'headers.csp.missing': {
+    title: 'Missing Content-Security-Policy header',
+    detail: 'The response has no Content-Security-Policy header, so the browser has no policy to limit script execution and other resource loading.',
+    recommendation: "Add a CSP based on default-src 'self' and gradually remove unsafe-inline.",
+  },
+  'headers.csp.object_src': {
+    title: "CSP does not set object-src 'none'",
+    detail: "object-src (or the default-src fallback) is not 'none', or neither is set, so plugin content such as <object> and <embed> is not restricted.",
+    recommendation: "Add object-src 'none'.",
+  },
+  'headers.csp.report_only': {
+    title: 'CSP is Report-Only and not enforced',
+    detail: 'The response only has Content-Security-Policy-Report-Only: the browser reports violations but does not block anything.',
+    recommendation: 'After confirming the reports show no false positives, send the same policy in the Content-Security-Policy header.',
+  },
+  'headers.csp.script_unrestricted': {
+    title: 'CSP does not restrict script sources',
+    detail: 'The policy has no script-src and no default-src to fall back on, so scripts from any origin can run.',
+    recommendation: "Add default-src 'self', or a nonce-based script-src 'nonce-...' 'strict-dynamic'.",
+  },
+  'headers.csp.unsafe_eval': {
+    title: "CSP script-src allows 'unsafe-eval'",
+    detail: 'The policy allows eval() and new Function(), so string-based code injection can execute.',
+    recommendation: "Remove 'unsafe-eval'. If a framework needs it, use 'wasm-unsafe-eval' or update the framework build configuration.",
+  },
+  'headers.csp.unsafe_inline': {
+    title: "CSP script-src allows 'unsafe-inline'",
+    detail: "script-src contains 'unsafe-inline' without a nonce or hash, so injected inline scripts run and the CSP cannot stop XSS.",
+    recommendation: "Use nonces or hashes. Browsers ignore 'unsafe-inline' when a nonce or hash is present, so it can stay for legacy browsers.",
+  },
+  'headers.csp.wildcard_source': {
+    title: 'CSP script sources are too broad',
+    detail: 'script-src contains a wildcard or a bare scheme such as https:, data: or blob:, which allows scripts from most origins or from data URLs.',
+    recommendation: "List only the sources actually needed, or use a nonce with 'strict-dynamic'.",
+  },
+  'headers.frame.missing': {
+    title: 'Missing X-Frame-Options header',
+    detail: 'The response has neither X-Frame-Options nor a CSP frame-ancestors directive, so the page can be framed by other sites (clickjacking).',
+    recommendation: 'Set X-Frame-Options: DENY or a CSP frame-ancestors directive to prevent clickjacking.',
+  },
+  'headers.hsts.short': {
+    title: 'HSTS max-age is too short',
+    detail: 'The Strict-Transport-Security max-age is below the recommended minimum of 180 days.',
+    recommendation: 'Raise max-age to 15552000 (180 days) or more, and confirm the includeSubDomains setting fits your needs.',
+  },
+  'headers.nosniff.missing': {
+    title: 'Missing X-Content-Type-Options header',
+    detail: 'The response has no X-Content-Type-Options header, so browsers may guess (sniff) the content type.',
+    recommendation: 'Set X-Content-Type-Options: nosniff.',
+  },
+  'headers.permissions.missing': {
+    title: 'Missing Permissions-Policy header',
+    detail: 'The response has no Permissions-Policy header, so unused browser features remain available to the page and embedded content.',
+    recommendation: 'Use Permissions-Policy to disable browser features you do not need, such as camera and geolocation.',
+  },
+  'headers.referrer.missing': {
+    title: 'Missing Referrer-Policy header',
+    detail: 'The response has no Referrer-Policy header, so full URLs may leak to other sites through the Referer header.',
+    recommendation: 'Set Referrer-Policy: strict-origin-when-cross-origin to reduce URL information leakage.',
+  },
+  'redirect.chain': {
+    title: 'Redirect chain is too long',
+    detail: 'The request passes through more than two redirects before reaching the final URL.',
+    recommendation: 'Shorten the redirect chain to reduce latency and maintenance cost.',
+  },
+  'redirect.downgrade': {
+    title: 'HTTPS redirects to HTTP',
+    detail: 'The HTTPS URL redirects to an unencrypted HTTP URL, exposing traffic to eavesdropping and tampering.',
+    recommendation: 'Fix the redirect rules and enable HSTS to prevent downgrade attacks.',
+  },
+  'tls.cert.expired': {
+    title: 'TLS certificate is invalid or expired',
+    detail: 'The server certificate is invalid or past its expiry date, so browsers will show security errors or refuse to connect.',
+    recommendation: 'Renew the certificate and confirm that automatic renewal works.',
+  },
+  'tls.cert.expiring': {
+    title: 'TLS certificate is expiring soon',
+    detail: 'The server certificate expires within 30 days.',
+    recommendation: 'Renew the certificate and confirm that automatic renewal works.',
+  },
+  'tls.cert.hostname': {
+    title: 'TLS certificate hostname mismatch',
+    detail: 'The certificate subject alternative names do not include the requested host.',
+    recommendation: 'Reissue the certificate so it covers this host.',
+  },
+  'tls.chain.incomplete': {
+    title: 'Incomplete certificate chain (missing intermediate)',
+    detail: 'The server did not send the full set of intermediate certificates during the handshake; some browsers, mobile devices and API clients will fail to connect.',
+    recommendation: 'Configure the server with the full chain (fullchain), including all intermediate certificates.',
+  },
+  'tls.chain.untrusted': {
+    title: 'Certificate is not trusted',
+    detail: 'The certificate cannot be chained to a trusted root, which is common with self-signed certificates.',
+    recommendation: "Use a certificate issued by a publicly trusted CA (for example Let's Encrypt).",
+  },
+  'tls.cipher.no-forward-secrecy': {
+    title: 'Cipher suites without forward secrecy accepted',
+    detail: 'The server negotiates or accepts cipher suites that lack forward secrecy; if the private key leaks, previously recorded traffic can be decrypted.',
+    recommendation: 'Enable only ECDHE or DHE key exchange suites, or upgrade to TLS 1.3.',
+  },
+  'tls.cipher.weak': {
+    title: 'Weak cipher suites accepted',
+    detail: 'The server negotiates or accepts weak cipher suites such as 3DES, which have publicly known attacks (for example SWEET32).',
+    recommendation: 'Enable only AEAD suites (AES-GCM, ChaCha20-Poly1305) and disable 3DES, RC4, NULL and EXPORT.',
+  },
+  'tls.key.small': {
+    title: 'RSA key is too short',
+    detail: 'The certificate uses an RSA key smaller than 2048 bits, which is no longer enough to resist modern attacks.',
+    recommendation: 'Reissue the certificate with an RSA key of at least 2048 bits (3072 recommended) or an ECDSA P-256 key.',
+  },
+  'tls.mixed_content.active': {
+    title: 'HTTPS page loads scripts, frames or styles over HTTP',
+    detail: 'Active content is loaded with http:// on an HTTPS page. Browsers block it, and an attacker who intercepts it can tamper with the whole page.',
+    recommendation: 'Change the URLs to https:// (or relative URLs), or add upgrade-insecure-requests to the CSP.',
+  },
+  'tls.mixed_content.passive': {
+    title: 'HTTPS page loads images or media over HTTP',
+    detail: 'Images or audio/video are loaded with http:// on an HTTPS page; they can be eavesdropped or replaced, and browsers show an insecure-content warning.',
+    recommendation: 'Change the URLs to https:// (or relative URLs), or add upgrade-insecure-requests to the CSP.',
+  },
+  'tls.protocol.legacy': {
+    title: 'Server still accepts legacy TLS (1.0/1.1)',
+    detail: 'A handshake using TLS 1.0 or 1.1 succeeded. These protocols are deprecated and may be exposed to downgrade attacks.',
+    recommendation: 'Set the minimum TLS version to 1.2 (1.3 recommended) on the reverse proxy or server and disable TLS 1.0 and 1.1.',
+  },
+  'tls.protocol.no-tls13': {
+    title: 'TLS 1.3 is not supported',
+    detail: 'The server does not accept TLS 1.3, which offers faster handshakes and allows only forward-secret AEAD cipher suites.',
+    recommendation: 'Enable TLS 1.3 on the reverse proxy or server.',
+  },
+}

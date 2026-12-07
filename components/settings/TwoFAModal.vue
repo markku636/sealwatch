@@ -135,6 +135,7 @@
 
 <script setup lang="ts">
 const toast = useToast()
+const { t } = (useI18n as any)()
 
 const isOpen = defineModel<boolean>({ default: false })
 
@@ -174,8 +175,8 @@ const prepare2FA = async () => {
     currentPassword.value = ''
   } catch (e: any) {
     toast.add({ 
-      title: 'Error', 
-      description: e.data?.message || 'Failed to prepare 2FA', 
+      title: t('Error'), 
+      description: e.data?.message || t('Failed to prepare 2FA'), 
       color: 'error' 
     })
   } finally {
@@ -194,15 +195,15 @@ const verifyToken = async () => {
     if (res.ok) {
       // 2FA is now enabled
       twoFAStatus.value = true
-      toast.add({ title: 'Success', description: '2FA enabled successfully', color: 'success' })
+      toast.add({ title: t('Success'), description: t('2FA enabled successfully'), color: 'success' })
       isOpen.value = false
     } else {
-      toast.add({ title: 'Invalid Token', description: 'Please try again', color: 'error' })
+      toast.add({ title: t('Invalid Token'), description: t('Please try again'), color: 'error' })
     }
   } catch (e: any) {
     toast.add({ 
-      title: 'Error', 
-      description: e.data?.message || 'Failed to verify token', 
+      title: t('Error'), 
+      description: e.data?.message || t('Failed to verify token'), 
       color: 'error' 
     })
   }
@@ -227,15 +228,15 @@ const disable2FA = async () => {
       method: 'POST',
       body: { password: currentPassword.value }
     })
-    toast.add({ title: 'Success', description: '2FA disabled successfully', color: 'success' })
+    toast.add({ title: t('Success'), description: t('2FA disabled successfully'), color: 'success' })
     twoFAStatus.value = false
     currentPassword.value = ''
     showDisableConfirm.value = false
     isOpen.value = false
   } catch (e: any) {
     toast.add({ 
-      title: 'Error', 
-      description: e.data?.message || 'Failed to disable 2FA', 
+      title: t('Error'), 
+      description: e.data?.message || t('Failed to disable 2FA'), 
       color: 'error' 
     })
   } finally {

@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 const toast = useToast()
+const { t } = (useI18n as any)()
 const { canManage, current, environment, load } = useWorkspace()
 const newKeyScope = ref<'read' | 'write'>('read')
 const pinEnvironment = ref(true)
@@ -19,7 +20,7 @@ async function fetchKeys() {
     // Handle both { ok, data } format and direct array format
     apiKeys.value = response?.data || response || []
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to load', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to load'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -27,43 +28,43 @@ async function fetchKeys() {
 
 async function generateKey() {
   if (!newKeyName.value) {
-    toast.add({ title: 'Error', description: 'Please enter a name', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please enter a name'), color: 'error' })
     return
   }
   try {
     const result = await $fetch('/api/v1/api-keys', { method: 'POST', body: { name: newKeyName.value, scope: newKeyScope.value, ...(pinEnvironment.value ? { environmentId: environment.value?.id } : {}), ...(newKeyExpiry.value ? { expires: new Date(newKeyExpiry.value).toISOString() } : {}) } }) as any
     newKeyValue.value = result.key
-    toast.add({ title: 'Success', description: 'API key generated', color: 'success' })
+    toast.add({ title: t('Success'), description: t('API key generated'), color: 'success' })
     await fetchKeys()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to generate', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to generate'), color: 'error' })
   }
 }
 
 async function toggleKey(key: any) {
   try {
     await $fetch(`/api/v1/api-keys/${key.id}`, { method: 'PUT', body: { active: !key.active } })
-    toast.add({ title: 'Success', description: key.active ? 'API key disabled' : 'API key enabled', color: 'success' })
+    toast.add({ title: t('Success'), description: key.active ? t('API key disabled') : t('API key enabled'), color: 'success' })
     await fetchKeys()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to update key', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to update key'), color: 'error' })
   }
 }
 
 async function deleteKey(id: number) {
-  if (!confirm('Delete this API key?')) return
+  if (!confirm(t('Delete this API key?'))) return
   try {
     await $fetch(`/api/v1/api-keys/${id}`, { method: 'DELETE' })
-    toast.add({ title: 'Success', description: 'API key deleted', color: 'success' })
+    toast.add({ title: t('Success'), description: t('API key deleted'), color: 'success' })
     await fetchKeys()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to delete', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to delete'), color: 'error' })
   }
 }
 
 function copyToClipboard(text: string) {
   navigator.clipboard.writeText(text)
-  toast.add({ title: 'Copied', description: 'Copied to clipboard', color: 'success' })
+  toast.add({ title: t('Copied'), description: t('Copied to clipboard'), color: 'success' })
 }
 </script>
 

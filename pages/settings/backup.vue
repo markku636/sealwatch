@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 const toast = useToast()
+const { t } = (useI18n as any)()
 const isExporting = ref(false)
 const isImporting = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -27,9 +28,9 @@ async function exportBackup() {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-    toast.add({ title: 'Success', description: 'Backup exported', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Backup exported'), color: 'success' })
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to export', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to export'), color: 'error' })
   } finally {
     isExporting.value = false
   }
@@ -44,7 +45,7 @@ function handleFileSelect(event: Event) {
 
 async function importBackup() {
   if (!importFile.value) {
-    toast.add({ title: 'Error', description: 'Please select a backup file', color: 'error' })
+    toast.add({ title: t('Error'), description: t('Please select a backup file'), color: 'error' })
     return
   }
   isImporting.value = true
@@ -52,10 +53,10 @@ async function importBackup() {
     const fileContent = await importFile.value.text()
     const backupData = JSON.parse(fileContent)
     await $fetch('/api/v1/backup/import', { method: 'POST', body: { data: backupData, options: importOptions.value } })
-    toast.add({ title: 'Success', description: 'Backup imported', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Backup imported'), color: 'success' })
     importFile.value = null
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to import', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to import'), color: 'error' })
   } finally {
     isImporting.value = false
   }

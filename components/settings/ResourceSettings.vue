@@ -1,13 +1,14 @@
 <script setup lang="ts">
 const props=defineProps<{kind:'notification'|'proxy'|'dockerHost'|'remoteBrowser';title:string}>()
 const toast = useToast()
+const { t } = (useI18n as any)()
 const {canEdit}=useWorkspace(),rows=ref<any[]>([]),loading=ref(true),saving=ref(false),editing=ref<any>(),open=ref(false),message=ref(''),lastResults=ref<Record<number,string>>({})
 const paths={notification:'notifications',proxy:'proxies',dockerHost:'docker-hosts',remoteBrowser:'remote-browsers'}
-async function load(){loading.value=true;try{const response:any=await $fetch(`/api/v1/${paths[props.kind]}`);rows.value=Array.isArray(response)?response:response.data||[]}catch{message.value='Unable to load resources'}finally{loading.value=false}}
+async function load(){loading.value=true;try{const response:any=await $fetch(`/api/v1/${paths[props.kind]}`);rows.value=Array.isArray(response)?response:response.data||[]}catch{message.value=t('Unable to load resources')}finally{loading.value=false}}
 onMounted(load)
 function edit(row?:any){if(saving.value)return;editing.value=row;open.value=true;message.value=''}
-async function save(input:any){saving.value=true;try{await $fetch(`/api/v1/${paths[props.kind]}${editing.value?'/'+editing.value.id:''}`,{method:editing.value?'PUT':'POST',body:input});open.value=false;message.value='Resource saved';toast.add({ title: 'Success', description: 'Resource saved', color: 'success' });await load()}catch(error:any){message.value=error.data?.message||'Unable to save resource';toast.add({ title: 'Error', description: message.value, color: 'error' })}finally{saving.value=false}}
-async function remove(id:number){if(!confirm('Delete this resource?'))return;try{await $fetch(`/api/v1/${paths[props.kind]}/${id}`,{method:'DELETE'});await load()}catch{message.value='Unable to delete resource'}}
+async function save(input:any){saving.value=true;try{await $fetch(`/api/v1/${paths[props.kind]}${editing.value?'/'+editing.value.id:''}`,{method:editing.value?'PUT':'POST',body:input});open.value=false;message.value=t('Resource saved');toast.add({ title: t('Success'), description: t('Resource saved'), color: 'success' });await load()}catch(error:any){message.value=error.data?.message||t('Unable to save resource');toast.add({ title: t('Error'), description: message.value, color: 'error' })}finally{saving.value=false}}
+async function remove(id:number){if(!confirm(t('Delete this resource?')))return;try{await $fetch(`/api/v1/${paths[props.kind]}/${id}`,{method:'DELETE'});await load()}catch{message.value=t('Unable to delete resource')}}
 async function test(id:number,eventStatus?:'up'|'down'){
   try{
     const response:any=await $fetch(`/api/v1/${paths[props.kind]}/test`,{method:'POST',body:eventStatus?{id,eventStatus}:{id}})

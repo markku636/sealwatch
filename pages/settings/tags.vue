@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 const toast = useToast()
+const { t } = (useI18n as any)()
 const tags = ref<any[]>([])
 const loading = ref(true)
 const showForm = ref(false)
@@ -17,7 +18,7 @@ async function fetchTags() {
     // Handle both { ok, data } format and direct array format
     tags.value = response?.data || response || []
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to load', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to load'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -37,34 +38,34 @@ function openEditForm(tag: any) {
 
 async function handleSubmit() {
   if (!form.value.name.trim()) {
-    toast.add({ title: 'Validation Error', description: 'Tag name is required', color: 'error' })
+    toast.add({ title: t('Validation Error'), description: t('Tag name is required'), color: 'error' })
     return
   }
   
   try {
     if (editingTag.value) {
       await $fetch(`/api/v1/tags/${editingTag.value.id}`, { method: 'PUT', body: form.value })
-      toast.add({ title: 'Success', description: 'Tag updated', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Tag updated'), color: 'success' })
     } else {
       await $fetch('/api/v1/tags', { method: 'POST', body: form.value })
-      toast.add({ title: 'Success', description: 'Tag created', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Tag created'), color: 'success' })
     }
     showForm.value = false
     await fetchTags()
   } catch (error: any) {
     console.error('Tag save error:', error)
-    toast.add({ title: 'Error', description: error.data?.message || error.message || 'Failed to save', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || error.message || t('Failed to save'), color: 'error' })
   }
 }
 
 async function deleteTag(id: number) {
-  if (!confirm('Delete this tag?')) return
+  if (!confirm(t('Delete this tag?'))) return
   try {
     await $fetch(`/api/v1/tags/${id}`, { method: 'DELETE' })
-    toast.add({ title: 'Success', description: 'Tag deleted', color: 'success' })
+    toast.add({ title: t('Success'), description: t('Tag deleted'), color: 'success' })
     await fetchTags()
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to delete', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to delete'), color: 'error' })
   }
 }
 </script>

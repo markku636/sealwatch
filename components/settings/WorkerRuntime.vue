@@ -61,15 +61,18 @@ const slotFormula = computed(() => {
   return sizes.size === 1 ? `${workers.value.length} × ${[...sizes][0]}` : ''
 })
 
+const { t } = (useI18n as any)()
+
 const answer = computed(() => {
   const summary = value.value?.summary
   if (!summary) return ''
   if (value.value?.role === 'all' && summary.api === 1 && summary.workers === 1) {
-    return `Single-process mode: one instance serves the API and runs up to ${summary.slots} checks at the same time.`
+    return t('Single-process mode: one instance serves the API and runs up to {slots} checks at the same time.', { slots: summary.slots })
   }
-  if (!summary.workers) return 'No worker is running, so no checks are being executed. API instances never run checks themselves.'
-  const apiText = summary.api === 1 ? 'the API instance' : `all ${summary.api} API instances`
-  return `Workers are not tied to an API instance. All ${summary.workers} workers pull due checks from the shared PostgreSQL queue and serve ${apiText}, up to ${summary.slots} checks at the same time.`
+  if (!summary.workers) return t('No worker is running, so no checks are being executed. API instances never run checks themselves.')
+  return summary.api === 1
+    ? t('Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve the API instance, up to {slots} checks at the same time.', { workers: summary.workers, slots: summary.slots })
+    : t('Workers are not tied to an API instance. All {workers} workers pull due checks from the shared PostgreSQL queue and serve all {api} API instances, up to {slots} checks at the same time.', { workers: summary.workers, api: summary.api, slots: summary.slots })
 })
 
 function podName(row: RuntimeInstance) {

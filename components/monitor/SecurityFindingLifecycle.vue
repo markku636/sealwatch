@@ -35,7 +35,7 @@
             <tr data-testid="lifecycle-row">
               <td><span class="badge" :class="severityClass(item.severity)">{{ item.severity }}</span></td>
               <td>
-                <div class="font-medium">{{ item.title }}</div>
+                <div class="font-medium">{{ findingTitle(item) }}</div>
                 <div class="text-xs text-tertiary font-mono break-all">{{ item.rule }}</div>
               </td>
               <td class="whitespace-nowrap">{{ formatDate(item.firstSeenAt) }}</td>
@@ -98,6 +98,7 @@ type StateTab = 'open' | 'resolved' | 'triaged' | 'all'
 
 const props = defineProps<{ monitorId: number | string; canEdit: boolean; refreshKey?: string }>()
 const { t, locale } = (useI18n as any)()
+const { findingTitle } = useFindingText()
 const toast = useToast()
 
 const items = ref<LifecycleItem[]>([])

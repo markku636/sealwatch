@@ -79,7 +79,7 @@ const sizeClasses = computed(() => {
       v-if="showLabel"
       :class="['font-medium', statusConfig.textColor, sizeClasses.text]"
     >
-      {{ statusConfig.label }}
+      {{ $t(statusConfig.label) }}
     </span>
   </span>
 </template>

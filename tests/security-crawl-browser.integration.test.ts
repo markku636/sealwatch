@@ -21,7 +21,7 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     await page.route('**/api/v1/security-scan', async route => {
       sent = route.request().postDataJSON()
       await route.fulfill({status:200, contentType:'application/json', body:JSON.stringify({ok:true, data:{url:'https://shop.example/', finalUrl:'https://shop.example/', host:'shop.example', profile:'passive',
-        checkedAt:new Date().toISOString(), durationMs:900, score:82, grade:'B', riskLevel:'medium', findings:[finding],
+        checkedAt:new Date().toISOString(), durationMs:900, score:82, grade:'B', riskLevel:'medium', findings:[finding, {...finding, key:'headers.csp.missing|https://shop.example/|', rule:'headers.csp.missing', category:'headers', title:'缺少 Content-Security-Policy', detail:'回應沒有 Content-Security-Policy 標頭。', recommendation:'加入 CSP', evidence:{header:'content-security-policy'}}],
         fingerprint:{status:200,title:'Shop',server:null,technologies:[],finalUrl:'https://shop.example/',redirects:0}, warnings:[], limits:{maxProbes:6,probesUsed:0,maxFindings:100},
         crawl:{maxPages:5, pagesCrawled:4, robotsFound:true, timedOut:false, skipped:{robots:2,error:0,nonHtml:1}, pages:[
           {url:'https://shop.example/', depth:0, status:200, findings:null}, {url:'https://shop.example/login', depth:1, status:200, findings:1},
@@ -43,6 +43,11 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     assert.match(await page.getByTestId('crawl-summary').innerText(), /Pages scanned: 4 of up to 5/)
     assert.match(await page.getByTestId('crawl-summary').innerText(), /robots\.txt found · skipped 2 by robots, 1 non-HTML, 0 errors/)
     assert.equal((await page.getByTestId('finding-pages').first().innerText()).trim(), '3 pages')
+    // 英文介面：內建規則顯示英文標題（掃描器原文是繁中）；沒有對照的規則照原文
+    const findingsText = await page.locator('main').innerText()
+    assert.match(findingsText, /Content-Security-Policy/)
+    assert.ok(!findingsText.includes('缺少 Content-Security-Policy'), 'built-in rule titles are shown in English')
+    assert.match(findingsText, /Cookie without Secure/)
     // S5：攻擊面摘要
     const surface = page.getByTestId('attack-surface')
     assert.match(await surface.locator('summary').innerText(), /Attack surface[\s\S]*2 related hosts · 2 third-party domains · 1 forms · 4 pages analysed/)

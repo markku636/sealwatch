@@ -6,6 +6,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { t } = (useI18n as any)()
 const monitorStore = useMonitorStore()
 
 const monitorId = computed(() => Number(route.params.id))
@@ -20,8 +21,8 @@ onMounted(async () => {
     monitor.value = data.data
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.data?.message || 'Failed to load monitor',
+      title: t('Error'),
+      description: error.data?.message || t('Failed to load monitor'),
       color: 'error'
     })
     router.push('/monitors')
@@ -41,16 +42,16 @@ async function handleSubmit(formData: any) {
     monitorStore.updateMonitor(updated.data)
     
     toast.add({
-      title: 'Success',
-      description: 'Monitor updated successfully',
+      title: t('Success'),
+      description: t('Monitor updated successfully'),
       color: 'success'
     })
     
     router.push('/monitors')
   } catch (error: any) {
     toast.add({
-      title: 'Error',
-      description: error.data?.message || 'Failed to update monitor',
+      title: t('Error'),
+      description: error.data?.message || t('Failed to update monitor'),
       color: 'error'
     })
   } finally {

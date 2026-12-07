@@ -54,6 +54,7 @@ const { loggedIn, clear } = useUserSession()
 const colorMode = useColorMode()
 
 const isDark = computed(() => colorMode.value === 'dark')
+const { t } = (useI18n as any)()
 
 const toggleColorMode = () => {
   colorMode.preference = isDark.value ? 'light' : 'dark'
@@ -61,12 +62,12 @@ const toggleColorMode = () => {
 
 const userMenuItems = computed(() => [
   [{
-    label: 'Settings',
+    label: t('Settings'),
     icon: 'i-heroicons-cog-6-tooth',
     to: '/settings'
   }],
   [{
-    label: 'Logout',
+    label: t('Logout'),
     icon: 'i-heroicons-arrow-right-on-rectangle',
     click: async () => {
       await clear()

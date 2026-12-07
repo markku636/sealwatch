@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const toast = useToast()
+const { t } = (useI18n as any)()
 const showValue = ref(!props.masked)
 const copied = ref(false)
 
@@ -26,8 +27,8 @@ async function copyToClipboard() {
     await navigator.clipboard.writeText(props.value)
     copied.value = true
     toast.add({
-      title: 'Copied!',
-      description: 'Value copied to clipboard',
+      title: t('Copied!'),
+      description: t('Value copied to clipboard'),
       color: 'success',
       icon: 'i-heroicons-check'
     })
@@ -36,8 +37,8 @@ async function copyToClipboard() {
     }, 2000)
   } catch (err) {
     toast.add({
-      title: 'Failed to copy',
-      description: 'Could not copy to clipboard',
+      title: t('Failed to copy'),
+      description: t('Could not copy to clipboard'),
       color: 'error',
       icon: 'i-heroicons-x-mark'
     })

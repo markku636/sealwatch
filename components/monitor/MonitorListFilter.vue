@@ -151,7 +151,7 @@ const typeOptions = computed(() => {
     { value: 'port', label: 'TCP Port' },
     { value: 'ping', label: 'Ping' },
     { value: 'dns', label: 'DNS' },
-    { value: 'push', label: 'Push' },
+    { value: 'push', label: t('Push') },
     { value: 'docker', label: 'Docker' },
     { value: 'steam', label: 'Steam' },
     { value: 'gamedig', label: 'GameDig' },
@@ -163,12 +163,12 @@ const typeOptions = computed(() => {
     { value: 'mongodb', label: 'MongoDB' },
     { value: 'redis', label: 'Redis' },
     { value: 'radius', label: 'RADIUS' },
-    { value: 'group', label: 'Group' },
-    { value: 'real-browser', label: 'Real Browser' },
+    { value: 'group', label: t('Group') },
+    { value: 'real-browser', label: t('Real Browser') },
     { value: 'visual-diff', label: t('Layout (Visual Diff)') },
     { value: 'tailscale-ping', label: 'Tailscale Ping' },
     { value: 'rabbit-mq', label: 'RabbitMQ' },
-    { value: 'manual', label: 'Manual' },
+    { value: 'manual', label: t('Manual') },
   ]
 
   if (props.monitorTypes?.length) {

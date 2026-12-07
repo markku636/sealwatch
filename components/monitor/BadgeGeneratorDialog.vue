@@ -123,13 +123,15 @@ const labelPrefix = ref('')
 const labelSuffix = ref('')
 const duration = ref(24)
 
-const badgeTypes = [
-  { value: 'status', label: 'Status' },
-  { value: 'uptime', label: 'Uptime' },
-  { value: 'ping', label: 'Response Time' },
-  { value: 'avg-response', label: 'Average Response' },
-  { value: 'cert-exp', label: 'Certificate Expiry' },
-]
+const { t } = (useI18n as any)()
+
+const badgeTypes = computed(() => [
+  { value: 'status', label: t('Status') },
+  { value: 'uptime', label: t('Uptime') },
+  { value: 'ping', label: t('Response Time') },
+  { value: 'avg-response', label: t('Average Response') },
+  { value: 'cert-exp', label: t('Certificate Expiry') },
+])
 
 const badgeStyles = [
   { value: 'flat', label: 'Flat' },

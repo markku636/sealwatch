@@ -335,13 +335,13 @@ function hintForPath(path: string): string {
 function parseErrorHint(caught: any): ValidationIssue[] {
   const message = String(caught?.message || caught)
   const yamlPosition = caught?.linePos?.[0]
-  if (yamlPosition) return [{ path: '', message: `Line ${yamlPosition.line}, column ${yamlPosition.col}: ${message}` }]
+  if (yamlPosition) return [{ path: '', message: t('Line {line}, column {col}: {message}', { line: yamlPosition.line, col: yamlPosition.col, message }) }]
   const lineColumn = message.match(/line (\d+) column (\d+)/i)
-  if (lineColumn) return [{ path: '', message: `Line ${lineColumn[1]}, column ${lineColumn[2]}: ${message}` }]
+  if (lineColumn) return [{ path: '', message: t('Line {line}, column {col}: {message}', { line: lineColumn[1], col: lineColumn[2], message }) }]
   const position = message.match(/position (\d+)/i)
   if (position) {
     const before = text.value.slice(0, Number(position[1])).split(/\r?\n/)
-    return [{ path: '', message: `Line ${before.length}, column ${(before.at(-1) || '').length + 1}: ${message}` }]
+    return [{ path: '', message: t('Line {line}, column {col}: {message}', { line: before.length, col: (before.at(-1) || '').length + 1, message }) }]
   }
   return [{ path: '', message }]
 }

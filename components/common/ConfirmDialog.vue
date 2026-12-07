@@ -72,8 +72,8 @@ function handleCancel() {
   <UModal 
     :open="open"
     @update:open="open = $event"
-    :title="title"
-    :description="message"
+    :title="$t(title)"
+    :description="$t(message)"
     :ui="{ footer: 'justify-end' }"
   >
     <template #default>
@@ -86,14 +86,14 @@ function handleCancel() {
         :disabled="loading"
         @click="handleCancel"
       >
-        {{ cancelText }}
+        {{ $t(cancelText) }}
       </UButton>
       <UButton
         :color="confirmButtonColor"
         :loading="loading"
         @click="handleConfirm"
       >
-        {{ confirmText }}
+        {{ $t(confirmText) }}
       </UButton>
     </template>
   </UModal>

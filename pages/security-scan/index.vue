@@ -615,7 +615,7 @@
           <li v-for="item in remediation" :key="item.key">
             <span class="badge" :class="severityClass(item.severity)">{{ sevLabel(item.severity) }}</span>
             <span v-if="item.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
-            <span class="font-medium">{{ item.title }}</span> — {{ item.recommendation }}
+            <span class="font-medium">{{ findingTitle(item) }}</span> — {{ findingRecommendation(item) }}
             <a v-if="item.refs.length" :href="item.refs[0]" target="_blank" rel="noopener noreferrer" class="link text-xs">{{ $t('reference ↗') }}</a>
           </li>
         </ol>
@@ -652,14 +652,14 @@
             <details v-for="finding in group.findings" :key="finding.key" class="rounded-lg p-2" style="background-color: var(--bg-tertiary)">
               <summary class="cursor-pointer flex flex-wrap items-center gap-2 text-sm">
                 <span v-if="finding.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
-                <span class="font-medium">{{ finding.title }}</span>
+                <span class="font-medium">{{ findingTitle(finding) }}</span>
                 <span v-if="Number(finding.evidence?.affectedPages) > 1" class="badge badge-warning" data-testid="finding-pages">{{ $t('{count} pages', { count: finding.evidence.affectedPages }) }}</span>
                 <span class="text-xs text-tertiary">{{ finding.category }}</span>
                 <span class="text-xs text-tertiary">· {{ findingSourceOf(finding) }}</span>
               </summary>
               <div class="pt-2 text-sm space-y-1">
-                <p class="text-secondary">{{ finding.detail }}</p>
-                <p v-if="finding.recommendation" class="text-emerald-400">{{ $t('Fix: {text}', { text: finding.recommendation }) }}</p>
+                <p class="text-secondary">{{ findingDetail(finding) }}</p>
+                <p v-if="finding.recommendation" class="text-emerald-400">{{ $t('Fix: {text}', { text: findingRecommendation(finding) }) }}</p>
                 <p class="text-xs text-tertiary">{{ $t('Location:') }} <span class="font-mono">{{ finding.location.url || finding.location.host || '—' }}{{ finding.location.param ? ` #${finding.location.param}` : '' }}</span></p>
                 <p v-if="finding.cwe.length" class="text-xs text-tertiary">CWE: {{ finding.cwe.join(', ') }}</p>
                 <p v-if="Object.keys(finding.evidence || {}).length" class="text-xs text-tertiary">{{ $t('Evidence:') }} <code class="font-mono break-all">{{ formatEvidence(finding.evidence) }}</code></p>
@@ -679,6 +679,7 @@ import { toSarif } from '#shared/security-gate'
 import { owaspFor, owaspSummary } from '#shared/owasp-top10'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
 const { t } = (useI18n as any)()
+const { findingTitle, findingDetail, findingRecommendation } = useFindingText()
 const route = useRoute()
 const router = useRouter()
 definePageMeta({ middleware: ['auth'] })

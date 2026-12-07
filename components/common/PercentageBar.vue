@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between">
-      <span class="text-sm text-gray-600 dark:text-gray-400">{{ label }}</span>
+      <span class="text-sm text-gray-600 dark:text-gray-400">{{ $t(label) }}</span>
       <span class="text-sm font-medium">{{ displayValue }}%</span>
     </div>
     <div class="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">

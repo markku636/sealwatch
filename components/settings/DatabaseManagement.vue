@@ -157,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+const { t } = (useI18n as any)()
 interface DbInfo {
   type: string
   size: number
@@ -310,7 +311,7 @@ async function clearStatistics() {
 async function clearAllData() {
   if (clearAllConfirm.value !== 'DELETE ALL') return
   
-  const confirmed = confirm('Are you absolutely sure? This will delete everything!')
+  const confirmed = confirm(t('Are you absolutely sure? This will delete everything!'))
   if (!confirmed) return
   
   try {

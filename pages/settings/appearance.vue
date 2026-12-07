@@ -104,7 +104,7 @@
 <script setup lang="ts">
 const toast = useToast()
 const { appearanceSettings, loadAppearanceSettings, saveAppearanceSettings, applyAppearance } = useAppearanceSettings()
-const { locale } = (useI18n as any)()
+const { locale, t } = (useI18n as any)()
 
 // Local form state so users can edit without immediately persisting
 const theme = ref<'light' | 'dark' | 'system' | 'auto'>('system')
@@ -192,12 +192,12 @@ const saveAppearance = async () => {
     })
 
     if (result.success) {
-      toast.add({ title: 'Success', description: 'Appearance saved', color: 'success' })
+      toast.add({ title: t('Success'), description: t('Appearance saved'), color: 'success' })
     } else {
-      toast.add({ title: 'Error', description: result.error || 'Failed to save', color: 'error' })
+      toast.add({ title: t('Error'), description: result.error || t('Failed to save'), color: 'error' })
     }
   } catch (error: any) {
-    toast.add({ title: 'Error', description: error.data?.message || 'Failed to save', color: 'error' })
+    toast.add({ title: t('Error'), description: error.data?.message || t('Failed to save'), color: 'error' })
   } finally {
     loading.value = false
   }

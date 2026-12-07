@@ -271,16 +271,16 @@
             <template v-if="diffIsEmpty(securityChanges(index))">{{ $t('No finding changed since the previous report.') }}</template>
             <template v-else>
               <p v-if="securityChanges(index)!.added.length" class="text-red-500">
-                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ f.title }}</span>
+                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ findingTitle(f) }}</span>
               </p>
               <p v-if="securityChanges(index)!.escalated.length" class="text-red-500">
-                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ f.from }} → {{ f.severity }})</span>
               </p>
               <p v-if="securityChanges(index)!.fixed.length" class="text-emerald-500">
-                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ f.title }}</span>
+                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ findingTitle(f) }}</span>
               </p>
               <p v-if="securityChanges(index)!.reduced.length" class="text-emerald-500">
-                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ f.title }} ({{ f.from }} → {{ f.severity }})</span>
+                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ f.from }} → {{ f.severity }})</span>
               </p>
             </template>
           </div>
@@ -289,8 +289,8 @@
             <ul class="mt-2 space-y-1">
               <li v-for="finding in item.report?.findings || []" :key="finding.key" class="flex flex-wrap gap-2">
                 <span class="badge badge-danger">{{ finding.severity }}</span>
-                <span class="font-medium">{{ finding.title }}</span>
-                <span class="text-secondary">{{ finding.detail }}</span>
+                <span class="font-medium">{{ findingTitle(finding) }}</span>
+                <span class="text-secondary">{{ findingDetail(finding) }}</span>
               </li>
             </ul>
           </details>
@@ -655,7 +655,7 @@
         
         <div v-else class="text-center py-8 text-gray-500">
           <UIcon name="i-heroicons-shield-exclamation" class="w-8 h-8 mx-auto mb-2" />
-          <p>{{ certInfo?.message || $t('Unable to retrieve certificate information') }}</p>
+          <p>{{ certInfo?.message ? $t(certInfo.message) : $t('Unable to retrieve certificate information') }}</p>
         </div>
       </div>
 
@@ -837,6 +837,7 @@ const backTarget = computed(() => {
 const router = useRouter()
 const toast = useToast()
 const { t } = (useI18n as any)()
+const { findingTitle, findingDetail } = useFindingText()
 // 心跳的請求時間分段 → 滑鼠提示（例：DNS 3 ms · Connect 12 ms · TLS 25 ms · TTFB 80 ms · Download 4 ms）
 function timingTitle(timing: any): string | undefined {
   if (!timing) return undefined
