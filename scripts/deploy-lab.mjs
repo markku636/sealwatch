@@ -35,7 +35,11 @@ const MCP = path.join(VTERM, 'scripts/console-e2e/mcp-call.mjs')
 const TTL = Math.min(600, Math.max(60, Number(process.env.ARTIFACT_TTL_SECONDS) || 300))
 
 const log = (...parts) => console.info(`[deploy ${new Date().toISOString().slice(11, 19)}]`, ...parts)
-function fail(message) { console.error(`\n✗ ${message}\n  舊版本仍在運行（application.artifactSha 未改）。`); process.exit(1) }
+let released = false
+function fail(message) {
+  console.error(`\n✗ ${message}\n  ${released ? '新版本已寫入 values 並同步（application.artifactSha 已改）；請到 v-terminal 佈署管理看 Pod 狀態。' : '舊版本仍在運行（application.artifactSha 未改）。'}`)
+  process.exit(1)
+}
 // 全部用非同步的子程序：同一個程序裡還開著 artifact 檔案伺服器，
 // 用 execFileSync／spawnSync 會卡住 event loop，loader 連上來也等不到回應（2026-12-08 第一次部署就是這樣逾時）。
 const execFileAsync = promisify(execFile)
@@ -177,6 +181,7 @@ async function main() {
     doc.setIn(['application', 'migratedSha'], sha)
     doc.setIn(['application', 'restartToken'], `${commit}-${stamp}`)
   })
+  released = !dryRun
   if (!dryRun) for (const role of ['api', 'worker']) await run('kubectl', ['rollout', 'status', '-n', NAMESPACE, `deploy/uptime-${role}`, '--timeout=300s'])
 
   // 5. 驗證兩個網域
@@ -190,6 +195,16 @@ async function main() {
       if (code !== 200) fail(`${url} 回 ${code}`)
       log(`${url} 200`)
     }
+    // 確認線上跑的是這次打包的 build（只看 200 分不出新舊版）
+    const expected = JSON.parse(readFileSync('.output/public/_nuxt/builds/latest.json', 'utf8')).id
+    const origin = new URL(SITES[0]).origin
+    let served = ''
+    for (let attempt = 0; attempt < 12 && served !== expected; attempt++) {
+      try { served = (await (await fetch(`${origin}/_nuxt/builds/latest.json`, { cache: 'no-store' })).json()).id } catch { served = '' }
+      if (served !== expected) await new Promise(resolve => setTimeout(resolve, 5000))
+    }
+    if (served !== expected) fail(`線上 build ${served || '（讀不到）'} 不是這次的 ${expected}（Pod 可能還沒換完，或 CDN 快取）`)
+    log(`線上 build ${expected} ✓`)
   }
   log(`✓ 完成：commit ${commit}、artifact ${sha.slice(0, 12)}`)
   log('範例網站（可選）：SEALWATCH_API_KEY=<write key> node scripts/create-wsa-examples.mjs --url https://uptime.226network.com')
