@@ -25,7 +25,8 @@ const RELEASE = 'uptime-api'
 const CHART = `${NAMESPACE}/${RELEASE}`
 const VALUES = 'values-lab.yaml'
 const ENVIRONMENT = 'lab'
-const SITES = ['https://uptime.226network.com/login', 'https://uptime.markkulab.net/login']
+// DEPLOY_SITES：逗號分隔，覆寫要驗證的網址（演練用）
+const SITES = (process.env.DEPLOY_SITES || 'https://uptime.226network.com/login,https://uptime.markkulab.net/login').split(',').map(url => url.trim()).filter(Boolean)
 
 const args = new Set(process.argv.slice(2))
 const dryRun = args.has('--dry-run')
