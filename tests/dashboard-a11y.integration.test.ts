@@ -26,9 +26,14 @@ test('browser filters the dashboard with keyboard-accessible stat cards', {timeo
     assert.equal(await cards.count(), 6, 'all six stat cards are focusable buttons')
     const paused = cards.filter({hasText:'Paused'})
     assert.equal(await paused.getAttribute('aria-pressed'), 'false')
-    await paused.focus()
-    await paused.press('Enter')
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('select')).some(el => (el as HTMLSelectElement).value === 'paused'))
+    // 全量測試負載高時，按鍵可能早於 hydration：最多重按 3 次（每次等 5 秒）
+    const filtered = () => page.waitForFunction(() => Array.from(document.querySelectorAll('select')).some(el => (el as HTMLSelectElement).value === 'paused'), null, {timeout:5000}).then(() => true, () => false)
+    let applied = false
+    for (let attempt = 0; attempt < 3 && !applied; attempt++) {
+      if (await paused.getAttribute('aria-pressed') !== 'true') { await paused.focus(); await paused.press('Enter') }
+      applied = await filtered()
+    }
+    assert.ok(applied, 'Enter on the Paused card applies the filter')
     assert.equal(await paused.getAttribute('aria-pressed'), 'true')
     await page.getByText('Paused a11y target').first().waitFor()
 

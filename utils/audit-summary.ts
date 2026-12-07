@@ -24,6 +24,28 @@ const PATTERNS: Array<[RegExp, string, (match: RegExpExecArray) => Record<string
   [/^未指定關鍵字$/, 'No keyword specified', () => ({})],
   [/^首頁無回應，未檢查$/, 'The page did not respond, not checked', () => ({})],
   [/^缺少 (.+)$/, 'Missing {item}', m => ({ item: m[1] })],
+  // 證據行（detail）
+  [/^缺少或異常：(.+)$/, 'Missing or invalid: {items}', m => ({ items: m[1] })],
+  [/^重新導向至 (.+)$/, 'Redirected to {url}', m => ({ url: m[1] })],
+  [/^到期：(.+)$/, 'Expires: {date}', m => ({ date: m[1] })],
+  [/^憑證 SAN 不含 (.+)$/, 'Certificate SAN does not include {host}', m => ({ host: m[1] })],
+  [/^憑證未被信任或 hostname 不符$/, 'Certificate is not trusted or the hostname does not match', () => ({})],
+  [/^robots\.txt 回的是 HTML/, 'robots.txt returns HTML (usually an SPA soft 404), so crawlers treat it as having no rules', () => ({})],
+  [/^robots\.txt：(\d+) 條 Disallow、(\d+) 條 Allow/, 'robots.txt: {disallow} Disallow and {allow} Allow rules (User-agent: *)', m => ({ disallow: m[1], allow: m[2] })],
+  [/^robots\.txt 禁止爬取 (.+)——/, 'robots.txt disallows {path}; search engines will not index this page', m => ({ path: m[1] })],
+  [/^沒有 robots\.txt/, 'No robots.txt (everything is allowed)', () => ({})],
+  [/^robots\.txt 回 HTTP (\d+)：/, 'robots.txt returns HTTP {status}; Google pauses crawling the whole site during 5xx errors', m => ({ status: m[1] })],
+  [/^robots\.txt 回 HTTP (\d+)$/, 'robots.txt returns HTTP {status}', m => ({ status: m[1] })],
+  [/^robots\.txt 無法取得：(.+)$/, 'robots.txt could not be fetched: {error}', m => ({ error: m[1] })],
+  [/^sitemap 索引：(\d+) 份子 sitemap（(.+)）$/, 'Sitemap index: {count} child sitemaps ({url})', m => ({ count: m[1], url: m[2] })],
+  [/^sitemap：(\d+) 個網址（(.+)）$/, 'Sitemap: {count} URLs ({url})', m => ({ count: m[1], url: m[2] })],
+  [/^sitemap 是空的$/, 'sitemap is empty', () => ({})],
+  [/^(\S+) 不是 sitemap XML（回的是 HTML）$/, '{url} is not sitemap XML (it returns HTML)', m => ({ url: m[1] })],
+  [/^(\S+) 不是 sitemap XML/, '{url} is not sitemap XML (no <urlset> or <sitemapindex>)', m => ({ url: m[1] })],
+  [/^robots\.txt 宣告的 sitemap 回 HTTP (\d+)$/, 'The sitemap declared in robots.txt returns HTTP {status}', m => ({ status: m[1] })],
+  [/^找不到 sitemap/, 'No sitemap found (/sitemap.xml, and none declared in robots.txt)', () => ({})],
+  [/^sitemap 超過 1 MB，未逐筆解析（(.+)）$/, 'Sitemap is over 1 MB and was not parsed ({url})', m => ({ url: m[1] })],
+  [/^sitemap 無法取得：(.+)$/, 'sitemap could not be fetched: {error}', m => ({ error: m[1] })],
 ]
 // robots.txt／sitemap 摘要是以 · 串起來的片段
 const CRAWL_PARTS: Record<string, string> = {

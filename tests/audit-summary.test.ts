@@ -17,3 +17,13 @@ test('健檢摘要在地化：已知格式轉成翻譯 key；不認得的原樣'
   assert.equal(localizeAuditSummary('something new', t), 'something new')
   assert.equal(localizeAuditSummary(undefined, t), '')
 })
+
+test('健檢證據行在地化：robots／sitemap／TLS 等常見格式', () => {
+  assert.equal(localizeAuditSummary('robots.txt：3 條 Disallow、1 條 Allow（User-agent: *）', t), '<robots.txt: [3] Disallow and [1] Allow rules (User-agent: *)>')
+  assert.equal(localizeAuditSummary('sitemap：120 個網址（https://a.example/sitemap.xml）', t), '<Sitemap: [120] URLs ([https://a.example/sitemap.xml])>')
+  assert.equal(localizeAuditSummary('https://a.example/sitemap.xml 不是 sitemap XML（回的是 HTML）', t), '<[https://a.example/sitemap.xml] is not sitemap XML (it returns HTML)>')
+  assert.equal(localizeAuditSummary('https://a.example/s.xml 不是 sitemap XML（找不到 <urlset> 或 <sitemapindex>）', t), '<[https://a.example/s.xml] is not sitemap XML (no <urlset> or <sitemapindex>)>')
+  assert.equal(localizeAuditSummary('到期：2027-01-31', t), '<Expires: [2027-01-31]>')
+  assert.equal(localizeAuditSummary('robots.txt 禁止爬取 /shop——搜尋引擎不會收錄這一頁', t), '<robots.txt disallows [/shop]; search engines will not index this page>')
+  assert.equal(localizeAuditSummary('缺少或異常：title', t), '<Missing or invalid: [title]>')
+})
