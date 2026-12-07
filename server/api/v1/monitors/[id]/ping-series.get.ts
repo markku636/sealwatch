@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { requireWorkspace } from '../../../../utils/workspace'
+import { parseCompareTrend } from '../../../../../shared/compare-trend'
 
 const windows = { '24h': 24, '7d': 168, '30d': 720, '1y': 8760 } as const
 
@@ -14,9 +15,17 @@ export default defineEventHandler(async (event) => {
     : '24h'
   const monitor = await prisma.monitor.findFirst({
     where: { id, workspaceId: scope.workspaceId, environmentId: scope.environmentId },
-    select: { id: true },
+    select: { id: true, type: true },
   })
   if (!monitor) throw createError({ statusCode: 404, message: 'Monitor not found' })
+
+  // C8：site-compare 的競品基準趨勢。心跳原文不出 API（可能帶敏感內容），只回解析出的兩站分數。
+  // 併在這支路由而不是另開：多一支路由會讓 Nitro typed routes 的型別推導觸發 TS2589。
+  if (getQuery(event).series === 'compare') {
+    if (monitor.type !== 'site-compare') return { ok: true, series: 'compare', data: [] }
+    const beats = await prisma.heartbeat.findMany({ where: { monitorId: id }, orderBy: [{ time: 'desc' }, { id: 'desc' }], take: 200, select: { time: true, msg: true } })
+    return { ok: true, series: 'compare', data: parseCompareTrend(beats.map(beat => ({ time: beat.time.toISOString(), msg: beat.msg }))) }
+  }
 
   const hours = windows[period]
   const points = 60

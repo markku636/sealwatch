@@ -4663,5 +4663,10 @@
   "Issue tracker (GitHub or GitLab)": "Issue 追蹤（GitHub 或 GitLab）",
   "GitHub or GitLab project URL": "GitHub 或 GitLab 專案網址",
   "“Open issue” opens a prefilled new-issue page in your project; nothing is sent until you submit it there. The URL is kept in this browser only.": "「開啟 Issue」會在你的專案中開啟已預先填好內容的新增 Issue 頁面；在該頁面送出之前不會傳送任何資料。網址僅儲存在此瀏覽器中。",
-  "Use the https URL of a project, e.g. https://github.com/owner/repo": "請使用專案的 https 網址，例如 https://github.com/owner/repo"
+  "Use the https URL of a project, e.g. https://github.com/owner/repo": "請使用專案的 https 網址，例如 https://github.com/owner/repo",
+  "A led in {led} of {total} runs; latest gap {gap}.": "A 在 {total} 次執行中領先 {led} 次；最近差距 {gap}。",
+  "Benchmark trend": "基準比較趨勢",
+  "The trend appears after two scheduled comparisons.": "完成兩次排程比較後即會顯示趨勢。",
+  "B overtook A at {time}": "B 於 {time} 超越 A",
+  "B overtook A ({count}×)": "B 超越 A（{count} 次）"
 }

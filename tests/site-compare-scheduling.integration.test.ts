@@ -159,9 +159,24 @@ test('site-compare is schedulable: R5 DTO, lease allowlist, R4 checker, Bruno su
     const page = await context.newPage()
     const pageErrors: string[] = []
     page.on('pageerror', error => pageErrors.push(error.message))
+    // C8：競品基準趨勢——三次比較：領先、被超越、又追回
+    const hour = 3600_000, now = Date.now()
+    await prisma.heartbeat.createMany({ data: [
+      { monitorId: Number(id), status: 1, time: new Date(now - 3 * hour), ping: 90, msg: 'Compare A 90/B 80 · Δ10 (min 60)' },
+      { monitorId: Number(id), status: 0, time: new Date(now - 2 * hour), ping: 70, msg: 'Compare A 70/B 95 · Δ25 (min 60) · lead mode · behind by 25' },
+      { monitorId: Number(id), status: 0, time: new Date(now - 90 * 60_000), ping: 0, msg: 'Compare failed: TIMEOUT' },
+      { monitorId: Number(id), status: 1, time: new Date(now - hour), ping: 88, msg: 'Compare A 88/B 85 · Δ3 (min 60)' },
+    ] })
+    const series = await data(await request(`/api/v1/monitors/${id}/ping-series?series=compare`, 'GET', identity, scope))
+    assert.deepEqual(series.data.map((point: any) => [point.a, point.b]), [[90, 80], [70, 95], [88, 85]], 'only parsed scores leave the API, oldest first')
+    assert.ok(!JSON.stringify(series).includes('Compare'), 'raw heartbeat messages are not returned')
     await page.goto(`${base}/monitors/${id}`, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(800)
     assert.ok(page.url().includes(`/monitors/${id}`), 'detail page stays on the site-compare monitor route')
+    const trend = page.getByTestId('compare-trend')
+    await trend.getByTestId('compare-trend-summary').waitFor()
+    assert.match(await trend.getByTestId('compare-trend-summary').innerText(), /A led in 2 of 3 runs; latest gap \+3\./)
+    assert.equal(await trend.getByTestId('compare-overtake').count(), 1, 'one point where B overtook A')
     assert.deepEqual(pageErrors, [], 'site-compare monitor detail page has no page errors')
     await context.close()
   } finally {

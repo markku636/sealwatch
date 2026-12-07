@@ -860,3 +860,8 @@ S11 ✅ 一鍵開工單（參考 Intruder／Detectify 的發現→issue）
   - 發現清單上方設定 GitHub／GitLab（含自架）專案 https 網址（只存 localStorage，不保存 token）；github.com 開 `/issues/new?title&body`，其他主機開 GitLab `/-/issues/new?issue[title]&issue[description]`，使用者自行送出。拒絕 http、帶帳密、少於 owner/repo 的網址。
   - `utils/finding-issue.ts`、`components/security-scan/FindingIssueActions.vue`；文件 `docs/SECURITY_SCAN.md`「開工單」。
   - 驗證：unit（Markdown、fence 跳脫、長度上限、兩種網址格式、拒絕清單）、瀏覽器（未設專案→打開設定、http 被拒、預填 GitLab 網址內容、localStorage）。
+
+C8 ✅ 競品基準趨勢圖（參考 DebugBear competitor benchmark）
+  - 排程兩站比較的心跳訊息本來就是「Compare A x/B y …」；`GET /api/v1/monitors/:id/ping-series?series=compare` 在伺服器端取最近 200 筆解析成 `{time,a,b}`（心跳原文不出 API；非 site-compare 回空陣列）。併進既有路由以免再觸發 TS2589。
+  - 監控詳細頁「網站比較」區塊新增 `MonitorCompareTrend`：兩條分數線、B 超越 A 的時間點（紅點＋tooltip）、「A 在 N 次中領先 M 次、最新差距」摘要。不需要新資料表。
+  - 驗證：unit（解析、排序、略過錯誤心跳與越界值）、整合（API 只回分數、詳細頁摘要與超越點數）。

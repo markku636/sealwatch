@@ -150,3 +150,16 @@ test('C8：基準站落後處只列「基準最差、他站最佳」的列，依
   assert.ok(gaps.every(gap => rows.find(row => row.id === gap.rowId)!.direction !== 'none'))
   assert.deepEqual(baselineGaps(rows, 1), [], 'the leader is never behind')
 })
+
+test('C8：從比較心跳訊息取出兩站分數趨勢（排序、略過錯誤心跳與越界值）', async () => {
+  const { parseCompareTrend } = await import('../shared/compare-trend')
+  const points = parseCompareTrend([
+    { time: '2026-12-07T03:00:00Z', msg: 'Compare A 70/B 95 · Δ25 (min 60) · lead mode · behind by 25' },
+    { time: '2026-12-07T01:00:00Z', msg: 'Compare A 90/B 80 · Δ10 (min 60)' },
+    { time: '2026-12-07T02:00:00Z', msg: 'Compare failed: TIMEOUT' },
+    { time: '2026-12-07T02:30:00Z', msg: 'Compare A 300/B 80 · Δ220 (min 60)' },
+    { time: 'nope', msg: 'Compare A 1/B 2' },
+    { time: '2026-12-07T04:00:00Z', msg: null },
+  ])
+  assert.deepEqual(points, [{ time: '2026-12-07T01:00:00Z', a: 90, b: 80 }, { time: '2026-12-07T03:00:00Z', a: 70, b: 95 }])
+})

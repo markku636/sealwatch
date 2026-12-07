@@ -135,6 +135,7 @@
             <p class="text-xs text-secondary">{{ $t('Differing checks: {count}', { count: compareDiffCount }) }}</p>
           </div>
           <p v-else class="text-sm text-secondary">{{ $t('detailNoResults') }}</p>
+          <MonitorCompareTrend :monitor-id="monitorId" class="border rounded-lg p-4 mt-3" />
         </template>
         <!-- 既有 visual-diff / browser-flow 呈現，完全保留 -->
         <template v-else>
