@@ -176,3 +176,36 @@ test('TTFB：門檻 800／1800 ms；比對表只有在有資料時才出這一�
   const without = buildCompareMatrix([{ url: 'https://a.example', audit: audit({}) }, { url: 'https://b.example', audit: audit({}) }] as any, 0)
   assert.equal(without.some(r => r.id === 'lab-ttfb'), false)
 })
+
+test('同時最多 2 個量測；失敗也會釋放名額；waterfall 網址最長 300 字元', async () => {
+  let active = 0, peak = 0
+  const launch = async () => {
+    active++; peak = Math.max(peak, active)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    return {
+      newContext: async () => ({ newPage: async () => ({ route: async () => {}, addInitScript: async () => {}, goto: async () => {}, waitForTimeout: async () => {}, url: () => 'https://a.example/',
+        evaluate: async () => ({ lab: { lcp: 1, cls: 0, longTasks: [] }, fcp: 1, dcl: 1, load: 1, navBytes: 1, resources: [] }), screenshot: async () => { throw new Error('x') } }), close: async () => {} }),
+      close: async () => { active-- },
+    }
+  }
+  const failing = async () => { throw new Error('launch failed') }
+  await Promise.allSettled([
+    measureLab('https://a.example/', { launch: failing, guard: async () => {} }),
+    ...Array.from({ length: 5 }, () => measureLab('https://a.example/', { launch, settleMs: 0, guard: async () => {} })),
+  ])
+  assert.ok(peak <= 2, `peak concurrency ${peak}`)
+  const { buildWaterfall } = await import('../server/services/site-audit/lab')
+  const long = buildWaterfall('https://a.example/', 1, 1, [[`https://a.example/${'x'.repeat(500)}`, 1, 1, 2, 'img']] as any, 'https://a.example')
+  assert.equal(long[1]!.url.length, 300)
+})
+
+test('DNS rebinding：主頁主機名稱解析一次後釘給 Chromium；IP 或解析失敗不加參數', async () => {
+  const { pinnedResolverArgs } = await import('../server/services/site-audit/lab')
+  const v4 = (async () => [{ address: '93.184.216.34', family: 4 }]) as any
+  const v6 = (async () => [{ address: '2606:2800:220:1::1', family: 6 }]) as any
+  assert.deepEqual(await pinnedResolverArgs('https://shop.example/a?b=1', v4), ['--host-resolver-rules=MAP shop.example 93.184.216.34'])
+  assert.deepEqual(await pinnedResolverArgs('https://shop.example/', v6), ['--host-resolver-rules=MAP shop.example [2606:2800:220:1::1]'])
+  assert.deepEqual(await pinnedResolverArgs('https://93.184.216.34/', v4), [])
+  assert.deepEqual(await pinnedResolverArgs('https://shop.example/', (async () => { throw new Error('ENOTFOUND') }) as any), [])
+  await assert.rejects(pinnedResolverArgs('https://shop.example/', (async () => [{ address: '169.254.169.254', family: 4 }]) as any), /DESTINATION_DENIED/, 'a rebinding answer at pin time is refused')
+})

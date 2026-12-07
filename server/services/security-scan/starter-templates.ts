@@ -16,7 +16,7 @@ http:
       - type: status
         status: [200]
       - type: regex
-        regex: ["^(dir|file|\\\\d+)\\\\s*$"]
+        regex: ["^\\\\d+[ \\\\t]*\\\\r?\\\\n"]
       - type: word
         part: header
         words: ["text/html"]
@@ -112,7 +112,7 @@ http:
       - type: status
         status: [200]
       - type: regex
-        regex: ['"(swagger|openapi)"\\\\s*:\\\\s*"[0-9]']`,
+        regex: ['"(swagger|openapi)"\\s*:\\s*"[0-9]']`,
 `id: security-txt-missing
 info:
   name: No security.txt

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compileTemplate, runTemplates, safeRegex, TemplateError } from '../server/services/security-scan/templates'
+import { boundedRegexTest, compileTemplate, runTemplates, safeRegex, TemplateError } from '../server/services/security-scan/templates'
 import { runSecurityScan } from '../server/services/security-scan/scan'
 
 const GIT = `
@@ -46,7 +46,7 @@ test('解析：子集以外的功能一律拒絕並說明原因', () => {
   bad(GIT.replace('    path:', '    payloads:\n      p: [a]\n    path:'), /payloads/)
   bad(GIT.replace('severity: medium', 'severity: urgent'), /severity/)
   bad('id: x\ninfo: {severity: low}\ndns:\n  - name: x', /HTTP only/)
-  bad(GIT.replace('type: word\n        words: ["[core]"]', 'type: regex\n        regex: ["(a+)+$"]'), /nested quantifiers/)
+  bad(GIT.replace('type: word\n        words: ["[core]"]', 'type: regex\n        regex: ["(a+)+$"]'), /inner quantifiers/)
   bad('a: [', /invalid YAML/)
   assert.throws(() => safeRegex('(?<=x)y'), TemplateError)
   assert.ok(safeRegex('version [0-9.]+').test('Version 1.2'))
@@ -102,4 +102,36 @@ test('內建入門模板全部在安全子集內，且比對內容（不只看�
     : { status: 200, headers: { 'content-type': 'text/html' }, body: '<html>soft 404</html>', elapsed: 1, finalUrl: url }) as any
   const result = await runTemplates(new URL('https://shop.example/'), STARTER_TEMPLATES.map(compileTemplate), fetcher)
   assert.deepEqual(result.findings.map(f => f.rule).sort(), ['template.htpasswd-exposure', 'template.security-txt-missing'], 'soft-404 HTML pages do not trigger content-matched templates')
+})
+
+test('regex 安全：拒絕交替或量詞的量化群組；執行時逾時當作沒比對到', () => {
+  for (const pattern of ['(a|aa)+$', '(a|a?)+$', '(\\w|\\d)+$', '(?:ab+)*c', '(x{1,3})+']) assert.throws(() => safeRegex(pattern), TemplateError, pattern)
+  for (const pattern of ['"(swagger|openapi)"\\s*:', '^\\d+[ \\t]*\\r?\\n', '[(a|b)]+x', 'v\\(1\\)+']) assert.ok(safeRegex(pattern), pattern)
+  // 直接建構一個會爆炸的 regex（繞過匯入檢查）：50 ms 內回 null，不卡住
+  const start = Date.now()
+  assert.equal(boundedRegexTest(/(a|aa)+$/, 'a'.repeat(40) + '!'), null)
+  assert.ok(Date.now() - start < 1000)
+  assert.equal(boundedRegexTest(/core/i, '[core]'), true)
+  assert.equal(boundedRegexTest(/core/i, 'x'.repeat(70_000) + 'core'), false, 'only the first 64 KB is searched')
+})
+
+test('執行：轉址到別的 origin 不算數；{{BaseURL}} 不帶 query', async () => {
+  const requested: string[] = []
+  const fetcher = (async (url: string) => { requested.push(url); return { status: 200, headers: { 'content-type': 'text/plain' }, body: '[core]', elapsed: 1, finalUrl: url.replace('shop.example', 'other.example') } }) as any
+  const result = await runTemplates(new URL('https://shop.example/app/?token=1#x'), [compileTemplate(GIT)], fetcher)
+  assert.deepEqual(requested, ['https://shop.example/app/.git/config'])
+  assert.equal(result.findings.length, 0)
+  assert.match(result.warnings.join(' '), /TEMPLATE_REDIRECT/)
+})
+
+test('入門模板：SVN entries 與 OpenAPI 比對真實內容', async () => {
+  const { STARTER_TEMPLATES } = await import('../server/services/security-scan/starter-templates')
+  const bodies: Record<string, string> = { '/.svn/entries': '10\n\ndir\n1234\nhttps://svn.example/repo\n', '/openapi.json': '{"openapi": "3.0.1", "info": {}}' }
+  const fetcher = (async (url: string) => {
+    const path = new URL(url).pathname
+    return bodies[path] ? { status: 200, headers: { 'content-type': 'application/json' }, body: bodies[path], elapsed: 1, finalUrl: url } : { status: 404, headers: {}, body: '', elapsed: 1, finalUrl: url }
+  }) as any
+  const templates = STARTER_TEMPLATES.map(compileTemplate).filter(t => ['svn-entries-exposure', 'openapi-spec-exposure'].includes(t.id))
+  const result = await runTemplates(new URL('https://shop.example/'), templates, fetcher)
+  assert.deepEqual(result.findings.map(f => f.rule).sort(), ['template.openapi-spec-exposure', 'template.svn-entries-exposure'])
 })

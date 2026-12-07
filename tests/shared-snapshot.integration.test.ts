@@ -13,6 +13,8 @@ test('site compare share links are public, redacted, revocable and scoped', {tim
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
   try {
     assert.deepEqual(redactSharePayload({a:'see https://x.example/p?q=1#h', monitorName:'secret'}), {a:'see https://x.example/p', monitorName:'monitored'})
+    assert.deepEqual(redactSharePayload({b:'https://a.com/p?t=abc,def end', c:'(see https://a.com/x?y=1).', d:'參考 https://a.com/z?k=v，謝謝', ['https://k.example/?s=1']: 1}),
+      {b:'https://a.com/p end', c:'(see https://a.com/x).', d:'參考 https://a.com/z，謝謝', 'https://k.example/': 1}, 'no part of a query survives; punctuation and keys are handled')
     owner = await user('share-owner'); scope = await workspace(owner, 'Share')
     viewer = await user('share-viewer')
     await prisma.workspaceMember.create({data:{workspaceId:scope.workspaceId, userId:viewer.id, role:'viewer'}})

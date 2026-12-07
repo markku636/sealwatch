@@ -30,3 +30,16 @@ test('S11：GitHub 與 GitLab（含自架）新 issue 網址；只收 https 專�
   assert.equal(issueTrackerUrl('https://user:pw@gitlab.com/a/b', issue), null)
   assert.equal(issueTrackerUrl('javascript:alert(1)', issue), null)
 })
+
+test('S11：掃描文字的 Markdown 被跳脫；中文內文的網址不超過 7000 字元', () => {
+  const evil = findingIssue({ ...finding, detail: 'See ![x](https://evil.example/p.png) and @admin ```', recommendation: '[click](https://evil.example)' }, labels)
+  assert.ok(!evil.body.includes('![x](https://evil.example'), 'image markdown is neutralised')
+  assert.ok(evil.body.includes('\\!\\[x\\]\\(https://evil.example/p.png\\)'))
+  assert.ok(evil.body.includes('\\@admin'))
+  assert.ok(evil.body.includes('\\[click\\]'))
+  const cjk = findingIssue({ ...finding, detail: '回應沒有設定安全標頭。'.repeat(400) }, labels)
+  const url = issueTrackerUrl('https://github.com/acme/web', cjk)!
+  assert.ok(url.length <= 7000, `url length ${url.length}`)
+  assert.match(decodeURIComponent(new URL(url).searchParams.get('body') || ''), /truncated/)
+  assert.equal(new URL(url).searchParams.get('title'), cjk.title, 'the title is kept')
+})

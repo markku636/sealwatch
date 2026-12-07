@@ -904,3 +904,13 @@ MCP ✅ `get_compare_trend`（唯讀，第 22 個工具）：site-compare 監控
   - 補（C5）：waterfall 上方列出「主要第三方主機」（sitespeed.io Coach 式，依傳輸量取前 5，含請求數與大小）。
 
 C8+ ✅ 比對結果一鍵建立競品基準監控：選一個競品（失敗的站不能選）→ 建立 `site-compare` 監控（每天一次、lead 模式、minScore 60、urlA＝基準站），完成後給監控連結；瀏覽器測試驗證設定內容。
+
+審查 ✅ 獨立代理審查今天的安全相關改動，修正：
+  - 【高】模板 regex ReDoS：`safeRegex` 原本只擋巢狀量詞，`(a|aa)+$` 這類交替會指數回溯。改為拒絕「被量詞修飾、內含量詞或 | 的群組」，執行時每個 pattern 在 `node:vm` 跑、50 ms 逾時當作沒比對到並記警告，比對範圍降到 64 KB。
+  - 模板請求被轉址到別的 origin 時不算命中（`TEMPLATE_REDIRECT`）；`{{BaseURL}}` 改用 origin＋path（不帶 query）。
+  - 兩個入門模板永遠不會命中：SVN entries（錨點＋無 m 旗標）與 OpenAPI（YAML 單引號裡多一層反斜線），已修並加真實內容測試。
+  - 開 issue：掃描文字跳脫 Markdown（圖片、連結、@提及、fence）；中文內文編碼後超長會 414 → 網址限 7000 字元、超過就截短內文。
+  - 分享快照去敏：query 裡有逗號或括號時會漏出後半段；改成整段吃掉再還回句尾標點，鍵名中的網址也去 query。
+  - 實驗室量測：併發上限在釋放瞬間可被插隊（改為名額直接交給等待者）；路由守衛改掛 context（含彈出視窗）；主頁主機名稱解析一次後以 `--host-resolver-rules` 釘給 Chromium，並再檢查一次是公開位址（防 DNS rebinding 讓內網內容出現在縮圖）；filmstrip 滿 200 張改丟中間保留最後畫面；跨網域無 TAO 的資源大小改用 CDP 實際傳輸量；Resource Timing 緩衝加大到 1000；waterfall 網址上限 300 字元。
+  - 入門模板連點兩次可能 500：改 `createMany({ skipDuplicates })`。
+  - 未處理（記錄）：子資源主機仍由 Chromium 解析（每個請求有公開位址檢查，但理論上仍有 rebinding 視窗）；三次量測中一次失敗會讓整次失敗。

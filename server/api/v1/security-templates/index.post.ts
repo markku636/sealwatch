@@ -42,12 +42,16 @@ async function addStarter(workspaceId: number) {
   const others = await prisma.securityTemplate.count({ where: { workspaceId, key: { notIn: keys } } })
   const newCount = keys.filter(key => !existingByKey.has(key)).length
   if (others + existing.length + newCount > MAX_TEMPLATES) throw createError({ statusCode: 409, message: 'A workspace can keep at most 200 templates' })
-  let added = 0
+  // 連點兩次時兩個請求可能同時新增：createMany＋skipDuplicates 讓重複的那筆被略過，不會 500 或只寫一半
+  const created = await prisma.securityTemplate.createMany({
+    data: compiledAll.filter(item => !existingByKey.has(item.compiled.id)).map(({ source, compiled }) => ({
+      workspaceId, key: compiled.id, name: compiled.name, severity: compiled.severity, source, compiled: compiled as any,
+    })),
+    skipDuplicates: true,
+  })
   for (const { source, compiled } of compiledAll) {
-    const data = { name: compiled.name, severity: compiled.severity, source, compiled: compiled as any }
     const id = existingByKey.get(compiled.id)
-    if (id) await prisma.securityTemplate.update({ where: { id }, data })
-    else { await prisma.securityTemplate.create({ data: { workspaceId, key: compiled.id, ...data } }); added++ }
+    if (id) await prisma.securityTemplate.update({ where: { id }, data: { name: compiled.name, severity: compiled.severity, source, compiled: compiled as any } })
   }
-  return { ok: true, data: { added, total: STARTER_TEMPLATES.length } }
+  return { ok: true, data: { added: created.count, total: STARTER_TEMPLATES.length } }
 }

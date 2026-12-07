@@ -2,8 +2,11 @@
 // 用 headless Chromium 載入一次頁面，量 LCP、CLS、FCP、TBT（長任務超過 50 ms 的部分加總）、
 // 請求數與傳輸量。每一個子請求都經過與瀏覽器流程監控相同的公開位址檢查（私網／metadata 一律擋）。
 // 一個 process 同時最多 2 個量測，避免多站比較把 worker 的 CPU 吃光。
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { chromium } from 'playwright'
 import { assertPublicUrl } from '../monitor/checkers/browser-flow-checker'
+import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
 
 import { labScore, medianRunIndex, type FilmstripFrame, type LabMetrics, type LabOptions, type WaterfallEntry } from '../../../shared/lab-metrics'
 export { LAB_THRESHOLDS, rateLab, type LabMetrics, type LabRating, type LabOptions } from '../../../shared/lab-metrics'
@@ -18,19 +21,49 @@ export interface LabDeps {
 const MAX_CONCURRENT = 2
 let running = 0
 const waiting: Array<() => void> = []
+// 名額直接交給下一個等待者（不先減再加），避免釋放瞬間被新來的呼叫插隊而超過上限
 async function acquire(): Promise<() => void> {
   if (running >= MAX_CONCURRENT) await new Promise<void>(resolve => waiting.push(resolve))
-  running++
-  return () => { running--; waiting.shift()?.() }
+  else running++
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    const next = waiting.shift()
+    if (next) next()
+    else running--
+  }
 }
 
-async function defaultLaunch(): Promise<any> {
-  try { return await chromium.launch({ headless: true }) } catch { return await chromium.launch({ headless: true, channel: 'chrome' }) }
+async function defaultLaunch(args: string[] = []): Promise<any> {
+  try { return await chromium.launch({ headless: true, args }) } catch { return await chromium.launch({ headless: true, channel: 'chrome', args }) }
+}
+
+/**
+ * 防 DNS rebinding：主頁的主機名稱在檢查時解析一次，再用 --host-resolver-rules 釘給 Chromium，
+ * 瀏覽器就不會自己再解析一次（第二次可能被換成內網位址，主頁內容會出現在縮圖與 filmstrip）。
+ * 子資源的主機仍由 Chromium 解析，但每個請求都先經過公開位址檢查。
+ */
+export async function pinnedResolverArgs(rawUrl: string, lookupFn: typeof lookup = lookup): Promise<string[]> {
+  const host = new URL(rawUrl).hostname.replace(/^\[|\]$/g, '')
+  if (!host || isIP(host) || !/^[a-z0-9.-]+$/i.test(host)) return []
+  try {
+    const addresses = await lookupFn(host, { all: true })
+    const first = addresses[0]
+    if (!first?.address) return []
+    // 釘的這次解析也要是公開位址（攻擊者可能讓檢查那次與這次回不同答案）
+    if (addresses.some(({ address }) => isForbiddenAddress(address, false))) throw new HttpCheckError('DESTINATION_DENIED')
+    return [`--host-resolver-rules=MAP ${host} ${first.family === 6 ? `[${first.address}]` : first.address}`]
+  } catch (error) {
+    if (error instanceof HttpCheckError) throw error
+    return []
+  }
 }
 
 // 在頁面任何指令碼之前註冊觀察器；buffered 讓已發生的項目也收得到。
 const OBSERVER_SCRIPT = `(() => {
   const w = window; w.__lab = { lcp: null, cls: 0, longTasks: [] };
+  try { performance.setResourceTimingBufferSize(1000) } catch {}
   try { new PerformanceObserver(list => { for (const e of list.getEntries()) w.__lab.lcp = e.renderTime || e.loadTime || e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true }) } catch {}
   try { new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) w.__lab.cls += e.value }).observe({ type: 'layout-shift', buffered: true }) } catch {}
   try { new PerformanceObserver(list => { for (const e of list.getEntries()) w.__lab.longTasks.push([e.startTime, e.duration]) }).observe({ type: 'longtask', buffered: true }) } catch {}
@@ -53,7 +86,7 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
   const release = await acquire()
   let browser: any
   try {
-    browser = await (deps.launch || defaultLaunch)()
+    browser = deps.launch ? await deps.launch() : await defaultLaunch(await pinnedResolverArgs(rawUrl))
     const results: LabMetrics[] = []
     // 每次用新的 context（冷快取、無 cookie），和第一次造訪的使用者一致
     for (let run = 0; run < runs; run++) results.push(await measureOnce(browser, rawUrl, guard, device, deps, run === runs - 1 || runs === 1))
@@ -89,19 +122,37 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
       } catch { /* 降速失敗就照常量 */ }
     }
     // C4：filmstrip。screencast 只在畫面變化時送 frame；用 frame 自帶的時間戳對齊導覽開始時間
+    // 跨網域資源沒有 Timing-Allow-Origin 時 Resource Timing 的 transferSize 是 0：用 CDP 的實際傳輸量補上
+    const wireBytes = new Map<string, number>()
+    if (cdp) {
+      try {
+        const urls = new Map<string, string>()
+        cdp.on('Network.responseReceived', (event: any) => { if (urls.size < 2000 && event?.requestId && event?.response?.url) urls.set(event.requestId, event.response.url) })
+        cdp.on('Network.loadingFinished', (event: any) => {
+          const url = urls.get(event?.requestId)
+          if (url && Number.isFinite(event?.encodedDataLength)) wireBytes.set(url, (wireBytes.get(url) || 0) + Math.max(0, Math.round(event.encodedDataLength)))
+        })
+        if (device !== 'mobile') await cdp.send('Network.enable')
+      } catch { /* 拿不到就用 Resource Timing */ }
+    }
     const frames: Array<{ at: number; data: string }> = []
     let navStart = 0
     if (takeScreenshot && cdp) {
       try {
         cdp.on('Page.screencastFrame', (event: any) => {
-          if (frames.length < 200 && typeof event?.data === 'string') frames.push({ at: Number(event.metadata?.timestamp) * 1000, data: event.data })
+          if (typeof event?.data === 'string') {
+            // 最多留 200 張：滿了就丟中間那張，保住開頭與最後畫面（畫面完成）
+            if (frames.length >= 200) frames.splice(100, 1)
+            frames.push({ at: Number(event.metadata?.timestamp) * 1000, data: event.data })
+          }
           cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
         })
         await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 45, maxWidth: device === 'mobile' ? 120 : 200, maxHeight: 220, everyNthFrame: 1 })
       } catch { /* 沒有 filmstrip 也照常量 */ }
     }
     let blockedRequests = 0
-    await page.route('**/*', async (route: any) => {
+    // 掛在 context 上：彈出視窗、iframe 開的新頁也都經過同一道公開位址檢查
+    await (context.route ? context : page).route('**/*', async (route: any) => {
       try { await guard(new URL(route.request().url())); await route.continue() }
       catch { blockedRequests++; await route.abort('blockedbyclient') }
     })
@@ -126,6 +177,8 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
     // TBT：FCP 之後、每個長任務超過 50 ms 的部分（Lighthouse 的定義；沒有 TTI 就算到量測結束）
     const tasks = raw.lab?.longTasks || []
     const tbt = tasks.filter(([start]) => fcp == null || start >= fcp).reduce((sum, [, duration]) => sum + Math.max(0, duration - 50), 0)
+    // transferSize 是 0（跨網域無 TAO）時改用 CDP 量到的傳輸量
+    if (wireBytes.size) raw.resources = raw.resources.map(([name, bytes, ...rest]) => [name, bytes || wireBytes.get(name) || 0, ...rest] as typeof raw.resources[number])
     let thirdPartyBytes = 0
     for (const [name, bytes] of raw.resources) { try { if (new URL(name).origin !== origin) thirdPartyBytes += bytes } catch { /* 略過 data: 等 */ } }
     const metrics: LabMetrics = {
@@ -184,7 +237,7 @@ const WATERFALL_MAX = 60
  */
 export function buildWaterfall(pageUrl: string, navBytes: number, navEnd: number | null,
   resources: Array<[string, number, number?, number?, string?]>, origin: string): WaterfallEntry[] {
-  const clean = (raw: string): string | null => { try { const url = new URL(raw); return /^https?:$/.test(url.protocol) ? `${url.origin}${url.pathname}` : null } catch { return null } }
+  const clean = (raw: string): string | null => { try { const url = new URL(raw); return /^https?:$/.test(url.protocol) ? `${url.origin}${url.pathname}`.slice(0, 300) : null } catch { return null } }
   const entries: WaterfallEntry[] = []
   const documentUrl = clean(pageUrl)
   if (documentUrl && navEnd != null && Number.isFinite(navEnd)) entries.push({ url: documentUrl, type: 'document', startMs: 0, durationMs: Math.max(0, Math.round(navEnd)), bytes: navBytes, thirdParty: false })

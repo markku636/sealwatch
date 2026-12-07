@@ -2,6 +2,7 @@
 // 只支援：GET／HEAD、{{BaseURL}}／{{RootURL}} 後面接固定路徑、status／word／regex 比對、and／or、negative。
 // 不支援（匯入時直接拒絕）：payload／fuzz、raw request、DSL、extractors 以外的變數、其他主機、POST 等會改狀態的方法。
 // 只在 active_light（已驗證擁有權）時執行，與固定路徑探測共用 exposure 類別；每次掃描最多 30 個請求。
+import { createContext, runInContext } from 'node:vm'
 import { parse } from 'yaml'
 import type { AuditFetcher } from '../site-audit/audit'
 import type { SecurityFinding, SecurityScanSeverity } from '../../../shared/types/security-scan'
@@ -35,11 +36,29 @@ const text = (value: unknown, max: number, field: string): string => {
   return (value as string).trim()
 }
 
-/** 擋下明顯可能造成災難性回溯的 regex（巢狀量詞、超長）；Nuclei 用 RE2，JS 沒有這個保證。 */
+/**
+ * 擋下明顯可能造成災難性回溯的 regex；Nuclei 用 RE2（線性時間），JS 沒有這個保證，所以兩道防線：
+ * 1) 匯入時拒絕：被量詞修飾的群組裡有量詞或 |（`(a+)+`、`(a|aa)+`、`(\w|\d)+` 都是指數回溯的典型）、反向參照、lookaround；
+ * 2) 執行時每個 pattern 在 vm 裡跑、50 ms 逾時就當作沒比對到（V8 的 regex 回溯會響應中斷）。
+ */
 export function safeRegex(source: string): RegExp {
   if (source.length > 200) fail('regex is longer than 200 characters')
-  if (/\([^)]*[+*}][^)]*\)\s*[+*{]/.test(source) || /\\[1-9]/.test(source) || /\(\?[<=!]/.test(source)) fail('regex uses nested quantifiers, backreferences or lookarounds')
+  const shape = source.replace(/\\./g, 'x').replace(/\[[^\]]*\]/g, 'x').replace(/\(\?:/g, '(')
+  if (/\([^)]*[+*?{|][^)]*\)\s*[+*?{]/.test(shape) || /\\[1-9]|\\k</.test(source) || /\(\?[<=!]/.test(source)) {
+    fail('regex uses quantified groups with inner quantifiers or alternation, backreferences or lookarounds')
+  }
   try { return new RegExp(source, 'i') } catch { return fail(`invalid regex: ${source.slice(0, 40)}`) }
+}
+
+const REGEX_TIMEOUT_MS = 50
+const REGEX_SAMPLE = 65_536
+const regexContext = createContext({ re: null as RegExp | null, subject: '' })
+/** 有時間上限的 regex 測試：逾時（疑似回溯爆炸）回 null，由呼叫端當作沒比對到並記警告。 */
+export function boundedRegexTest(pattern: RegExp, subject: string): boolean | null {
+  regexContext.re = pattern; regexContext.subject = subject.slice(0, REGEX_SAMPLE)
+  try { return runInContext('re.test(subject)', regexContext, { timeout: REGEX_TIMEOUT_MS }) === true }
+  catch { return null }
+  finally { regexContext.re = null; regexContext.subject = '' }
 }
 
 function compilePath(raw: unknown): string {
@@ -115,7 +134,7 @@ export function compileTemplate(source: string): CompiledTemplate {
   }
 }
 
-function matches(matcher: TemplateMatcher, response: { status: number; headers: Record<string, string>; body: string }): boolean {
+function matches(matcher: TemplateMatcher, response: { status: number; headers: Record<string, string>; body: string }, onTimeout: () => void = () => {}): boolean {
   let ok: boolean
   if (matcher.type === 'status') ok = matcher.status.includes(response.status)
   else {
@@ -126,8 +145,7 @@ function matches(matcher: TemplateMatcher, response: { status: number; headers: 
       const test = (word: string) => subject.includes(matcher.caseInsensitive ? word.toLowerCase() : word)
       ok = matcher.condition === 'and' ? matcher.words.every(test) : matcher.words.some(test)
     } else {
-      const sample = haystack.slice(0, 262_144)
-      const test = (pattern: string) => safeRegex(pattern).test(sample)
+      const test = (pattern: string) => { const result = boundedRegexTest(safeRegex(pattern), haystack); if (result === null) onTimeout(); return result === true }
       ok = matcher.condition === 'and' ? matcher.regex.every(test) : matcher.regex.some(test)
     }
   }
@@ -146,14 +164,20 @@ export async function runTemplates(target: URL, templates: CompiledTemplate[], f
       for (const path of request.paths) {
         if (requests >= budget) { warnings.push(`TEMPLATE_BUDGET: stopped after ${budget} template requests`); break outer }
         const [kind, rest] = [path.slice(0, path.indexOf(':')), path.slice(path.indexOf(':') + 1)]
-        const base = kind === 'root' ? target.origin : target.href.replace(/\/$/, '')
+        // {{BaseURL}} 是目標的 origin＋path（不含 query／hash）
+        const base = kind === 'root' ? target.origin : `${target.origin}${target.pathname}`.replace(/\/$/, '')
         let url: URL
         try { url = new URL(`${base}${rest}`) } catch { continue }
         if (url.origin !== target.origin) continue
         requests++
         try {
           const response = await fetcher(url.href, request.method)
-          const results = request.matchers.map(matcher => matches(matcher, { status: response.status, headers: response.headers, body: request.method === 'HEAD' ? '' : String(response.body || '') }))
+          // 被轉址到別的 origin：那是別人的內容，不能算在目標頭上
+          let finalOrigin = url.origin
+          try { finalOrigin = new URL(response.finalUrl || url.href).origin } catch { /* 保留原 origin */ }
+          if (finalOrigin !== target.origin) { warnings.push(`TEMPLATE_REDIRECT ${template.id}: response came from another origin`); continue }
+          const results = request.matchers.map(matcher => matches(matcher, { status: response.status, headers: response.headers, body: request.method === 'HEAD' ? '' : String(response.body || '') },
+            () => warnings.push(`TEMPLATE_REGEX_TIMEOUT ${template.id}: a regex took too long and was treated as no match`)))
           const hit = request.condition === 'and' ? results.every(Boolean) : results.some(Boolean)
           if (!hit) continue
           findings.push({
