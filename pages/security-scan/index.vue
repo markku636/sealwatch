@@ -72,6 +72,16 @@
           <input v-model="enabled[item.id]" type="checkbox" :aria-label="`Enable ${item.id} check`" /> {{ item.label }}
         </label>
       </div>
+      <div class="mt-3 flex flex-wrap items-end gap-3" data-testid="crawl-options">
+        <label class="flex items-center gap-2 text-sm text-toned">
+          <input v-model="crawlEnabled" type="checkbox" data-testid="crawl-enabled" /> {{ $t('Also scan same-site pages') }}
+        </label>
+        <label v-if="crawlEnabled" class="text-sm text-toned">
+          {{ $t('Max pages (2–25)') }}
+          <input v-model.number="crawlPages" type="number" min="2" max="25" :aria-label="$t('Max pages to crawl')" class="input-field mt-1 w-24" data-testid="crawl-pages" />
+        </label>
+        <span class="block w-full text-xs text-tertiary">{{ $t('Follows links on the same origin (GET only, up to depth 2, 30 seconds), honours robots.txt and skips logout or delete links. Each page gets the passive header, cookie, mixed-content and form checks.') }}</span>
+      </div>
       <label class="block mt-3">
         <span class="text-sm text-toned">Active probe limit (0–6)</span>
         <input v-model.number="maxProbes" type="number" min="0" max="6" aria-label="Active probe limit" class="input-field mt-1 w-32" />
@@ -494,6 +504,25 @@
         </div>
       </div>
 
+      <details v-if="report.crawl" class="mt-4" open data-testid="crawl-summary">
+        <summary class="cursor-pointer text-sm font-medium">
+          {{ $t('Pages scanned: {crawled} of up to {max}', { crawled: report.crawl.pagesCrawled, max: report.crawl.maxPages }) }}
+          <span class="text-xs text-tertiary ml-2">{{ $t('robots.txt {state} · skipped {robots} by robots, {nonHtml} non-HTML, {errors} errors', { state: report.crawl.robotsFound ? $t('found') : $t('not found'), robots: report.crawl.skipped.robots, nonHtml: report.crawl.skipped.nonHtml, errors: report.crawl.skipped.error }) }}</span>
+        </summary>
+        <table class="table mt-2 text-sm">
+          <thead><tr><th>{{ $t('Page') }}</th><th>{{ $t('Depth') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Findings') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="item in report.crawl.pages" :key="item.url" data-testid="crawl-page">
+              <td class="font-mono text-xs break-all">{{ item.url }}</td>
+              <td>{{ item.depth }}</td>
+              <td>{{ item.status }}</td>
+              <td>{{ item.findings === null ? $t('start page') : item.findings }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-xs text-tertiary mt-1">{{ $t('A rule found on several pages is listed once; its evidence shows how many pages are affected.') }}</p>
+      </details>
+
       <!-- TLS 深度檢查（P7-S4，參考 SSL Labs 分級） -->
       <div v-if="report.tls" class="mb-5 p-3 rounded-lg tls-card" data-testid="security-tls-summary">
         <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -573,6 +602,7 @@
               <summary class="cursor-pointer flex flex-wrap items-center gap-2 text-sm">
                 <span v-if="finding.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
                 <span class="font-medium">{{ finding.title }}</span>
+                <span v-if="Number(finding.evidence?.affectedPages) > 1" class="badge badge-warning" data-testid="finding-pages">{{ $t('{count} pages', { count: finding.evidence.affectedPages }) }}</span>
                 <span class="text-xs text-tertiary">{{ finding.category }}</span>
                 <span class="text-xs text-tertiary">· {{ findingSourceOf(finding) }}</span>
               </summary>
@@ -650,6 +680,7 @@ interface Report {
   tls?: SecurityTlsSummary
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
+  crawl?: { maxPages: number; pagesCrawled: number; robotsFound: boolean; timedOut: boolean; skipped: { robots: number; error: number; nonHtml: number }; pages: Array<{ url: string; depth: number; status: number; findings: number | null }> }
 }
 
 const categories = [
@@ -670,6 +701,9 @@ const enabled = ref<Record<CategoryId, boolean>>({
   fingerprint: true, headers: true, cookies: true, tls: true, dns: true, redirect: true, exposure: true, vulnerabilities: true,
 })
 const maxProbes = ref(3)
+// P7-S1：同網域爬蟲
+const crawlEnabled = ref(false)
+const crawlPages = ref(10)
 const minScore = ref(60)
 const usageMode = ref<'personal' | 'company'>('personal')
 const riskHint = computed(() => usageMode.value === 'company'
@@ -1290,6 +1324,7 @@ async function run(): Promise<void> {
       maxProbes: Math.max(0, Math.min(6, Number(maxProbes.value) || 0)),
       categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
     }
+    if (crawlEnabled.value) body.crawl = { maxPages: Math.max(2, Math.min(25, Math.floor(Number(crawlPages.value) || 10))) }
     if (profile.value === 'active_light' && token.value.trim()) {
       body.verify = { method: verifyMethod.value, token: token.value.trim() }
     }

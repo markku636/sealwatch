@@ -69,6 +69,12 @@ export interface SecurityScanReport {
   tls?: SecurityTlsSummary
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
+  /** P7-S1：同網域爬蟲摘要（只在要求爬蟲時存在）。findings 為 null 表示起始頁（其發現已在全部清單）。 */
+  crawl?: {
+    maxPages: number; pagesCrawled: number; robotsFound: boolean; timedOut: boolean
+    skipped: { robots: number; error: number; nonHtml: number }
+    pages: Array<{ url: string; depth: number; status: number; findings: number | null }>
+  }
 }
 
 export interface SecurityScanInput {
@@ -79,6 +85,8 @@ export interface SecurityScanInput {
   categories?: Partial<Record<SecurityScanCategory, boolean>>
   /** 主動探測的路徑上限（0–6，伺服器端會夾制）。 */
   maxProbes?: number
+  /** P7-S1：同網域被動爬蟲；maxPages 含起始頁（2–25，預設 10）。不給就只掃單頁。 */
+  crawl?: { maxPages?: number }
 }
 
 /** 漏洞規則可由使用者維護；source/sourceUrl 顯示在規則清單與掃描報告，便於追溯。 */

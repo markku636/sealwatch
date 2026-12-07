@@ -24,6 +24,8 @@ const scanInput = z.object({
   }).strict().optional(),
   categories: categorySchema.optional(),
   maxProbes: z.number().int().min(0).max(6).optional(),
+  // P7-S1：同網域被動爬蟲（含起始頁 2–25 頁）
+  crawl: z.object({ maxPages: z.number().int().min(2).max(25).optional() }).strict().optional(),
   // P7-S7：CI 閘門。給了 failOn 就在回應附 gate（passed／擋下的發現）；format=sarif 直接回 SARIF 2.1.0。
   failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
   ignoreRules: z.array(z.string().trim().min(1).max(200)).max(200).optional(),

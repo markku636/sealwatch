@@ -20,6 +20,7 @@ import { mixedContentFindings } from './mixed-content'
 import { cveIdsOf, isKnownExploited, kevSeverity, knownExploitedCves, MAX_SCAN_RULES } from './rules'
 import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
 import { dnsFindings } from './dns'
+import { crawlSameSite, CRAWL_DEFAULT_PAGES, CRAWL_MAX_PAGES } from './crawl'
 import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
 
 export { SECURITY_SCAN_SEVERITIES }
@@ -46,6 +47,8 @@ export interface SecurityScanDeps {
   now?: Date
   /** 由 workspace 規則庫注入；每條規則都附來源，報告會一併呈現。 */
   rules?: SecurityRule[]
+  /** 爬蟲總時間上限（毫秒）；測試用，預設 30 秒。 */
+  crawlDeadlineMs?: number
 }
 
 type FindingInput = Omit<SecurityFinding, 'key'>
@@ -389,6 +392,45 @@ export function ruleFindings(page: AuditFetchResult, rules: SecurityRule[], url:
   return out
 }
 
+/** P7-S1：非 HTTPS 頁面上有密碼欄位——帳密會以明文傳送（ZAP 10040／Mozilla Observatory 同類檢查）。 */
+function passwordFormFindings(page: AuditFetchResult, url: string): FindingInput[] {
+  if (page.finalUrl.startsWith('https:')) return []
+  if (!/<input\b[^>]{0,500}type\s*=\s*["']?password\b/i.test(String(page.body || '').slice(0, 262144))) return []
+  return [{
+    rule: 'forms.password.insecure_transport', category: 'tls', severity: 'high',
+    title: '密碼欄位出現在未加密（HTTP）的頁面',
+    detail: '頁面不是透過 HTTPS 提供，表單中的密碼會以明文經過網路。',
+    recommendation: '整站改用 HTTPS，並把 http:// 永久重新導向到 https://。',
+    location: { url }, evidence: { pageUrl: url.slice(0, 300) }, cwe: ['CWE-319'],
+    refs: ['https://owasp.org/www-community/vulnerabilities/Insecure_Transport'], tags: ['passive', 'forms'],
+  }]
+}
+
+/** 爬到的其他頁：同一規則跨頁合併成一筆，evidence 帶受影響頁數與前 10 個網址。 */
+function mergeCrawlFindings(base: FindingInput[], perPage: Array<{ url: string; findings: FindingInput[] }>): FindingInput[] {
+  const byRule = new Map<string, { finding: FindingInput; pages: string[] }>()
+  for (const finding of base) if (!byRule.has(finding.rule)) byRule.set(finding.rule, { finding, pages: [finding.location.url || ''] })
+  const added: FindingInput[] = []
+  for (const { url, findings } of perPage) {
+    for (const finding of findings) {
+      const existing = byRule.get(finding.rule)
+      if (existing) {
+        if (!existing.pages.includes(url)) existing.pages.push(url)
+        if (SEVERITY_RANK[finding.severity] > SEVERITY_RANK[existing.finding.severity]) existing.finding.severity = finding.severity
+        continue
+      }
+      const copy: FindingInput = { ...finding, evidence: { ...finding.evidence }, location: { ...finding.location, url } }
+      byRule.set(finding.rule, { finding: copy, pages: [url] })
+      added.push(copy)
+    }
+  }
+  for (const { finding, pages } of byRule.values()) {
+    if (pages.length < 2 && !added.includes(finding)) continue
+    finding.evidence = { ...finding.evidence, affectedPages: pages.length, pageSamples: pages.slice(0, 10).join('\n').slice(0, 3000) }
+  }
+  return [...base, ...added]
+}
+
 export async function runSecurityScan(input: SecurityScanInput, deps: SecurityScanDeps = {}): Promise<SecurityScanReport> {
   const fetcher = resolveAuditFetcher(deps)
   const lookupFn = deps.lookupFn || lookup
@@ -461,6 +503,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
       warnings.push(`TLS_PROBE_FAILED: ${error instanceof Error ? error.message.slice(0, 100) : 'ERROR'}`)
     }
   }
+  if (enabled('tls')) findings.push(...passwordFormFindings(page, target.href))
   if (enabled('redirect')) findings.push(...redirectFindings(page, target, target.href))
   if (enabled('vulnerabilities') && deps.rules?.length) findings.push(...ruleFindings(page, deps.rules, target.href))
 
@@ -484,6 +527,30 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
     warnings.push('EXPOSURE_SKIPPED: 被動模式不送出探測請求（需驗證擁有權）')
   }
 
+  // P7-S1：同網域被動爬蟲（選填；排程掃描預設不爬）。其他頁只跑與回應有關的被動規則。
+  let crawlSummary: SecurityScanReport['crawl'] | undefined
+  const maxPages = input.crawl ? Math.min(CRAWL_MAX_PAGES, Math.max(1, Math.floor(input.crawl.maxPages ?? CRAWL_DEFAULT_PAGES))) : 0
+  if (maxPages > 1 && page.status > 0) {
+    const crawl = await crawlSameSite({ url: target.href, depth: 0, page }, fetcher, url => assertPublicDestination(url, lookupFn), { maxPages, deadlineMs: deps.crawlDeadlineMs })
+    const perPage = crawl.pages.slice(1).map(({ url, page: other }) => {
+      const https = other.finalUrl.startsWith('https:')
+      const csp = Object.entries(other.headers || {}).find(([key]) => key.toLowerCase() === 'content-security-policy')?.[1] ?? null
+      const own: FindingInput[] = []
+      if (enabled('headers')) own.push(...headerFindings(other.headers, https, url))
+      if (enabled('cookies')) own.push(...cookieFindings(other.headers['set-cookie'], https, url))
+      if (enabled('tls')) own.push(...mixedContentFindings(String(other.body || ''), https, url, csp), ...passwordFormFindings(other, url))
+      if (enabled('vulnerabilities') && deps.rules?.length) own.push(...ruleFindings(other, deps.rules, url))
+      return { url, findings: own }
+    })
+    const merged = mergeCrawlFindings(findings.splice(0), perPage)
+    findings.push(...merged)
+    crawlSummary = {
+      maxPages, pagesCrawled: crawl.pages.length, robotsFound: crawl.robotsFound, timedOut: crawl.timedOut, skipped: crawl.skipped,
+      pages: crawl.pages.map(({ url, depth, page: crawled }) => ({ url, depth, status: crawled.status, findings: url === target.href ? null : perPage.find(item => item.url === url)?.findings.length ?? 0 })),
+    }
+    if (crawl.timedOut) warnings.push('CRAWL_TIMEOUT: 爬蟲達到時間上限，只檢查了部分頁面')
+  }
+
   // 去重＋排序；同一規則同一位置只留最严重的一筆。
   const byKey = new Map<string, SecurityFinding>()
   for (const finding of findings) {
@@ -500,7 +567,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   return {
     url: input.url, finalUrl: page.finalUrl, host: normalizedHost(target), profile,
     checkedAt: (deps.now || new Date()).toISOString(), durationMs: Date.now() - started,
-    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), warnings,
+    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), warnings,
     limits: { maxProbes: MAX_PROBES, probesUsed, maxFindings: MAX_FINDINGS },
   }
 }
