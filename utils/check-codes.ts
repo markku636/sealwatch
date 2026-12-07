@@ -40,6 +40,13 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   DNS_ERROR: 'DNS lookup failed',
   DNS_NO_RECORDS: 'No DNS records of this type',
   DNS_MISMATCH: 'DNS records did not include the expected values',
+  // gRPC
+  GRPC_NOT_SERVING: 'gRPC health check reports NOT_SERVING',
+  GRPC_SERVICE_UNKNOWN: 'gRPC health check does not know this service name',
+  GRPC_UNIMPLEMENTED: 'Server does not implement the gRPC health check',
+  GRPC_UNAVAILABLE: 'gRPC server unavailable (connection or TLS failed)',
+  GRPC_ERROR: 'gRPC call failed',
+  GRPC_SERVING: 'gRPC service is serving (inverted check)',
   // WebSocket
   WS_REFUSED: 'WebSocket connection refused by the host',
   WS_UNREACHABLE: 'WebSocket host or network unreachable',

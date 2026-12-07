@@ -21,7 +21,7 @@ export function stateHeartbeat(state:any){return heartbeatSummary({id:state.hear
 export function monitorListDTO(monitor:any){
   const state=monitor.states?.[0],viewStatus=!monitor.active?'paused':!state?'pending':state.checkedAt.getTime()+Math.max(monitor.interval*2,monitor.interval+monitor.timeout)*1000<Date.now()?'stale':({0:'down',1:'up',3:'maintenance'} as any)[state.status]||'pending'
   // TCP／DNS 的目標（主機、連接埠、記錄型別）不是加密的請求設定，列表可以顯示；HTTP 類的 URL 仍不回傳
-  const target=['tcp','dns'].includes(monitor.type)?monitorTarget({type:monitor.type,hostname:monitor.hostname,port:monitor.port,dnsRecordType:monitor.dnsRecordType,dnsResolver:monitor.dnsResolver})?.text??null:null
+  const target=['tcp','dns','grpc'].includes(monitor.type)?monitorTarget({type:monitor.type,hostname:monitor.hostname,port:monitor.port,dnsRecordType:monitor.dnsRecordType,dnsResolver:monitor.dnsResolver})?.text??null:null
   return {...monitorSummary(monitor),...(target?{target}:{}),state:stateDTO(state),viewStatus,heartbeats:state?[stateHeartbeat(state)]:[]}
 }
 export function parseMonitorIds(input:unknown){

@@ -4,7 +4,7 @@
 
 /** 有可取消、有資源上限的排程 checker，worker 會從 PG 佇列領取。 */
 export const SCHEDULED_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'website-security-audit', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp', 'dns', 'websocket',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'website-security-audit', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp', 'dns', 'websocket', 'grpc',
 ] as const
 
 /** 由外部回報、不排程的型別。 */
@@ -16,7 +16,7 @@ export const PUSH_MONITOR_TYPES = ['push'] as const
  * API 收到舊值會轉成合併類型（toWebsiteSecurityAudit）。
  */
 export const CREATABLE_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'website-security-audit', 'site-compare', 'visual-diff', 'composite', 'tcp', 'dns', 'websocket', 'push',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'website-security-audit', 'site-compare', 'visual-diff', 'composite', 'tcp', 'dns', 'websocket', 'grpc', 'push',
 ] as const
 
 /** 已合併、只為相容保留的舊型別（不出現在新增表單與篩選清單） */

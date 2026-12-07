@@ -1020,3 +1020,9 @@ D4 WebSocket 監控 ✅（Datadog WebSocket test、Uptime Kuma websocket-upgrade
   - API：建立／更新檢查協定與訊息大小（網址可含 {{變數}}）；試跑支援；OpenAPI 說明、型別註冊表、Helm 擴縮型別清單同步。表單：WebSocket 區塊（訊息、回覆必須包含、忽略憑證、測試連線）。
   - 測試：unit 2（網址解析、RFC 6455 範例 accept key、三種長度的框、握手驗證、本機伺服器：純握手／回聲＋分片／關鍵字不符／主動推送＋ping／403／close 1011／metadata 位址／TLS 錯誤／拒絕連線）；整合 1（API 驗證、試跑、排程 UP→關伺服器 DOWN WS_REFUSED、詳情頁類型、表單測試連線）；相關迴歸 4/4。
   - 修：等關鍵字逾時那條路徑原本沒送 close，半開連線會留在伺服器端；改成升級後任何結束都送 close。
+D4 gRPC 健康檢查監控 ✅（Datadog gRPC test、Kubernetes gRPC probe；D4 第四個網路層型別）
+  - `server/services/monitor/checkers/grpc-health-checker.ts`：呼叫標準 `grpc.health.v1.Health/Check`，請求與回應只有一個欄位，手寫 protobuf 編解碼（不需要使用者上傳 .proto）；用 @grpc/grpc-js（既有依賴）連「已驗證的 IP」，TLS 仍用原主機名驗證憑證（ssl_target_name_override＋authority）。關閉重試、回應上限 4 KB、可取消、有逾時。
+  - 結果：SERVING → UP；NOT_SERVING／UNKNOWN → GRPC_NOT_SERVING；SERVICE_UNKNOWN 或 NOT_FOUND → GRPC_SERVICE_UNKNOWN；UNIMPLEMENTED → GRPC_UNIMPLEMENTED（伺服器沒做健康檢查服務）；UNAVAILABLE → GRPC_UNAVAILABLE（連不上或 TLS 失敗）；支援反向檢查。
+  - 沿用既有欄位（hostname、port、grpc_service_name、grpc_enable_tls、ignore_tls），不改資料表；舊的 `grpc-keyword`（需 .proto、分散式 worker 不支援）維持原狀。
+  - API 驗證（主機、連接埠、服務名稱無空白 ≤200）、試跑、列表顯示主機:連接埠、表單「gRPC 健康檢查」區塊、檢查碼說明與繁中、OpenAPI、型別註冊表、Helm 擴縮型別清單。
+  - 測試：unit 2（protobuf 編解碼含兩位元組 varint 與略過未知欄位、目標驗證；本機 grpc-js 伺服器：整體／指定服務 SERVING、NOT_SERVING、未知服務、未實作、逾時、TLS 對明文伺服器、反向、metadata 位址、拒絕連線）；整合 1（API 驗證、試跑、排程 UP→改服務名 DOWN、列表目標、表單測試連線）；網路型別與型別清單迴歸 6/6；unit 616/617（只剩需外網的 EPSS）。

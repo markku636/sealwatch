@@ -1196,6 +1196,27 @@
       <p v-if="trialResult" data-testid="ws-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
     </div>
 
+    <div v-if="form.type === 'grpc'" class="section-card space-y-3" data-testid="grpc-settings">
+      <h2 class="section-title">{{ $t('gRPC health') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Calls the standard grpc.health.v1.Health/Check method on the host and port. UP when the service reports SERVING. No .proto file is needed.') }}</p>
+      <div class="form-group">
+        <label class="input-label" for="grpc-service">{{ $t('Service name (optional)') }}</label>
+        <input id="grpc-service" v-model="form.grpcServiceName" type="text" maxlength="200" class="input-field" placeholder="my.package.MyService" :disabled="loading" data-testid="grpc-service" />
+        <p class="text-xs text-secondary mt-1">{{ $t('Leave empty to check the overall server health.') }}</p>
+      </div>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input v-model="form.grpcEnableTls" type="checkbox" class="checkbox" :disabled="loading" data-testid="grpc-tls" />
+        <span class="text-gray-700 dark:text-gray-300">{{ $t('Use TLS') }}</span>
+      </label>
+      <label v-if="form.grpcEnableTls" class="flex items-center gap-2 cursor-pointer">
+        <input v-model="form.ignoreTls" type="checkbox" class="checkbox" :disabled="loading" />
+        <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
+      </label>
+      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname || !form.port" data-testid="grpc-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
+      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
+      <p v-if="trialResult" data-testid="grpc-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
+    </div>
+
     <div v-if="supportsConditions" class="section-card">
       <h2 class="section-title">{{ $t('Monitor Conditions') }}</h2>
       <p class="text-sm text-secondary">{{ $t('Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.') }}</p>
@@ -1923,6 +1944,7 @@ const monitorTypes = computed(() => [
   { value: 'ping', label: 'Ping' },
   { value: 'dns', label: 'DNS' },
   { value: 'websocket', label: 'WebSocket' },
+  { value: 'grpc', label: t('gRPC health') },
   { value: 'push', label: 'Push' },
   { value: 'snmp', label: 'SNMP' },
   { value: 'docker', label: t('Docker Container') },
@@ -1969,11 +1991,11 @@ const showUrlField = computed(() =>
 )
 
 const showHostnameField = computed(() => 
-  ['tcp', 'ping', 'dns', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius', 'tailscale-ping'].includes(form.type)
+  ['tcp', 'ping', 'dns', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius', 'tailscale-ping'].includes(form.type)
 )
 
 const showPortField = computed(() => 
-  ['tcp', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius'].includes(form.type)
+  ['tcp', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius'].includes(form.type)
 )
 
 const showHttpSettings = computed(() => 
@@ -2236,6 +2258,11 @@ const handleSubmit = async (trial=false) => {
   }
 
   // gRPC specific
+  if (form.type === 'grpc') {
+    data.grpcServiceName = form.grpcServiceName.trim() || null
+    data.grpcEnableTls = form.grpcEnableTls === true
+    data.ignoreTls = form.grpcEnableTls === true && form.ignoreTls === true
+  }
   if (form.type === 'grpc-keyword') {
     data.grpcUrl = form.grpcUrl
     data.grpcServiceName = form.grpcServiceName

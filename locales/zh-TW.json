@@ -4851,5 +4851,16 @@
   "Server did not accept the WebSocket upgrade": "伺服器未接受 WebSocket 升級請求",
   "Server closed the WebSocket before replying": "伺服器在回覆前就關閉了 WebSocket",
   "WebSocket reply did not contain the expected text": "WebSocket 回覆未包含預期文字",
-  "TLS handshake failed": "TLS 握手失敗"
+  "TLS handshake failed": "TLS 握手失敗",
+  "gRPC health": "gRPC 健康檢查",
+  "Calls the standard grpc.health.v1.Health/Check method on the host and port. UP when the service reports SERVING. No .proto file is needed.": "對主機與連接埠呼叫標準的 grpc.health.v1.Health/Check 方法。當服務回報 SERVING 時視為 UP。不需要 .proto 檔案。",
+  "Service name (optional)": "服務名稱（選填）",
+  "Leave empty to check the overall server health.": "留空則檢查整體伺服器的健康狀態。",
+  "Use TLS": "使用 TLS",
+  "gRPC health check reports NOT_SERVING": "gRPC 健康檢查回報 NOT_SERVING",
+  "gRPC health check does not know this service name": "gRPC 健康檢查無法識別此服務名稱",
+  "Server does not implement the gRPC health check": "伺服器未實作 gRPC 健康檢查",
+  "gRPC server unavailable (connection or TLS failed)": "gRPC 伺服器無法使用（連線或 TLS 失敗）",
+  "gRPC call failed": "gRPC 呼叫失敗",
+  "gRPC service is serving (inverted check)": "gRPC 服務正在提供服務（反向檢查）"
 }

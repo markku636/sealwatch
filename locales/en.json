@@ -4809,5 +4809,16 @@
   "Server did not accept the WebSocket upgrade": "Server did not accept the WebSocket upgrade",
   "Server closed the WebSocket before replying": "Server closed the WebSocket before replying",
   "WebSocket reply did not contain the expected text": "WebSocket reply did not contain the expected text",
-  "TLS handshake failed": "TLS handshake failed"
+  "TLS handshake failed": "TLS handshake failed",
+  "gRPC health": "gRPC health",
+  "Calls the standard grpc.health.v1.Health/Check method on the host and port. UP when the service reports SERVING. No .proto file is needed.": "Calls the standard grpc.health.v1.Health/Check method on the host and port. UP when the service reports SERVING. No .proto file is needed.",
+  "Service name (optional)": "Service name (optional)",
+  "Leave empty to check the overall server health.": "Leave empty to check the overall server health.",
+  "Use TLS": "Use TLS",
+  "gRPC health check reports NOT_SERVING": "gRPC health check reports NOT_SERVING",
+  "gRPC health check does not know this service name": "gRPC health check does not know this service name",
+  "Server does not implement the gRPC health check": "Server does not implement the gRPC health check",
+  "gRPC server unavailable (connection or TLS failed)": "gRPC server unavailable (connection or TLS failed)",
+  "gRPC call failed": "gRPC call failed",
+  "gRPC service is serving (inverted check)": "gRPC service is serving (inverted check)"
 }

@@ -7,6 +7,7 @@ import { startMonitorJob } from '../../../services/monitor/scheduler'
 import { createMonitorSchema } from '../../../utils/monitor-input'
 import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/website-security-audit-checker'
 import { assertWebSocketInput } from '../../../services/monitor/checkers/websocket-checker'
+import { grpcHealthTarget } from '../../../services/monitor/checkers/grpc-health-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
 
 export default defineEventHandler(async (event) => {
@@ -52,7 +53,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (['tcp', 'ping', 'dns'].includes(data.type) && !data.hostname) {
+  if (['tcp', 'ping', 'dns', 'grpc'].includes(data.type) && !data.hostname) {
     throw createError({
       statusCode: 400,
       message: 'Hostname is required for this monitor type'
@@ -63,6 +64,10 @@ export default defineEventHandler(async (event) => {
 
   if (data.type === 'tcp' && !data.port) {
     throw createError({ statusCode: 400, message: 'Port is required for TCP monitors' })
+  }
+
+  if (data.type === 'grpc' && (!data.port || !grpcHealthTarget(data))) {
+    throw createError({ statusCode: 400, message: 'gRPC monitors need a port and a service name without spaces (up to 200 characters)' })
   }
 
   // Generate push token for push monitors

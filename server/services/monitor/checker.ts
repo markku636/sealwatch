@@ -32,6 +32,7 @@ import { checkWebsiteSecurityAudit } from './checkers/website-security-audit-che
 import { checkComposite } from './checkers/composite-checker'
 import { checkTcpPort } from './checkers/tcp-checker'
 import { checkWebSocket } from './checkers/websocket-checker'
+import { checkGrpcHealth } from './checkers/grpc-health-checker'
 import { checkDnsRecords } from './checkers/dns-checker'
 
 export interface CheckResult {
@@ -83,6 +84,9 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
 
       case 'websocket':
         return await checkWebSocket(monitor, startTime, signal)
+
+      case 'grpc':
+        return await checkGrpcHealth(monitor, startTime, signal)
       
       case 'ping':
         return await checkPing(monitor, startTime)

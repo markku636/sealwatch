@@ -9,7 +9,7 @@
 */ -}}
 {{- if .Values.application.enabled }}
 {{- $as := .Values.autoscaling }}
-{{- $scheduledTypes := "'http','keyword','json-query','elk','bruno','visual-diff','browser-flow','website-security-audit','site-audit','site-compare','security-scan','composite','tcp','dns','websocket'" }}
+{{- $scheduledTypes := "'http','keyword','json-query','elk','bruno','visual-diff','browser-flow','website-security-audit','site-audit','site-compare','security-scan','composite','tcp','dns','websocket','grpc'" }}
 {{- if $as.worker.enabled }}
 ---
 apiVersion: keda.sh/v1alpha1

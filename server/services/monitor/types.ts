@@ -334,6 +334,7 @@ export const monitorTypeList: Record<string, MonitorType> = {
   'port': tcpMonitorType,
   'dns': dnsMonitorType,
   'websocket': tcpMonitorType,
+  'grpc': tcpMonitorType,
   'mqtt': mqttMonitorType,
   'snmp': snmpMonitorType,
   'smtp': smtpMonitorType,

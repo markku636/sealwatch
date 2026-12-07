@@ -26,6 +26,7 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   ping: { label: 'Ping', icon: 'i-heroicons-wifi' },
   dns: { label: 'DNS', icon: 'i-heroicons-globe-americas' },
   websocket: { label: 'WebSocket', icon: 'i-heroicons-chat-bubble-left-right' },
+  grpc: { label: 'gRPC health', icon: 'i-heroicons-signal' },
   docker: { label: 'Docker', icon: 'i-heroicons-cube' },
   mongodb: { label: 'MongoDB', icon: 'i-heroicons-circle-stack' },
   mysql: { label: 'MySQL', icon: 'i-heroicons-circle-stack' },
