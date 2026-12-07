@@ -998,3 +998,4 @@ D9 延遲異常告警 ✅（Datadog anomaly monitor；沿用「延遲對比平�
   - worker 每 5 分鐘（與 SLO 同一輪）：最近 1 小時 UP 延遲中位數 vs 過去 7 天同時段中位數／MAD，robust z ≥ 3 且 ≥ 1.5 倍 → `latency-anomaly` 通知（outbox＋dedupe，每 3 小時一次）；分數型與 push 跳過。
   - 表單：回應時間門檻下方「同時段異常慢也告警」勾選；詳情頁「延遲對比平常」旁標示告警開／關。計算抽成 computeLatencyBaseline（API、MCP、告警共用）。
   - 測試：整合 1（基準＋最近一小時、開關、正常延遲、分數型、dedupe）。
+MCP ✅ 新增唯讀工具 `get_monitor_slo`（23 個工具）：SLO 摘要；找不到或他人工作區回工具錯誤。docs/MCP.md 更新。

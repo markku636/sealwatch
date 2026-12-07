@@ -73,7 +73,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 22)
+  assert.equal(tools.length, 23)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -112,7 +112,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'list_security_findings', 'get_compare_trend', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_monitor_slo', 'get_composite_children', 'get_autoscaling_status', 'list_security_findings', 'get_compare_trend', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -252,6 +252,13 @@ test('certificate, latency baseline and composite tools stay within the caller s
   const baseline = JSON.parse((await call(owner.key, 'get_latency_baseline', { id: monitorId })).content[0].text)
   assert.equal(baseline.data.status, 'insufficient')
   assert.equal((await call(stranger.key, 'get_latency_baseline', { id: monitorId })).isError, true)
+
+  // D6：SLO（沒設 → null；設了 → 摘要；別人的工作區看不到）
+  assert.equal(JSON.parse((await call(owner.key, 'get_monitor_slo', { id: monitorId })).content[0].text).data.slo, null)
+  await prisma.monitor.update({ where: { id: monitorId }, data: { sloTarget: 99.9, sloWindowDays: 30 } })
+  const slo = JSON.parse((await call(owner.key, 'get_monitor_slo', { id: monitorId })).content[0].text).data.slo
+  assert.equal(slo.budgetMs, 2_592_000)
+  assert.equal((await call(stranger.key, 'get_monitor_slo', { id: monitorId })).isError, true)
 
   const composite = await call(owner.key, 'get_composite_children', { id: monitorId })
   assert.equal(composite.isError, true)
