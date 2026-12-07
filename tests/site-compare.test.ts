@@ -137,3 +137,16 @@ test('C10：有監控的站帶 30 天可用率；沒有監控的站顯示「not 
   assert.deepEqual(rows.find(r => r.id === 'uptime-monitor')!.cells.map(c => c.text), ['A 首頁', 'B competitor', 'not monitored'])
   assert.equal(buildCompareMatrix([{ url: 'https://x.example' }, { url: 'https://y.example' }], 0).some(r => r.section === 'uptime'), false, 'no section when nothing is monitored')
 })
+
+test('C8：基準站落後處只列「基準最差、他站最佳」的列，依區段優先排序', async () => {
+  const { baselineGaps } = await import('../utils/site-compare')
+  const rows = buildCompareMatrix(sites, 0)
+  const gaps = baselineGaps(rows, 0)
+  assert.ok(gaps.length > 0)
+  assert.equal(gaps[0]!.rowId, 'audit-score')
+  assert.equal(gaps[0]!.yours, '80 (B)')
+  assert.equal(gaps[0]!.best, '95 (A)')
+  assert.equal(gaps[0]!.bestIndex, 1)
+  assert.ok(gaps.every(gap => rows.find(row => row.id === gap.rowId)!.direction !== 'none'))
+  assert.deepEqual(baselineGaps(rows, 1), [], 'the leader is never behind')
+})

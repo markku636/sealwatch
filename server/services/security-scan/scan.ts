@@ -6,6 +6,7 @@
 // 被動指紋的結果只陳述「看到什麼版本」，不聲稱未經驗證的 CVE；內建的小目錄才給 CVE 參考。
 
 import { buildAttackSurface, type SurfacePage } from './surface'
+import { cspHasFrameAncestors, evaluateCsp } from './csp'
 import { lookup, resolveMx, resolveTxt } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type {
@@ -163,11 +164,13 @@ function headerFindings(headers: Record<string, string>, isHttps: boolean, url: 
       location: { url }, evidence: { header }, cwe: ['CWE-693'], refs, tags: ['passive', 'header'],
     })
   }
-  missing('content-security-policy', 'Content-Security-Policy', 'medium', 'headers.csp.missing',
+  // 只有 Report-Only 時另報一筆（evaluateCsp），不再算成「缺少 CSP」
+  if (!lower['content-security-policy-report-only']) missing('content-security-policy', 'Content-Security-Policy', 'medium', 'headers.csp.missing',
     '加入以 default-src \'self\' 為基礎的 CSP，並逐步移除 unsafe-inline。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP'])
   missing('x-content-type-options', 'X-Content-Type-Options', 'low', 'headers.nosniff.missing',
     '設定 X-Content-Type-Options: nosniff，避免瀏覽器猜錯內容類型。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options'])
-  missing('x-frame-options', 'X-Frame-Options', 'medium', 'headers.frame.missing',
+  // CSP frame-ancestors 等同 X-Frame-Options（新瀏覽器以它為準），有就不報
+  if (!cspHasFrameAncestors(lower['content-security-policy'])) missing('x-frame-options', 'X-Frame-Options', 'medium', 'headers.frame.missing',
     '設定 X-Frame-Options: DENY 或 CSP frame-ancestors，避免 clickjacking。', ['https://owasp.org/www-community/attacks/Clickjacking'])
   missing('referrer-policy', 'Referrer-Policy', 'low', 'headers.referrer.missing',
     '設定 Referrer-Policy: strict-origin-when-cross-origin，減少 URL 資訊外洩。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy'])
@@ -184,12 +187,10 @@ function headerFindings(headers: Record<string, string>, isHttps: boolean, url: 
       location: { url }, evidence: { maxAge }, cwe: ['CWE-319'], refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security'], tags: ['passive', 'header'],
     })
   }
-  const csp = lower['content-security-policy']
-  if (csp && /script-src[^;]*'unsafe-inline'|script-src[^;]*\*/i.test(csp)) out.push({
-    rule: 'headers.csp.unsafe_inline', category: 'headers', severity: 'low',
-    title: 'CSP script-src 允許 unsafe-inline', detail: 'script-src 包含 unsafe-inline 或 *，對 XSS 的防護效果有限。',
-    recommendation: '改用 nonce／hash 或外部腳本，移除 unsafe-inline。',
-    location: { url }, evidence: { csp: clip(csp, 240) }, cwe: ['CWE-79'], refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP'], tags: ['passive', 'header'],
+  // CSP 品質（參考 Google CSP Evaluator）：nonce／hash、strict-dynamic 的瀏覽器行為都納入，避免誤報
+  for (const issue of evaluateCsp(lower['content-security-policy'], lower['content-security-policy-report-only'])) out.push({
+    ...issue, category: 'headers', location: { url },
+    refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP', 'https://csp-evaluator.withgoogle.com/'], tags: ['passive', 'header', 'csp'],
   })
   return out
 }

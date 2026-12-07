@@ -73,6 +73,10 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.equal(await canonical.locator('td.compare-best').count(), 1)
     assert.match(await table.locator('tr', {hasText:'Open Graph'}).innerText(), /1\/3[\s\S]*3\/3/)
 
+    // C8：基準站落後處
+    const gapsBox = page.getByTestId('compare-gaps')
+    assert.match(await gapsBox.innerText(), /Where mine\.example is behind/)
+    assert.match(await gapsBox.getByTestId('compare-gap').first().innerText(), /Website audit score: 70 \(C\) vs 95 \(A\) on rival\.example/)
     // C5：Lighthouse 式分類分數與頁面組成（sitespeed.io 式資源數）
     const perf = table.locator('tr', {hasText:'Performance'}).first()
     assert.match(await perf.locator('td.compare-best').innerText(), /92/)

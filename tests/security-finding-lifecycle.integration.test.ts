@@ -43,7 +43,10 @@ test('security finding lifecycle tracks, triages and shows findings', {timeout:1
 
     // 下一份報告沒有 cookie → 已解決；分流的那筆仍是已分流
     await syncFindingStates(prisma, monitor, {findings:[finding('headers.csp|/', 'high', 'CSP missing')]}, new Date())
-    assert.deepEqual((await list(owner)).counts, {open:0, resolved:1, triaged:1})
+    const afterFix = await list(owner)
+    assert.deepEqual(afterFix.counts, {open:0, resolved:1, triaged:1})
+    assert.equal(afterFix.stats.resolvedCount, 1)
+    assert.ok(afterFix.stats.mttrHours > 24, 'mean time to fix counts from first seen')
 
     // UI：已分流分頁看得到說明；改回未處理
     const context = await browser.newContext({viewport:{width:1280,height:1100}})

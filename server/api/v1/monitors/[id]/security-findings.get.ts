@@ -32,9 +32,14 @@ export default defineEventHandler(async event => {
   })
   const counts = { open: 0, resolved: 0, triaged: 0 }
   for (const item of items) counts[item.state as keyof typeof counts]++
+  // DefectDojo 式指標：未處理依嚴重度、已解決的平均修復時間（首次出現 → 解決）
+  const openBySeverity: Record<string, number> = {}
+  for (const item of items) if (item.state === 'open') openBySeverity[item.severity] = (openBySeverity[item.severity] ?? 0) + 1
+  const fixed = items.filter(item => item.state === 'resolved' && item.resolvedAt)
+  const mttrHours = fixed.length ? Math.round(fixed.reduce((sum, item) => sum + (item.resolvedAt!.getTime() - item.firstSeenAt.getTime()), 0) / fixed.length / 360_000) / 10 : null
   const filtered = items
     .filter(item => query.data.state === 'all' || item.state === query.data.state)
     .sort((a, b) => (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1) || (SEVERITY_ORDER[b.severity] ?? 0) - (SEVERITY_ORDER[a.severity] ?? 0))
     .slice(0, query.data.limit)
-  return { ok: true, data: filtered, counts }
+  return { ok: true, data: filtered, counts, stats: { openBySeverity, mttrHours, resolvedCount: fixed.length } }
 })

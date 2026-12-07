@@ -5,7 +5,7 @@
  * 和基準站不同的格子加琥珀色點。網站健檢與被動安全掃描都沿用既有 API 與其速率限制。
  */
 import {
-  buildCompareMatrix, compareCsv, normalizeCompareUrls, winsPerSite,
+  buildCompareMatrix, compareCsv, normalizeCompareUrls, winsPerSite, baselineGaps,
   COMPARE_MAX_SITES, COMPARE_MIN_SITES, type CompareRow, type CompareSite,
 } from '~/utils/site-compare'
 
@@ -22,6 +22,7 @@ const copied = ref(false)
 
 const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baselineIndex.value))
 const wins = computed(() => winsPerSite(rows.value, sites.value.length))
+const gaps = computed(() => baselineGaps(rows.value, baselineIndex.value))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
   { id: 'uptime', title: t('Monitoring history') },
@@ -182,6 +183,18 @@ function downloadCsv(): void {
         </div>
       </div>
 
+      <!-- C8：基準站落後的地方 -->
+      <div v-if="sites.length > 1" class="mt-4 p-3 rounded-lg compare-gaps" data-testid="compare-gaps">
+        <h3 class="text-sm font-semibold mb-1">{{ $t('Where {site} is behind', { site: hostOf(sites[baselineIndex]!.url) }) }}</h3>
+        <p v-if="!gaps.length" class="text-sm text-toned">{{ $t('Your baseline is not last in any compared row.') }}</p>
+        <ul v-else class="text-sm space-y-1">
+          <li v-for="gap in gaps" :key="gap.rowId" data-testid="compare-gap">
+            <span class="font-medium">{{ te(gap.label) ? $t(gap.label) : gap.label }}</span>:
+            {{ $t('{yours} vs {best} on {site}', { yours: te(gap.yours) ? $t(gap.yours) : gap.yours, best: te(gap.best) ? $t(gap.best) : gap.best, site: hostOf(sites[gap.bestIndex]!.url) }) }}
+          </li>
+        </ul>
+      </div>
+
       <!-- 對照表 -->
       <div class="overflow-x-auto mt-5">
         <table class="table compare-table" data-testid="site-compare-table">
@@ -214,6 +227,7 @@ function downloadCsv(): void {
 </template>
 
 <style scoped>
+.compare-gaps { border: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-error) 6%, transparent); }
 .small-btn { padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 32px; }
 .compare-card { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.75rem; background: var(--bg-secondary); min-width: 0; }
 .compare-card-baseline { border-color: var(--uk-primary); box-shadow: 0 0 0 1px var(--uk-primary) inset; }

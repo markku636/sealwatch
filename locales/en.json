@@ -4418,5 +4418,13 @@
   "{cross} of {total} scripts load from another origin; {missing} without Subresource Integrity.": "{cross} of {total} scripts load from another origin; {missing} without Subresource Integrity.",
   "{hosts} related hosts · {third} third-party domains · {forms} forms · {pages} pages analysed": "{hosts} related hosts · {third} third-party domains · {forms} forms · {pages} pages analysed",
   "Skipped lines {lines}: use \"name: value\" (prefix ~ to disable).": "Skipped lines {lines}: use \"name: value\" (prefix ~ to disable).",
-  "Skipped line {lines}: use \"name: value\" (prefix ~ to disable).": "Skipped line {lines}: use \"name: value\" (prefix ~ to disable)."
+  "Skipped line {lines}: use \"name: value\" (prefix ~ to disable).": "Skipped line {lines}: use \"name: value\" (prefix ~ to disable).",
+  "Skipped line(s) {lines}: use \"name: value\" (prefix ~ to disable).": "Skipped line(s) {lines}: use \"name: value\" (prefix ~ to disable).",
+  "Mean time to fix: {duration} ({count} resolved)": "Mean time to fix: {duration} ({count} resolved)",
+  "{count} open": "{count} open",
+  "{days} days": "{days} days",
+  "{hours} h": "{hours} h",
+  "Where {site} is behind": "Where {site} is behind",
+  "Your baseline is not last in any compared row.": "Your baseline is not last in any compared row.",
+  "{yours} vs {best} on {site}": "{yours} vs {best} on {site}"
 }

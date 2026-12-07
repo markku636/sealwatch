@@ -9,6 +9,12 @@
         </button>
       </div>
     </div>
+    <p v-if="stats && (stats.mttrHours !== null || Object.keys(stats.openBySeverity).length)" class="text-xs flex flex-wrap gap-3" data-testid="lifecycle-stats">
+      <span v-for="severity in ['critical', 'high', 'medium', 'low', 'info'].filter(s => stats!.openBySeverity[s])" :key="severity">
+        <span class="badge" :class="severityClass(severity)">{{ severity }}</span> {{ $t('{count} open', { count: stats.openBySeverity[severity] }) }}
+      </span>
+      <span v-if="stats.mttrHours !== null" class="text-secondary">{{ $t('Mean time to fix: {duration} ({count} resolved)', { duration: formatHours(stats.mttrHours), count: stats.resolvedCount }) }}</span>
+    </p>
     <p class="text-xs text-secondary">{{ $t('Each scheduled scan is matched against earlier ones: when a finding first appeared, whether it was fixed, and whether it came back. Accepted risks and false positives no longer fail the severity gate or trigger new-finding alerts; the score is unchanged.') }}</p>
     <p v-if="loading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
     <p v-else-if="!visible.length" class="text-sm text-secondary">{{ $t('No findings in this state.') }}</p>
@@ -96,6 +102,7 @@ const toast = useToast()
 
 const items = ref<LifecycleItem[]>([])
 const counts = ref<Record<string, number>>({})
+const stats = ref<{ openBySeverity: Record<string, number>; mttrHours: number | null; resolvedCount: number } | null>(null)
 const loading = ref(false)
 const state = ref<StateTab>('open')
 const saving = ref<number | null>(null)
@@ -115,6 +122,7 @@ async function load() {
     const res = await $fetch<any>(`/api/v1/monitors/${props.monitorId}/security-findings`, { query: { state: 'all', limit: 500 } })
     items.value = res?.data || []
     counts.value = res?.counts || {}
+    stats.value = res?.stats || null
   } catch {
     items.value = []
   } finally {
@@ -143,6 +151,9 @@ async function save(item: LifecycleItem, triage: string) {
   }
 }
 
+function formatHours(hours: number): string {
+  return hours < 48 ? t('{hours} h', { hours }) : t('{days} days', { days: Math.round(hours / 2.4) / 10 })
+}
 function formatDate(value: string | null): string {
   if (!value) return '—'
   try { return new Date(value).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) } catch { return value }

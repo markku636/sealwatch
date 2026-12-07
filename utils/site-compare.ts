@@ -248,6 +248,21 @@ export function technologyUnion(sites: CompareSite[]): string[] {
 }
 
 /** 每站領先列數（用於分數卡「勝出 N 項」）。 */
+/** C8：基準站落後的地方（DebugBear／GTmetrix 的「競品領先處」）：基準站那一格是最差、且有別站是最佳。 */
+export interface CompareGap { rowId: string; section: CompareRow['section']; label: string; yours: string; best: string; bestIndex: number }
+const GAP_PRIORITY: CompareRow['section'][] = ['summary', 'uptime', 'categories', 'security', 'composition', 'seo', 'audit', 'technology']
+export function baselineGaps(rows: CompareRow[], baselineIndex = 0, limit = 8): CompareGap[] {
+  const gaps: CompareGap[] = []
+  for (const row of rows) {
+    if (row.direction === 'none') continue
+    const mine = row.cells[baselineIndex]
+    const bestIndex = row.cells.findIndex((cell, index) => index !== baselineIndex && cell.isBest)
+    if (!mine?.isWorst || bestIndex < 0) continue
+    gaps.push({ rowId: row.id, section: row.section, label: row.label, yours: mine.text, best: row.cells[bestIndex]!.text, bestIndex })
+  }
+  return gaps.sort((a, b) => GAP_PRIORITY.indexOf(a.section) - GAP_PRIORITY.indexOf(b.section)).slice(0, limit)
+}
+
 export function winsPerSite(rows: CompareRow[], siteCount: number): number[] {
   const wins = new Array(siteCount).fill(0)
   for (const row of rows) row.cells.forEach((cell, index) => { if (cell.isBest) wins[index] += 1 })

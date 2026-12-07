@@ -4460,5 +4460,13 @@
   "{cross} of {total} scripts load from another origin; {missing} without Subresource Integrity.": "{total} 個指令碼中有 {cross} 個從其他來源載入；其中 {missing} 個未使用 Subresource Integrity (SRI)。",
   "{hosts} related hosts · {third} third-party domains · {forms} forms · {pages} pages analysed": "{hosts} 個相關主機 · {third} 個第三方網域 · {forms} 個表單 · 已分析 {pages} 個頁面",
   "Skipped lines {lines}: use \"name: value\" (prefix ~ to disable).": "已略過第 {lines} 行：請使用「name: value」格式（加上 ~ 前綴可停用）。",
-  "Skipped line {lines}: use \"name: value\" (prefix ~ to disable).": "已略過第 {lines} 行：請使用「name: value」格式（加上 ~ 前綴可停用）。"
+  "Skipped line {lines}: use \"name: value\" (prefix ~ to disable).": "已略過第 {lines} 行：請使用「name: value」格式（加上 ~ 前綴可停用）。",
+  "Skipped line(s) {lines}: use \"name: value\" (prefix ~ to disable).": "已略過第 {lines} 行：請使用「name: value」格式（加上 ~ 前綴可停用）。",
+  "Mean time to fix: {duration} ({count} resolved)": "平均修復時間：{duration}（已解決 {count} 個）",
+  "{count} open": "{count} 個未處理",
+  "{days} days": "{days} 天",
+  "{hours} h": "{hours} 小時",
+  "Where {site} is behind": "{site} 落後的地方",
+  "Your baseline is not last in any compared row.": "您的基準站在所有比較項目中都不是最後一名。",
+  "{yours} vs {best} on {site}": "{yours}，{site} 為 {best}"
 }
