@@ -941,3 +941,7 @@ i18n ✅ 網站健檢檢查摘要在地化：伺服器產生的摘要中英混�
   - 分頁：每頁 12／24／48／96／200 可選（記在瀏覽器，預設 24），顯示「第 N／M 頁 · 共 X 個監控」、第一頁／上一頁／下一頁；/monitors 頁同步。
   - 圖表期間改成分段按鈕；安全掃描「使用範例」改為 esim.226network.com。
   - 測試：新增 `dashboard-filters-browser`（類型完整、群組跨頁、類型篩選）；`scale-browser` 改驗每頁筆數與頁碼。
+
+收尾（19:25）✅ 全量整合 262 項：260 通過、0 失敗、2 略過（大量資料、繁中巡檢）。本日 47 個 commit，全部在 `iterate/uptime-20261122`（未合併 main、未部署）。
+  - 待部署（需在 v-terminal 主機）：`prisma migrate deploy`（4 個只新增的 migration：heartbeat_trace、security_finding_states、shared_snapshots、security_templates）→ build → 重啟。
+  - 待使用者決定：網站比較範例的對手（目前 airalo.com）；主動式掃描（S9）未做；實驗室量測子資源 DNS rebinding 的殘餘風險。
