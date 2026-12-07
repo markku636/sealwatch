@@ -193,7 +193,7 @@ function downloadCsv(): void {
     <p class="text-sm text-toned mb-3">{{ $t('Compare up to 5 sites side by side. Mark your own site as the baseline to see where competitors are ahead.') }}</p>
 
     <div class="space-y-2">
-      <div v-for="(_, index) in urls" :key="index" class="flex flex-wrap items-center gap-2">
+      <div v-for="(_, index) in urls" :key="index" class="flex items-center gap-2">
         <label class="flex items-center gap-1 text-sm whitespace-nowrap" :title="$t('Baseline (your site)')">
           <input v-model="baselineIndex" type="radio" name="compare-baseline" :value="index" :aria-label="$t('Use site {n} as baseline', { n: index + 1 })" />
           <span>{{ baselineIndex === index ? $t('Baseline') : $t('Site {n}', { n: index + 1 }) }}</span>
@@ -202,13 +202,13 @@ function downloadCsv(): void {
           :value="urls[index]"
           type="url"
           maxlength="8192"
-          class="input-field flex-1 min-w-[14rem]"
+          class="input-field flex-1 min-w-0"
           :aria-label="$t('Compare site {n}', { n: index + 1 })"
           :placeholder="index === 0 ? 'https://your-site.example' : 'https://competitor.example'"
           @input="setUrl(index, ($event.target as HTMLInputElement).value)"
           @keydown.enter.prevent="compare"
         />
-        <button v-if="urls.length > 2" type="button" class="btn btn-secondary small-btn" :aria-label="$t('Remove site {n}', { n: index + 1 })" @click="removeSite(index)">✕</button>
+        <button v-if="urls.length > 2" type="button" class="btn btn-secondary small-btn shrink-0" :aria-label="$t('Remove site {n}', { n: index + 1 })" @click="removeSite(index)">✕</button>
       </div>
     </div>
 
