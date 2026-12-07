@@ -4525,5 +4525,6 @@
   "Either site drops below the minimum score": "Either site drops below the minimum score",
   "Site A falls behind Site B (competitor benchmark)": "Site A falls behind Site B (competitor benchmark)",
   "UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.": "UP while Site A meets the minimum score and is not more than the allowed gap behind Site B. Site B scoring low never turns this monitor red.",
-  "Your site fell behind the compared site by more than the allowed margin": "Your site fell behind the compared site by more than the allowed margin"
+  "Your site fell behind the compared site by more than the allowed margin": "Your site fell behind the compared site by more than the allowed margin",
+  "minScore + categories, failOn, ignoreRules, alertOnNew and crawl (optional)": "minScore + categories, failOn, ignoreRules, alertOnNew and crawl (optional)"
 }

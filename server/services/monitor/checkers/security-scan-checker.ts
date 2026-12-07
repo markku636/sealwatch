@@ -28,10 +28,12 @@ export const securityScanConfigSchema = z.object({
   // P7-S11：出現「上一份報告沒有」的 high／critical 發現（或既有發現升級到這個等級）就 DOWN，即使分數還過門檻。
   // 預設關閉，不改變既有監控；第一份報告只當基準。
   alertOnNew: z.boolean().optional(),
+  // 排程也可同網域爬蟲（最多 10 頁，比手動掃描的 25 頁低，避免每天對目標站送太多請求）
+  crawl: z.object({ maxPages: z.number().int().min(2).max(10) }).strict().optional(),
 }).strict()
 
 export interface SecurityScanCheckDeps {
-  scan: (input: { url: string; categories?: Record<string, boolean | undefined> }, options?: { rules?: SecurityRule[] }) => Promise<SecurityScanReport>
+  scan: (input: { url: string; categories?: Record<string, boolean | undefined>; crawl?: { maxPages: number } }, options?: { rules?: SecurityRule[] }) => Promise<SecurityScanReport>
   saveReport?: (monitorId: number, report: SecurityScanReport) => Promise<void>
   /** 上一份已保存的報告（比對新發現用）；沒有就 null。 */
   loadPrevious?: (monitorId: number) => Promise<Pick<SecurityScanReport, 'findings'> | null>
@@ -110,7 +112,7 @@ export async function checkSecurityScan(
   try {
     // P7-S3：讀全部啟用規則（舊版只取前 100 筆）
     const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
-    const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}) }, { rules })
+    const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}), ...(config.crawl ? { crawl: config.crawl } : {}) }, { rules })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
     const scheduled = !monitor.includeTrialResponse && !!monitor.id
     let triaged = new Set<string>()

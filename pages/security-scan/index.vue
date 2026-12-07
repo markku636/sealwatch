@@ -1528,6 +1528,8 @@ async function schedule(): Promise<void> {
     const config = {
       url: url.value.trim(), minScore: clampedMinScore.value,
       categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
+      // 有勾爬蟲就一起排程（排程上限 10 頁）
+      ...(crawlEnabled.value ? { crawl: { maxPages: Math.min(10, Math.max(2, Number(crawlPages.value) || 10)) } } : {}),
     }
     let name = url.value.trim()
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }

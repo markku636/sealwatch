@@ -116,3 +116,14 @@ test('P7-S11: alertOnNew turns a new high/critical finding into DOWN, even with 
   assert.deepEqual(order, ['load', 'save'], 'previous is read before the new report is saved')
   assert.ok(loaded && saved)
 })
+
+test('排程掃描可帶同網域爬蟲（最多 10 頁）', async () => {
+  let seen: any
+  await checkSecurityScan({ url: 'https://example.com', body: JSON.stringify({ minScore: 60, crawl: { maxPages: 5 } }) }, Date.now(), undefined,
+    { scan: async input => { seen = input; return report(95) } })
+  assert.deepEqual(seen.crawl, { maxPages: 5 })
+  const tooMany = await checkSecurityScan({ url: 'https://example.com', body: JSON.stringify({ crawl: { maxPages: 11 } }) }, Date.now(), undefined, { scan: async () => report(95) })
+  assert.equal(tooMany.code, 'CONFIG_ERROR', 'scheduled crawls are capped at 10 pages')
+  await checkSecurityScan({ url: 'https://example.com', body: JSON.stringify({ minScore: 60 }) }, Date.now(), undefined, { scan: async input => { seen = input; return report(95) } })
+  assert.equal(seen.crawl, undefined, 'no crawl unless configured')
+})

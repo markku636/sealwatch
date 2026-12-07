@@ -1782,7 +1782,7 @@ const advancedExamples = computed<Record<string, string>>(() => ({
   'browser-flow': t('Declarative steps: goto → click → assertVisible'),
   'site-audit': t('minScore + checks (optional)'),
   'site-compare': t('Site A / Site B / minScore; UP only when both sites meet the threshold'),
-  'security-scan': t('minScore + categories, failOn, ignoreRules and alertOnNew (optional)'),
+  'security-scan': t('minScore + categories, failOn, ignoreRules, alertOnNew and crawl (optional)'),
 }))
 const advancedDefaults: Record<string, string> = {
   'browser-flow': JSON.stringify({ steps: [
@@ -1790,7 +1790,7 @@ const advancedDefaults: Record<string, string> = {
     { action: 'assertVisible', selector: 'body' },
   ] }, null, 2),
   'site-audit': JSON.stringify({ minScore: 60 }, null, 2),
-  'security-scan': JSON.stringify({ minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true }, null, 2),
+  'security-scan': JSON.stringify({ minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true, crawl: { maxPages: 5 } }, null, 2),
 }
 function loadAdvancedExample() {
   form.body = advancedDefaults[form.type] || '{}'

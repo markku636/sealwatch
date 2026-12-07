@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
+import {base,user,workspace,cleanup,prisma,type Identity,type Scope} from './helpers/http'
+import {hydrateMonitor} from '../server/utils/monitor-secrets'
 
 // P7-S1：安全掃描頁的同網域爬蟲選項——送出 crawl.maxPages、顯示爬到的頁面與跨頁合併的發現
 test('security scan page sends crawl options and shows crawled pages', {timeout:90000}, async () => {
@@ -56,6 +57,15 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     assert.match(await page.getByTestId('surface-third-party').filter({hasText:'fonts'}).innerText(), /fonts\.googleapis\.com[\s\S]*stylesheet/)
     assert.match(await page.getByTestId('surface-form').innerText(), /session[\s\S]*post[\s\S]*password/i)
     assert.match(await surface.innerText(), /1 of 3 scripts load from another origin; 1 without Subresource Integrity/)
+    // 排程時一起帶爬蟲設定（排程上限 10 頁）
+    await page.getByRole('button', {name:'Schedule', exact:true}).click()
+    let saved: any = null
+    for (let attempt = 0; attempt < 20 && !saved; attempt++) {
+      saved = await prisma.monitor.findFirst({where:{workspaceId:scope.workspaceId, type:'security-scan'}})
+      if (!saved) await page.waitForTimeout(250)
+    }
+    assert.ok(saved, 'schedule created a monitor')
+    assert.deepEqual(JSON.parse(hydrateMonitor(saved).body).crawl, {maxPages:5})
     // 沒勾就不送 crawl
     await page.getByTestId('crawl-enabled').uncheck()
     await page.locator('button.btn-primary[title="Ctrl/Cmd + Enter"]').click()
