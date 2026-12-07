@@ -89,8 +89,14 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
     browser = deps.launch ? await deps.launch() : await defaultLaunch(await pinnedResolverArgs(rawUrl))
     const results: LabMetrics[] = []
     // 每次用新的 context（冷快取、無 cookie），和第一次造訪的使用者一致
-    for (let run = 0; run < runs; run++) results.push(await measureOnce(browser, rawUrl, guard, device, deps, run === runs - 1 || runs === 1))
-    const pick = runs === 1 ? 0 : medianRunIndex(results.map(result => result.lcpMs))
+    // 多次量測時單次失敗（逾時等）不丟掉其他次；全部失敗才拋錯
+    let lastError: unknown = null
+    for (let run = 0; run < runs; run++) {
+      try { results.push(await measureOnce(browser, rawUrl, guard, device, deps, run === runs - 1 || runs === 1)) }
+      catch (error) { if (runs === 1) throw error; lastError = error }
+    }
+    if (!results.length) throw lastError ?? new Error('LAB_FAILED')
+    const pick = results.length === 1 ? 0 : medianRunIndex(results.map(result => result.lcpMs))
     const chosen = results[pick]!
     // 縮圖與 filmstrip 只在最後一次拍（省時間）；中位數那次沒有時借用最後一次的
     const screenshot = chosen.screenshot || results.find(result => result.screenshot)?.screenshot
@@ -98,7 +104,7 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
     return {
       ...chosen, ...(screenshot ? { screenshot } : {}), ...(filmstrip ? { filmstrip } : {}),
       ...(device === 'mobile' ? { device } : {}),
-      ...(runs > 1 ? { runs, runLcpMs: results.map(result => result.lcpMs) } : {}),
+      ...(runs > 1 ? { runs: results.length, runLcpMs: results.map(result => result.lcpMs) } : {}),
     }
   } finally {
     try { await browser?.close() } catch { /* 已關閉 */ }

@@ -209,3 +209,21 @@ test('DNS rebinding：主頁主機名稱解析一次後釘給 Chromium；IP 或�
   assert.deepEqual(await pinnedResolverArgs('https://shop.example/', (async () => { throw new Error('ENOTFOUND') }) as any), [])
   await assert.rejects(pinnedResolverArgs('https://shop.example/', (async () => [{ address: '169.254.169.254', family: 4 }]) as any), /DESTINATION_DENIED/, 'a rebinding answer at pin time is refused')
 })
+
+test('3 次量測中有一次失敗：用其餘成功的；全部失敗才拋錯', async () => {
+  let run = 0
+  const launch = async () => ({
+    newContext: async () => {
+      const current = run++
+      return { newPage: async () => ({ route: async () => {}, addInitScript: async () => {}, waitForTimeout: async () => {}, url: () => 'https://a.example/',
+        goto: async () => { if (current === 1) throw new Error('TIMEOUT') },
+        evaluate: async () => ({ lab: { lcp: current === 0 ? 3000 : 1000, cls: 0, longTasks: [] }, fcp: 1, dcl: 1, load: 1, navBytes: 1, resources: [] }), screenshot: async () => { throw new Error('x') } }), close: async () => {} }
+    },
+    close: async () => {},
+  })
+  const metrics = await measureLab('https://a.example/', { launch, settleMs: 0, guard: async () => {} }, { runs: 3 })
+  assert.equal(metrics.runs, 2)
+  assert.deepEqual(metrics.runLcpMs, [3000, 1000])
+  const broken = async () => ({ newContext: async () => ({ newPage: async () => ({ route: async () => {}, addInitScript: async () => {}, goto: async () => { throw new Error('TIMEOUT') } }), close: async () => {} }), close: async () => {} })
+  await assert.rejects(measureLab('https://a.example/', { launch: broken, settleMs: 0, guard: async () => {} }, { runs: 3 }), /TIMEOUT/)
+})
