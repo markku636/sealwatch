@@ -251,6 +251,7 @@ test('certificate, latency baseline and composite tools stay within the caller s
 
   const baseline = JSON.parse((await call(owner.key, 'get_latency_baseline', { id: monitorId })).content[0].text)
   assert.equal(baseline.data.status, 'insufficient')
+  assert.equal(baseline.data.phases.changed, null)
   assert.equal((await call(stranger.key, 'get_latency_baseline', { id: monitorId })).isError, true)
 
   // D6：SLO（沒設 → null；設了 → 摘要；別人的工作區看不到）

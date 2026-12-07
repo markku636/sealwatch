@@ -412,7 +412,7 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
     },
     {
       name: 'get_latency_baseline',
-      description: '某監控最近 1 小時的延遲中位數，對照過去 7 天相同 UTC 時段的平常值（robust z-score）。問「現在是不是比平常慢」時用；status 為 normal／elevated／insufficient。',
+      description: '某監控最近 1 小時的延遲中位數，對照過去 7 天相同 UTC 時段的平常值（robust z-score）。問「現在是不是比平常慢」時用；status 為 normal／elevated／insufficient。phases 是請求時間分段（dns／connect／tls／ttfb／download）最近 24 小時中位數對照前 6 天，changed 指出變慢最多的一段（例如 ttfb 變慢＝伺服器端）。',
       schema: z.object({ id: monitorId }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => latencyBaseline(scope, args.id),

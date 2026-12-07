@@ -1001,3 +1001,9 @@ D9 延遲異常告警 ✅（Datadog anomaly monitor；沿用「延遲對比平�
 MCP ✅ 新增唯讀工具 `get_monitor_slo`（23 個工具）：SLO 摘要；找不到或他人工作區回工具錯誤。docs/MCP.md 更新。
 驗證（06:45）✅ 全量整合 267 項：265 通過、0 失敗、2 略過。
 部署腳本 ✅ 上線後比對線上 `/_nuxt/builds/latest.json` 的 build ID 與這次打包的一致（只看 200 分不出新舊版）；上線後的失敗訊息改成「新版本已同步，請看 Pod 狀態」。
+部署腳本 ✅ 本機完整演練（06:36）：假 MCP（存 values 狀態、在同步等待時真的從腳本的檔案伺服器下載並驗 SHA）＋假 kubectl＋本機網站。loader 下載 221 MB、SHA 與大小都對；三段同步依序完成；最後 values 的 sourceUrl 清空、load 關閉、attempt 遞增；線上 build ID 比對通過。`DEPLOY_SITES` 可覆寫上線後要檢查的網址。
+D5 延伸 請求時間分段 ✅（Datadog API test Timings）：心跳早已記 timing，但監控頁只有滑鼠提示。
+  - `latency-baseline` API（REST 與 MCP `get_latency_baseline`）多回 `phases`：最近 24 小時各段（DNS／連線／TLS／TTFB／下載）中位數 vs 前 6 天；SQL percentile_cont，重用連線的 null 略過；不新增路由、不改資料表。
+  - `shared/request-phases.ts`：指出增加最多的一段（≥1.5 倍且多 20 ms；樣本 24h ≥3、基準 ≥20），平常 0 ms 的段以 1 ms 為比例下限。
+  - 監控頁「延遲對比平常」下方：分段比例條＋各段「平常 N ms」，變慢的段標黃並給排查方向（TTFB → 應用程式／資料庫／上游；TLS → 憑證鏈／OCSP；…）。沒有 timing 的監控不顯示。
+  - 測試：unit 2；整合 1（API 中位數、DOWN 與 8 天前資料排除、重用連線、提示、無資料隱藏）；MCP 19/19。桌機與手機截圖確認。

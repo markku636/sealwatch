@@ -4820,5 +4820,14 @@
   "Alerts off": "警示已關閉",
   "Alerts on": "警示已開啟",
   "Also alert when it is unusually slow for this time of day": "在此時段回應異常緩慢時也發出警示",
-  "Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours.": "將最近一小時與過去 7 天同時段的回應時間相比。每 3 小時最多發出一次警示。"
+  "Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours.": "將最近一小時與過去 7 天同時段的回應時間相比。每 3 小時最多發出一次警示。",
+  "Median of each phase over the last 24 hours, compared with the previous 6 days (healthy checks only).": "各階段過去 24 小時的中位數，與前 6 天比較（僅計入正常的檢查）。",
+  "Request timing (24h median)": "請求耗時（24 小時中位數）",
+  "usual {ms} ms": "平常 {ms} ms",
+  "{phase} is {ratio}× slower than usual (+{delta} ms).": "{phase} 比平常慢 {ratio} 倍（多 {delta} ms）。",
+  "Check the DNS provider or the resolver.": "請檢查 DNS 供應商或解析器。",
+  "Look at the network path or the server connection backlog.": "請檢查網路路徑或伺服器的連線佇列。",
+  "Look at the TLS handshake: certificate chain, OCSP or server CPU.": "請檢查 TLS 交握：憑證鏈、OCSP 或伺服器 CPU。",
+  "The server takes longer to answer: application, database or upstream.": "伺服器回應變慢：請檢查應用程式、資料庫或上游服務。",
+  "The response got larger or bandwidth dropped.": "回應變大，或頻寬下降。"
 }

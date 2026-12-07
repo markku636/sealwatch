@@ -577,6 +577,22 @@
           <span v-else class="text-emerald-500">{{ $t('Normal ({recent} ms vs {usual} ms)', { recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
           <span class="ml-2 text-xs text-secondary" data-testid="latency-anomaly-state">· {{ monitor?.latencyAnomalyAlert ? $t('Alerts on') : $t('Alerts off') }}</span>
         </p>
+        <div v-if="requestPhases && requestPhases.recent.samples > 0 && !isScoreMonitor" class="mt-3" data-testid="request-phases" :data-changed="requestPhases.changed?.phase || ''">
+          <p class="text-sm font-medium" :title="$t('Median of each phase over the last 24 hours, compared with the previous 6 days (healthy checks only).')">{{ $t('Request timing (24h median)') }}</p>
+          <div class="mt-1 flex h-3 w-full overflow-hidden rounded bg-gray-100 dark:bg-gray-800" role="img" :aria-label="phaseRows.map(row => `${row.label} ${row.recent ?? '—'} ms`).join(', ')">
+            <div v-for="row in phaseRows" v-show="row.pct > 0" :key="row.phase" :class="row.color" :style="{ width: `${row.pct}%` }" :title="`${row.label} ${row.recent} ms`" />
+          </div>
+          <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <li v-for="row in phaseRows" :key="row.phase" :data-phase="row.phase" :class="requestPhases.changed?.phase === row.phase ? 'font-medium text-amber-500' : 'text-secondary'">
+              <span class="mr-1 inline-block h-2 w-2 rounded-sm" :class="row.color" aria-hidden="true" />{{ row.label }} {{ row.recent ?? '—' }}<template v-if="row.recent !== null"> ms</template>
+              <span v-if="row.usual !== null" class="opacity-75"> ({{ $t('usual {ms} ms', { ms: row.usual }) }})</span>
+            </li>
+          </ul>
+          <p v-if="requestPhases.changed" class="mt-1 text-xs text-amber-500" data-testid="request-phase-hint">
+            {{ $t('{phase} is {ratio}× slower than usual (+{delta} ms).', { phase: phaseLabel(requestPhases.changed.phase), ratio: requestPhases.changed.ratio, delta: requestPhases.changed.deltaMs }) }}
+            {{ $t(PHASE_HINTS[requestPhases.changed.phase]) }}
+          </p>
+        </div>
         <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
           <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
           <div class="overflow-x-auto mt-2">
@@ -951,6 +967,30 @@ function downloadInvestigation(): void {
 const showVisualPanel = computed(() => ['visual-diff', 'browser-flow', 'site-compare'].includes(monitor.value?.type))
 // site-audit / site-compare 的心跳 ping 是 0–100 分數，不是毫秒。
 const latencyBaseline = ref<import('#shared/latency-baseline').LatencyBaselineResult | null>(null)
+// 請求時間分段（24 小時中位數 vs 前 6 天），跟 latency-baseline 同一支 API 回來
+const requestPhases = ref<import('#shared/request-phases').RequestPhaseSummary | null>(null)
+const PHASE_COLORS: Record<string, string> = { dns: 'bg-sky-400', connect: 'bg-indigo-400', tls: 'bg-violet-400', ttfb: 'bg-amber-400', download: 'bg-emerald-400' }
+const PHASE_HINTS: Record<string, string> = {
+  dns: 'Check the DNS provider or the resolver.',
+  connect: 'Look at the network path or the server connection backlog.',
+  tls: 'Look at the TLS handshake: certificate chain, OCSP or server CPU.',
+  ttfb: 'The server takes longer to answer: application, database or upstream.',
+  download: 'The response got larger or bandwidth dropped.',
+}
+function phaseLabel(phase: string): string {
+  return phase === 'dns' ? 'DNS' : phase === 'tls' ? 'TLS' : phase === 'ttfb' ? 'TTFB' : phase === 'connect' ? t('Connect') : t('Download')
+}
+const phaseRows = computed(() => {
+  const summary = requestPhases.value
+  if (!summary) return []
+  const phases = ['dns', 'connect', 'tls', 'ttfb', 'download'] as const
+  const total = phases.reduce((sum, phase) => sum + (summary.recent[phase] ?? 0), 0)
+  return phases.map(phase => ({
+    phase, label: phaseLabel(phase), color: PHASE_COLORS[phase],
+    recent: summary.recent[phase], usual: summary.baseline.samples > 0 ? summary.baseline[phase] : null,
+    pct: total > 0 ? Math.round(((summary.recent[phase] ?? 0) / total) * 1000) / 10 : 0,
+  }))
+})
 const isScoreMonitor = computed(() => ['website-security-audit', 'site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
 // Website Security audit（合併類型）：設定裡哪一半啟用就顯示哪一半的報告
 const wsaConfig = computed<any>(() => {
@@ -1613,8 +1653,12 @@ async function loadPingSeries() {
     if (latest()) pingSeries.value = result?.data || []
     // D9：延遲對比平常（失敗就不顯示，不影響圖表）
     if (latest() && !isScoreMonitor.value) {
-      try { latencyBaseline.value = (await $fetch<any>(`/api/v1/monitors/${monitorId.value}/latency-baseline`, { signal }))?.data ?? null }
-      catch { latencyBaseline.value = null }
+      try {
+        const data = (await $fetch<any>(`/api/v1/monitors/${monitorId.value}/latency-baseline`, { signal }))?.data ?? null
+        latencyBaseline.value = data
+        requestPhases.value = data?.phases ?? null
+      }
+      catch { latencyBaseline.value = null; requestPhases.value = null }
     }
   } catch (e: any) {
     if (latest()) chartError.value = signal.aborted ? '' : (e?.data?.message || t('Unable to load response data'))
