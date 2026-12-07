@@ -8,6 +8,7 @@ import {
   buildCompareMatrix, compareCsv, normalizeCompareUrls,
   COMPARE_MAX_SITES, COMPARE_MIN_SITES, type CompareRow, type CompareSite,
 } from '~/utils/site-compare'
+import { localizeCompareCell } from '~/utils/audit-summary'
 
 const urls = defineModel<string[]>('urls', { default: () => ['', ''] })
 const { t, te } = (useI18n as any)()
@@ -131,7 +132,8 @@ async function trackDaily(): Promise<void> {
 }
 
 async function copyComparison(): Promise<void> {
-  const text = rows.value.map(row => `${row.label}: ${row.cells.map((cell, i) => `${hostOf(sites.value[i]!.url)} ${cell.text}`).join(' | ')}`).join('\n')
+  // 複製出來的文字跟畫面一樣翻譯過（CSV 維持原始值，方便程式處理）
+  const text = rows.value.map(row => `${te(row.label) ? t(row.label) : row.label}: ${row.cells.map((cell, i) => `${hostOf(sites.value[i]!.url)} ${localizeCompareCell(row.section, cell.text, t, te)}`).join(' | ')}`).join('\n')
   try { await navigator.clipboard.writeText(text); copied.value = true; setTimeout(() => { copied.value = false }, 1500) } catch { /* 剪貼簿不可用時忽略 */ }
 }
 

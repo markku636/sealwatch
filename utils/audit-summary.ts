@@ -82,3 +82,12 @@ export function localizeAuditSummary(summary: string | null | undefined, t: Tran
   }
   return text
 }
+
+/** 網站比較表格子的顯示文字：健檢列是「狀態 · 摘要」兩段分別翻譯，其他有翻譯 key 的就翻。 */
+export function localizeCompareCell(section: string, text: string, t: Translate, te: (key: string) => boolean): string {
+  if (section === 'audit') {
+    const match = /^(pass|warn|fail|skip) · ([\s\S]*)$/.exec(text)
+    if (match) return `${({ pass: t('PASS'), warn: t('WARN'), fail: t('FAIL'), skip: t('N/A') } as Record<string, string>)[match[1]!]} · ${localizeAuditSummary(match[2], t)}`
+  }
+  return te(text) ? t(text) : text
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 網站比較結果（分數卡、基準站落後處、對照表）；比較頁與公開分享頁共用。 */
-import { localizeAuditSummary } from '~/utils/audit-summary'
+import { localizeCompareCell } from '~/utils/audit-summary'
 import { buildCompareMatrix, winsPerSite, baselineGaps, type CompareRow, type CompareSite } from '~/utils/site-compare'
 
 const props = defineProps<{ sites: CompareSite[]; baselineIndex: number }>()
@@ -32,14 +32,7 @@ function cellClass(cell: CompareRow['cells'][number]): string {
   return ''
 }
 
-// 健檢檢查列的格子是「狀態 · 摘要」：兩段分別翻譯
-function cellText(row: CompareRow, text: string): string {
-  if (row.section === 'audit') {
-    const match = /^(pass|warn|fail|skip) · ([\s\S]*)$/.exec(text)
-    if (match) return `${({ pass: t('PASS'), warn: t('WARN'), fail: t('FAIL'), skip: t('N/A') } as Record<string, string>)[match[1]!]} · ${localizeAuditSummary(match[2], t)}`
-  }
-  return te(text) ? t(text) : text
-}
+function cellText(row: CompareRow, text: string): string { return localizeCompareCell(row.section, text, t, te) }
 function hostOf(url: string): string { try { return new URL(url).host } catch { return url } }
 </script>
 

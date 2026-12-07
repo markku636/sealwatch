@@ -27,3 +27,11 @@ test('健檢證據行在地化：robots／sitemap／TLS 等常見格式', () => 
   assert.equal(localizeAuditSummary('robots.txt 禁止爬取 /shop——搜尋引擎不會收錄這一頁', t), '<robots.txt disallows [/shop]; search engines will not index this page>')
   assert.equal(localizeAuditSummary('缺少或異常：title', t), '<Missing or invalid: [title]>')
 })
+
+test('比較表格子：健檢列兩段翻譯、其他格子有 key 才翻', async () => {
+  const { localizeCompareCell } = await import('../utils/audit-summary')
+  const te = (key: string) => key === 'missing'
+  assert.equal(localizeCompareCell('audit', 'warn · Missing 1: CSP', t, te), '<WARN> · <Missing [1]: [CSP]>')
+  assert.equal(localizeCompareCell('seo', 'missing', t, te), '<missing>')
+  assert.equal(localizeCompareCell('seo', '52 chars', t, te), '52 chars')
+})
