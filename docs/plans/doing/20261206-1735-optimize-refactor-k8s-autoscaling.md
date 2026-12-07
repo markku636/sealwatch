@@ -887,3 +887,4 @@ i18n ✅ 繁中畫面巡檢（今天新功能，用真量測資料截圖）
 C3+ ✅ 網站比對：安全標頭逐項並排（參考 securityheaders.com）
   - 從健檢 `headers` 檢查的摘要解析每站 HSTS／CSP／X-Content-Type-Options／X-Frame-Options／Referrer-Policy／Permissions-Policy 有沒有（不另送請求；http 網址不比 HSTS），每個標頭一列、有者為佳，也會進「基準站落後處」。安全區塊標題改為「安全標頭與發現」。
   - 驗證：unit（解析、http 略過 HSTS、沒有檢查就不出列）、比對頁與分享頁瀏覽器測試。
+  - 補（S11）：排程掃描的「發現生命週期」未解決項目也能複製成 issue／開 issue（內文附首次／最後出現與次數；專案網址與掃描頁共用）；順帶修正該表與統計列的嚴重度徽章未翻譯。

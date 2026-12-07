@@ -69,6 +69,15 @@ test('security finding lifecycle tracks, triages and shows findings', {timeout:1
     await panel.getByRole('button', {name:'Reopen'}).click()
     await panel.getByTestId('lifecycle-tab-open').click()
     await panel.getByTestId('lifecycle-row').first().waitFor()
+    // 嚴重度徽章翻譯；S11：未解決的發現可複製成 issue（含首次／最後出現）
+    assert.match(await panel.getByTestId('lifecycle-row').first().locator('.badge').first().innerText(), /^(Critical|High|Medium|Low|Info)$/)
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: base})
+    const row = panel.getByTestId('lifecycle-row').first()
+    await row.locator('details summary').click()
+    await row.getByTestId('finding-copy-issue').click()
+    await row.getByTestId('finding-copy-issue').getByText('Copied').waitFor()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(copied, /^# \[[A-Z]+\] [\s\S]*First seen [\s\S]*seen \d+ times\./)
     // 接受風險：表單要求說明
     await panel.getByTestId('lifecycle-accept').click()
     await panel.getByTestId('lifecycle-note').fill('Tracked in SEC-42')

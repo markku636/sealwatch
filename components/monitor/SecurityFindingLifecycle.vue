@@ -11,7 +11,7 @@
     </div>
     <p v-if="stats && (stats.mttrHours !== null || Object.keys(stats.openBySeverity).length)" class="text-xs flex flex-wrap gap-3" data-testid="lifecycle-stats">
       <span v-for="severity in ['critical', 'high', 'medium', 'low', 'info'].filter(s => stats!.openBySeverity[s])" :key="severity">
-        <span class="badge" :class="severityClass(severity)">{{ severity }}</span> {{ $t('{count} open', { count: stats.openBySeverity[severity] }) }}
+        <span class="badge" :class="severityClass(severity)">{{ sevLabel(severity) }}</span> {{ $t('{count} open', { count: stats.openBySeverity[severity] }) }}
       </span>
       <span v-if="stats.mttrHours !== null" class="text-secondary">{{ $t('Mean time to fix: {duration} ({count} resolved)', { duration: formatHours(stats.mttrHours), count: stats.resolvedCount }) }}</span>
     </p>
@@ -33,10 +33,15 @@
         <tbody>
           <template v-for="item in visible" :key="item.id">
             <tr data-testid="lifecycle-row">
-              <td><span class="badge" :class="severityClass(item.severity)">{{ item.severity }}</span></td>
+              <td><span class="badge" :class="severityClass(item.severity)">{{ sevLabel(item.severity) }}</span></td>
               <td>
                 <div class="font-medium">{{ findingTitle(item) }}</div>
                 <div class="text-xs text-tertiary font-mono break-all">{{ item.rule }}</div>
+                <details v-if="item.state !== 'resolved'" class="text-xs mt-1">
+                  <summary class="cursor-pointer text-toned">{{ $t('Open issue') }}…</summary>
+                  <SecurityScanFindingIssueActions :finding="issueOf(item)" :repo-url="issueRepo" @need-repo="needRepo = true" />
+                  <p v-if="needRepo && !issueRepo" class="text-tertiary mt-1">{{ $t('Set your GitHub or GitLab project URL first') }} — {{ $t('Security scan') }}</p>
+                </details>
               </td>
               <td class="whitespace-nowrap">{{ formatDate(item.firstSeenAt) }}</td>
               <td class="whitespace-nowrap">
@@ -98,7 +103,22 @@ type StateTab = 'open' | 'resolved' | 'triaged' | 'all'
 
 const props = defineProps<{ monitorId: number | string; canEdit: boolean; refreshKey?: string }>()
 const { t, locale } = (useI18n as any)()
-const { findingTitle } = useFindingText()
+const { findingTitle, findingDetail, findingRecommendation } = useFindingText()
+function sevLabel(severity: string): string {
+  const labels: Record<string, string> = { critical: t('Critical'), high: t('High'), medium: t('Medium'), low: t('Low'), info: t('Info') }
+  return labels[severity] || severity
+}
+// S11：排程掃描的發現也能開工單；專案網址與安全掃描頁共用（同一個瀏覽器設定）
+const issueRepo = ref('')
+const needRepo = ref(false)
+onMounted(() => { try { issueRepo.value = localStorage.getItem('sealwatch.issueRepo') || '' } catch { /* 不能用 storage */ } })
+function issueOf(item: LifecycleItem) {
+  const base = { rule: item.rule, title: item.title, detail: '', recommendation: '' }
+  const seen = t('First seen {first}; last seen {last}; seen {count} times.', { first: formatDate(item.firstSeenAt), last: formatDate(item.lastSeenAt), count: item.occurrences })
+  const detail = findingDetail(base)
+  return { title: findingTitle(base), detail: detail ? `${detail}\n\n${seen}` : seen, recommendation: findingRecommendation(base), severity: item.severity,
+    category: item.category, location: {}, cwe: [], refs: [], key: item.key }
+}
 const toast = useToast()
 
 const items = ref<LifecycleItem[]>([])

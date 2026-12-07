@@ -4694,5 +4694,6 @@
   "X-Content-Type-Options header": "X-Content-Type-Options 標頭",
   "X-Frame-Options header": "X-Frame-Options 標頭",
   "Referrer-Policy header": "Referrer-Policy 標頭",
-  "Permissions-Policy header": "Permissions-Policy 標頭"
+  "Permissions-Policy header": "Permissions-Policy 標頭",
+  "First seen {first}; last seen {last}; seen {count} times.": "首次發現於 {first}；最後發現於 {last}；共發現 {count} 次。"
 }

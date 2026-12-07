@@ -4652,5 +4652,6 @@
   "X-Content-Type-Options header": "X-Content-Type-Options header",
   "X-Frame-Options header": "X-Frame-Options header",
   "Referrer-Policy header": "Referrer-Policy header",
-  "Permissions-Policy header": "Permissions-Policy header"
+  "Permissions-Policy header": "Permissions-Policy header",
+  "First seen {first}; last seen {last}; seen {count} times.": "First seen {first}; last seen {last}; seen {count} times."
 }
