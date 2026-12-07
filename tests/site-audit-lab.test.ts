@@ -82,3 +82,53 @@ test('Lighthouse 式效能分數：中位數 0.5、p10 0.9；缺指標回 null',
   assert.ok(labScore({ fcpMs: 4000, lcpMs: 8000, tbtMs: 2000, cls: 0.6 })! <= 5)
   assert.equal(labScore({ fcpMs: 500, lcpMs: null, tbtMs: 0, cls: 0 }), null)
 })
+
+test('C2：手機曲線比桌機寬鬆；3 次取 LCP 中位數那一次的完整數據', async () => {
+  const { labScore, medianRunIndex } = await import('../shared/lab-metrics')
+  const sample = { fcpMs: 2000, lcpMs: 3000, tbtMs: 300, cls: 0.05 }
+  assert.ok(labScore(sample, 'mobile')! > labScore(sample, 'desktop')!, 'same numbers score higher on mobile curves')
+  assert.equal(medianRunIndex([3000, 1000, 2000]), 2)
+  assert.equal(medianRunIndex([null, 1500, 900]), 1, 'a run without LCP ranks last')
+  assert.equal(medianRunIndex([1200]), 0)
+
+  // 三次量測：LCP 3000／1000／2000 → 取第三次（2000）；縮圖只在最後一次拍
+  const lcps = [3000, 1000, 2000]
+  let run = 0, contexts = 0
+  const options: any[] = []
+  const launch = async () => ({
+    newContext: async (opts: any) => {
+      options.push(opts); contexts++
+      const lcp = lcps[run++]
+      return {
+        newPage: async () => ({
+          route: async () => {}, addInitScript: async () => {}, goto: async () => {}, waitForTimeout: async () => {},
+          url: () => 'https://shop.example/',
+          evaluate: async () => ({ lab: { lcp, cls: 0, longTasks: [] }, fcp: 500, dcl: 600, load: 900, navBytes: 1000, resources: [] }),
+          screenshot: async () => { throw new Error('no screenshot in test') },
+        }),
+        close: async () => {},
+      }
+    },
+    close: async () => {},
+  })
+  const metrics = await measureLab('https://shop.example/', { launch, settleMs: 0, guard: async () => {} }, { device: 'mobile', runs: 3 })
+  assert.equal(contexts, 3, 'each run gets a fresh context (cold cache)')
+  assert.equal(metrics.lcpMs, 2000)
+  assert.equal(metrics.device, 'mobile'); assert.equal(metrics.runs, 3)
+  assert.deepEqual(metrics.runLcpMs, [3000, 1000, 2000])
+  assert.equal(options[0].isMobile, true); assert.equal(options[0].viewport.width, 412)
+  assert.equal(metrics.score, labScore({ fcpMs: 500, lcpMs: 2000, tbtMs: 0, cls: 0 }, 'mobile'))
+  // 桌機單次：沒有 device／runs 欄位（與舊結果相容）
+  run = 0
+  const single = await measureLab('https://shop.example/', { launch, settleMs: 0, guard: async () => {} })
+  assert.equal(single.device, undefined); assert.equal(single.runs, undefined)
+})
+
+test('C2：比對表加「量測條件」列', () => {
+  const lab = (extra: any) => ({ score: 80, lcpMs: 1000, fcpMs: 500, cls: 0, tbtMs: 0, requests: 1, transferBytes: 1, thirdPartyBytes: 0, ...extra })
+  const rows = buildCompareMatrix([
+    { url: 'https://a.example', audit: { score: 90, grade: 'A', durationMs: 1, checks: [], lab: lab({ device: 'mobile', runs: 3 }) } },
+    { url: 'https://b.example', audit: { score: 90, grade: 'A', durationMs: 1, checks: [], lab: lab({}) } },
+  ] as any, 0)
+  assert.deepEqual(rows.find(r => r.id === 'lab-conditions')!.cells.map(c => c.text), ['Mobile, median of 3 runs', 'Desktop'])
+})

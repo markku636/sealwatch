@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { TLSInfo } from '../monitor/checkers/tls-checker'
 import { checkCrawlability, type CrawlabilityInfo } from './crawlability'
-import type { LabMetrics } from '../../../shared/lab-metrics'
+import type { LabMetrics, LabOptions } from '../../../shared/lab-metrics'
 import { executeHttpRequest, isForbiddenAddress, HttpCheckError, type HttpTiming } from '../monitor/checkers/http-request'
 
 export type AuditStatus = 'pass' | 'warn' | 'fail' | 'skip'
@@ -52,8 +52,8 @@ export interface AuditInput {
   linkLimit?: number
   /** 預期 HTTP 狀態碼（例如 API 預期 404）；未提供時用 2xx 判定。 */
   expectedStatus?: number
-  /** L1：另外用 headless Chromium 量 LCP／CLS／TBT（慢，只在單站／比對時開）。 */
-  lab?: boolean
+  /** L1：另外用 headless Chromium 量 LCP／CLS／TBT（慢，只在單站／比對時開）。C2：可指定手機與 3 次取中位數。 */
+  lab?: boolean | LabOptions
 }
 export interface AuditFetchResult {
   status: number
@@ -66,7 +66,7 @@ export interface AuditFetchResult {
   timing?: HttpTiming
 }
 export type AuditFetcher = (url: string, method: 'GET' | 'HEAD') => Promise<AuditFetchResult>
-export interface AuditDeps { fetcher?: AuditFetcher; lookupFn?: typeof lookup; lab?: (url: string) => Promise<LabMetrics> }
+export interface AuditDeps { fetcher?: AuditFetcher; lookupFn?: typeof lookup; lab?: (url: string, options?: LabOptions) => Promise<LabMetrics> }
 
 const SECURITY_HEADERS = [
   ['strict-transport-security', 'HSTS'],
@@ -369,7 +369,8 @@ export async function runSiteAudit(input: AuditInput, deps: AuditDeps = {}): Pro
   // L1：真瀏覽器量測（選填；失敗不影響其他結果）
   let lab: LabMetrics | undefined, labError: string | undefined
   if (input.lab && page && page.status > 0 && page.status < 500) {
-    try { lab = await (deps.lab || (await import('./lab')).measureLab)(page.finalUrl) }
+    const labOptions: LabOptions = typeof input.lab === 'object' ? input.lab : {}
+    try { lab = deps.lab ? await deps.lab(page.finalUrl, labOptions) : await (await import('./lab')).measureLab(page.finalUrl, {}, labOptions) }
     catch (error) { labError = errorSummary(error).slice(0, 120) }
   }
 

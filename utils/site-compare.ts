@@ -22,7 +22,7 @@ export interface CompareAudit {
   insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
   /** C5：資源組成（只數 HTML 標籤）。 */
   /** L1：真瀏覽器量測（選填）。 */
-  lab?: { score?: number | null; screenshot?: string; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
+  lab?: { score?: number | null; screenshot?: string; device?: 'desktop' | 'mobile'; runs?: number; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
   labError?: string
   composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }
@@ -162,6 +162,13 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     const lab = (id: string, label: string, pick: (m: NonNullable<CompareAudit['lab']>) => { text: string; value: number | null }) =>
       rows.push(makeRow(`lab-${id}`, 'lab', label, 'lower', sites.map(s => s.audit?.lab ? pick(s.audit.lab) : { text: s.audit?.labError ? 'error' : '—', value: null }), baseline))
     const ms = (value: number | null) => value == null ? { text: '—', value: null } : { text: value >= 1000 ? `${Math.round(value / 100) / 10} s` : `${value} ms`, value }
+    // C2：量測條件（裝置、次數）一列，讓手機與桌機的數字不會被誤讀成同一條件
+    rows.push(makeRow('lab-conditions', 'lab', 'Measured on', 'none', sites.map(s => {
+      const m = s.audit?.lab
+      if (!m) return { text: s.audit?.labError ? 'error' : '—', value: null }
+      const device = m.device === 'mobile' ? 'Mobile' : 'Desktop'
+      return { text: m.runs === 3 ? `${device}, median of 3 runs` : device, value: null }
+    }), baseline))
     rows.push(makeRow('lab-score', 'lab', 'Lab performance score', 'higher', sites.map(s => { const value = s.audit?.lab?.score ?? null; return value == null ? { text: s.audit?.labError ? 'error' : '—', value: null } : { text: String(value), value } }), baseline))
     lab('lcp', 'Largest Contentful Paint', m => ms(m.lcpMs))
     lab('cls', 'Cumulative Layout Shift', m => m.cls == null ? { text: '—', value: null } : { text: String(m.cls), value: m.cls })

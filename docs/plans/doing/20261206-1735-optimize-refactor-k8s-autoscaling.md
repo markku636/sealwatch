@@ -842,3 +842,9 @@ S6 ✅ 偵測模板（Nuclei 相容的安全子集） ⚠️ 資料庫異動（�
   - 內建入門模板：`server/services/security-scan/starter-templates.ts` 8 個（SVN entries、wp-config 備份、.htpasswd、sftp-config.json、crossdomain.xml 萬用字元、ELMAH、OpenAPI 規格、缺 security.txt），都比對回應內容、不與固定路徑探測重複；面板「加入內建入門模板」＝`POST /api/v1/security-templates` body `{"starter": true}`（同 id 已存在就更新、保留啟用狀態，仍受 200 個上限）。
   - 踩坑：另開 `/security-templates/starter` 路由會讓 Nitro typed routes 推導超過 TS 深度上限（TS2589，報在無關的 `$fetch` 呼叫上），所以併進既有 POST；面板改成清單重新載入完才顯示成功訊息（原本訊息先出現、測試與使用者都會看到舊清單）。
   - 全量：整合 254／257 → 修正後受影響檔案重跑全綠；unit 577／578（只剩需外網的 EPSS）。
+
+C2 ✅ 真瀏覽器量測：手機模式＋3 次取中位數（參考 PageSpeed Insights mobile、WebPageTest median run）
+  - `lab` 參數可為 `{device: 'desktop'|'mobile', runs: 1|3}`（`true` 仍＝桌機一次）。手機＝412px 視窗、Moto G Power UA、CDP 4 倍 CPU 降速＋slow 4G（150 ms RTT、1.6 Mbps）；分數用 Lighthouse 手機版曲線（`labScore(lab, device)`）。
+  - 3 次各用新 context（冷快取），回傳 LCP 中位數那一次的完整數據（不混不同次的指標）＋`runLcpMs`；縮圖只在最後一次拍。
+  - 比對頁：勾「真瀏覽器量測」後可選裝置與次數；比對表 lab 區塊新增「量測條件」列；指標卡顯示「手機 · 3 次中位數 · LCP 範圍」。
+  - 驗證：unit（曲線、中位數挑選、每次新 context、手機參數）、真 Chromium（手機 3 次、網路降速使 FCP 變慢）、比對頁瀏覽器測試（送出 mobile×3、條件列）。

@@ -4633,5 +4633,17 @@
   "{count} templates": "{count} 個模板",
   "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.": "請依照模板說明確認並修復此問題；若不適用，請在發現生命週期中將其標記為誤報。",
   "Add starter templates": "加入內建入門模板",
-  "Added {added} of {total} starter templates.": "已加入 {added} 個內建入門模板（共 {total} 個）。"
+  "Added {added} of {total} starter templates.": "已加入 {added} 個內建入門模板（共 {total} 個）。",
+  "Desktop": "桌面版",
+  "Mobile": "行動版",
+  "Mobile (4× CPU, slow 4G)": "行動版（4× CPU 降速、慢速 4G）",
+  "Runs per site": "每個網站的測量次數",
+  "1 run": "1 次測量",
+  "Median of 3 runs": "3 次測量的中位數",
+  "Measured on": "測量裝置",
+  "Desktop, median of 3 runs": "桌面版，3 次測量的中位數",
+  "Mobile, median of 3 runs": "行動版，3 次測量的中位數",
+  "Lighthouse-style performance score (mobile curves, without Speed Index)": "Lighthouse 風格效能分數（行動版曲線，不含 Speed Index）",
+  "LCP {min}–{max}": "LCP {min}–{max}",
+  "median of {runs} runs": "{runs} 次測量的中位數"
 }

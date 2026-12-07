@@ -15,7 +15,15 @@ export interface LabMetrics {
   score?: number | null
   /** C4：首屏縮圖（480px 寬 JPEG data URL；拍不到就沒有）。 */
   screenshot?: string
+  /** C2：量測裝置（舊結果沒有＝桌機）。手機＝412px 視窗、4 倍 CPU 降速、Lighthouse 的 slow 4G。 */
+  device?: LabDevice
+  /** C2：跑了幾次（取 LCP 中位數那一次的完整數據；1 次時沒有這兩個欄位）。 */
+  runs?: number
+  /** 各次的 LCP（ms），讓使用者看到量測的變異。 */
+  runLcpMs?: Array<number | null>
 }
+export type LabDevice = 'desktop' | 'mobile'
+export interface LabOptions { device?: LabDevice; runs?: 1 | 3 }
 export type LabRating = 'good' | 'needs-improvement' | 'poor'
 
 /** web.dev 的門檻（TBT 用 Lighthouse 桌面版的分界）。 */
@@ -27,9 +35,12 @@ export function rateLab(metric: keyof typeof LAB_THRESHOLDS, value: number | nul
 }
 
 
-// Lighthouse（桌面版）效能分數：各指標用 log-normal 曲線換成 0–1，再加權。
+// Lighthouse 效能分數：各指標用 log-normal 曲線換成 0–1，再加權（桌機與手機的曲線不同，與 Lighthouse 10 一致）。
 // 沒有 Speed Index，權重按比例重新分配（FCP 10、LCP 25、TBT 30、CLS 25 → 除以 90）。
-const CURVES = { fcpMs: { p10: 934, median: 1600 }, lcpMs: { p10: 1200, median: 2400 }, tbtMs: { p10: 150, median: 350 }, cls: { p10: 0.1, median: 0.25 } } as const
+const CURVES = {
+  desktop: { fcpMs: { p10: 934, median: 1600 }, lcpMs: { p10: 1200, median: 2400 }, tbtMs: { p10: 150, median: 350 }, cls: { p10: 0.1, median: 0.25 } },
+  mobile: { fcpMs: { p10: 1800, median: 3000 }, lcpMs: { p10: 2500, median: 4000 }, tbtMs: { p10: 200, median: 600 }, cls: { p10: 0.1, median: 0.25 } },
+} as const
 const WEIGHTS = { fcpMs: 10, lcpMs: 25, tbtMs: 30, cls: 25 } as const
 
 function erfc(x: number): number {
@@ -39,20 +50,26 @@ function erfc(x: number): number {
   return x >= 0 ? r : 2 - r
 }
 /** 單一指標的 Lighthouse 分數（0–1）：中位數得 0.5、p10 得 0.9。 */
-export function metricScore(metric: keyof typeof CURVES, value: number): number {
-  const { p10, median } = CURVES[metric]
+export function metricScore(metric: keyof typeof WEIGHTS, value: number, device: LabDevice = 'desktop'): number {
+  const { p10, median } = CURVES[device][metric]
   if (value <= 0) return 1
   const sigma = Math.log(median / p10) / 1.2815516  // Φ⁻¹(0.9)
   const standard = Math.log(value / median) / sigma
   return Math.max(0, Math.min(1, erfc(standard / Math.SQRT2) / 2))
 }
 /** 0–100；缺任何一個指標就回 null。 */
-export function labScore(lab: Pick<LabMetrics, 'fcpMs' | 'lcpMs' | 'tbtMs' | 'cls'>): number | null {
+export function labScore(lab: Pick<LabMetrics, 'fcpMs' | 'lcpMs' | 'tbtMs' | 'cls'>, device: LabDevice = 'desktop'): number | null {
   let sum = 0, weight = 0
   for (const metric of Object.keys(WEIGHTS) as Array<keyof typeof WEIGHTS>) {
     const value = lab[metric]
     if (value == null) return null
-    sum += metricScore(metric, value) * WEIGHTS[metric]; weight += WEIGHTS[metric]
+    sum += metricScore(metric, value, device) * WEIGHTS[metric]; weight += WEIGHTS[metric]
   }
   return Math.round(sum / weight * 100)
+}
+
+/** C2：多次量測取「LCP 中位數」那一次（WebPageTest 的 median run 作法：整次的數據一起取，不混不同次的指標）。 */
+export function medianRunIndex(lcps: Array<number | null>): number {
+  const ranked = lcps.map((value, index) => ({ value: value ?? Number.POSITIVE_INFINITY, index })).sort((a, b) => a.value - b.value || a.index - b.index)
+  return ranked[Math.floor((ranked.length - 1) / 2)]!.index
 }

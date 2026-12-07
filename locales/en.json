@@ -4591,5 +4591,17 @@
   "{count} templates": "{count} templates",
   "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.": "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.",
   "Add starter templates": "Add starter templates",
-  "Added {added} of {total} starter templates.": "Added {added} of {total} starter templates."
+  "Added {added} of {total} starter templates.": "Added {added} of {total} starter templates.",
+  "Desktop": "Desktop",
+  "Mobile": "Mobile",
+  "Mobile (4× CPU, slow 4G)": "Mobile (4× CPU, slow 4G)",
+  "Runs per site": "Runs per site",
+  "1 run": "1 run",
+  "Median of 3 runs": "Median of 3 runs",
+  "Measured on": "Measured on",
+  "Desktop, median of 3 runs": "Desktop, median of 3 runs",
+  "Mobile, median of 3 runs": "Mobile, median of 3 runs",
+  "Lighthouse-style performance score (mobile curves, without Speed Index)": "Lighthouse-style performance score (mobile curves, without Speed Index)",
+  "LCP {min}–{max}": "LCP {min}–{max}",
+  "median of {runs} runs": "median of {runs} runs"
 }

@@ -15,6 +15,9 @@ const { t, te } = (useI18n as any)()
 const baselineIndex = ref(0)
 const includeSecurity = ref(true)
 const includeLab = ref(false)
+// C2：手機／桌機、1 次或 3 次取中位數（參考 PageSpeed Insights、WebPageTest）
+const labDevice = ref<'desktop' | 'mobile'>('desktop')
+const labRuns = ref<1 | 3>(1)
 const running = ref(false)
 const progress = ref({ done: 0, total: 0 })
 const sites = ref<CompareSite[]>([])
@@ -74,7 +77,7 @@ async function compare(): Promise<void> {
     // C10：已在監控中的站補上近 30 天可用率（只讀 rollup；失敗就不顯示這一段）
     const uptimeRequest = $fetch<{ data: any[] }>('/api/v1/site-compare/uptime', { method: 'POST', body: { urls: normalized.urls } }).then(r => r.data).catch(() => [] as any[])
     const [audits, scans] = await Promise.all([
-      runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/site-audit', { method: 'POST', body: { url, ...(includeLab.value ? { lab: true } : {}) } }).then(r => r.data)),
+      runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/site-audit', { method: 'POST', body: { url, ...(includeLab.value ? { lab: { device: labDevice.value, runs: labRuns.value } } : {}) } }).then(r => r.data)),
       includeSecurity.value
         ? runLimited(normalized.urls, 2, url => $fetch<{ data: any }>('/api/v1/security-scan', { method: 'POST', body: { url } }).then(r => r.data))
         : Promise.resolve([] as any[]),
@@ -178,6 +181,16 @@ function downloadCsv(): void {
       <label class="flex items-center gap-2 text-sm" :title="$t('Loads each page once in headless Chromium to measure LCP, CLS and TBT. Slower — about 5–15 seconds per site.')">
         <input v-model="includeLab" type="checkbox" data-testid="compare-lab" /> {{ $t('Measure Core Web Vitals in a real browser') }}
       </label>
+      <template v-if="includeLab">
+        <CommonAppNativeSelect v-model="labDevice" class="select-field w-auto" data-testid="compare-lab-device" :aria-label="$t('Device')">
+          <option value="desktop">{{ $t('Desktop') }}</option>
+          <option value="mobile">{{ $t('Mobile (4× CPU, slow 4G)') }}</option>
+        </CommonAppNativeSelect>
+        <CommonAppNativeSelect v-model.number="labRuns" class="select-field w-auto" data-testid="compare-lab-runs" :aria-label="$t('Runs per site')">
+          <option :value="1">{{ $t('1 run') }}</option>
+          <option :value="3">{{ $t('Median of 3 runs') }}</option>
+        </CommonAppNativeSelect>
+      </template>
       <button type="button" class="btn btn-primary" :disabled="running || filledCount < 2" data-testid="site-compare-run" @click="compare">
         {{ running ? $t('Comparing… {done}/{total}', progress) : $t('Compare') }}
       </button>

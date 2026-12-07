@@ -33,15 +33,15 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
       if (route.request().method() === 'POST' && (url.pathname === '/api/v1/site-audit' || url.pathname === '/api/v1/security-scan')) {
         const posted = JSON.parse(route.request().postData() || '{}')
         const target = String(posted.url || '')
-        if (url.pathname === '/api/v1/site-audit') labRequested.push(posted.lab === true)
+        if (url.pathname === '/api/v1/site-audit') labRequested.push(posted.lab?.device === 'mobile' && posted.lab?.runs === 3)
         const isAudit = url.pathname === '/api/v1/site-audit'
         if (target.includes('broken')) return route.fulfill({status:504, contentType:'application/json', body:JSON.stringify({message:'Target timed out'})})
         const body = target.includes('mine')
           ? (isAudit ? audit(70, 'C', 'warn') : scan(66, 'C', [{category:'headers',severity:'medium'},{category:'cookies',severity:'high'}], ['Nuxt']))
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
         if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
-          ? {score:38, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
-          : {score:96, screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
+          ? {score:38, device:'mobile', runs:3, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
+          : {score:96, device:'mobile', runs:3, screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -57,6 +57,9 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     await compare.getByRole('button', {name:/Add site/}).click()
     await compare.getByRole('textbox', {name:/site 3/i}).fill('https://broken.example')
     await compare.getByTestId('compare-lab').check()
+    // C2：手機、3 次取中位數
+    await compare.getByTestId('compare-lab-device').selectOption('mobile')
+    await compare.getByTestId('compare-lab-runs').selectOption('3')
     await page.getByTestId('site-compare-run').click()
     const table = page.getByTestId('site-compare-table')
     await table.waitFor()
@@ -81,7 +84,8 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.match(await table.locator('tr', {hasText:'Open Graph'}).innerText(), /1\/3[\s\S]*3\/3/)
 
     // L1：真瀏覽器量測
-    assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site')
+    assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site, on mobile with 3 runs')
+    assert.match(await table.locator('tr', {hasText:'Measured on'}).innerText(), /Mobile, median of 3 runs[\s\S]*Mobile, median of 3 runs/)
     assert.equal(await page.getByTestId('compare-screenshot').count(), 1, 'only sites with a thumbnail show one')
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
