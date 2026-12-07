@@ -22,6 +22,16 @@ export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
     detail: 'The domain has MX records but the _dmarc subdomain has no v=DMARC1 TXT record, so receivers cannot apply a policy to spoofed mail.',
     recommendation: 'Publish SPF and DKIM first, then roll out DMARC gradually, starting with p=none.',
   },
+  'dns.mta_sts.missing': {
+    title: 'No MTA-STS policy',
+    detail: 'The _mta-sts subdomain has no v=STSv1 TXT record, so mail sent to this domain can be downgraded to an unencrypted or unauthenticated connection.',
+    recommendation: 'Publish an _mta-sts TXT record and serve the policy at https://mta-sts.<domain>/.well-known/mta-sts.txt (start with mode: testing).',
+  },
+  'dns.tls_rpt.missing': {
+    title: 'No TLS-RPT record',
+    detail: 'The _smtp._tls subdomain has no v=TLSRPTv1 TXT record, so other mail servers cannot report TLS delivery failures to you.',
+    recommendation: 'Publish an _smtp._tls TXT record (for example v=TLSRPTv1; rua=mailto:tls-reports@<domain>) alongside MTA-STS.',
+  },
   'dns.caa.missing': {
     title: 'No CAA record',
     detail: 'Neither the host nor its parent domains publish a CAA record, so any public certificate authority may issue certificates for it.',

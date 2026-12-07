@@ -89,7 +89,7 @@ export async function dnsFindings(
   if (!dmarc) findings.push({
     rule: 'dns.dmarc.missing', category: 'dns', severity: 'medium',
     title: '未發現 DMARC 記錄', detail: `_dmarc.${host} 沒有 v=DMARC1 TXT 記錄。`,
-    recommendation: '先發布 SPF／DKIM，再逐步启用 DMARC（p=none 起步）。',
+    recommendation: '先發布 SPF／DKIM，再逐步啟用 DMARC（p=none 起步）。',
     location: { url, host }, evidence: { host }, cwe: [],
     refs: ['https://datatracker.ietf.org/doc/html/rfc7489'], tags: ['passive', 'dns'],
   })
@@ -100,6 +100,24 @@ export async function dnsFindings(
     recommendation: '確認報告中的合法寄件來源都通過後，逐步改為 p=quarantine，再到 p=reject。',
     location: { url, host }, evidence: { host, dmarc: dmarc.slice(0, 240) }, cwe: [],
     refs: ['https://datatracker.ietf.org/doc/html/rfc7489#section-6.3'], tags: ['passive', 'dns'],
+  })
+  // MTA-STS（RFC 8461）與 TLS-RPT（RFC 8460）：要求寄給本網域的信走驗證過的 TLS，並回報失敗（參考 Hardenize、MXToolbox）。
+  // 只查 TXT，不抓 https://mta-sts.<host>/.well-known/mta-sts.txt（那是另一個主機，被動掃描不額外送請求）。
+  const mtaSts = (await txt(`_mta-sts.${host}`)).find(value => /^v=STSv1\b/i.test(value))
+  if (!mtaSts) findings.push({
+    rule: 'dns.mta_sts.missing', category: 'dns', severity: 'info',
+    title: '沒有 MTA-STS', detail: `_mta-sts.${host} 沒有 v=STSv1 TXT 記錄：寄到這個網域的信可能被降級成未加密或未驗證的連線。`,
+    recommendation: '發布 _mta-sts TXT 記錄，並在 https://mta-sts.<網域>/.well-known/mta-sts.txt 提供政策（先 mode: testing）。',
+    location: { url, host }, evidence: { host }, cwe: ['CWE-319'],
+    refs: ['https://datatracker.ietf.org/doc/html/rfc8461'], tags: ['passive', 'dns'],
+  })
+  const tlsRpt = (await txt(`_smtp._tls.${host}`)).find(value => /^v=TLSRPTv1\b/i.test(value))
+  if (!tlsRpt) findings.push({
+    rule: 'dns.tls_rpt.missing', category: 'dns', severity: 'info',
+    title: '沒有 TLS-RPT', detail: `_smtp._tls.${host} 沒有 v=TLSRPTv1 TXT 記錄：其他郵件伺服器遇到 TLS 問題時無法回報給你。`,
+    recommendation: '發布 _smtp._tls TXT 記錄（例如 v=TLSRPTv1; rua=mailto:tls-reports@<網域>），與 MTA-STS 一起使用。',
+    location: { url, host }, evidence: { host }, cwe: [],
+    refs: ['https://datatracker.ietf.org/doc/html/rfc8460'], tags: ['passive', 'dns'],
   })
   return { findings, warnings }
 }

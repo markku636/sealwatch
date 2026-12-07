@@ -888,3 +888,7 @@ C3+ ✅ 網站比對：安全標頭逐項並排（參考 securityheaders.com）
   - 從健檢 `headers` 檢查的摘要解析每站 HSTS／CSP／X-Content-Type-Options／X-Frame-Options／Referrer-Policy／Permissions-Policy 有沒有（不另送請求；http 網址不比 HSTS），每個標頭一列、有者為佳，也會進「基準站落後處」。安全區塊標題改為「安全標頭與發現」。
   - 驗證：unit（解析、http 略過 HSTS、沒有檢查就不出列）、比對頁與分享頁瀏覽器測試。
   - 補（S11）：排程掃描的「發現生命週期」未解決項目也能複製成 issue／開 issue（內文附首次／最後出現與次數；專案網址與掃描頁共用）；順帶修正該表與統計列的嚴重度徽章未翻譯。
+
+S7+ ✅ DNS 郵件傳輸安全：MTA-STS 與 TLS-RPT（參考 Hardenize、MXToolbox）
+  - 有 MX 的網域才查：`_mta-sts` 沒有 `v=STSv1` TXT → `dns.mta_sts.missing`（info，CWE-319，RFC 8461）；`_smtp._tls` 沒有 `v=TLSRPTv1` → `dns.tls_rpt.missing`（info，RFC 8460）。只查 TXT，不抓 mta-sts 子網域的政策檔（另一個主機，被動掃描不額外送請求）。英文規則文字同步；修正 DMARC 建議裡的簡體字「启」。
+  - 驗證：unit（缺少／版本標記錯誤／都有／沒有 MX 不查）。

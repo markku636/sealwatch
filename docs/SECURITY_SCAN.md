@@ -33,7 +33,7 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 | `headers` | 缺少 CSP／X-Frame-Options（有 CSP `frame-ancestors` 就不報）／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短；CSP 品質（參考 Google CSP Evaluator：`unsafe-inline`〔有 nonce／hash 不報〕、`unsafe-eval`、過寬來源、JSONP 跳板主機、`object-src`、`base-uri`、只有 Report-Only）；跨網域 `<script>` 缺 Subresource Integrity | info–medium |
 | `cookies` | 工作階段 cookie 缺少 Secure／HttpOnly／SameSite | medium–high |
 | `tls` | 憑證過期／即將過期、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding） | high–critical |
-| `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報）、SPF `+all`／沒有 all／多筆 SPF、DMARC `p=none`；CAA（沿父網域往上查，RFC 8659） | info–high |
+| `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報）、SPF `+all`／沒有 all／多筆 SPF、DMARC `p=none`；有 MX 但沒有 MTA-STS（`_mta-sts` TXT，RFC 8461）或 TLS-RPT（`_smtp._tls` TXT，RFC 8460）；CAA（沿父網域往上查，RFC 8659） | info–high |
 | `fingerprint` | `Server`／`X-Powered-By` 等版本揭露、舊版 jQuery（CVE-2020-11022／11023） | info–high |
 | `redirect` | HTTPS 降級至 HTTP、過長的重新導向鏈 | info–high |
 | `exposure` | 固定路徑回 200 且非 HTML（active_light 限定） | high |
