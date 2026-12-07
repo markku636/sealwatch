@@ -41,7 +41,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
         if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
           ? {score:38, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
-          : {score:96, lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
+          : {score:96, screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -82,6 +82,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
 
     // L1：真瀏覽器量測
     assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site')
+    assert.equal(await page.getByTestId('compare-screenshot').count(), 1, 'only sites with a thumbnail show one')
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
     // C8：基準站落後處

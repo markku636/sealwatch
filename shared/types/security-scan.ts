@@ -91,6 +91,8 @@ export interface SecurityScanReport {
   }
   /** S5：攻擊面摘要（舊報告沒有）。 */
   surface?: AttackSurface
+  /** S8：這份報告是帶登入憑證掃的（不含憑證本身）。 */
+  authenticated?: boolean
 }
 
 export interface SecurityScanInput {
@@ -103,6 +105,8 @@ export interface SecurityScanInput {
   maxProbes?: number
   /** P7-S1：同網域被動爬蟲；maxPages 含起始頁（2–25，預設 10）。不給就只掃單頁。 */
   crawl?: { maxPages?: number }
+  /** S8：登入後掃描（伺服器端從環境機密解出的值；只附加在同 origin 的請求，不會出現在報告裡）。 */
+  auth?: { header: 'authorization' | 'cookie'; value: string }
 }
 
 /** 漏洞規則可由使用者維護；source/sourceUrl 顯示在規則清單與掃描報告，便於追溯。 */

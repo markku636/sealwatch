@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {base,user,workspace,cleanup,prisma,type Identity,type Scope} from './helpers/http'
+import {base,user,workspace,cleanup,prisma,request,data,type Identity,type Scope} from './helpers/http'
 import {hydrateMonitor} from '../server/utils/monitor-secrets'
 
 // P7-S1：安全掃描頁的同網域爬蟲選項——送出 crawl.maxPages、顯示爬到的頁面與跨頁合併的發現
@@ -22,7 +22,7 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
     await page.route('**/api/v1/security-scan', async route => {
       sent = route.request().postDataJSON()
       await route.fulfill({status:200, contentType:'application/json', body:JSON.stringify({ok:true, data:{url:'https://shop.example/', finalUrl:'https://shop.example/', host:'shop.example', profile:'passive',
-        checkedAt:new Date().toISOString(), durationMs:900, score:82, grade:'B', riskLevel:'medium', findings:[finding, {...finding, key:'headers.csp.missing|https://shop.example/|', rule:'headers.csp.missing', category:'headers', title:'缺少 Content-Security-Policy', detail:'回應沒有 Content-Security-Policy 標頭。', recommendation:'加入 CSP', evidence:{header:'content-security-policy'}}],
+        checkedAt:new Date().toISOString(), durationMs:900, score:82, grade:'B', riskLevel:'medium', authenticated:true, findings:[finding, {...finding, key:'headers.csp.missing|https://shop.example/|', rule:'headers.csp.missing', category:'headers', title:'缺少 Content-Security-Policy', detail:'回應沒有 Content-Security-Policy 標頭。', recommendation:'加入 CSP', evidence:{header:'content-security-policy'}}],
         fingerprint:{status:200,title:'Shop',server:null,technologies:[],finalUrl:'https://shop.example/',redirects:0}, warnings:[], limits:{maxProbes:6,probesUsed:0,maxFindings:100},
         crawl:{maxPages:5, pagesCrawled:4, robotsFound:true, timedOut:false, skipped:{robots:2,error:0,nonHtml:1}, pages:[
           {url:'https://shop.example/', depth:0, status:200, findings:null}, {url:'https://shop.example/login', depth:1, status:200, findings:1},
@@ -32,14 +32,20 @@ test('security scan page sends crawl options and shows crawled pages', {timeout:
           forms:[{page:'https://shop.example/login', action:'https://shop.example/session', method:'post', password:true, fileUpload:false, crossSite:false}],
           scripts:{external:3, crossOrigin:1, withoutIntegrity:['https://www.googletagmanager.com/gtm.js']}}}})})
     })
+    await data(await request(`/api/v1/workspaces/${scope.workspaceId}/environments/${scope.environmentId}`, 'PUT', identity, scope, {secrets:{SESSION_COOKIE:'sid=x'}}))
     await page.goto(`${base}/security-scan`, {waitUntil:'networkidle'})
     await page.getByRole('textbox', {name:'Target URL'}).fill('https://shop.example/')
     await page.getByTestId('crawl-enabled').check()
     await page.getByTestId('crawl-pages').fill('5')
+    await page.getByTestId('auth-enabled').check()
+    await page.getByTestId('auth-secret').locator('option', {hasText:'SESSION_COOKIE'}).waitFor({state:'attached'})
+    await page.getByTestId('auth-secret').selectOption('SESSION_COOKIE')
     await page.waitForFunction(() => !(document.querySelector('button.btn-primary[title="Ctrl/Cmd + Enter"]') as HTMLButtonElement)?.disabled)
     await page.locator('button.btn-primary[title="Ctrl/Cmd + Enter"]').click()
     await page.getByTestId('crawl-summary').waitFor()
     assert.deepEqual(sent.crawl, {maxPages:5})
+    assert.deepEqual(sent.auth, {header:'cookie', secret:'SESSION_COOKIE'}, 'only the secret name is sent, never its value')
+    await page.getByTestId('report-authenticated').waitFor()
     assert.equal(await page.getByTestId('crawl-page').count(), 4)
     assert.match(await page.getByTestId('crawl-summary').innerText(), /Pages scanned: 4 of up to 5/)
     assert.match(await page.getByTestId('crawl-summary').innerText(), /robots\.txt found · skipped 2 by robots, 1 non-HTML, 0 errors/)

@@ -35,6 +35,8 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
       <!-- 分數卡 -->
       <div class="grid gap-3 mt-5" :style="{ gridTemplateColumns: `repeat(${Math.min(sites.length, 5)}, minmax(0, 1fr))` }" data-testid="site-compare-cards">
         <div v-for="(site, index) in sites" :key="site.url" class="compare-card" :class="{ 'compare-card-baseline': index === baselineIndex }">
+          <img v-if="site.audit?.lab?.screenshot?.startsWith('data:image/jpeg;base64,')" :src="site.audit.lab.screenshot" :alt="$t('Screenshot of {site}', { site: hostOf(site.url) })"
+            class="compare-shot" loading="lazy" data-testid="compare-screenshot" />
           <div class="flex items-center gap-2 min-w-0">
             <span class="truncate font-medium" :title="site.url">{{ hostOf(site.url) }}</span>
             <span v-if="index === baselineIndex" class="compare-badge">{{ $t('Baseline') }}</span>
@@ -90,6 +92,7 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
 </template>
 
 <style scoped>
+.compare-shot { display: block; width: 100%; aspect-ratio: 1350 / 940; object-fit: cover; object-position: top; border-radius: 0.375rem; border: 1px solid var(--border-color); margin-bottom: 0.5rem; }
 .compare-gaps { border: 1px solid var(--ui-border); background: color-mix(in srgb, var(--ui-error) 6%, transparent); }
 .compare-card { border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.75rem; background: var(--bg-secondary); min-width: 0; }
 .compare-card-baseline { border-color: var(--uk-primary); box-shadow: 0 0 0 1px var(--uk-primary) inset; }

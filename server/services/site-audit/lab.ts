@@ -80,7 +80,20 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}): Promise<La
       transferBytes: raw.navBytes + raw.resources.reduce((sum, [, bytes]) => sum + bytes, 0),
       thirdPartyBytes, blockedRequests,
     }
-    return { ...metrics, score: labScore(metrics) }
+    // C4：首屏縮圖。截圖在空白頁的 canvas 縮成 480px JPEG（不受目標站 CSP 影響、不需要影像套件）
+    let screenshot: string | undefined
+    try {
+      const png: Buffer = await page.screenshot({ type: 'png', timeout: 5000 })
+      const scratch = await context.newPage()
+      const dataUrl = await scratch.evaluate(`(async () => {
+        const img = new Image(); img.src = 'data:image/png;base64,${png.toString('base64')}'; await img.decode();
+        const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = Math.round(480 * img.height / img.width);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.7);
+      })()`) as string
+      if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/jpeg;base64,') && dataUrl.length < 200_000) screenshot = dataUrl
+    } catch { /* 縮圖失敗不影響量測 */ }
+    return { ...metrics, score: labScore(metrics), ...(screenshot ? { screenshot } : {}) }
   } finally {
     try { await browser?.close() } catch { /* 已關閉 */ }
     release()

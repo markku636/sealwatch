@@ -82,6 +82,30 @@
         </label>
         <span class="block w-full text-xs text-tertiary">{{ $t('Follows links on the same origin (GET only, up to depth 2, 30 seconds), honours robots.txt and skips logout or delete links. Each page gets the passive header, cookie, mixed-content and form checks.') }}</span>
       </div>
+      <!-- S8：登入後掃描（參考 ZAP 的已驗證掃描）：憑證取自目前環境的機密，只附加在同 origin 的請求 -->
+      <div class="mt-3 flex flex-wrap items-end gap-3" data-testid="auth-options">
+        <label class="flex items-center gap-2 text-sm text-toned">
+          <input v-model="authEnabled" type="checkbox" data-testid="auth-enabled" @change="authEnabled && loadSecretNames()" /> {{ $t('Scan as a signed-in user') }}
+        </label>
+        <template v-if="authEnabled">
+          <label class="text-sm text-toned">
+            {{ $t('Send as') }}
+            <CommonAppNativeSelect v-model="authHeader" class="select-field mt-1" data-testid="auth-header" :aria-label="$t('Send as')">
+              <option value="cookie">Cookie</option>
+              <option value="authorization">Authorization</option>
+            </CommonAppNativeSelect>
+          </label>
+          <label class="text-sm text-toned">
+            {{ $t('Environment secret') }}
+            <CommonAppNativeSelect v-model="authSecret" class="select-field mt-1" data-testid="auth-secret" :aria-label="$t('Environment secret')">
+              <option value="">{{ $t('Choose a secret…') }}</option>
+              <option v-for="name in secretNames" :key="name" :value="name">{{ name }}</option>
+            </CommonAppNativeSelect>
+          </label>
+          <span class="block w-full text-xs text-tertiary">{{ $t('The value is read on the server and sent only to the scanned origin — never to other sites, redirects to other origins, or the report. Use a dedicated low-privilege test account.') }}</span>
+          <span v-if="!secretNames.length" class="block w-full text-xs text-amber-500">{{ $t('This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.') }}</span>
+        </template>
+      </div>
       <label class="block mt-3">
         <span class="text-sm text-toned">{{ $t('Active probe limit (0–6)') }}</span>
         <input v-model.number="maxProbes" type="number" min="0" max="6" :aria-label="$t('Active probe limit')" class="input-field mt-1 w-32" />
@@ -470,6 +494,7 @@
             <span class="badge" :class="gradeClass(report.grade)">{{ report.grade }}</span>
             <span class="badge" :class="severityClass(report.riskLevel)">{{ $t('Risk: {level}', { level: sevLabel(report.riskLevel) }) }}</span>
             <span class="badge badge-secondary">{{ report.profile }}</span>
+            <span v-if="report.authenticated" class="badge badge-info" data-testid="report-authenticated">{{ $t('Signed-in scan') }}</span>
           </div>
           <p class="text-sm text-secondary break-all">{{ report.url }}</p>
           <p class="text-xs text-tertiary">{{ $t('Checked {time} · {ms} ms · {count} findings', { time: formatCheckedAt(report.checkedAt), ms: report.durationMs, count: report.findings.length }) }}</p>
@@ -737,6 +762,7 @@ interface Report {
   tls?: SecurityTlsSummary
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
+  authenticated?: boolean
   surface?: { pagesAnalyzed: number; sameSiteHosts: string[]; certificateOnlyNames: string[]; thirdParty: Array<{ host: string; uses: string[] }>; forms: Array<{ page: string; action: string; method: string; password: boolean; fileUpload: boolean; crossSite: boolean }>; scripts: { external: number; crossOrigin: number; withoutIntegrity: string[] } }
   crawl?: { maxPages: number; pagesCrawled: number; robotsFound: boolean; timedOut: boolean; skipped: { robots: number; error: number; nonHtml: number }; pages: Array<{ url: string; depth: number; status: number; findings: number | null }> }
 }
@@ -761,6 +787,19 @@ const enabled = ref<Record<CategoryId, boolean>>({
 const maxProbes = ref(3)
 // P7-S1：同網域爬蟲
 const crawlEnabled = ref(false)
+// S8：登入後掃描
+const authEnabled = ref(false)
+const authHeader = ref<'cookie' | 'authorization'>('cookie')
+const authSecret = ref('')
+const secretNames = ref<string[]>([])
+const { current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
+async function loadSecretNames(): Promise<void> {
+  if (!currentWorkspace.value) return
+  try {
+    const response = await $fetch<{ data: Array<{ id: number; secretNames: string[] }> }>(`/api/v1/workspaces/${currentWorkspace.value.id}/environments`)
+    secretNames.value = response.data.find(item => item.id === currentEnvironment.value?.id)?.secretNames || []
+  } catch { secretNames.value = [] }
+}
 const crawlPages = ref(10)
 const minScore = ref(60)
 const usageMode = ref<'personal' | 'company'>('personal')
@@ -1411,6 +1450,7 @@ async function run(): Promise<void> {
       categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
     }
     if (crawlEnabled.value) body.crawl = { maxPages: Math.max(2, Math.min(25, Math.floor(Number(crawlPages.value) || 10))) }
+    if (authEnabled.value && authSecret.value) body.auth = { header: authHeader.value, secret: authSecret.value }
     if (profile.value === 'active_light' && token.value.trim()) {
       body.verify = { method: verifyMethod.value, token: token.value.trim() }
     }

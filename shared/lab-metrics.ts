@@ -13,6 +13,8 @@ export interface LabMetrics {
   blockedRequests: number
   /** Lighthouse 式效能分數（0–100；伺服器量完就算好，舊結果沒有）。 */
   score?: number | null
+  /** C4：首屏縮圖（480px 寬 JPEG data URL；拍不到就沒有）。 */
+  screenshot?: string
 }
 export type LabRating = 'good' | 'needs-improvement' | 'poor'
 

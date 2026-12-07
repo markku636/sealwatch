@@ -4611,5 +4611,13 @@
   "Lighthouse-style performance score (desktop weights, without Speed Index)": "Lighthouse 風格的效能分數（採用桌面版權重，不含 Speed Index）",
   "Anyone with this link can view this report for 30 days:": "任何擁有此連結的人都可以在 30 天內檢視此報告：",
   "No findings.": "無發現項目。",
-  "Security scan · {host}": "安全掃描 · {host}"
+  "Security scan · {host}": "安全掃描 · {host}",
+  "Screenshot of {site}": "{site} 的截圖",
+  "Choose a secret…": "選擇機密…",
+  "Environment secret": "環境機密",
+  "Scan as a signed-in user": "以登入後的使用者身分掃描",
+  "Send as": "傳送為",
+  "Signed-in scan": "登入後掃描",
+  "The value is read on the server and sent only to the scanned origin — never to other sites, redirects to other origins, or the report. Use a dedicated low-privilege test account.": "此值由伺服器讀取，且只會傳送到被掃描的來源（origin），絕不會傳送到其他網站、導向至其他來源的重新導向，或報告中。請使用專用的低權限測試帳號。",
+  "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.": "此環境尚未有任何機密。請在環境變數下新增一個（例如 SESSION_COOKIE）。"
 }

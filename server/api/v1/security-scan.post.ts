@@ -10,6 +10,7 @@ import { loadWorkspaceRules } from '../../services/security-scan/rules'
 import { prisma } from '../../utils/prisma'
 import { SECURITY_SCAN_PROFILES, SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../shared/types/security-scan'
 import { evaluateGate, toSarif } from '../../../shared/security-gate'
+import { decryptSecret } from '../../utils/variables'
 
 const categorySchema = z.object(Object.fromEntries(
   SECURITY_SCAN_CATEGORIES.map(id => [id, z.boolean().optional()]),
@@ -30,6 +31,8 @@ const scanInput = z.object({
   failOn: z.enum(SECURITY_SCAN_SEVERITIES).optional(),
   ignoreRules: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
   format: z.enum(['json', 'sarif']).optional(),
+  // S8：登入後掃描——指定目前環境的一個機密（值不會傳到瀏覽器，也不會出現在報告）
+  auth: z.object({ header: z.enum(['authorization', 'cookie']), secret: z.string().min(1).max(128) }).strict().optional(),
 }).strict()
 
 const WINDOW_MS = 60_000
@@ -59,8 +62,17 @@ export default defineEventHandler(async event => {
   try {
     // P7-S3：手動掃描也比對工作區弱點資料庫（舊版完全沒用到）
     const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
-    const { failOn, ignoreRules, format, ...scanRequest } = parsed.data
-    const report = await runSecurityScan(scanRequest, {
+    const { failOn, ignoreRules, format, auth, ...scanRequest } = parsed.data
+    let authInput: { header: 'authorization' | 'cookie'; value: string } | undefined
+    if (auth) {
+      const environment = await prisma.environment.findFirst({ where: { id: scope.environmentId, workspaceId: scope.workspaceId }, select: { secrets: true } })
+      const sealed = (environment?.secrets as Record<string, string> | undefined)?.[auth.secret]
+      if (!sealed || !Object.hasOwn(environment!.secrets as object, auth.secret)) throw createError({ statusCode: 400, message: 'Unknown secret in this environment' })
+      const value = decryptSecret(sealed, `${scope.workspaceId}:${scope.environmentId}:${auth.secret}`)
+      if (!value || /[\r\n]/.test(value) || value.length > 8192) throw createError({ statusCode: 400, message: 'The secret cannot be used as a header value' })
+      authInput = { header: auth.header, value }
+    }
+    const report = await runSecurityScan({ ...scanRequest, ...(authInput ? { auth: authInput } : {}) }, {
       verifyOwnership: input => verifyOwnershipFor(input, scope.workspaceId),
       rules,
     })

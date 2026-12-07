@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto'
 
 export const SHARE_KINDS = ['site-compare', 'security-scan'] as const
-export const SHARE_MAX_BYTES = 512 * 1024
+export const SHARE_MAX_BYTES = 1024 * 1024
 export const SHARE_TTL_DAYS = [1, 7, 30, 90] as const
 const URL_PATTERN = /https?:\/\/[^\s"'<>)），,]+/gi
 

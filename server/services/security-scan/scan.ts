@@ -15,7 +15,7 @@ import type {
 } from '../../../shared/types/security-scan'
 import { SECURITY_SCAN_SEVERITIES } from '../../../shared/types/security-scan'
 import type { AuditFetchResult, AuditFetcher } from '../site-audit/audit'
-import { defaultAuditFetcher } from '../site-audit/audit'
+import { defaultAuditFetcher, createAuditFetcher } from '../site-audit/audit'
 import { defaultTlsProber, type TlsProber } from './tls-probe'
 import { gradeTls } from './tls-grade'
 import { mixedContentFindings } from './mixed-content'
@@ -318,8 +318,16 @@ async function exposureFindings(
 }
 
 /** 對外公開是為了回歸測試：調度端沒注入 fetcher 時必須用真正的 site-audit fetcher。 */
-export function resolveAuditFetcher(deps: SecurityScanDeps): AuditFetcher {
-  return deps.fetcher || defaultAuditFetcher
+export function resolveAuditFetcher(deps: SecurityScanDeps, auth?: SecurityScanInput['auth'], origin?: string): AuditFetcher {
+  if (!auth || !origin) return deps.fetcher || defaultAuditFetcher
+  const headersFor = sameOriginHeaders(origin, { [auth.header]: auth.value })
+  // 測試注入的 fetcher 拿到第三個參數；正式的 fetcher 每一跳都重新判斷 origin（轉址到別站不帶憑證）
+  return deps.fetcher ? ((url, method) => (deps.fetcher as any)(url, method, headersFor(new URL(url)))) : createAuditFetcher({ headersFor })
+}
+
+/** S8：只有同 origin 的請求才附加登入標頭。 */
+export function sameOriginHeaders(origin: string, headers: Record<string, string>): (url: URL) => Record<string, string> {
+  return url => url.origin === origin ? headers : {}
 }
 
 export function scoreFindings(findings: SecurityFinding[]): { score: number; grade: SecurityScanReport['grade']; riskLevel: SecurityScanReport['riskLevel'] } {
@@ -435,7 +443,9 @@ function mergeCrawlFindings(base: FindingInput[], perPage: Array<{ url: string; 
 }
 
 export async function runSecurityScan(input: SecurityScanInput, deps: SecurityScanDeps = {}): Promise<SecurityScanReport> {
-  const fetcher = resolveAuditFetcher(deps)
+  let targetOrigin: string | undefined
+  try { targetOrigin = new URL(input.url).origin } catch { /* 下面會丟 CONFIG_ERROR */ }
+  const fetcher = resolveAuditFetcher(deps, input.auth, targetOrigin)
   const lookupFn = deps.lookupFn || lookup
   const resolveTxtFn = deps.resolveTxtFn || resolveTxt
   const started = Date.now()
@@ -589,7 +599,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   return {
     url: input.url, finalUrl: page.finalUrl, host: normalizedHost(target), profile,
     checkedAt: (deps.now || new Date()).toISOString(), durationMs: Date.now() - started,
-    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), ...(surface ? { surface } : {}), warnings,
+    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), ...(surface ? { surface } : {}), ...(input.auth ? { authenticated: true } : {}), warnings,
     limits: { maxProbes: MAX_PROBES, probesUsed, maxFindings: MAX_FINDINGS },
   }
 }

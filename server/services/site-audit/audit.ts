@@ -118,7 +118,14 @@ async function assertPublicDestination(url: URL, lookupFn: typeof lookup): Promi
   if (!addresses.length || addresses.some(({ address }) => isForbiddenAddress(address, false))) throw new HttpCheckError('DESTINATION_DENIED')
 }
 
-export const defaultAuditFetcher: AuditFetcher = async (urlString, method) => {
+/** S8：headersFor 依「每一跳」的網址決定要不要附加額外標頭（例如登入後掃描的 Cookie）；
+ *  轉址到別的 origin 時不會帶過去。 */
+export function createAuditFetcher(options: { headersFor?: (url: URL) => Record<string, string> } = {}): AuditFetcher {
+  return (urlString, method) => auditFetch(urlString, method, options.headersFor)
+}
+export const defaultAuditFetcher: AuditFetcher = (urlString, method) => auditFetch(urlString, method)
+
+async function auditFetch(urlString: string, method: 'GET' | 'HEAD', headersFor?: (url: URL) => Record<string, string>): Promise<AuditFetchResult> {
   let url: URL
   try { url = new URL(urlString) } catch { throw new HttpCheckError('CONFIG_ERROR') }
   const started = Date.now()
@@ -134,7 +141,7 @@ export const defaultAuditFetcher: AuditFetcher = async (urlString, method) => {
       maxRedirects: 0,
       // 與 assertPublicDestination 同一輪都強制 deny 私網，避免 DNS rebinding 在第二次解析時穿過去。
       strictPrivate: true,
-      headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml,*/*' },
+      headers: { ...(headersFor ? headersFor(url) : {}), 'user-agent': UA, accept: 'text/html,application/xhtml+xml,*/*' },
     }, started) as Awaited<ReturnType<typeof executeHttpRequest>> & { location?: string }
     if ([301, 302, 303, 307, 308].includes(response.status) && response.location && hop < 2) {
       let next: URL

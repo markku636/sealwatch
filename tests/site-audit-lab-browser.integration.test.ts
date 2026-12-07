@@ -29,5 +29,8 @@ test('lab metrics come from a real browser', {timeout:60000}, async () => {
     assert.ok((metrics.longestTaskMs ?? 0) >= 150, `longest task ${metrics.longestTaskMs}`)
     assert.equal(metrics.blockedRequests, 1, 'the private-address image is blocked')
     assert.ok(metrics.requests >= 1)
+    assert.match(metrics.screenshot || '', /^data:image\/jpeg;base64,/, 'a first-screen thumbnail is captured')
+    assert.ok((metrics.screenshot || '').length < 200_000, 'thumbnail stays small')
+    assert.equal(typeof metrics.score, 'number')
   } finally { server.close() }
 })
