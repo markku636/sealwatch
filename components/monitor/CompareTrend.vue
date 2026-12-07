@@ -21,8 +21,18 @@ async function load(): Promise<void> {
 onMounted(load)
 defineExpose({ load })
 
-const W = 600, H = 160, PAD = 24
-const x = (index: number) => points.value.length < 2 ? W / 2 : PAD + index * (W - PAD * 2) / (points.value.length - 1)
+// 依容器寬度畫（viewBox 與實際寬度一致，不會留白或把文字拉變形）
+const container = ref<HTMLElement | null>(null)
+const width = ref(600)
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !container.value) return
+  observer = new ResizeObserver(entries => { const next = Math.round(entries[0]?.contentRect.width || 0); if (next > 0) width.value = Math.max(320, next) })
+  observer.observe(container.value)
+})
+onUnmounted(() => observer?.disconnect())
+const H = 160, PAD = 24
+const x = (index: number) => points.value.length < 2 ? width.value / 2 : PAD + index * (width.value - PAD * 2) / (points.value.length - 1)
 const y = (score: number) => H - PAD - score * (H - PAD * 2) / 100
 const pathOf = (key: 'a' | 'b') => points.value.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point[key]).toFixed(1)}`).join(' ')
 const stats = computed(() => {
@@ -35,7 +45,7 @@ const summary = computed(() => t('A led in {led} of {total} runs; latest gap {ga
 </script>
 
 <template>
-  <div class="compare-trend" data-testid="compare-trend">
+  <div ref="container" class="compare-trend" data-testid="compare-trend">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <span class="font-medium text-sm">{{ t('Benchmark trend') }}</span>
       <span v-if="points.length" class="text-xs text-secondary" data-testid="compare-trend-summary">{{ summary }}</span>
@@ -43,8 +53,8 @@ const summary = computed(() => t('A led in {led} of {total} runs; latest gap {ga
     <p v-if="loading" class="text-xs text-secondary">{{ t('Loading…') }}</p>
     <p v-else-if="points.length < 2" class="text-xs text-secondary">{{ t('The trend appears after two scheduled comparisons.') }}</p>
     <template v-else>
-      <svg :viewBox="`0 0 ${W} ${H}`" class="w-full h-40" role="img" :aria-label="summary">
-        <line v-for="score in [0, 50, 100]" :key="score" :x1="PAD" :x2="W - PAD" :y1="y(score)" :y2="y(score)" class="trend-grid" />
+      <svg :viewBox="`0 0 ${width} ${H}`" :width="width" :height="H" class="max-w-full" role="img" :aria-label="summary">
+        <line v-for="score in [0, 50, 100]" :key="score" :x1="PAD" :x2="width - PAD" :y1="y(score)" :y2="y(score)" class="trend-grid" />
         <text v-for="score in [0, 50, 100]" :key="`l${score}`" :x="2" :y="y(score) + 4" class="trend-label">{{ score }}</text>
         <path :d="pathOf('b')" class="trend-b" fill="none" />
         <path :d="pathOf('a')" class="trend-a" fill="none" />
