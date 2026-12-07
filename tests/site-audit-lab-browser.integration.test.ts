@@ -32,6 +32,9 @@ test('lab metrics come from a real browser', {timeout:180000}, async () => {
     assert.match(metrics.screenshot || '', /^data:image\/jpeg;base64,/, 'a first-screen thumbnail is captured')
     assert.ok((metrics.screenshot || '').length < 200_000, 'thumbnail stays small')
     assert.equal(typeof metrics.score, 'number')
+    // C5：waterfall 第一筆是文件本身，網址不帶 query
+    assert.equal(metrics.waterfall?.[0]?.type, 'document')
+    assert.ok(metrics.waterfall!.every(entry => !entry.url.includes('?') && entry.durationMs >= 0))
     // C4：filmstrip（screencast frame，時間遞增、都是小張 JPEG）
     assert.ok((metrics.filmstrip?.length ?? 0) >= 1, 'filmstrip frames are captured')
     assert.ok(metrics.filmstrip!.every((frame, index, all) => frame.image.startsWith('data:image/jpeg;base64,') && (index === 0 || frame.ms >= all[index - 1]!.ms)))

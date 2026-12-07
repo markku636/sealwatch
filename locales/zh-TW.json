@@ -4670,5 +4670,10 @@
   "B overtook A at {time}": "B 於 {time} 超越 A",
   "B overtook A ({count}×)": "B 超越 A（{count} 次）",
   "Print / PDF": "列印 / PDF",
-  "Print the report or save it as PDF from the print dialog": "從列印對話框列印報告或另存為 PDF"
+  "Print the report or save it as PDF from the print dialog": "從列印對話框列印報告或另存為 PDF",
+  "First-party": "第一方",
+  "Third-party": "第三方",
+  "{start} → {end} ({duration})": "{start} → {end}（{duration}）",
+  "Request waterfall ({count})": "請求瀑布圖（{count}）",
+  "Request waterfalls": "請求瀑布圖"
 }

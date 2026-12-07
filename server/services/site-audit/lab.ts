@@ -5,7 +5,7 @@
 import { chromium } from 'playwright'
 import { assertPublicUrl } from '../monitor/checkers/browser-flow-checker'
 
-import { labScore, medianRunIndex, type FilmstripFrame, type LabMetrics, type LabOptions } from '../../../shared/lab-metrics'
+import { labScore, medianRunIndex, type FilmstripFrame, type LabMetrics, type LabOptions, type WaterfallEntry } from '../../../shared/lab-metrics'
 export { LAB_THRESHOLDS, rateLab, type LabMetrics, type LabRating, type LabOptions } from '../../../shared/lab-metrics'
 
 export interface LabDeps {
@@ -117,10 +117,10 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
     const raw = await page.evaluate(`(() => {
       const w = window, nav = performance.getEntriesByType('navigation')[0] || {};
       const fcp = performance.getEntriesByName('first-contentful-paint')[0];
-      const resources = performance.getEntriesByType('resource').map(r => [r.name, r.transferSize || 0]);
+      const resources = performance.getEntriesByType('resource').map(r => [r.name, r.transferSize || 0, r.startTime, r.responseEnd, r.initiatorType || 'other']);
       return { lab: w.__lab || null, fcp: fcp ? fcp.startTime : null, dcl: nav.domContentLoadedEventEnd || null, load: nav.loadEventEnd || null,
-        navBytes: nav.transferSize || 0, resources };
-    })()`) as { lab: { lcp: number | null; cls: number; longTasks: Array<[number, number]> } | null; fcp: number | null; dcl: number | null; load: number | null; navBytes: number; resources: Array<[string, number]> }
+        navBytes: nav.transferSize || 0, navEnd: nav.responseEnd || null, resources };
+    })()`) as { lab: { lcp: number | null; cls: number; longTasks: Array<[number, number]> } | null; fcp: number | null; dcl: number | null; load: number | null; navBytes: number; navEnd?: number | null; resources: Array<[string, number, number?, number?, string?]> }
     const round = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? null : Math.round(value)
     const fcp = raw.fcp
     // TBT：FCP 之後、每個長任務超過 50 ms 的部分（Lighthouse 的定義；沒有 TTI 就算到量測結束）
@@ -138,6 +138,8 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
       transferBytes: raw.navBytes + raw.resources.reduce((sum, [, bytes]) => sum + bytes, 0),
       thirdPartyBytes, blockedRequests,
     }
+    const waterfall = buildWaterfall(page.url(), raw.navBytes, raw.navEnd ?? null, raw.resources, origin)
+    if (waterfall.length) metrics.waterfall = waterfall
     // C4：首屏縮圖。截圖在空白頁的 canvas 縮成 480px JPEG（不受目標站 CSP 影響、不需要影像套件）
     let screenshot: string | undefined
     if (takeScreenshot) try {
@@ -172,4 +174,27 @@ export function buildFilmstrip(frames: Array<{ at: number; data: string }>, navS
   const picked: FilmstripFrame[] = []
   for (let i = 0; i < FILMSTRIP_MAX; i++) picked.push(out[Math.round(i * (out.length - 1) / (FILMSTRIP_MAX - 1))]!)
   return picked
+}
+
+const WATERFALL_MAX = 60
+/**
+ * C5：請求 waterfall（參考 WebPageTest／GTmetrix）。來自 Resource Timing：開始時間、結束時間、類型、傳輸量。
+ * 網址只留 origin＋path（query 可能帶 token）；依開始時間排序，最多 60 筆（第一筆是文件本身）。
+ */
+export function buildWaterfall(pageUrl: string, navBytes: number, navEnd: number | null,
+  resources: Array<[string, number, number?, number?, string?]>, origin: string): WaterfallEntry[] {
+  const clean = (raw: string): string | null => { try { const url = new URL(raw); return /^https?:$/.test(url.protocol) ? `${url.origin}${url.pathname}` : null } catch { return null } }
+  const entries: WaterfallEntry[] = []
+  const documentUrl = clean(pageUrl)
+  if (documentUrl && navEnd != null && Number.isFinite(navEnd)) entries.push({ url: documentUrl, type: 'document', startMs: 0, durationMs: Math.max(0, Math.round(navEnd)), bytes: navBytes, thirdParty: false })
+  const rest: WaterfallEntry[] = []
+  for (const [name, bytes, start, end, type] of resources) {
+    const url = clean(name)
+    if (!url || start == null || end == null || !Number.isFinite(start) || !Number.isFinite(end)) continue
+    let thirdParty = false
+    try { thirdParty = new URL(name).origin !== origin } catch { /* 上面已過濾 */ }
+    rest.push({ url, type: String(type || 'other').slice(0, 20), startMs: Math.max(0, Math.round(start)), durationMs: Math.max(0, Math.round(end - start)), bytes: Math.max(0, Math.round(bytes || 0)), thirdParty })
+  }
+  rest.sort((a, b) => a.startMs - b.startMs)
+  return [...entries, ...rest].slice(0, WATERFALL_MAX)
 }

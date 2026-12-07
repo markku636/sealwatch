@@ -150,3 +150,20 @@ test('C4：filmstrip 只留畫面有變的 frame、超過 12 張均勻抽樣保�
   assert.equal(many.length, 12)
   assert.equal(many[0]!.ms, 0); assert.equal(many[11]!.ms, 2900)
 })
+
+test('C5：waterfall 第一筆是文件、依開始時間排序、網址去掉 query、標第三方、最多 60 筆', async () => {
+  const { buildWaterfall } = await import('../server/services/site-audit/lab')
+  const rows = buildWaterfall('https://shop.example/?token=secret', 20_000, 180.4, [
+    ['https://cdn.other.net/lib.js?v=1', 30_000, 400.2, 650.9, 'script'],
+    ['https://shop.example/app.css', 5_000, 200, 260, 'link'],
+    ['data:image/png;base64,xx', 0, 10, 11, 'img'],
+    ['https://shop.example/no-timing.js', 10],
+  ] as any, 'https://shop.example')
+  assert.deepEqual(rows, [
+    { url: 'https://shop.example/', type: 'document', startMs: 0, durationMs: 180, bytes: 20_000, thirdParty: false },
+    { url: 'https://shop.example/app.css', type: 'link', startMs: 200, durationMs: 60, bytes: 5_000, thirdParty: false },
+    { url: 'https://cdn.other.net/lib.js', type: 'script', startMs: 400, durationMs: 251, bytes: 30_000, thirdParty: true },
+  ])
+  const many = buildWaterfall('https://a.example/', 1, 10, Array.from({ length: 100 }, (_, i) => [`https://a.example/${i}.js`, 1, i, i + 1, 'script']) as any, 'https://a.example')
+  assert.equal(many.length, 60)
+})

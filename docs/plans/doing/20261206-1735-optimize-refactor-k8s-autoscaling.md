@@ -869,3 +869,8 @@ C8 ✅ 競品基準趨勢圖（參考 DebugBear competitor benchmark）
 S10 ✅ 安全報告列印／PDF（參考商用掃描器的 PDF 報告）
   - 報告上方「列印／PDF」：`html.print-report` + `@media print` 只印報告（隱藏側欄、工作區列、掃描表單、按鈕與輸入框），列印前展開所有 `<details>`，`afterprint` 時復原；不影響一般 Ctrl+P。文件 `docs/SECURITY_SCAN.md`「列印與 PDF」。
   - 全量整合 255／257：一個是測試改完未重建（重建後綠）、一個 `fetch failed` 暫時性（單獨重跑綠）。
+
+C5 ✅ 請求 waterfall（參考 WebPageTest／GTmetrix）
+  - 量測時從 Resource Timing 取每個請求的開始／結束、類型、傳輸量，第一筆是文件本身（navigation responseEnd）；網址只留 origin＋path、依開始時間排序、最多 60 筆，標第三方。
+  - `components/site-audit/Waterfall.vue`：橫條時間軸＋FCP／LCP／Load 直線、第一方／第三方配色；單站指標卡與比對頁（收合、各站一張）都可展開。
+  - 驗證：unit（排序、去 query、第三方、略過無時間與 data:、上限）、真 Chromium（第一筆是 document）、比對頁瀏覽器測試（列數、大小、第三方配色）。

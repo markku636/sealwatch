@@ -41,7 +41,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
         if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
           ? {score:38, device:'mobile', runs:3, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
-          : {score:96, device:'mobile', runs:3, filmstrip:[{ms:0,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='},{ms:1200,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAg=='}], screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
+          : {score:96, device:'mobile', runs:3, loadMs:1800, waterfall:[{url:'https://rival.example/',type:'document',startMs:0,durationMs:300,bytes:20000,thirdParty:false},{url:'https://cdn.rival-cdn.net/app.js',type:'script',startMs:350,durationMs:400,bytes:90000,thirdParty:true}], filmstrip:[{ms:0,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='},{ms:1200,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAg=='}], screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -93,6 +93,13 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.match(await strip.getByTestId('filmstrip-row').innerText(), /rival\.example/)
     assert.equal(await strip.getByTestId('filmstrip-frame').count(), 4)
     assert.equal(await strip.locator('.filmstrip-changed').count(), 2)
+    // C5：各站 waterfall（收合；只有有資料的網站）
+    const waterfalls = page.getByTestId('compare-waterfalls')
+    await waterfalls.locator('summary').click()
+    assert.equal(await waterfalls.getByTestId('waterfall').count(), 1)
+    assert.equal(await waterfalls.getByTestId('waterfall-row').count(), 2)
+    assert.match(await waterfalls.getByTestId('waterfall-row').nth(1).innerText(), /cdn\.rival-cdn\.net[\s\S]*script[\s\S]*88 KB/)
+    assert.equal(await waterfalls.locator('.wf-third').count() >= 2, true, 'third-party bar and legend use the third-party colour')
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
     // C8：基準站落後處

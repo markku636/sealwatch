@@ -16,6 +16,10 @@
       </div>
     </div>
     <SiteAuditFilmstrip v-if="lab.filmstrip?.length" :rows="[{ label: '', frames: lab.filmstrip }]" class="mt-3" />
+    <details v-if="lab.waterfall?.length" class="mt-3" data-testid="lab-waterfall">
+      <summary class="cursor-pointer text-sm font-medium">{{ $t('Request waterfall ({count})', { count: lab.waterfall.length }) }}</summary>
+      <SiteAuditWaterfall :entries="lab.waterfall" :lab="lab" class="mt-2" />
+    </details>
     <p v-if="lab.blockedRequests" class="text-xs text-tertiary mt-1">{{ $t('{count} requests to private addresses were blocked during the measurement.', { count: lab.blockedRequests }) }}</p>
   </div>
 </template>

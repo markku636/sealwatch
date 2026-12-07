@@ -23,7 +23,10 @@ export interface LabMetrics {
   runLcpMs?: Array<number | null>
   /** C4：載入過程畫面（參考 WebPageTest／GTmetrix filmstrip）：畫面有變化的時間點與縮圖，最多 12 張。 */
   filmstrip?: FilmstripFrame[]
+  /** C5：請求 waterfall（Resource Timing；網址只留 origin＋path，最多 60 筆）。 */
+  waterfall?: WaterfallEntry[]
 }
+export interface WaterfallEntry { url: string; type: string; startMs: number; durationMs: number; bytes: number; thirdParty: boolean }
 export interface FilmstripFrame { ms: number; image: string }
 export const FILMSTRIP_STEP_MS = 500
 /** 依固定間隔取「當時畫面」：每格是時間點 ≤ t 的最後一張；還沒畫面就是 null。 */

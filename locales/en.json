@@ -4628,5 +4628,10 @@
   "B overtook A at {time}": "B overtook A at {time}",
   "B overtook A ({count}×)": "B overtook A ({count}×)",
   "Print / PDF": "Print / PDF",
-  "Print the report or save it as PDF from the print dialog": "Print the report or save it as PDF from the print dialog"
+  "Print the report or save it as PDF from the print dialog": "Print the report or save it as PDF from the print dialog",
+  "First-party": "First-party",
+  "Third-party": "Third-party",
+  "{start} → {end} ({duration})": "{start} → {end} ({duration})",
+  "Request waterfall ({count})": "Request waterfall ({count})",
+  "Request waterfalls": "Request waterfalls"
 }

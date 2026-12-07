@@ -9,6 +9,7 @@ const baselineIndex = computed(() => Math.min(Math.max(0, props.baselineIndex), 
 const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baselineIndex.value))
 const wins = computed(() => winsPerSite(rows.value, sites.value.length))
 const gaps = computed(() => baselineGaps(rows.value, baselineIndex.value))
+const waterfallSites = computed(() => sites.value.filter(site => Array.isArray(site.audit?.lab?.waterfall) && site.audit!.lab!.waterfall!.length))
 const filmstripRows = computed(() => sites.value
   .filter(site => Array.isArray(site.audit?.lab?.filmstrip) && site.audit!.lab!.filmstrip!.length)
   .map(site => ({ label: hostOf(site.url), frames: site.audit!.lab!.filmstrip! })))
@@ -67,6 +68,15 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
 
       <!-- C4：並排 filmstrip（WebPageTest／GTmetrix 式） -->
       <SiteAuditFilmstrip v-if="filmstripRows.length" :rows="filmstripRows" class="mt-5" />
+
+      <!-- C5：各站請求 waterfall -->
+      <details v-if="waterfallSites.length" class="mt-4" data-testid="compare-waterfalls">
+        <summary class="cursor-pointer text-sm font-medium">{{ $t('Request waterfalls') }}</summary>
+        <div v-for="site in waterfallSites" :key="site.url" class="mt-3">
+          <div class="text-sm font-medium mb-1">{{ hostOf(site.url) }}</div>
+          <SiteAuditWaterfall :entries="site.audit!.lab!.waterfall!" :lab="site.audit!.lab!" />
+        </div>
+      </details>
 
       <!-- 對照表 -->
       <div class="overflow-x-auto mt-5">
