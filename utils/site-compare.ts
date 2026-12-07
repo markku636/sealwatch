@@ -22,7 +22,7 @@ export interface CompareAudit {
   insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
   /** C5：資源組成（只數 HTML 標籤）。 */
   /** L1：真瀏覽器量測（選填）。 */
-  lab?: { score?: number | null; screenshot?: string; device?: 'desktop' | 'mobile'; runs?: number; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
+  lab?: { score?: number | null; screenshot?: string; filmstrip?: Array<{ ms: number; image: string }>; device?: 'desktop' | 'mobile'; runs?: number; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
   labError?: string
   composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }

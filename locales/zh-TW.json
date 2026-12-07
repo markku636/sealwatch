@@ -4645,5 +4645,10 @@
   "Mobile, median of 3 runs": "行動版，3 次測量的中位數",
   "Lighthouse-style performance score (mobile curves, without Speed Index)": "Lighthouse 風格效能分數（行動版曲線，不含 Speed Index）",
   "LCP {min}–{max}": "LCP {min}–{max}",
-  "median of {runs} runs": "{runs} 次測量的中位數"
+  "median of {runs} runs": "{runs} 次測量的中位數",
+  "Loading filmstrip": "正在載入影格列",
+  "Frames every {step}; a highlighted frame means the screen changed.": "每 {step} 擷取一格；標示的影格代表畫面有變化。",
+  "Site": "網站",
+  "{site} at {time}": "{site}，{time}",
+  "Nothing painted yet": "尚未繪製任何內容"
 }

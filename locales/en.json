@@ -4603,5 +4603,10 @@
   "Mobile, median of 3 runs": "Mobile, median of 3 runs",
   "Lighthouse-style performance score (mobile curves, without Speed Index)": "Lighthouse-style performance score (mobile curves, without Speed Index)",
   "LCP {min}–{max}": "LCP {min}–{max}",
-  "median of {runs} runs": "median of {runs} runs"
+  "median of {runs} runs": "median of {runs} runs",
+  "Loading filmstrip": "Loading filmstrip",
+  "Frames every {step}; a highlighted frame means the screen changed.": "Frames every {step}; a highlighted frame means the screen changed.",
+  "Site": "Site",
+  "{site} at {time}": "{site} at {time}",
+  "Nothing painted yet": "Nothing painted yet"
 }

@@ -5,7 +5,7 @@
 import { chromium } from 'playwright'
 import { assertPublicUrl } from '../monitor/checkers/browser-flow-checker'
 
-import { labScore, medianRunIndex, type LabMetrics, type LabOptions } from '../../../shared/lab-metrics'
+import { labScore, medianRunIndex, type FilmstripFrame, type LabMetrics, type LabOptions } from '../../../shared/lab-metrics'
 export { LAB_THRESHOLDS, rateLab, type LabMetrics, type LabRating, type LabOptions } from '../../../shared/lab-metrics'
 
 export interface LabDeps {
@@ -59,10 +59,11 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
     for (let run = 0; run < runs; run++) results.push(await measureOnce(browser, rawUrl, guard, device, deps, run === runs - 1 || runs === 1))
     const pick = runs === 1 ? 0 : medianRunIndex(results.map(result => result.lcpMs))
     const chosen = results[pick]!
-    // 縮圖只在最後一次拍（省時間）；中位數那次沒有縮圖時借用最後一次的
+    // 縮圖與 filmstrip 只在最後一次拍（省時間）；中位數那次沒有時借用最後一次的
     const screenshot = chosen.screenshot || results.find(result => result.screenshot)?.screenshot
+    const filmstrip = chosen.filmstrip || results.find(result => result.filmstrip)?.filmstrip
     return {
-      ...chosen, ...(screenshot ? { screenshot } : {}),
+      ...chosen, ...(screenshot ? { screenshot } : {}), ...(filmstrip ? { filmstrip } : {}),
       ...(device === 'mobile' ? { device } : {}),
       ...(runs > 1 ? { runs, runLcpMs: results.map(result => result.lcpMs) } : {}),
     }
@@ -78,13 +79,26 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
     : { viewport: { width: 1350, height: 940 }, userAgent: undefined, serviceWorkers: 'block' })
   try {
     const page = await context.newPage()
-    if (device === 'mobile') {
+    let cdp: any = null
+    try { cdp = await context.newCDPSession?.(page) } catch { cdp = null }  // 非 Chromium（測試替身）就沒有
+    if (device === 'mobile' && cdp) {
       try {
-        const cdp = await context.newCDPSession(page)
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
         await cdp.send('Network.enable')
         await cdp.send('Network.emulateNetworkConditions', MOBILE_NETWORK)
-      } catch { /* 非 Chromium（測試替身）就不降速 */ }
+      } catch { /* 降速失敗就照常量 */ }
+    }
+    // C4：filmstrip。screencast 只在畫面變化時送 frame；用 frame 自帶的時間戳對齊導覽開始時間
+    const frames: Array<{ at: number; data: string }> = []
+    let navStart = 0
+    if (takeScreenshot && cdp) {
+      try {
+        cdp.on('Page.screencastFrame', (event: any) => {
+          if (frames.length < 200 && typeof event?.data === 'string') frames.push({ at: Number(event.metadata?.timestamp) * 1000, data: event.data })
+          cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
+        })
+        await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 45, maxWidth: device === 'mobile' ? 120 : 200, maxHeight: 220, everyNthFrame: 1 })
+      } catch { /* 沒有 filmstrip 也照常量 */ }
     }
     let blockedRequests = 0
     await page.route('**/*', async (route: any) => {
@@ -93,9 +107,12 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
     })
     await page.addInitScript(OBSERVER_SCRIPT)
     const timeout = deps.timeoutMs ?? (device === 'mobile' ? 45_000 : 20_000)
+    navStart = Date.now()
     await page.goto(rawUrl, { waitUntil: 'load', timeout })
     // LCP 與 CLS 在 load 之後還會更新；等一下讓它們穩定
     await page.waitForTimeout(deps.settleMs ?? 1500)
+    if (frames.length) try { await cdp.send('Page.stopScreencast') } catch { /* 已停止 */ }
+    const filmstrip = buildFilmstrip(frames, navStart)
     const origin = new URL(page.url()).origin
     const raw = await page.evaluate(`(() => {
       const w = window, nav = performance.getEntriesByType('navigation')[0] || {};
@@ -135,8 +152,24 @@ async function measureOnce(browser: any, rawUrl: string, guard: (url: URL) => Pr
       })()`) as string
       if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/jpeg;base64,') && dataUrl.length < 200_000) screenshot = dataUrl
     } catch { /* 縮圖失敗不影響量測 */ }
-    return { ...metrics, score: labScore(metrics, device), ...(screenshot ? { screenshot } : {}) }
+    return { ...metrics, score: labScore(metrics, device), ...(screenshot ? { screenshot } : {}), ...(filmstrip.length ? { filmstrip } : {}) }
   } finally {
     try { await context.close?.() } catch { /* 已關閉 */ }
   }
+}
+
+const FILMSTRIP_MAX = 12
+const FRAME_MAX_CHARS = 40_000
+/** screencast frame → filmstrip：只留畫面有變的 frame（相鄰相同就略過），超過上限時均勻抽樣、保留最後一張（畫面完成）。 */
+export function buildFilmstrip(frames: Array<{ at: number; data: string }>, navStart: number): FilmstripFrame[] {
+  const out: FilmstripFrame[] = []
+  for (const frame of frames) {
+    if (!Number.isFinite(frame.at) || frame.data.length > FRAME_MAX_CHARS) continue
+    if (out.length && out[out.length - 1]!.image.endsWith(frame.data)) continue
+    out.push({ ms: Math.max(0, Math.round(frame.at - navStart)), image: `data:image/jpeg;base64,${frame.data}` })
+  }
+  if (out.length <= FILMSTRIP_MAX) return out
+  const picked: FilmstripFrame[] = []
+  for (let i = 0; i < FILMSTRIP_MAX; i++) picked.push(out[Math.round(i * (out.length - 1) / (FILMSTRIP_MAX - 1))]!)
+  return picked
 }

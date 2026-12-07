@@ -21,6 +21,16 @@ export interface LabMetrics {
   runs?: number
   /** 各次的 LCP（ms），讓使用者看到量測的變異。 */
   runLcpMs?: Array<number | null>
+  /** C4：載入過程畫面（參考 WebPageTest／GTmetrix filmstrip）：畫面有變化的時間點與縮圖，最多 12 張。 */
+  filmstrip?: FilmstripFrame[]
+}
+export interface FilmstripFrame { ms: number; image: string }
+export const FILMSTRIP_STEP_MS = 500
+/** 依固定間隔取「當時畫面」：每格是時間點 ≤ t 的最後一張；還沒畫面就是 null。 */
+export function filmstripAt(frames: FilmstripFrame[], ms: number): FilmstripFrame | null {
+  let found: FilmstripFrame | null = null
+  for (const frame of frames) { if (frame.ms <= ms) found = frame; else break }
+  return found
 }
 export type LabDevice = 'desktop' | 'mobile'
 export interface LabOptions { device?: LabDevice; runs?: 1 | 3 }

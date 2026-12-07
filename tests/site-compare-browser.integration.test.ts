@@ -41,7 +41,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
         if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
           ? {score:38, device:'mobile', runs:3, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
-          : {score:96, device:'mobile', runs:3, screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
+          : {score:96, device:'mobile', runs:3, filmstrip:[{ms:0,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='},{ms:1200,image:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAg=='}], screenshot:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -87,6 +87,12 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.ok(labRequested.length >= 3 && labRequested.every(Boolean), 'lab is requested for every site, on mobile with 3 runs')
     assert.match(await table.locator('tr', {hasText:'Measured on'}).innerText(), /Mobile, median of 3 runs[\s\S]*Mobile, median of 3 runs/)
     assert.equal(await page.getByTestId('compare-screenshot').count(), 1, 'only sites with a thumbnail show one')
+    // C4：並排 filmstrip：只有帶 frame 的網站一列；0–1.5 s 共 4 格，第一格與 1.5 s（1.2 s 的新畫面）加框
+    const strip = page.getByTestId('filmstrip')
+    assert.equal(await strip.getByTestId('filmstrip-row').count(), 1)
+    assert.match(await strip.getByTestId('filmstrip-row').innerText(), /rival\.example/)
+    assert.equal(await strip.getByTestId('filmstrip-frame').count(), 4)
+    assert.equal(await strip.locator('.filmstrip-changed').count(), 2)
     assert.match(await table.locator('tr', {hasText:'Largest Contentful Paint'}).innerText(), /3\.9 s[\s\S]*1\.6 s/)
     assert.match(await table.locator('tr', {hasText:'Cumulative Layout Shift'}).locator('td.compare-best').innerText(), /0\.01/)
     // C8：基準站落後處

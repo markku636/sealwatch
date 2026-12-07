@@ -32,6 +32,9 @@ test('lab metrics come from a real browser', {timeout:180000}, async () => {
     assert.match(metrics.screenshot || '', /^data:image\/jpeg;base64,/, 'a first-screen thumbnail is captured')
     assert.ok((metrics.screenshot || '').length < 200_000, 'thumbnail stays small')
     assert.equal(typeof metrics.score, 'number')
+    // C4：filmstrip（screencast frame，時間遞增、都是小張 JPEG）
+    assert.ok((metrics.filmstrip?.length ?? 0) >= 1, 'filmstrip frames are captured')
+    assert.ok(metrics.filmstrip!.every((frame, index, all) => frame.image.startsWith('data:image/jpeg;base64,') && (index === 0 || frame.ms >= all[index - 1]!.ms)))
 
     // C2：手機（412px、CPU 降速、slow 4G）跑 3 次取中位數；slow 4G 的 150 ms RTT 讓 FCP 明顯變慢
     // （頁面的長任務是以時間為準的忙迴圈，CPU 降速不會讓它變長，所以用網路延遲驗證降速有套上）

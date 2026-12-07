@@ -848,3 +848,9 @@ C2 ✅ 真瀏覽器量測：手機模式＋3 次取中位數（參考 PageSpeed 
   - 3 次各用新 context（冷快取），回傳 LCP 中位數那一次的完整數據（不混不同次的指標）＋`runLcpMs`；縮圖只在最後一次拍。
   - 比對頁：勾「真瀏覽器量測」後可選裝置與次數；比對表 lab 區塊新增「量測條件」列；指標卡顯示「手機 · 3 次中位數 · LCP 範圍」。
   - 驗證：unit（曲線、中位數挑選、每次新 context、手機參數）、真 Chromium（手機 3 次、網路降速使 FCP 變慢）、比對頁瀏覽器測試（送出 mobile×3、條件列）。
+
+C4 ✅ 載入過程 filmstrip（參考 WebPageTest／GTmetrix 並排 filmstrip）
+  - 量測時用 CDP `Page.startScreencast`（JPEG q45、桌機 200px／手機 120px 寬）收畫面變化的 frame，以 frame 時間戳對齊導覽開始；只留畫面有變的 frame、單張 ≤40KB、最多 12 張（超過均勻抽樣、保留最後一張）。3 次量測時 filmstrip 與縮圖取自最後一次。
+  - `components/site-audit/Filmstrip.vue`：每 0.5 秒一格（太長自動加倍間隔、最多 20 格），每格顯示當時畫面、畫面有變的格子加框；比對頁並排所有網站，單站指標卡也顯示。
+  - 分享快照超過 900KB 時先拿掉 filmstrip（縮圖與數據保留），避免撞 1MB 上限。
+  - 驗證：unit（去重、抽樣、依時間取格）、真 Chromium（有 frame、時間遞增）、比對頁瀏覽器測試（列數、格數、變化框）。

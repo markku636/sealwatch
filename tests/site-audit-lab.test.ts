@@ -132,3 +132,21 @@ test('C2：比對表加「量測條件」列', () => {
   ] as any, 0)
   assert.deepEqual(rows.find(r => r.id === 'lab-conditions')!.cells.map(c => c.text), ['Mobile, median of 3 runs', 'Desktop'])
 })
+
+test('C4：filmstrip 只留畫面有變的 frame、超過 12 張均勻抽樣保留最後一張；依時間取當時畫面', async () => {
+  const { buildFilmstrip } = await import('../server/services/site-audit/lab')
+  const { filmstripAt } = await import('../shared/lab-metrics')
+  const start = 1_000_000
+  const strip = buildFilmstrip([
+    { at: start - 50, data: 'blank' }, { at: start + 300, data: 'blank' }, { at: start + 800, data: 'hero' }, { at: start + 1700, data: 'done' },
+    { at: Number.NaN, data: 'bad' }, { at: start + 1800, data: 'x'.repeat(50_000) },
+  ], start)
+  assert.deepEqual(strip.map(f => [f.ms, f.image.slice(23)]), [[0, 'blank'], [800, 'hero'], [1700, 'done']])
+  assert.ok(strip.every(f => f.image.startsWith('data:image/jpeg;base64,')))
+  assert.equal(filmstripAt(strip, 500)?.ms, 0)
+  assert.equal(filmstripAt(strip, 1000)?.ms, 800)
+  assert.equal(filmstripAt([], 1000), null)
+  const many = buildFilmstrip(Array.from({ length: 30 }, (_, i) => ({ at: start + i * 100, data: `f${i}` })), start)
+  assert.equal(many.length, 12)
+  assert.equal(many[0]!.ms, 0); assert.equal(many[11]!.ms, 2900)
+})

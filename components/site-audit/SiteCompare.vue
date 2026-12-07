@@ -107,6 +107,13 @@ async function copyComparison(): Promise<void> {
   try { await navigator.clipboard.writeText(text); copied.value = true; setTimeout(() => { copied.value = false }, 1500) } catch { /* 剪貼簿不可用時忽略 */ }
 }
 
+// 分享快照上限 1 MB：filmstrip 太大時先拿掉（縮圖與數據保留）
+function shareableSites(): typeof sites.value {
+  if (JSON.stringify(sites.value).length < 900_000) return sites.value
+  return sites.value.map(site => site.audit?.lab?.filmstrip
+    ? { ...site, audit: { ...site.audit, lab: { ...site.audit.lab, filmstrip: undefined } } }
+    : site) as typeof sites.value
+}
 async function createShare(): Promise<void> {
   if (sharing.value || sites.value.length < 2) return
   sharing.value = true
@@ -114,7 +121,7 @@ async function createShare(): Promise<void> {
     const hosts = sites.value.map(site => hostOf(site.url))
     const response = await $fetch<{ data: { token: string; url: string; expiresAt: string } }>('/api/v1/shares', {
       method: 'POST',
-      body: { kind: 'site-compare', title: hosts.join(' vs ').slice(0, 200), ttlDays: shareTtl.value, payload: { baselineIndex: baselineIndex.value, sites: sites.value } },
+      body: { kind: 'site-compare', title: hosts.join(' vs ').slice(0, 200), ttlDays: shareTtl.value, payload: { baselineIndex: baselineIndex.value, sites: shareableSites() } },
     })
     shareLink.value = { token: response.data.token, url: response.data.url, expires: new Date(response.data.expiresAt).toLocaleDateString() }
   } catch (caught: any) {

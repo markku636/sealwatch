@@ -15,6 +15,7 @@
         <div v-if="tile.rating" class="text-xs">{{ ratingLabel(tile.rating) }}</div>
       </div>
     </div>
+    <SiteAuditFilmstrip v-if="lab.filmstrip?.length" :rows="[{ label: '', frames: lab.filmstrip }]" class="mt-3" />
     <p v-if="lab.blockedRequests" class="text-xs text-tertiary mt-1">{{ $t('{count} requests to private addresses were blocked during the measurement.', { count: lab.blockedRequests }) }}</p>
   </div>
 </template>

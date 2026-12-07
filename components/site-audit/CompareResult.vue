@@ -9,6 +9,9 @@ const baselineIndex = computed(() => Math.min(Math.max(0, props.baselineIndex), 
 const rows = computed<CompareRow[]>(() => buildCompareMatrix(sites.value, baselineIndex.value))
 const wins = computed(() => winsPerSite(rows.value, sites.value.length))
 const gaps = computed(() => baselineGaps(rows.value, baselineIndex.value))
+const filmstripRows = computed(() => sites.value
+  .filter(site => Array.isArray(site.audit?.lab?.filmstrip) && site.audit!.lab!.filmstrip!.length)
+  .map(site => ({ label: hostOf(site.url), frames: site.audit!.lab!.filmstrip! })))
 const sections = computed(() => ([
   { id: 'summary', title: t('Overview') },
   { id: 'uptime', title: t('Monitoring history') },
@@ -61,6 +64,9 @@ function hostOf(url: string): string { try { return new URL(url).host } catch { 
           </li>
         </ul>
       </div>
+
+      <!-- C4：並排 filmstrip（WebPageTest／GTmetrix 式） -->
+      <SiteAuditFilmstrip v-if="filmstripRows.length" :rows="filmstripRows" class="mt-5" />
 
       <!-- 對照表 -->
       <div class="overflow-x-auto mt-5">
