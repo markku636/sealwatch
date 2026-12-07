@@ -617,6 +617,7 @@ model Workspace {
   notifications Notification[]
   statusPages StatusPage[]
   sharedSnapshots SharedSnapshot[]
+  securityTemplates SecurityTemplate[]
   tags Tag[]
   proxies Proxy[]
   dockerHosts DockerHost[]
@@ -939,4 +940,21 @@ model SharedSnapshot {
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
   @@index([workspaceId, createdAt])
   @@map("shared_snapshots")
+}
+
+/// S6：Nuclei 相容的安全子集模板（只 GET／HEAD、固定路徑、status／word／regex 比對）。只在已驗證擁有權的 active_light 掃描執行。
+model SecurityTemplate {
+  id Int @id @default(autoincrement())
+  workspaceId Int @map("workspace_id")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key String @db.VarChar(100)
+  name String @db.VarChar(200)
+  severity String @db.VarChar(16)
+  source String
+  compiled Json
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@unique([workspaceId, key])
+  @@map("security_templates")
 }

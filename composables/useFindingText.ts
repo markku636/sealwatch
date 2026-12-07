@@ -16,6 +16,9 @@ export function useFindingText() {
       if (field === 'title') return t('Sensitive file may be exposed: {path}', { path })
       if (field === 'recommendation') return t('Block public access to {path} on the web server and check whether its contents ever leaked.', { path })
     }
+    if (english.value && finding.rule?.startsWith('template.') && field === 'recommendation') {
+      return t('Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.')
+    }
     const text = english.value && finding.rule ? FINDING_TEXT[finding.rule]?.[field] : undefined
     return text || finding[field] || ''
   }

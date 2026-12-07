@@ -7,6 +7,7 @@
 
 import { buildAttackSurface, type SurfacePage } from './surface'
 import { cspHasFrameAncestors, evaluateCsp } from './csp'
+import { runTemplates } from './templates'
 import { lookup, resolveMx, resolveTxt } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type {
@@ -43,6 +44,8 @@ export interface SecurityScanDeps {
   resolveTxtFn?: typeof resolveTxt
   resolveMxFn?: typeof resolveMx
   resolveCaaFn?: import('./dns').DnsDeps['resolveCaaFn']
+  /** S6：工作區啟用中的模板（只在 active_light 執行）。 */
+  templates?: import('./templates').CompiledTemplate[]
   /** 由 API 注入：只有持有該 host 的驗證 token 才回 true。引擎本身不信任 input.verify。 */
   verifyOwnership?: (input: SecurityScanInput) => Promise<boolean>
   /** TLS 版本探測；可注入以便測試，不注入時用釘 IP 的 handshake。 */
@@ -536,6 +539,11 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
     findings.push(...probes.findings)
     probesUsed = probes.probesUsed
     warnings.push(...probes.warnings)
+    if (deps.templates?.length) {
+      const result = await runTemplates(target, deps.templates, fetcher)
+      findings.push(...result.findings)
+      warnings.push(...result.warnings)
+    }
   } else if (enabled('exposure') && profile === 'passive') {
     warnings.push('EXPOSURE_SKIPPED: 被動模式不送出探測請求（需驗證擁有權）')
   }

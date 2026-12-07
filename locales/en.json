@@ -4577,5 +4577,19 @@
   "Send as": "Send as",
   "Signed-in scan": "Signed-in scan",
   "The value is read on the server and sent only to the scanned origin — never to other sites, redirects to other origins, or the report. Use a dedicated low-privilege test account.": "The value is read on the server and sent only to the scanned origin — never to other sites, redirects to other origins, or the report. Use a dedicated low-privilege test account.",
-  "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.": "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables."
+  "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.": "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.",
+  "Could not import the template.": "Could not import the template.",
+  "Delete template {name}?": "Delete template {name}?",
+  "Detection templates": "Detection templates",
+  "Enable {name}": "Enable {name}",
+  "Import Nuclei-style YAML templates (safe subset): GET or HEAD on fixed paths under {base}, matched by status, words or regex. They run only in verified active-light scans, at most 30 requests per scan.": "Import Nuclei-style YAML templates (safe subset): GET or HEAD on fixed paths under {base}, matched by status, words or regex. They run only in verified active-light scans, at most 30 requests per scan.",
+  "Import a template": "Import a template",
+  "Imported {name}.": "Imported {name}.",
+  "Importing…": "Importing…",
+  "Template YAML": "Template YAML",
+  "Use example": "Use example",
+  "{count} templates": "{count} templates",
+  "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.": "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.",
+  "Add starter templates": "Add starter templates",
+  "Added {added} of {total} starter templates.": "Added {added} of {total} starter templates."
 }

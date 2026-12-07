@@ -482,6 +482,8 @@
       </div>
     </div>
 
+    <SecurityScanTemplatesPanel />
+
     <div v-if="report" class="card card-body">
       <div class="flex flex-wrap items-center gap-4 mb-4">
         <div class="gauge" :style="{ '--gauge-value': `${report.score * 3.6}deg`, '--gauge-color': gradeColor(report.grade) }"

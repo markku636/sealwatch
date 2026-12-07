@@ -4619,5 +4619,19 @@
   "Send as": "傳送為",
   "Signed-in scan": "登入後掃描",
   "The value is read on the server and sent only to the scanned origin — never to other sites, redirects to other origins, or the report. Use a dedicated low-privilege test account.": "此值由伺服器讀取，且只會傳送到被掃描的來源（origin），絕不會傳送到其他網站、導向至其他來源的重新導向，或報告中。請使用專用的低權限測試帳號。",
-  "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.": "此環境尚未有任何機密。請在環境變數下新增一個（例如 SESSION_COOKIE）。"
+  "This environment has no secrets yet. Add one (for example SESSION_COOKIE) under environment variables.": "此環境尚未有任何機密。請在環境變數下新增一個（例如 SESSION_COOKIE）。",
+  "Could not import the template.": "無法匯入模板。",
+  "Delete template {name}?": "要刪除模板 {name} 嗎？",
+  "Detection templates": "偵測模板",
+  "Enable {name}": "啟用 {name}",
+  "Import Nuclei-style YAML templates (safe subset): GET or HEAD on fixed paths under {base}, matched by status, words or regex. They run only in verified active-light scans, at most 30 requests per scan.": "匯入 Nuclei 風格的 YAML 模板（安全子集）：對 {base} 底下的固定路徑發送 GET 或 HEAD 請求，並以狀態碼、關鍵字或正規表示式比對。模板僅會在已驗證擁有權的 active-light 掃描中執行，每次掃描最多 30 個請求。",
+  "Import a template": "匯入模板",
+  "Imported {name}.": "已匯入 {name}。",
+  "Importing…": "匯入中…",
+  "Template YAML": "模板 YAML",
+  "Use example": "使用範例",
+  "{count} templates": "{count} 個模板",
+  "Follow the template description to confirm and fix the issue; if it does not apply, mark it as a false positive in the finding lifecycle.": "請依照模板說明確認並修復此問題；若不適用，請在發現生命週期中將其標記為誤報。",
+  "Add starter templates": "加入內建入門模板",
+  "Added {added} of {total} starter templates.": "已加入 {added} 個內建入門模板（共 {total} 個）。"
 }

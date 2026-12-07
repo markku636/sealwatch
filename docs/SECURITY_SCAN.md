@@ -70,6 +70,20 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 - `PATCH /api/v1/monitors/{id}/security-findings/{findingId}` `{ "triage": "accepted", "note": "…", "expiresAt": "…" }`
 - MCP 唯讀工具 `list_security_findings`
 
+## 偵測模板（Nuclei 相容的安全子集）
+
+在掃描頁「偵測模板」匯入 Nuclei 格式的 YAML（`POST /api/v1/security-templates`，同 `id` 再匯入是更新）。只接受：
+
+- `http`（或 `requests`）1–2 個請求，`method` 只能 GET／HEAD，`path` 只能是 `{{BaseURL}}` 或 `{{RootURL}}` 後接固定路徑（1–3 條）；
+- `matchers`：`status`、`word`、`regex`（`part` 為 body／header／all，`condition` and／or，`negative`、`case-insensitive`），`matchers-condition` and／or；
+- regex 最長 200 字，拒絕巢狀量詞、反向參照與 lookaround（JS 沒有 RE2 的線性時間保證）。
+
+其他功能（payload／fuzz、raw request、body、headers、DSL、非 HTTP 協定、其他主機）匯入時直接回 400 並說明原因。
+「加入內建入門模板」（`POST /api/v1/security-templates`，body `{"starter": true}`）會加入 8 個與固定路徑探測不重複、且都比對回應內容的模板：
+.svn/entries、wp-config 備份、.htpasswd、編輯器 SFTP 設定、寬鬆的 crossdomain.xml、ELMAH 錯誤記錄、公開的 OpenAPI 文件（info）、沒有 security.txt（info）。
+模板只在**已驗證擁有權的 active_light** 掃描執行，與固定路徑探測同屬 `exposure` 類別；每次掃描最多 50 個啟用中的模板、
+30 個請求，比對成功就產生 `template.<id>` 發現（同一模板只報一次）。排程掃描一律被動，不執行模板。
+
 ## 分享
 
 報告可建立唯讀分享連結（`POST /api/v1/shares`，`kind: "security-scan"`，1／7／30／90 天、可撤銷）。
@@ -116,5 +130,5 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
 
 ## 限制
 
-這是一套**輕量、可自動化、可重複**的檢查，不是完整滲透測試：沒有 nuclei／testssl.sh 的大型模板庫、沒有port scan、
+這是一套**輕量、可自動化、可重複**的檢查，不是完整滲透測試：偵測模板只支援 Nuclei 的安全子集（沒有大型內建模板庫）、沒有port scan、
 登入後掃描只支援帶一個 Cookie 或 Authorization 標頭（不會自動登入），也不保證涵蓋所有 CVE。需要正式弱掃報告時，仍應使用專業工具與人工驗證。

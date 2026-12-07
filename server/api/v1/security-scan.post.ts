@@ -75,6 +75,10 @@ export default defineEventHandler(async event => {
     const report = await runSecurityScan({ ...scanRequest, ...(authInput ? { auth: authInput } : {}) }, {
       verifyOwnership: input => verifyOwnershipFor(input, scope.workspaceId),
       rules,
+      // S6：只在 active_light 才會用到（引擎自己判斷）；最多 50 個啟用中的模板
+      templates: scanRequest.profile === 'active_light'
+        ? (await prisma.securityTemplate.findMany({ where: { workspaceId: scope.workspaceId, active: true }, orderBy: { id: 'asc' }, take: 50, select: { compiled: true } })).map(row => row.compiled as any)
+        : [],
     })
     const gate = failOn ? evaluateGate(report.findings, { failOn, ignoreRules }) : undefined
     if (format === 'sarif') {
