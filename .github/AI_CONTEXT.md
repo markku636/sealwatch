@@ -94,7 +94,6 @@
 |:---|:---|
 | `prisma/schema.prisma` | Prisma Schema 定義 |
 | `prisma/seed.ts` | 資料庫種子資料 |
-| `prisma/init.sql` | 初始化 SQL |
 
 ### 部署
 

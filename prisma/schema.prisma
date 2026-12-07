@@ -27,6 +27,7 @@ model User {
   notifications Notification[]
   apiKeys       ApiKey[]
   sessions      UserSession[]
+  sharedSnapshots SharedSnapshot[]
 
   @@map("users")
 }
@@ -478,8 +479,6 @@ model Maintenance {
   cron           String?
   duration       Int       @default(60)
   timezone       String    @default("UTC")
-  timezoneOption String?   @map("timezone_option")
-  timezoneOffset String?   @map("timezone_offset")
   userId         Int       @map("user_id")
   createdAt      DateTime  @default(now()) @map("created_at")
 
@@ -932,6 +931,7 @@ model SharedSnapshot {
   workspaceId Int @map("workspace_id")
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy Int @map("created_by")
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   kind String @db.VarChar(32)
   title String @db.VarChar(200)
   payload Json
@@ -939,6 +939,7 @@ model SharedSnapshot {
   expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
   @@index([workspaceId, createdAt])
+  @@index([createdBy])
   @@map("shared_snapshots")
 }
 

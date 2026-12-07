@@ -945,3 +945,14 @@ i18n ✅ 網站健檢檢查摘要在地化：伺服器產生的摘要中英混�
 收尾（19:25）✅ 全量整合 262 項：260 通過、0 失敗、2 略過（大量資料、繁中巡檢）。本日 47 個 commit，全部在 `iterate/uptime-20261122`（未合併 main、未部署）。
   - 待部署（需在 v-terminal 主機）：`prisma migrate deploy`（4 個只新增的 migration：heartbeat_trace、security_finding_states、shared_snapshots、security_templates）→ build → 重啟。
   - 待使用者決定：網站比較範例的對手（目前 airalo.com）；主動式掃描（S9）未做；實驗室量測子資源 DNS rebinding 的殘餘風險。
+
+晚間（22:49 使用者授權「up to you」、可異動既有資料、用不到就刪、尚未上線無包袱）
+資安 ✅ 實驗室量測的 DNS rebinding 缺口補上：新增 `server/services/site-audit/pinning-proxy.ts`，Chromium 的所有連線（主頁、子資源、iframe、彈出視窗、WebSocket）都走本機代理；代理在連線當下解析、檢查（任一答案是內網就拒絕、低號連接埠拒絕），再直接連到檢查過的 IP。關閉 QUIC、WebRTC 不走非代理 UDP、本機連線也經代理。取代只釘主頁的 `--host-resolver-rules`（`pinnedResolverArgs` 已刪）。
+  - 測試：unit（解析規則、HTTP／CONNECT 轉送、rebinding 第二次答案被擋、SMTP 埠被擋）；真 Chromium 整合（守門函式全放行，內網圖片仍在代理層被擋、沒連到伺服器）。
+  - 影響：瀑布圖的 DNS 時間併入連線時間（瀏覽器不再自己解析）。
+資料庫 ✅ 盤點 45 張表、全部欄位：每張表都有程式在用；只有 `maintenances.timezone_option`／`timezone_offset`（Uptime Kuma 匯入遺留）完全沒讀寫。
+  - ⚠️ migration `20261207060000_schema_cleanup`（會改動既有資料）：刪除上述兩欄（內容一併刪除）；`shared_snapshots.created_by` 補外鍵到 users（ON DELETE CASCADE，先刪孤兒分享連結）。
+  - 過期／撤銷超過 7 天的分享連結改由 runtime cleanup 全域清除（原本只在同工作區再建分享時才清）。
+  - 刪除 `prisma/init.sql`（舊初始化腳本，已無任何地方執行；Spec 也要求移除）。
+  - 評估過把 36 個 migration 壓成一個 baseline：執行期沒有好處，且主機上若有測試資料庫要重建，不做。
+  - 已知、既有：手寫 migration 與 schema 有命名／複合外鍵落差（`migrate diff` 可見），只用 `migrate deploy` 不受影響；未來若改用 `migrate dev` 要先對齊。

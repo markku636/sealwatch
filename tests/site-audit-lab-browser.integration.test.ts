@@ -54,3 +54,33 @@ test('lab metrics come from a real browser', {timeout:180000}, async () => {
     assert.match(mobile.screenshot || '', /^data:image\/jpeg;base64,/)
   } finally { server.close() }
 })
+
+// DNS rebinding：真的 Chromium 全部連線經過 pinning proxy；守門函式全部放行，證明擋下內網子資源的是 proxy 本身
+test('lab browser connections go through the pinning proxy', {timeout:120000}, async () => {
+  const {startPinningProxy, proxyLaunchArgs} = await import('../server/services/site-audit/pinning-proxy')
+  let hits = 0
+  const server = http.createServer((req, res) => {
+    hits++
+    if (req.url === '/') { res.setHeader('content-type', 'text/html'); res.end(`<!doctype html><title>p</title><h1>Proxied</h1><img src="http://inside.test:${(server.address() as any).port}/secret.png" alt="">`) }
+    else { res.statusCode = 404; res.end() }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const port = (server.address() as any).port
+  // site.test 指到本機（測試中視為允許）；inside.test 解析成 metadata 位址
+  const lookupFn = (async (host: string) => {
+    if (host === 'site.test') return [{address:'127.0.0.1', family:4}]
+    if (host === 'inside.test') return [{address:'169.254.169.254', family:4}]
+    throw new Error('ENOTFOUND')
+  }) as any
+  const proxy = await startPinningProxy({lookupFn, allowAddress: address => address === '127.0.0.1'})
+  try {
+    const metrics = await measureLab(`http://site.test:${port}/`, {
+      launch: () => chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage', ...proxyLaunchArgs(proxy.port)]}),
+      guard: async () => {},
+      settleMs: 300,
+    })
+    assert.ok(metrics.fcpMs !== null && metrics.fcpMs > 0, 'the page loads through the proxy')
+    assert.equal(hits, 1, 'only the document reached the server; the metadata-address image never connected')
+    assert.ok(proxy.denied() >= 1, `proxy denied ${proxy.denied()}`)
+  } finally { await proxy.close(); server.close() }
+})

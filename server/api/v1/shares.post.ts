@@ -22,9 +22,7 @@ export default defineEventHandler(async event => {
   const payload = redactSharePayload(parsed.data.payload) as Record<string, unknown>
   if (Buffer.byteLength(JSON.stringify(payload)) > SHARE_MAX_BYTES) throw createError({ statusCode: 413, message: 'Snapshot is too large to share' })
   const now = new Date()
-  // 順手清掉這個工作區過期／撤銷超過 7 天的快照（不另開排程）
-  const stale = new Date(now.getTime() - 7 * 86_400_000)
-  await prisma.sharedSnapshot.deleteMany({ where: { workspaceId: scope.workspaceId, OR: [{ expiresAt: { lt: stale } }, { revokedAt: { lt: stale } }] } })
+  // 過期／撤銷超過 7 天的快照由 runtime cleanup（cleanup.ts）全域清除
   const active = await prisma.sharedSnapshot.count({ where: { workspaceId: scope.workspaceId, revokedAt: null, expiresAt: { gt: now } } })
   if (active >= 200) throw createError({ statusCode: 409, message: 'Too many active share links; revoke some first' })
   const token = newShareToken()

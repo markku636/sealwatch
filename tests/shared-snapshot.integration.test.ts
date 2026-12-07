@@ -23,7 +23,15 @@ test('site compare share links are public, redacted, revocable and scoped', {tim
     assert.equal((await request('/api/v1/shares', 'POST', owner, scope, {...body, ttlDays:3})).status, 400, 'only 1/7/30/90 days')
     const stale = await prisma.sharedSnapshot.create({data:{token:'s'.repeat(32), workspaceId:scope.workspaceId, createdBy:owner.id, kind:'site-compare', title:'old', payload:{}, expiresAt:new Date(Date.now() - 8 * 86_400_000)}})
     const created = (await data(await request('/api/v1/shares', 'POST', owner, scope, body))).data
-    assert.equal(await prisma.sharedSnapshot.count({where:{id:stale.id}}), 0, 'snapshots expired over 7 days are purged')
+    const {cleanupRuntime} = await import('../server/services/monitor/cleanup')
+    await cleanupRuntime(prisma)
+    assert.equal(await prisma.sharedSnapshot.count({where:{id:stale.id}}), 0, 'snapshots expired over 7 days are purged by runtime cleanup')
+    assert.equal(await prisma.sharedSnapshot.count({where:{token:created.token}}), 1, 'live snapshots survive cleanup')
+    // 建立者帳號刪除時，他建的分享連結一起刪除（外鍵 ON DELETE CASCADE）
+    const leaver = await prisma.user.create({data:{username:`share-leaver-${Date.now()}`, password:'x'}})
+    await prisma.sharedSnapshot.create({data:{token:'l'.repeat(32), workspaceId:scope.workspaceId, createdBy:leaver.id, kind:'site-compare', title:'leaver', payload:{}, expiresAt:new Date(Date.now() + 86_400_000)}})
+    await prisma.user.delete({where:{id:leaver.id}})
+    assert.equal(await prisma.sharedSnapshot.count({where:{token:'l'.repeat(32)}}), 0, 'a deleted creator takes their share links along')
     assert.match(created.token, /^[A-Za-z0-9_-]{32}$/)
     assert.ok(new Date(created.expiresAt).getTime() - Date.now() > 6.9 * 86_400_000)
 

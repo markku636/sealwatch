@@ -1,12 +1,11 @@
 // L1：真瀏覽器實驗室量測（參考 Lighthouse／PageSpeed Insights 的 lab data、DebugBear）。
 // 用 headless Chromium 載入一次頁面，量 LCP、CLS、FCP、TBT（長任務超過 50 ms 的部分加總）、
-// 請求數與傳輸量。每一個子請求都經過與瀏覽器流程監控相同的公開位址檢查（私網／metadata 一律擋）。
+// 請求數與傳輸量。每一個子請求都經過與瀏覽器流程監控相同的公開位址檢查（私網／metadata 一律擋），
+// 實際連線再經過 pinning proxy（pinning-proxy.ts）在連線當下檢查位址，不留 DNS rebinding 時間窗。
 // 一個 process 同時最多 2 個量測，避免多站比較把 worker 的 CPU 吃光。
-import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
 import { chromium } from 'playwright'
 import { assertPublicUrl } from '../monitor/checkers/browser-flow-checker'
-import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
+import { proxyLaunchArgs, startPinningProxy, type PinningProxy } from './pinning-proxy'
 
 import { labScore, medianRunIndex, type FilmstripFrame, type LabMetrics, type LabOptions, type WaterfallEntry } from '../../../shared/lab-metrics'
 export { LAB_THRESHOLDS, rateLab, type LabMetrics, type LabRating, type LabOptions } from '../../../shared/lab-metrics'
@@ -39,27 +38,6 @@ async function defaultLaunch(args: string[] = []): Promise<any> {
   try { return await chromium.launch({ headless: true, args }) } catch { return await chromium.launch({ headless: true, channel: 'chrome', args }) }
 }
 
-/**
- * 防 DNS rebinding：主頁的主機名稱在檢查時解析一次，再用 --host-resolver-rules 釘給 Chromium，
- * 瀏覽器就不會自己再解析一次（第二次可能被換成內網位址，主頁內容會出現在縮圖與 filmstrip）。
- * 子資源的主機仍由 Chromium 解析，但每個請求都先經過公開位址檢查。
- */
-export async function pinnedResolverArgs(rawUrl: string, lookupFn: typeof lookup = lookup): Promise<string[]> {
-  const host = new URL(rawUrl).hostname.replace(/^\[|\]$/g, '')
-  if (!host || isIP(host) || !/^[a-z0-9.-]+$/i.test(host)) return []
-  try {
-    const addresses = await lookupFn(host, { all: true })
-    const first = addresses[0]
-    if (!first?.address) return []
-    // 釘的這次解析也要是公開位址（攻擊者可能讓檢查那次與這次回不同答案）
-    if (addresses.some(({ address }) => isForbiddenAddress(address, false))) throw new HttpCheckError('DESTINATION_DENIED')
-    return [`--host-resolver-rules=MAP ${host} ${first.family === 6 ? `[${first.address}]` : first.address}`]
-  } catch (error) {
-    if (error instanceof HttpCheckError) throw error
-    return []
-  }
-}
-
 // 在頁面任何指令碼之前註冊觀察器；buffered 讓已發生的項目也收得到。
 const OBSERVER_SCRIPT = `(() => {
   const w = window; w.__lab = { lcp: null, cls: 0, longTasks: [] };
@@ -85,8 +63,11 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
   const runs = options.runs === 3 ? 3 : 1
   const release = await acquire()
   let browser: any
+  let proxy: PinningProxy | null = null
   try {
-    browser = deps.launch ? await deps.launch() : await defaultLaunch(await pinnedResolverArgs(rawUrl))
+    // 防 DNS rebinding：瀏覽器所有連線都經過 pinning proxy（連線當下解析＋檢查＋直連檢查過的 IP）
+    if (!deps.launch) proxy = await startPinningProxy()
+    browser = deps.launch ? await deps.launch() : await defaultLaunch(proxyLaunchArgs(proxy!.port))
     const results: LabMetrics[] = []
     // 每次用新的 context（冷快取、無 cookie），和第一次造訪的使用者一致
     // 多次量測時單次失敗（逾時等）不丟掉其他次；全部失敗才拋錯
@@ -108,6 +89,7 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}, options: La
     }
   } finally {
     try { await browser?.close() } catch { /* 已關閉 */ }
+    try { await proxy?.close() } catch { /* 已關閉 */ }
     release()
   }
 }

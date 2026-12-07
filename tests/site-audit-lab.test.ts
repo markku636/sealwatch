@@ -199,15 +199,62 @@ test('同時最多 2 個量測；失敗也會釋放名額；waterfall 網址最�
   assert.equal(long[1]!.url.length, 300)
 })
 
-test('DNS rebinding：主頁主機名稱解析一次後釘給 Chromium；IP 或解析失敗不加參數', async () => {
-  const { pinnedResolverArgs } = await import('../server/services/site-audit/lab')
-  const v4 = (async () => [{ address: '93.184.216.34', family: 4 }]) as any
-  const v6 = (async () => [{ address: '2606:2800:220:1::1', family: 6 }]) as any
-  assert.deepEqual(await pinnedResolverArgs('https://shop.example/a?b=1', v4), ['--host-resolver-rules=MAP shop.example 93.184.216.34'])
-  assert.deepEqual(await pinnedResolverArgs('https://shop.example/', v6), ['--host-resolver-rules=MAP shop.example [2606:2800:220:1::1]'])
-  assert.deepEqual(await pinnedResolverArgs('https://93.184.216.34/', v4), [])
-  assert.deepEqual(await pinnedResolverArgs('https://shop.example/', (async () => { throw new Error('ENOTFOUND') }) as any), [])
-  await assert.rejects(pinnedResolverArgs('https://shop.example/', (async () => [{ address: '169.254.169.254', family: 4 }]) as any), /DESTINATION_DENIED/, 'a rebinding answer at pin time is refused')
+test('pinning proxy：連線當下解析並檢查位址；任一答案是內網就拒絕', async () => {
+  const { resolveAllowed } = await import('../server/services/site-audit/pinning-proxy')
+  const answers: Record<string, Array<{ address: string, family: number }>> = {
+    'shop.example': [{ address: '93.184.216.34', family: 4 }],
+    'mixed.example': [{ address: '93.184.216.34', family: 4 }, { address: '169.254.169.254', family: 4 }],
+    'v6.example': [{ address: '2606:2800:220:1::1', family: 6 }],
+  }
+  const lookupFn = (async (host: string) => { const found = answers[host]; if (!found) throw new Error('ENOTFOUND'); return found }) as any
+  assert.deepEqual(await resolveAllowed('shop.example', { lookupFn }), { address: '93.184.216.34', family: 4 })
+  assert.deepEqual(await resolveAllowed('[2606:2800:220:1::1]', { lookupFn }), { address: '2606:2800:220:1::1', family: 6 })
+  assert.equal(await resolveAllowed('v6.example', { lookupFn }).then(r => r?.address), '2606:2800:220:1::1')
+  assert.equal(await resolveAllowed('mixed.example', { lookupFn }), null, 'one private answer refuses the whole name')
+  assert.equal(await resolveAllowed('169.254.169.254', { lookupFn }), null)
+  assert.equal(await resolveAllowed('127.0.0.1', { lookupFn }), null)
+  assert.equal(await resolveAllowed('missing.example', { lookupFn }), null)
+  assert.equal(await resolveAllowed('bad host', { lookupFn }), null)
+})
+
+test('pinning proxy：HTTP 與 CONNECT 都連到檢查過的 IP；rebinding 的第二次答案被擋', async () => {
+  const http = await import('node:http')
+  const net = await import('node:net')
+  const { startPinningProxy, proxyLaunchArgs } = await import('../server/services/site-audit/pinning-proxy')
+  const upstream = http.createServer((req, res) => res.end(`ok ${req.headers.host} ${req.url}`))
+  await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve))
+  const upstreamPort = (upstream.address() as any).port
+  // 同一個名稱第一次回本機（測試中視為允許的「公開」位址），之後回 metadata 位址 —— 典型 rebinding
+  let calls = 0
+  const lookupFn = (async (host: string) => {
+    if (host === 'site.test') return [{ address: '127.0.0.1', family: 4 }]
+    if (host === 'rebind.test') return [{ address: calls++ === 0 ? '127.0.0.1' : '169.254.169.254', family: 4 }]
+    throw new Error('ENOTFOUND')
+  }) as any
+  const proxy = await startPinningProxy({ lookupFn, allowAddress: address => address === '127.0.0.1' })
+  const viaProxy = (url: string) => new Promise<{ status: number, body: string }>((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: proxy.port, path: url, headers: { host: new URL(url).host } }, res => {
+      let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode || 0, body }))
+    }).on('error', reject)
+  })
+  const connect = (target: string) => new Promise<string>((resolve) => {
+    const socket = net.connect(proxy.port, '127.0.0.1', () => socket.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`))
+    let data = ''
+    socket.on('data', chunk => { data += chunk; if (data.includes('\r\n\r\n')) { socket.destroy(); resolve(data.split('\r\n')[0]!) } })
+    socket.on('error', () => resolve(data))
+  })
+  try {
+    const ok = await viaProxy(`http://site.test:${upstreamPort}/a?b=1`)
+    assert.equal(ok.status, 200)
+    assert.equal(ok.body, `ok site.test:${upstreamPort} /a?b=1`, 'Host header and path reach the pinned upstream unchanged')
+    assert.equal((await viaProxy(`http://rebind.test:${upstreamPort}/`)).status, 200, 'first answer is allowed')
+    assert.equal((await viaProxy(`http://rebind.test:${upstreamPort}/`)).status, 403, 'rebinding answer is refused at connect time')
+    assert.match(await connect(`site.test:${upstreamPort}`), /^HTTP\/1\.1 200/)
+    assert.match(await connect(`rebind.test:${upstreamPort}`), /^HTTP\/1\.1 403/)
+    assert.match(await connect('site.test:25'), /^HTTP\/1\.1 403/, 'low ports such as SMTP are refused')
+    assert.equal(proxy.denied(), 3)
+    assert.ok(proxyLaunchArgs(proxy.port).includes('--proxy-bypass-list=<-loopback>'), 'loopback goes through the proxy too')
+  } finally { await proxy.close(); upstream.close() }
 })
 
 test('3 次量測中有一次失敗：用其餘成功的；全部失敗才拋錯', async () => {
