@@ -878,3 +878,6 @@ C5 ✅ 請求 waterfall（參考 WebPageTest／GTmetrix）
 修 ✅ Nuxt UI 中性色變數未定義（`--ui-border`、`--ui-text-muted`、`--ui-text-toned`、`--ui-bg-elevated`）
   - 用真量測資料做畫面檢查時發現 filmstrip 外框不見：`main.css` 沒有 `@import "@nuxt/ui"`，這幾個變數不存在，`border: 2px solid var(--ui-border)` 整條宣告失效。順帶影響既有的指標卡、健檢 insight 卡、發現生命週期分頁、比對「落後處」框。
   - `main.css` `:root` 補上退路，對應本站語意色（`--border-color` 等），深色模式一起切換；不改全域 Nuxt UI import。
+
+i18n ✅ 繁中畫面巡檢（今天新功能，用真量測資料截圖）
+  - 修正：filmstrip 標題「正在載入影格列」→「載入過程影格」；waterfall 的「Load」標線；安全報告的掃描層級徽章（passive）、OWASP Top 10 十個類別名稱、OWASP 列與分享頁的嚴重度徽章、發現的類別與來源（built-in）。

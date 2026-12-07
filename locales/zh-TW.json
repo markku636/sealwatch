@@ -4646,7 +4646,7 @@
   "Lighthouse-style performance score (mobile curves, without Speed Index)": "Lighthouse 風格效能分數（行動版曲線，不含 Speed Index）",
   "LCP {min}–{max}": "LCP {min}–{max}",
   "median of {runs} runs": "{runs} 次測量的中位數",
-  "Loading filmstrip": "正在載入影格列",
+  "Loading filmstrip": "載入過程影格",
   "Frames every {step}; a highlighted frame means the screen changed.": "每 {step} 擷取一格；標示的影格代表畫面有變化。",
   "Site": "網站",
   "{site} at {time}": "{site}，{time}",
@@ -4675,5 +4675,16 @@
   "Third-party": "第三方",
   "{start} → {end} ({duration})": "{start} → {end}（{duration}）",
   "Request waterfall ({count})": "請求瀑布圖（{count}）",
-  "Request waterfalls": "請求瀑布圖"
+  "Request waterfalls": "請求瀑布圖",
+  "Built-in": "內建",
+  "Broken Access Control": "權限控制失效",
+  "Cryptographic Failures": "加密機制失效",
+  "Injection": "注入攻擊",
+  "Insecure Design": "不安全的設計",
+  "Security Misconfiguration": "安全設定錯誤",
+  "Vulnerable and Outdated Components": "易受攻擊且過時的元件",
+  "Identification and Authentication Failures": "識別與驗證失效",
+  "Software and Data Integrity Failures": "軟體與資料完整性失效",
+  "Security Logging and Monitoring Failures": "安全日誌與監控失效",
+  "Server-Side Request Forgery": "伺服器端請求偽造"
 }

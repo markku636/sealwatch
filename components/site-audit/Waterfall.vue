@@ -13,7 +13,7 @@ const pct = (ms: number) => `${Math.min(100, Math.max(0, ms / span.value * 100))
 const markers = computed(() => [
   { id: 'fcp', label: 'FCP', ms: props.lab?.fcpMs },
   { id: 'lcp', label: 'LCP', ms: props.lab?.lcpMs },
-  { id: 'load', label: 'Load', ms: props.lab?.loadMs },
+  { id: 'load', label: t('Load'), ms: props.lab?.loadMs },
 ].filter(marker => marker.ms != null && marker.ms > 0) as Array<{ id: string; label: string; ms: number }>)
 function shortName(url: string): string {
   try { const parsed = new URL(url); const path = parsed.pathname.length > 1 ? parsed.pathname.split('/').filter(Boolean).at(-1) || parsed.pathname : '/'; return `${parsed.host}${path === '/' ? '/' : ` …/${path}`}` } catch { return url }

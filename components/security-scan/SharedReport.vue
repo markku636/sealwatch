@@ -3,12 +3,12 @@
     <div class="flex flex-wrap items-center gap-3">
       <span class="text-3xl font-bold">{{ report.score }}<span class="text-base text-toned">/100</span></span>
       <span class="badge" :class="gradeClass">{{ report.grade }}</span>
-      <span class="badge" :class="severityClass(report.riskLevel)">{{ $t('Risk: {level}', { level: report.riskLevel }) }}</span>
+      <span class="badge" :class="severityClass(report.riskLevel)">{{ $t('Risk: {level}', { level: sevLabel(report.riskLevel) }) }}</span>
       <span class="text-sm text-toned font-mono break-all">{{ report.finalUrl || report.url }}</span>
     </div>
     <div class="flex flex-wrap gap-3 text-sm">
       <span v-for="severity in severities" :key="severity" class="flex items-center gap-1">
-        <span class="badge" :class="severityClass(severity)">{{ severity }}</span> {{ counts[severity] || 0 }}
+        <span class="badge" :class="severityClass(severity)">{{ sevLabel(severity) }}</span> {{ counts[severity] || 0 }}
       </span>
     </div>
     <div v-if="report.tls" class="text-sm text-secondary">
@@ -21,7 +21,7 @@
       <ul class="space-y-2">
         <li v-for="finding in report.findings" :key="finding.key || finding.rule" class="finding-row" data-testid="shared-finding">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="badge" :class="severityClass(finding.severity)">{{ finding.severity }}</span>
+            <span class="badge" :class="severityClass(finding.severity)">{{ sevLabel(finding.severity) }}</span>
             <span class="font-medium">{{ findingTitle(finding) }}</span>
             <span class="text-xs text-tertiary font-mono">{{ finding.rule }}</span>
           </div>
@@ -38,6 +38,11 @@
 const props = defineProps<{ report: any }>()
 const { findingTitle, findingDetail, findingRecommendation } = useFindingText()
 const severities = ['critical', 'high', 'medium', 'low', 'info']
+const { t } = (useI18n as any)()
+function sevLabel(severity: string): string {
+  const labels: Record<string, string> = { critical: t('Critical'), high: t('High'), medium: t('Medium'), low: t('Low'), info: t('Info'), none: t('None') }
+  return labels[severity] || severity
+}
 const counts = computed(() => {
   const result: Record<string, number> = {}
   for (const finding of props.report.findings || []) result[finding.severity] = (result[finding.severity] || 0) + 1

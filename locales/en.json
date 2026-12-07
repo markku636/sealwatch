@@ -4633,5 +4633,16 @@
   "Third-party": "Third-party",
   "{start} → {end} ({duration})": "{start} → {end} ({duration})",
   "Request waterfall ({count})": "Request waterfall ({count})",
-  "Request waterfalls": "Request waterfalls"
+  "Request waterfalls": "Request waterfalls",
+  "Built-in": "Built-in",
+  "Broken Access Control": "Broken Access Control",
+  "Cryptographic Failures": "Cryptographic Failures",
+  "Injection": "Injection",
+  "Insecure Design": "Insecure Design",
+  "Security Misconfiguration": "Security Misconfiguration",
+  "Vulnerable and Outdated Components": "Vulnerable and Outdated Components",
+  "Identification and Authentication Failures": "Identification and Authentication Failures",
+  "Software and Data Integrity Failures": "Software and Data Integrity Failures",
+  "Security Logging and Monitoring Failures": "Security Logging and Monitoring Failures",
+  "Server-Side Request Forgery": "Server-Side Request Forgery"
 }

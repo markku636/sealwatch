@@ -52,8 +52,8 @@ test('security scan report shows the TLS configuration card', {timeout:90000}, a
     const owasp = page.getByTestId('security-owasp-summary')
     await owasp.waitFor()
     const owaspText = await owasp.innerText()
-    assert.match(owaspText, /A01\s+Broken Access Control\s+1\s+high/)
-    assert.match(owaspText, /A02\s+Cryptographic Failures\s+1\s+medium/)
+    assert.match(owaspText, /A01\s+Broken Access Control\s+1\s+high/i)
+    assert.match(owaspText, /A02\s+Cryptographic Failures\s+1\s+medium/i)
     assert.match(owaspText, /A10\s+Server-Side Request Forgery\s+—/)
     await owasp.screenshot({path:'.data/validation-logs/security-owasp.png'})
 

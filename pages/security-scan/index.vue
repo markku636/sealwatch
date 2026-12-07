@@ -495,7 +495,7 @@
             <h2 class="section-title !mb-0">{{ $t('Report') }}</h2>
             <span class="badge" :class="gradeClass(report.grade)">{{ report.grade }}</span>
             <span class="badge" :class="severityClass(report.riskLevel)">{{ $t('Risk: {level}', { level: sevLabel(report.riskLevel) }) }}</span>
-            <span class="badge badge-secondary">{{ report.profile }}</span>
+            <span class="badge badge-secondary">{{ report.profile === 'active_light' ? $t('Active light') : $t('Passive') }}</span>
             <span v-if="report.authenticated" class="badge badge-info" data-testid="report-authenticated">{{ $t('Signed-in scan') }}</span>
           </div>
           <p class="text-sm text-secondary break-all">{{ report.url }}</p>
@@ -633,9 +633,9 @@
           <tbody>
             <tr v-for="row in owaspRows" :key="row.id" :class="row.count ? '' : 'text-tertiary'">
               <td class="font-mono pr-3 whitespace-nowrap">{{ row.id }}</td>
-              <td class="pr-3">{{ row.name }}<span v-if="row.inferredOnly" :title="$t('Mapped from the finding category, not a CWE')"> *</span></td>
+              <td class="pr-3">{{ $t(row.name) }}<span v-if="row.inferredOnly" :title="$t('Mapped from the finding category, not a CWE')"> *</span></td>
               <td class="text-right tabular-nums pr-3">{{ row.count || '—' }}</td>
-              <td class="text-right"><span v-if="row.maxSeverity" class="badge" :class="severityClass(row.maxSeverity)">{{ row.maxSeverity }}</span></td>
+              <td class="text-right"><span v-if="row.maxSeverity" class="badge" :class="severityClass(row.maxSeverity)">{{ sevLabel(row.maxSeverity) }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -662,7 +662,7 @@
           <CommonAppNativeSelect v-model="findingCategory" :aria-label="$t('Filter findings by category')" class="input-field w-auto text-sm"><option value="all">{{ $t('All') }}</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ $t(category.label) }}</option></CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">{{ $t('Source') }}
-          <CommonAppNativeSelect v-model="findingSource" :aria-label="$t('Filter findings by source')" class="input-field w-auto text-sm"><option value="all">{{ $t('All') }}</option><option v-for="source in findingSourceOptions" :key="source" :value="source">{{ source }}</option></CommonAppNativeSelect>
+          <CommonAppNativeSelect v-model="findingSource" :aria-label="$t('Filter findings by source')" class="input-field w-auto text-sm"><option value="all">{{ $t('All') }}</option><option v-for="source in findingSourceOptions" :key="source" :value="source">{{ sourceLabel(source) }}</option></CommonAppNativeSelect>
         </label>
         <label class="flex items-center gap-1 text-sm text-toned">{{ $t('Sort') }}
           <CommonAppNativeSelect v-model="findingSort" :aria-label="$t('Sort findings')" class="input-field w-auto text-sm"><option value="severity">{{ $t('Severity (worst first)') }}</option><option value="category">{{ $t('Category') }}</option><option value="source">{{ $t('Source') }}</option><option value="title">{{ $t('Title') }}</option></CommonAppNativeSelect>
@@ -699,8 +699,8 @@
                 <span v-if="finding.tags?.includes('known-exploited')" class="badge badge-kev" :title="$t('Listed in CISA Known Exploited Vulnerabilities')">{{ $t('Known exploited') }}</span>
                 <span class="font-medium">{{ findingTitle(finding) }}</span>
                 <span v-if="Number(finding.evidence?.affectedPages) > 1" class="badge badge-warning" data-testid="finding-pages">{{ $t('{count} pages', { count: finding.evidence.affectedPages }) }}</span>
-                <span class="text-xs text-tertiary">{{ finding.category }}</span>
-                <span class="text-xs text-tertiary">· {{ findingSourceOf(finding) }}</span>
+                <span class="text-xs text-tertiary">{{ categoryLabelOf(finding.category) }}</span>
+                <span class="text-xs text-tertiary">· {{ sourceLabel(findingSourceOf(finding)) }}</span>
               </summary>
               <div class="pt-2 text-sm space-y-1">
                 <p class="text-secondary">{{ findingDetail(finding) }}</p>
@@ -1289,6 +1289,8 @@ function sevLabel(severity: string): string {
   return labels[severity] || severity
 }
 
+function sourceLabel(source: string): string { return source === 'built-in' ? t('Built-in') : source }
+function categoryLabelOf(id: string): string { const found = categories.find(category => category.id === id); return found ? t(found.label) : id }
 function findingSourceOf(finding: Finding): string {
   const source = finding.evidence?.source
   return typeof source === 'string' && source ? source : 'built-in'
