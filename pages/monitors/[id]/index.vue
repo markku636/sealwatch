@@ -894,9 +894,24 @@ function downloadInvestigation(): void {
 const showVisualPanel = computed(() => ['visual-diff', 'browser-flow', 'site-compare'].includes(monitor.value?.type))
 // site-audit / site-compare 的心跳 ping 是 0–100 分數，不是毫秒。
 const latencyBaseline = ref<import('#shared/latency-baseline').LatencyBaselineResult | null>(null)
-const isScoreMonitor = computed(() => ['site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
-const showAuditReports = computed(() => monitor.value?.type === 'site-audit')
-const showSecurityReports = computed(() => monitor.value?.type === 'security-scan')
+const isScoreMonitor = computed(() => ['website-security-audit', 'site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
+// Website Security audit（合併類型）：設定裡哪一半啟用就顯示哪一半的報告
+const wsaConfig = computed<any>(() => {
+  if (monitor.value?.type !== 'website-security-audit') return null
+  try { return JSON.parse(monitor.value.body || '{}') || {} } catch { return {} }
+})
+const showAuditReports = computed(() => monitor.value?.type === 'site-audit' || (!!wsaConfig.value && wsaConfig.value.audit?.enabled !== false))
+const showSecurityReports = computed(() => monitor.value?.type === 'security-scan' || (!!wsaConfig.value && wsaConfig.value.security?.enabled !== false))
+/** 「立即健檢／立即掃描」的試跑設定：合併類型只跑其中一半 */
+function partTrialBody(kind: 'audit' | 'security') {
+  let config: any = {}
+  try { config = JSON.parse(monitor.value?.body || '{}') || {} } catch { config = {} }
+  const url = config.url || monitor.value?.url
+  if (monitor.value?.type !== 'website-security-audit') return { ...monitor.value, url, type: kind === 'audit' ? 'site-audit' : 'security-scan' }
+  const other = kind === 'audit' ? 'security' : 'audit'
+  const body = { ...(url ? { url } : {}), [kind]: { ...(config[kind] || {}), enabled: true }, [other]: { enabled: false } }
+  return { ...monitor.value, url, type: 'website-security-audit', body: JSON.stringify(body) }
+}
 const securityReports = ref<any[]>([])
 const loadingSecurityReports = ref(false)
 const runningSecurityScan = ref(false)
@@ -910,11 +925,9 @@ async function runAuditNow() {
   runningAudit.value = true
   auditTrial.value = ''
   try {
-    let config: any = {}
-    try { config = JSON.parse(monitor.value.body || '{}') } catch { config = {} }
     const res = await $fetch<any>('/api/v1/monitors/test', {
       method: 'POST',
-      body: { ...monitor.value, url: config.url || monitor.value.url, type: 'site-audit' },
+      body: partTrialBody('audit'),
     })
     auditTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} (${t('score')} ${res.data?.ping ?? '—'})`
   } catch (error: any) {
@@ -967,11 +980,9 @@ async function runSecurityNow() {
   runningSecurityScan.value = true
   securityTrial.value = ''
   try {
-    let config: any = {}
-    try { config = JSON.parse(monitor.value.body || '{}') } catch { config = {} }
     const res = await $fetch<any>('/api/v1/monitors/test', {
       method: 'POST',
-      body: { ...monitor.value, url: config.url || monitor.value.url, type: 'security-scan' },
+      body: partTrialBody('security'),
     })
     securityTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} · ${res.data?.detail || ''}`
     void loadSecurityReports()

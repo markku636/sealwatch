@@ -4,16 +4,29 @@
 
 /** 有可取消、有資源上限的排程 checker，worker 會從 PG 佇列領取。 */
 export const SCHEDULED_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp', 'dns',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'visual-diff', 'browser-flow', 'website-security-audit', 'site-audit', 'site-compare', 'security-scan', 'composite', 'tcp', 'dns',
 ] as const
 
 /** 由外部回報、不排程的型別。 */
 export const PUSH_MONITOR_TYPES = ['push'] as const
 
-/** 新增監控時可選的型別（排程型別＋push）；順序即建立頁的顯示順序。 */
+/**
+ * 新增監控時可選的型別（排程型別＋push）；順序即建立頁的顯示順序。
+ * site-audit／security-scan 已合併成 website-security-audit（2026-12-08）：舊值仍可執行（SCHEDULED），但不再提供新建，
+ * API 收到舊值會轉成合併類型（toWebsiteSecurityAudit）。
+ */
 export const CREATABLE_MONITOR_TYPES = [
-  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'visual-diff', 'composite', 'tcp', 'dns', 'push',
+  'http', 'keyword', 'json-query', 'elk', 'bruno', 'browser-flow', 'website-security-audit', 'site-compare', 'visual-diff', 'composite', 'tcp', 'dns', 'push',
 ] as const
+
+/** 已合併、只為相容保留的舊型別（不出現在新增表單與篩選清單） */
+export const LEGACY_MONITOR_TYPES = ['site-audit', 'security-scan'] as const
+
+/** 心跳 ping 是 0–100 分數（不是毫秒）的型別 */
+export const SCORE_MONITOR_TYPES = ['website-security-audit', 'site-audit', 'security-scan', 'site-compare'] as const
+export function isScoreMonitorType(type: string | null | undefined): boolean {
+  return (SCORE_MONITOR_TYPES as readonly string[]).includes(String(type))
+}
 
 /** 目前 runtime 支援（排程或 push）的型別；其餘舊型別在表單上標 unsupported。 */
 export const RUNTIME_SUPPORTED_MONITOR_TYPES = [...SCHEDULED_MONITOR_TYPES, ...PUSH_MONITOR_TYPES] as const

@@ -939,7 +939,7 @@ async function loadHistory(): Promise<void> {
 async function loadHistoryMonitors(): Promise<void> {
   try {
     const response = await $fetch<{ data: any[] }>('/api/v1/monitors')
-    historyMonitors.value = (response.data || []).filter((monitor: any) => monitor.type === 'security-scan')
+    historyMonitors.value = (response.data || []).filter((monitor: any) => monitor.type === 'security-scan' || monitor.type === 'website-security-audit')
       .map((monitor: any) => ({
         id: Number(monitor.id), name: String(monitor.name),
         active: monitor.active === true || monitor.active === 1,
@@ -1511,12 +1511,12 @@ function batchMonitorPayload(row: BatchRow) {
   let name = row.url
   try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw URL */ }
   return {
-    name: `Security scan · ${name.slice(0, 160)}`,
-    type: 'security-scan',
+    name: `Website Security audit · ${name.slice(0, 160)}`,
+    type: 'website-security-audit',
     url: row.url,
     body: JSON.stringify({
-      url: row.url, minScore: clampedMinScore.value,
-      categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
+      url: row.url, audit: { minScore: 60 },
+      security: { minScore: clampedMinScore.value, categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])) },
     }),
     interval: 86400, timeout: 60, method: 'GET', active: true,
   }
@@ -1634,11 +1634,16 @@ async function schedule(): Promise<void> {
   scheduling.value = true
   error.value = ''
   try {
+    // Website Security audit：這裡設定的是安全掃描那一半；網站健檢用預設門檻一起跑
     const config = {
-      url: url.value.trim(), minScore: clampedMinScore.value,
-      categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
-      // 有勾爬蟲就一起排程（排程上限 10 頁）
-      ...(crawlEnabled.value ? { crawl: { maxPages: Math.min(10, Math.max(2, Number(crawlPages.value) || 10)) } } : {}),
+      url: url.value.trim(),
+      audit: { minScore: 60 },
+      security: {
+        minScore: clampedMinScore.value,
+        categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
+        // 有勾爬蟲就一起排程（排程上限 10 頁）
+        ...(crawlEnabled.value ? { crawl: { maxPages: Math.min(10, Math.max(2, Number(crawlPages.value) || 10)) } } : {}),
+      },
     }
     let name = url.value.trim()
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }
@@ -1646,7 +1651,7 @@ async function schedule(): Promise<void> {
     await $fetch('/api/v1/monitors', {
       method: 'POST',
       body: {
-        name: `Security scan · ${name.slice(0, 160)}`, type: 'security-scan',
+        name: `Website Security audit · ${name.slice(0, 160)}`, type: 'website-security-audit',
         url: url.value.trim(), body: JSON.stringify(config),
         // Off creates a paused monitor; interval=0 is rejected by the backend.
         interval: interval === 0 ? 86400 : interval, timeout: 60, method: 'GET',

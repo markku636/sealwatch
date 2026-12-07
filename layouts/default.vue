@@ -16,9 +16,6 @@
         <NuxtLink :to="localePath('/monitors/groups')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Groups') }}</span>
         </NuxtLink>
-        <NuxtLink :to="localePath('/monitoring-as-code')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-code-bracket" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>{{ $t('As Code') }}</span>
-        </NuxtLink>
         <NuxtLink :to="localePath('/maintenance')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-wrench-screwdriver" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Maintenance') }}</span>
         </NuxtLink>
@@ -77,13 +74,6 @@
               active-class="nav-link-active"
             >
               {{ $t('Maintenance') }}
-            </NuxtLink>
-            <NuxtLink
-              :to="localePath('/monitoring-as-code')"
-              class="nav-link"
-              active-class="nav-link-active"
-            >
-              {{ $t('As Code') }}
             </NuxtLink>
             <NuxtLink
               :to="localePath('/settings')"
@@ -212,14 +202,6 @@
               {{ $t('Maintenance') }}
             </NuxtLink>
             <NuxtLink
-              :to="localePath('/monitoring-as-code')"
-              class="mobile-nav-link"
-              active-class="mobile-nav-link-active"
-              @click="mobileMenuOpen = false"
-            >
-              {{ $t('As Code') }}
-            </NuxtLink>
-            <NuxtLink
               :to="localePath('/reports')"
               class="mobile-nav-link"
               active-class="mobile-nav-link-active"
@@ -277,7 +259,7 @@ const localePath = useLocalePath()
 const { locale: currentLocale, t } = (useI18n as any)()
 useHead({ htmlAttrs: { lang: currentLocale } })
 // Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
-const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']
+const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan', '/monitoring-as-code']
 const monitorsActive = computed(() => {
   const path = route.path
   if (path.startsWith('/monitors/groups')) return false

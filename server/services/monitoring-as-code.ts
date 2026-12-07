@@ -2,6 +2,7 @@
 // 聚焦 HTTP／browser-flow／site-audit／visual-diff 等可安全描述的欄位。
 import { z } from 'zod'
 import { createMonitorSchema } from '../utils/monitor-input'
+import { toWebsiteSecurityAudit } from './monitor/checkers/website-security-audit-checker'
 import { reserveMonitorId } from '../utils/monitor-secrets'
 import { initialMonitorSchedule, databaseNow } from '../utils/monitor-mutation'
 
@@ -55,7 +56,7 @@ function safeURL(value: string | null): string | undefined {
 }
 
 /** body 只對宣告式流程型別匯出；一般 HTTP body 可能含 secret，一律省略。 */
-const BODY_TYPES = new Set(['browser-flow', 'site-audit'])
+const BODY_TYPES = new Set(['browser-flow', 'site-audit', 'website-security-audit'])
 
 export async function exportDeclarative(scope: { workspaceId: number; environmentId: number }, db: any): Promise<DeclarativeDocument> {
   const rows = await db.monitor.findMany({
@@ -111,7 +112,7 @@ export async function applyDeclarative(
       if (!id) {
         const parsed = createMonitorSchema.safeParse({ ...monitor, active: options.activate === true && monitor.active !== false })
         if (!parsed.success) throw new Error(`Invalid monitor ${monitor.name}: ${parsed.error.issues[0]?.message}`)
-        const { tags: _tags, notifications: _notifications, clearSecrets: _clear, ...fields } = parsed.data as any
+        const { tags: _tags, notifications: _notifications, clearSecrets: _clear, ...fields } = toWebsiteSecurityAudit(parsed.data as any) as any
         const nextId = await reserveMonitorId(tx)
         await tx.monitor.create({ data: {
           ...fields, id: nextId, workspaceId: scope.workspaceId, environmentId: scope.environmentId,
@@ -121,7 +122,7 @@ export async function applyDeclarative(
       } else {
         const parsed = createMonitorSchema.partial().safeParse(monitor)
         if (!parsed.success) throw new Error(`Invalid monitor ${monitor.name}: ${parsed.error.issues[0]?.message}`)
-        const updates: any = { ...parsed.data }
+        const updates: any = parsed.data.type === 'site-audit' || parsed.data.type === 'security-scan' ? toWebsiteSecurityAudit({ ...parsed.data }) : { ...parsed.data }
         if (options.activate !== true) delete updates.active
         else if (monitor.active === false) updates.active = false
         const keys = Object.keys(updates)

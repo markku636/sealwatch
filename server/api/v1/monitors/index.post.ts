@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid'
 import { startMonitorJob } from '../../../services/monitor/scheduler'
 
 import { createMonitorSchema } from '../../../utils/monitor-input'
+import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/website-security-audit-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
 
 export default defineEventHandler(async (event) => {
@@ -28,7 +29,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const data = result.data
+  // 舊的 site-audit／security-scan 轉成合併後的 Website Security audit
+  const data = toWebsiteSecurityAudit(result.data)
 
   // Validate based on monitor type
   if (['http','keyword','json-query'].includes(data.type) && !data.url) {

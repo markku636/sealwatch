@@ -35,8 +35,12 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   真瀏覽器 Core Web Vitals〔桌機／手機、3 次取中位數、TTFB〕、首屏縮圖、filmstrip、請求 waterfall、
   安全標頭逐項、技術堆疊、監控可用率；可列印／PDF、唯讀分享連結、一鍵建立每日競品基準監控與趨勢圖），
   見 [網站比較文件](docs/SITE_COMPARE.md)。走 `POST /api/v1/site-audit`，
-  強制 deny private/metadata 目的地，不寫歷史、不發通知。對話框的「Schedule (hourly)」可建立
-  `site-audit` monitor，分數進心跳、低於門檻發 DOWN 通知，最近 20 份去敏感報告可在監控詳情頁查看／下載。
+  強制 deny private/metadata 目的地，不寫歷史、不發通知。排程請用 **Website Security audit** 監控（見下）。
+- **Website Security audit（網站安全健檢監控）**：原本的 Website audit 與 Security scan 兩個監控類型已合併
+  （`website-security-audit`）。同一個網址每次依序跑網站健檢與被動安全掃描，兩邊都達門檻才 UP，心跳記較低的分數；
+  任一半可在表單關掉。舊的 `site-audit`／`security-scan` 監控在啟動時自動轉換（加密設定解開、搬到對應的一半、
+  另一半關閉，行為不變），API 收到舊型別也會轉換。範例網站：`SEALWATCH_API_KEY=… node scripts/create-wsa-examples.mjs --url <SealWatch 網址>`
+  （自家網站含安全掃描，競品只做健檢）。
 - **Security scan（弱點檢查）**：`/security-scan` 以 bounded、SSRF-strict 的方式檢查 security headers、
   cookie 屬性、TLS 憑證、DNS SPF／DMARC、技術指紋與舊版特徵；`active_light` 需先用 DNS TXT 或
   well-known 檔證明擁有權才會做 6 條固定路徑的 HEAD 探測與 Nuclei 相容安全子集的偵測模板（含內建入門模板）。
@@ -172,7 +176,7 @@ HTTP proxy／NTLM／mTLS 未支援；非本表綠勾不代表功能完整對齊�
 | 🤖 **合成瀏覽器流程 Browser flows** | 基本 | `/browser-flows` 宣告式步驟（goto/click/fill/waitFor/assertVisible/assertText/assertValue）、Playwright headless、**逐步計時 + 失敗截圖 + trace**、不執行任意 JS、可排程 | 頁面能開但登入後流程壞了沒人知道 |
 | 🧪 **Bruno `.bru` + Bruno 風格編輯器** | 沒有 | `.bru` preview／**原子 paused import**／**Bruno 風格 UI 編輯器**（10 分頁、Raw、Bulk Edit、`{{變數}}` 自動完成、Send 回應面板、頁內環境變數）；JS **保留但不執行**；見 [BRUNO_COMPATIBILITY](docs/BRUNO_COMPATIBILITY.md) | 已有 Bruno collection 要搬進監控 |
 | 🧪 **Bruno multi-API test suite** | 沒有 | 跨步驟白名單萃取（`res.body.token`…）帶下一步、手動跑看逐步報告、**JSON/CSV**；不進 availability／通知 | API 之間有資料相依的多支請求要驗 |
-| 📜 **Monitoring as code** | 沒有 | `/monitoring-as-code` 匯出宣告式 JSON（**去 secret**）、diff 預覽、**原子套用**；browser-flow/site-audit body 保留 | monitor 設定要進版本控管／review |
+| 📜 **Monitoring as code（匯入／匯出）** | 沒有 | 監控頁的「Import / export」（`/monitoring-as-code`）匯出宣告式 JSON（**去 secret**）、diff 預覽、**原子套用**；browser-flow／Website Security audit body 保留 | monitor 設定要進版本控管／review |
 | 📊 **報表 Reports + SLA** | 基本 | `/reports`：24h／7d／30d／1y uptime／downtime／checks、SLA、**error budget**、**compare period**、分組、篩選、排序、**CSV**、**每頁 25 + 分頁**、URL 保留欄位；監控詳情 **Response Time 24h + 分頁**（`?rpage=`）+ **response-time percentiles/outliers** | 要出報表給客戶／SLO review |
 | 📈 **調查證據包** | 沒有 | 「Investigate」彙整心跳／TLS／健檢／flow trace／通知，**下載 JSON**；**失敗自動事件** `autoIncidentOnDown` + 狀態頁 | 故障後要把證據收齊給事後檢討 |
 | 📣 **狀態頁進階** | 基本 | 公開狀態頁 + **Email 雙重確認／退訂訂閱** + **webhook 訂閱者** + **durable outbox** + 通知日誌 + `impact` + 密碼保護 + SEO | 客戶要自助訂閱故障通知 |

@@ -6,6 +6,14 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 > **授權**：只掃你擁有、或已取得書面授權的網站。對別人的系統做主動探測可能違法。
 > 被動模式也會對目標送出 HTTP 請求；active_light 會另外要求你先證明擁有權。
 
+## 排程：Website Security audit 監控
+
+排程掃描不再是獨立的監控類型：2026-12-08 起 Website audit 與 Security scan 合併成 **Website Security audit**
+（`website-security-audit`）。設定是 `{ url?, audit: {...}, security: {...} }`，`security` 收原本的
+`minScore`、`categories`、`failOn`、`ignoreRules`、`alertOnNew`、`crawl`；任一半可設 `enabled: false`。
+兩半都達標才 UP，心跳記較低的分數；兩份報告分別保存在監控詳情頁的「Website audit reports」與「Security scan reports」。
+排程永遠是被動掃描（`active_light` 需要人在場完成擁有權驗證）。舊的 `security-scan` 監控在啟動時自動轉換，行為不變。
+
 ## 兩種掃描層級
 
 | Profile | 需要做什麼 | 會檢查什麼 |

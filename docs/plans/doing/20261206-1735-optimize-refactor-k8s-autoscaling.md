@@ -956,3 +956,16 @@ i18n ✅ 網站健檢檢查摘要在地化：伺服器產生的摘要中英混�
   - 刪除 `prisma/init.sql`（舊初始化腳本，已無任何地方執行；Spec 也要求移除）。
   - 評估過把 36 個 migration 壓成一個 baseline：執行期沒有好處，且主機上若有測試資料庫要重建，不做。
   - 已知、既有：手寫 migration 與 schema 有命名／複合外鍵落差（`migrate diff` 可見），只用 `migrate deploy` 不受影響；未來若改用 `migrate dev` 要先對齊。
+
+清晨（04:08 起，使用者授權執行；04:23 要求持續完善到 11:00）
+部署 ❌ 卡住：v-terminal AI 工程師被管理者停用（回應要求勿自動重送），主機上的部署任務建不起來；這個 session 連不到 v-terminal MCP。
+  - 新增 `scripts/deploy-lab.mjs`（主機上執行）：build → 打包 → 短命檔案伺服器（≤300 秒、只服務一個檔）→ Stage B 載入 → C migration → D 上線 → 兩網域 200；chart 改動全走 v-terminal MCP（只帶本 chart 的 path），叢集只做唯讀等待；`--dry-run` 只印要寫的 values。
+狀態頁 ✅ 每頁筆數：編輯側欄設預設值、訪客可選 5／10／20／50（?per=）；修第一次載入固定送 limit=5 蓋掉設定值。
+Reports ✅ 跑版：標題列放操作、篩選收進一張卡片（期間分段按鈕、比較、群組、SLA、筆數、搜尋），手機版直排。
+As Code ✅ 從側欄／上方／手機選單移除；監控頁新增「匯入／匯出」入口，頁名改「匯入與匯出監控」（副標 Monitoring as code）。
+Website Security audit ✅ Website audit＋Security scan 合併成一個監控類型 `website-security-audit`：
+  - 設定 `{url?, audit:{…}, security:{…}}`，任一半可 `enabled:false`；兩半都過才 UP，心跳記較低分；兩份報告照舊保存（詳情頁兩個報告區都顯示，「立即健檢／立即掃描」只跑對應一半）。
+  - 舊型別：API／匯入／監控即程式碼／備份還原收到會轉換；已存在的加密資料在啟動時轉換（advisory lock、configVersion +1、排程時間不變）；checker 仍可執行舊型別（滾動更新期間）。新增清單與篩選清單只剩合併類型。
+  - 表單：類型選單一項；健檢與安全掃描兩張設定卡（各有啟用開關，至少留一個）；範例一鍵帶入 esim（健檢＋掃描、failOn high、新發現告警）。
+  - 範例網站：`scripts/create-wsa-examples.mjs`（esim、226network.com、ai-gen、uptime 自家站含安全掃描；airalo 只健檢），依名稱冪等。
+  - 測試：unit（合併判定、ping、關半邊、轉換）、整合（API 轉換、加密資料轉換、表單、詳情頁、篩選、範例設定）。

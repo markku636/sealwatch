@@ -2,7 +2,8 @@
   <div class="page-container">
     <div class="mb-6 flex items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold text-primary">{{ $t('Monitoring as code') }}</h1>
+        <h1 class="text-2xl font-bold text-primary">{{ $t('Import & export monitors') }}</h1>
+        <p class="text-xs text-tertiary mt-0.5">{{ $t('Monitoring as code') }} · JSON / YAML</p>
         <p class="text-secondary mt-1">{{ $t('Version your monitors as one JSON/YAML document: declare what should exist, preview the diff, then apply. Secrets are never exported or accepted.') }}</p>
       <div class="rounded border border-[var(--border-color)] p-3 mt-3 text-sm">
         <p class="font-semibold mb-1">{{ $t('What this page does') }}</p>
@@ -26,7 +27,7 @@
           </ol>
         </nav>
       </div>
-      <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
+      <NuxtLink to="/monitors" class="btn btn-secondary">{{ $t('Back to monitors') }}</NuxtLink>
     </div>
 
     <div class="card card-body mb-6">

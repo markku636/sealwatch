@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from './prisma'
 import { requireWorkspace } from './workspace'
 import { createMonitorSchema } from './monitor-input'
+import { toWebsiteSecurityAudit } from '../services/monitor/checkers/website-security-audit-checker'
 import { stopMonitorJob } from '../services/monitor/scheduler'
 
 function safeURL(value: string | null) {
@@ -72,7 +73,7 @@ export const importBackup = defineEventHandler(async event => {
       for (const row of data.monitors || []) {
         const input = createMonitorSchema.safeParse({ ...row, active: false, tags: undefined, notifications: undefined, proxyId: undefined, parent: undefined, remoteBrowserId: undefined })
         if (!input.success) throw createError({ statusCode: 400, message: 'Invalid monitor configuration in backup' })
-        const { tags, notifications, clearSecrets, ...fields } = input.data
+        const { tags, notifications, clearSecrets, ...fields } = toWebsiteSecurityAudit(input.data)
         const id=await reserveMonitorId(tx)
         const record:any={...fields,...initialMonitorSchedule(id,fields.interval,await databaseNow(tx)),id,workspaceId:scope.workspaceId,environmentId:scope.environmentId,userId:scope.user.id}
         for(const key of ['assertions','acceptedStatuscodes','tlsExpiryDays'])if(record[key]===null)delete record[key]

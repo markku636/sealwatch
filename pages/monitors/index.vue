@@ -16,6 +16,11 @@
           <UIcon name="i-heroicons-folder" class="w-4 h-4 mr-2" />
           {{ $t('Groups') }}
         </NuxtLink>
+        <!-- 原本是側欄的「As Code」：大量匯入／匯出（JSON／YAML）不是日常功能，收到監控頁 -->
+        <NuxtLink to="/monitoring-as-code" class="btn btn-secondary" data-testid="monitors-import-export">
+          <UIcon name="i-heroicons-arrows-right-left" class="w-4 h-4 mr-2" />
+          {{ $t('Import / export') }}
+        </NuxtLink>
         <NuxtLink v-if="canEdit" to="/monitors/add" class="btn btn-primary shrink-0">
           <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-2" />
           {{ $t('Add Monitor') }}
@@ -126,7 +131,7 @@ const { t } = (useI18n as any)()
 const createMonitorLinks = computed(() => [
   { label: t('Bruno request'), to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
   { label: t('Browser flow'), to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
-  { label: t('Website audit'), to: '/monitors/add?type=site-audit', icon: getMonitorTypeMeta('site-audit').icon },
+  { label: t('Website Security audit'), to: '/monitors/add?type=website-security-audit', icon: getMonitorTypeMeta('website-security-audit').icon },
   { label: t('Compare two sites'), to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
 ])
 const advancedToolLinks = computed(() => [

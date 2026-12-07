@@ -179,7 +179,7 @@ async function schedule(): Promise<void> {
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }
     await $fetch('/api/v1/monitors', {
       method: 'POST',
-      body: { name: `Audit · ${name.slice(0, 160)}`, type: 'site-audit', url: url.value.trim(), body: JSON.stringify(config), interval: 86400, timeout: 30, method: 'GET', active: true },
+      body: { name: `Website Security audit · ${name.slice(0, 160)}`, type: 'website-security-audit', url: url.value.trim(), body: JSON.stringify({ url: url.value.trim(), audit: (({ url: _url, ...audit }) => audit)(config), security: { minScore: 60 } }), interval: 86400, timeout: 30, method: 'GET', active: true },
     })
     toast.add({ title: t('Audit scheduled'), description: t('Runs once a day; score becomes the monitor heartbeat.'), color: 'success' })
     emit('close')

@@ -358,6 +358,7 @@ export const monitorTypeList: Record<string, MonitorType> = {
   'browser-flow': browserFlowMonitorType,
   'site-audit': siteAuditMonitorType,
   'security-scan': securityScanMonitorType,
+  'website-security-audit': securityScanMonitorType,
   'tailscale-ping': tailscalePingMonitorType,
   'group': groupMonitorType,
   'manual': manualMonitorType,

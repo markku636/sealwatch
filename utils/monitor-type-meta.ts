@@ -15,6 +15,7 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   'visual-diff': { label: 'Visual diff', icon: 'i-heroicons-photo' },
   bruno: { label: 'Bruno', icon: 'i-heroicons-beaker' },
   'browser-flow': { label: 'Browser flow', icon: 'i-heroicons-cursor-arrow-rays' },
+  'website-security-audit': { label: 'Website Security audit', icon: 'i-heroicons-shield-check' },
   'site-audit': { label: 'Website audit', icon: 'i-heroicons-magnifying-glass-circle' },
   'site-compare': { label: 'Compare two sites', icon: 'i-heroicons-arrows-right-left' },
   'security-scan': { label: 'Security scan', icon: 'i-heroicons-shield-check' },
@@ -45,10 +46,13 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   smtp: { label: 'SMTP', icon: 'i-heroicons-envelope' },
 }
 
+// 已合併成 website-security-audit 的舊型別：圖示／名稱仍保留（舊資料、API），但不出現在篩選清單
+const LEGACY_FILTER_HIDDEN = new Set(['site-audit', 'security-scan'])
+
 // All known types for the /monitors type filter dropdown (shares data with the list icons).
 export const MONITOR_FILTER_TYPES: Array<{ value: string; label: string }> = Object.entries(
   MONITOR_TYPE_META,
-).map(([value, meta]) => ({ value, label: meta.label }))
+).filter(([value]) => !LEGACY_FILTER_HIDDEN.has(value)).map(([value, meta]) => ({ value, label: meta.label }))
 
 // Reserved for R4: MonitorForm will switch its monitorTypes dropdown to this list.
 // Defined here now so the form and the list filter can eventually share one source of labels.

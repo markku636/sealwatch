@@ -1,4 +1,5 @@
 import {fenceMonitorData} from '../../../utils/monitor-mutation'
+import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/website-security-audit-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
 // server/api/v1/monitors/[id].put.ts
 import { Prisma } from '@prisma/client'
@@ -57,6 +58,12 @@ export default defineEventHandler(async (event) => {
   const monitor = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM monitors WHERE id=${id} FOR UPDATE`
     const current=await tx.monitor.findFirstOrThrow({where:{id,workspaceId:session.workspaceId,environmentId:session.environmentId}})
+    // 舊的 site-audit／security-scan 轉成合併類型（只改型別時，用目前的設定轉）
+    if (monitorData.type === 'site-audit' || monitorData.type === 'security-scan') {
+      const converted = toWebsiteSecurityAudit({ type: monitorData.type, body: Object.hasOwn(monitorData, 'body') ? monitorData.body : hydrateMonitor(current).body })
+      monitorData.type = converted.type
+      monitorData.body = converted.body
+    }
     // url 是敏感欄位，DB 裡是 NULL；要從 seal/envelope 還原後才判斷是否為空。
     if (monitorData.type === 'visual-diff') {
       const url = Object.hasOwn(monitorData, 'url') ? monitorData.url : hydrateMonitor(current).url

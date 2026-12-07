@@ -574,12 +574,13 @@ function scheduleConfig(): string {
 function schedulePayload(row: BatchRow) {
   let host = row.url
   try { host = new URL(row.url).hostname } catch { /* keep raw URL as name */ }
+  // Website Security audit：健檢設定＋被動安全掃描（預設門檻），每天一次
   return {
-    name: `Site audit · ${host}`,
-    type: 'site-audit',
+    name: `Website Security audit · ${host}`,
+    type: 'website-security-audit',
     url: row.url,
-    body: scheduleConfig(),
-    interval: 300,
+    body: JSON.stringify({ url: row.url, audit: JSON.parse(scheduleConfig()), security: { minScore: 60 } }),
+    interval: 86400,
   }
 }
 

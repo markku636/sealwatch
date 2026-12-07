@@ -15,3 +15,4 @@ export { checkVisualDiff, type VisualCheckDeps, type VisualDb, type BaselineRow 
 export { checkBrowserFlow, type FlowStepResult, type BrowserFlowDeps } from './browser-flow-checker'
 export { checkSiteAudit, siteAuditConfigSchema } from './site-audit-checker'
 export { checkSecurityScan, securityScanConfigSchema, redactSecurityReport } from './security-scan-checker'
+export { checkWebsiteSecurityAudit, websiteSecurityAuditConfigSchema, toWebsiteSecurityAudit, WEBSITE_SECURITY_AUDIT_TYPE } from './website-security-audit-checker'

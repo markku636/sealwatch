@@ -49,9 +49,9 @@
           </p>
           <p v-if="form.type === 'site-compare'" class="text-xs mt-1 text-emerald-500">{{ $t('This URL is Site A; set Site B and the minimum score in the Compare two sites section below.') }}</p>
           <!-- 網站健檢／兩站比較：一鍵填入範例（esim.226network.com） -->
-          <div v-if="form.type === 'site-audit' || form.type === 'site-compare'" class="flex flex-wrap items-center gap-2 mt-2" data-testid="audit-example">
+          <div v-if="form.type === 'site-audit' || form.type === 'site-compare' || isWsa" class="flex flex-wrap items-center gap-2 mt-2" data-testid="audit-example">
             <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" data-testid="audit-example-fill" @click="fillAuditExample">{{ $t('Use example') }}</button>
-            <span class="text-xs text-secondary">{{ form.type === 'site-compare' ? $t('{a} vs {b}, daily, alert when Site A falls more than 5 points behind', { a: AUDIT_EXAMPLE.url, b: AUDIT_EXAMPLE.competitor }) : $t('{url}, daily, alert below 60 points', { url: AUDIT_EXAMPLE.url }) }}</span>
+            <span class="text-xs text-secondary">{{ form.type === 'site-compare' ? $t('{a} vs {b}, daily, alert when Site A falls more than 5 points behind', { a: AUDIT_EXAMPLE.url, b: AUDIT_EXAMPLE.competitor }) : isWsa ? $t('{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings', { url: AUDIT_EXAMPLE.url }) : $t('{url}, daily, alert below 60 points', { url: AUDIT_EXAMPLE.url }) }}</span>
           </div>
           <p v-if="urlVariablePreview" class="text-xs mt-1" :class="urlVariablePreview.missing.length ? 'text-amber-500' : 'text-emerald-500'">
             {{ $t('Resolved:') }} <code class="break-all">{{ urlVariablePreview.preview }}</code>
@@ -119,9 +119,22 @@
       />
     </div>
 
+    <!-- Website Security audit（合併類型）：同一個網址跑網站健檢＋被動安全掃描，兩半都可關掉其中一個 -->
+    <div v-if="isWsa" class="section-card space-y-2" data-testid="wsa-settings">
+      <h2 class="section-title">{{ $t('Website Security audit settings') }}</h2>
+      <p class="text-sm text-secondary">{{ $t('Each run audits the website (HTTP, TLS, headers, SEO, links) and passively scans it for security issues. The monitor is UP only when every enabled part passes; the heartbeat records the lower score.') }}</p>
+    </div>
+
     <!-- 網站健檢：常用設定用表單填（同步寫回下面的 JSON），不必手寫 JSON -->
-    <div v-if="form.type === 'site-audit'" class="section-card space-y-3" data-testid="site-audit-settings">
-      <h2 class="section-title">{{ $t('Website audit settings') }}</h2>
+    <div v-if="form.type === 'site-audit' || isWsa" class="section-card space-y-3" data-testid="site-audit-settings">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="section-title">{{ $t('Website audit settings') }}</h2>
+        <label v-if="isWsa" class="flex items-center gap-2 text-sm text-toned">
+          <input type="checkbox" :checked="wsaPartEnabled('audit')" :disabled="loading || (wsaPartEnabled('audit') && !wsaPartEnabled('security'))" data-testid="wsa-audit-enabled"
+            @change="setWsaPart('audit', ($event.target as HTMLInputElement).checked)" /> {{ $t('Include website audit') }}
+        </label>
+      </div>
+      <div v-show="!isWsa || wsaPartEnabled('audit')" class="space-y-3">
       <div class="grid gap-4 md:grid-cols-3">
         <div class="form-group">
           <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
@@ -146,6 +159,49 @@
         </label>
       </div>
       <p class="text-xs text-secondary">{{ $t('HTTP is always checked. The monitor goes down when the overall score is below the minimum.') }}</p>
+      </div>
+    </div>
+
+    <!-- 安全掃描半段（被動掃描；與 /security-scan 的排程設定相同） -->
+    <div v-if="isWsa" class="section-card space-y-3" data-testid="wsa-security-settings">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="section-title">{{ $t('Security scan settings') }}</h2>
+        <label class="flex items-center gap-2 text-sm text-toned">
+          <input type="checkbox" :checked="wsaPartEnabled('security')" :disabled="loading || (wsaPartEnabled('security') && !wsaPartEnabled('audit'))" data-testid="wsa-security-enabled"
+            @change="setWsaPart('security', ($event.target as HTMLInputElement).checked)" /> {{ $t('Include security scan') }}
+        </label>
+      </div>
+      <div v-show="wsaPartEnabled('security')" class="space-y-3">
+        <div class="grid gap-4 md:grid-cols-3">
+          <div class="form-group">
+            <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
+            <input :value="securityConfig.minScore ?? 60" type="number" min="0" max="100" class="input-field" :aria-label="$t('Security minimum score (0-100)')" data-testid="wsa-security-min-score" :disabled="loading"
+              @change="setSecurityConfig({ minScore: clampInt(($event.target as HTMLInputElement).value, 0, 100, 60) })" />
+          </div>
+          <div class="form-group">
+            <label class="input-label">{{ $t('Go down on findings at or above') }}</label>
+            <CommonAppNativeSelect :model-value="securityConfig.failOn || ''" class="select-field" :aria-label="$t('Go down on findings at or above')" data-testid="wsa-security-fail-on" :disabled="loading"
+              @update:model-value="(value: any) => setSecurityConfig({ failOn: value || undefined })">
+              <option value="">{{ $t('Score only') }}</option>
+              <option v-for="level in SECURITY_FAIL_LEVELS" :key="level" :value="level">{{ $t(sevLabelOf(level)) }}</option>
+            </CommonAppNativeSelect>
+          </div>
+          <div class="form-group">
+            <label class="input-label">{{ $t('Crawl pages') }}</label>
+            <CommonAppNativeSelect :model-value="String(securityConfig.crawl?.maxPages || 0)" class="select-field" :aria-label="$t('Crawl pages')" :disabled="loading"
+              @update:model-value="(value: any) => setSecurityConfig({ crawl: Number(value) >= 2 ? { maxPages: Number(value) } : undefined })">
+              <option value="0">{{ $t('Start page only') }}</option>
+              <option v-for="pages in [3, 5, 10]" :key="pages" :value="String(pages)">{{ $t('Up to {count} pages', { count: pages }) }}</option>
+            </CommonAppNativeSelect>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-toned">
+          <input type="checkbox" :checked="securityConfig.alertOnNew === true" :disabled="loading" data-testid="wsa-security-alert-new"
+            @change="setSecurityConfig({ alertOnNew: ($event.target as HTMLInputElement).checked || undefined })" />
+          {{ $t('Go down when a new high or critical finding appears') }}
+        </label>
+        <p class="text-xs text-secondary">{{ $t('Passive scan only: headers, TLS, cookies, exposed files and known vulnerable libraries. No attack payloads are sent.') }}</p>
+      </div>
     </div>
 
     <!-- Declarative scored checkers: browser flow / site audit / security scan -->
@@ -1415,7 +1471,7 @@ const { canEdit, current: currentWorkspace, environment: currentEnvironment } = 
 // 型別清單的唯一來源：shared/monitor-types.ts（P4 型別註冊表）
 const creatableTypes = CREATABLE_MONITOR_TYPES
 const RUNTIME_SUPPORTED: readonly string[] = RUNTIME_SUPPORTED_MONITOR_TYPES
-const bodyUrlTypes = ['browser-flow','site-audit','security-scan','visual-diff'] as const
+const bodyUrlTypes = ['browser-flow','site-audit','security-scan','website-security-audit','visual-diff'] as const
 interface Props {
   initialData?: any
   loading?: boolean
@@ -1519,7 +1575,7 @@ const initHeaders = (): Array<{ key: string; value: string }> => {
 
 // 安全檢查／網站檢查預設一天一次（86400 秒），其餘類型維持每分鐘（60 秒）。
 // 既有 monitor 的 interval 優先，不覆蓋使用者已選的值。
-const dailyTypes = ['site-audit', 'security-scan', 'site-compare'] as const
+const dailyTypes = ['site-audit', 'security-scan', 'website-security-audit', 'site-compare'] as const
 const defaultIntervalFor = (type: string): number =>
   (dailyTypes as readonly string[]).includes(type) ? 86400 : 60
 
@@ -1659,13 +1715,36 @@ const auditCheckOptions = [
   { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
 ] as const
 interface AuditFormConfig { minScore?: number; keyword?: string; expectedStatus?: number; checks?: Record<string, boolean>; [key: string]: unknown }
-const auditConfig = computed<AuditFormConfig>(() => {
+const bodyObject = computed<Record<string, any>>(() => {
   try { const parsed = JSON.parse(form.body || '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
 })
+/** 合併類型的設定是 { url?, audit: {...}, security: {...} }；舊 site-audit 是整份就是健檢設定 */
+const isWsa = computed(() => form.type === 'website-security-audit')
+const auditConfig = computed<AuditFormConfig>(() => isWsa.value ? (bodyObject.value.audit || {}) : bodyObject.value)
+function withoutUndefined<T extends Record<string, unknown>>(value: T): T {
+  for (const key of Object.keys(value)) if (value[key] === undefined) delete value[key]
+  return value
+}
 function setAuditConfig(patch: Partial<AuditFormConfig>): void {
-  const next: AuditFormConfig = { ...auditConfig.value, ...patch }
-  for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key]
-  form.body = JSON.stringify(next, null, 2)
+  const next: AuditFormConfig = withoutUndefined({ ...auditConfig.value, ...patch })
+  form.body = JSON.stringify(isWsa.value ? { ...bodyObject.value, audit: next } : next, null, 2)
+}
+interface SecurityFormConfig { minScore?: number; failOn?: string; alertOnNew?: boolean; crawl?: { maxPages: number }; enabled?: boolean; [key: string]: unknown }
+const SECURITY_FAIL_LEVELS = ['critical', 'high', 'medium', 'low'] as const
+const sevLabelOf = (level: string) => ({ critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as Record<string, string>)[level] || level
+const securityConfig = computed<SecurityFormConfig>(() => bodyObject.value.security || {})
+function setSecurityConfig(patch: Partial<SecurityFormConfig>): void {
+  form.body = JSON.stringify({ ...bodyObject.value, security: withoutUndefined({ ...securityConfig.value, ...patch }) }, null, 2)
+}
+function wsaPartEnabled(kind: 'audit' | 'security'): boolean {
+  return bodyObject.value[kind]?.enabled !== false
+}
+/** 兩半至少留一個：關掉最後一個開著的會被 UI 擋（checkbox disabled），這裡再保險一次 */
+function setWsaPart(kind: 'audit' | 'security', enabled: boolean): void {
+  const other = kind === 'audit' ? 'security' : 'audit'
+  if (!enabled && !wsaPartEnabled(other)) return
+  const part = withoutUndefined({ ...(bodyObject.value[kind] || {}), enabled: enabled ? undefined : false })
+  form.body = JSON.stringify({ ...bodyObject.value, [kind]: part }, null, 2)
 }
 function setAuditCheck(id: string, enabled: boolean): void {
   const checks = { ...(auditConfig.value.checks || {}), [id]: enabled }
@@ -1686,6 +1765,12 @@ function fillAuditExample(): void {
     compareMinScore.value = 60
     compareMode.value = 'lead'
     compareLeadMargin.value = 5
+  } else if (isWsa.value) {
+    form.name = form.name || `${t('Website Security audit')} · esim.226network.com`
+    form.body = JSON.stringify({
+      audit: { minScore: 60, checks: { tls: true, dns: true, headers: true, meta: true, links: true, crawl: true } },
+      security: { minScore: 60, failOn: 'high', alertOnNew: true },
+    }, null, 2)
   } else {
     form.name = form.name || `${t('Website audit')} · esim.226network.com`
     form.body = JSON.stringify({ minScore: 60, checks: { tls: true, dns: true, headers: true, meta: true, links: true, crawl: true } }, null, 2)
@@ -1773,9 +1858,8 @@ const monitorTypes = computed(() => [
   { value: 'elk', label: 'ELK / Elasticsearch' },
   { value: 'bruno', label: t('Bruno (.bru request)') },
   { value: 'browser-flow', label: t('Browser flow (declarative steps)') },
-  { value: 'site-audit', label: t('Website audit (scored)') },
+  { value: 'website-security-audit', label: t('Website Security audit (scored)') },
   { value: 'site-compare', label: t('Compare two sites (scored)') },
-  { value: 'security-scan', label: t('Security scan (scored)') },
   { value: 'composite', label: t('Composite (combine monitors)') },
   { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
   { value: 'tcp', label: t('TCP Port') },
@@ -1823,7 +1907,7 @@ const gameTypes = [
 
 // Computed properties for conditional fields
 const showUrlField = computed(() => 
-  ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan'].includes(form.type)
+  ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'].includes(form.type)
 )
 
 const showHostnameField = computed(() => 
@@ -1847,7 +1931,7 @@ const supportsConditions = computed(() =>
   ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
 )
 
-const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan'] as const
+const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
 const advancedConfigError = ref('')
 const advancedExamples = computed<Record<string, string>>(() => ({
@@ -1855,6 +1939,7 @@ const advancedExamples = computed<Record<string, string>>(() => ({
   'site-audit': t('minScore + checks (optional)'),
   'site-compare': t('Site A / Site B / minScore; UP only when both sites meet the threshold'),
   'security-scan': t('minScore + categories, failOn, ignoreRules, alertOnNew and crawl (optional)'),
+  'website-security-audit': t('audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part'),
 }))
 const advancedDefaults: Record<string, string> = {
   'browser-flow': JSON.stringify({ steps: [
@@ -1864,6 +1949,7 @@ const advancedDefaults: Record<string, string> = {
   'site-audit': JSON.stringify({ minScore: 60 }, null, 2),
   'site-compare': JSON.stringify({ checks: { tls: true, headers: true, meta: true }, expectedStatus: 200 }, null, 2),
   'security-scan': JSON.stringify({ minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true, crawl: { maxPages: 5 } }, null, 2),
+  'website-security-audit': JSON.stringify({ audit: { minScore: 60 }, security: { minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true } }, null, 2),
 }
 function loadAdvancedExample() {
   form.body = advancedDefaults[form.type] || '{}'

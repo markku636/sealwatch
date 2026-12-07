@@ -24,7 +24,7 @@ const columnDefs = [
   {key:'compare', label:'Change', csv:'Change', sort:'uptimeDelta'},
 ] as ReadonlyArray<{key: ReportColumn; label: string; csv: string; sort?: ReportSortKey}>
 function columnMeta(key:ReportColumn) { return columnDefs.find(def => def.key === key)! }
-function pingSuffix(row:any) { return ['site-audit','security-scan'].includes(row.type) ? '/100' : 'ms' }
+function pingSuffix(row:any) { return ['website-security-audit','site-audit','security-scan'].includes(row.type) ? '/100' : 'ms' }
 function cellText(row:any, key:ReportColumn) {
   if (key === 'name') return row.name
   if (key === 'group') return row.groupName || t('Ungrouped')
@@ -365,16 +365,16 @@ watch([period, limit, comparePeriod, groupFilter], () => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <!-- 標題列：左標題、右操作；篩選全部放在下方同一張卡片（原本全擠在一排 flex-wrap，標籤＋下拉與按鈕高度不一而跑版） -->
+    <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-highlighted">{{$t('Availability report')}}</h1>
         <p class="text-sm text-toned mt-1">{{$t('Uptime, downtime and check counts across your monitors.')}}</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="btn btn-secondary" @click="resetView">{{ $t('Reset filters') }}</button>
+      <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="$t('Actions')">
+        <span v-if="copyStatus" :role="copyStatus.ok ? 'status' : 'alert'" :class="copyStatus.ok ? 'text-xs text-secondary' : 'text-xs text-red-400'">{{ copyStatus.text }}</span>
         <button type="button" class="btn btn-secondary" :disabled="loading" @click="retryLoad">{{ $t('Refresh') }}</button>
         <button type="button" class="btn btn-secondary" @click="copyReportUrl">{{ $t('Copy link') }}</button>
-        <span v-if="copyStatus" :role="copyStatus.ok ? 'status' : 'alert'" :class="copyStatus.ok ? 'text-xs text-secondary' : 'text-xs text-red-400'">{{ copyStatus.text }}</span>
         <!-- Export CSV 放在 Columns 之前：Columns 下拉是 absolute z-20，放在它後面的話
              在 flex-wrap 工具列換行時會被下拉面板覆蓋、按鈕點不到。 -->
         <button class="btn btn-primary" :disabled="!allDisplayRows.length || loading" @click="exportCsv">
@@ -382,43 +382,61 @@ watch([period, limit, comparePeriod, groupFilter], () => {
         </button>
         <details class="relative">
           <summary class="btn btn-secondary cursor-pointer list-none" :aria-label="$t('Columns')">{{ $t('Columns') }}</summary>
-          <div class="absolute z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
+          <div class="absolute right-0 z-20 mt-1 p-2 rounded-lg border border-current/15 bg-[var(--bg-secondary)] shadow-lg space-y-1 min-w-40">
             <label v-for="key in REPORT_COLUMNS" v-show="comparePeriod !== 'none' || (key !== 'compare' && key !== 'pingDelta')" :key="key" class="flex items-center gap-2 text-xs whitespace-nowrap">
               <input type="checkbox" :checked="selectedColumns.includes(key)" :aria-label="$t('Column {name}', { name: $t(columnMeta(key).label) })" @change="toggleColumn(key)">
               {{ $t(columnMeta(key).label) }}
             </label>
           </div>
         </details>
-        <input v-model="searchInput" type="search" class="input-field max-w-xs" :placeholder="$t('Search loaded report rows')" :aria-label="$t('Search monitors')" />
-        <span v-if="rows.length" class="text-xs text-secondary" :aria-label="$t('Report rows count')" role="status" aria-live="polite" aria-atomic="true">{{ focusedRows.length }} / {{ rows.length }}</span>
-        <label class="text-sm text-secondary">{{$t('Group')}}
-          <CommonAppNativeSelect v-model="groupFilter" class="select-field ml-2 w-40" :aria-label="$t('Filter report by group')">
-            <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
-          </CommonAppNativeSelect>
-        </label>
-        <label class="text-sm text-secondary">{{$t('SLA target')}}
-          <CommonAppNativeSelect v-model.number="slaTarget" class="select-field ml-2 w-24" :aria-label="$t('SLA target')">
-            <option :value="99">99%</option><option :value="99.9">99.9%</option><option :value="95">95%</option>
-          </CommonAppNativeSelect>
-        </label>
-        <label class="text-sm text-secondary">{{$t('Compare with')}}
-          <CommonAppNativeSelect :model-value="comparePeriod" class="select-field ml-2" :aria-label="$t('Compare with period')" @update:model-value="selectCompare">
-            <option value="none">{{$t('None')}}</option>
-            <option v-for="item in compareOptions" :key="item.value" :value="item.value">{{ $t(item.label) }}</option>
-          </CommonAppNativeSelect>
-        </label>
-        <label class="text-sm text-secondary">{{$t('Limit')}}
-          <CommonAppNativeSelect :model-value="limit" class="select-field ml-2" :aria-label="$t('Report limit')" @update:model-value="selectLimit">
-            <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
-          </CommonAppNativeSelect>
-        </label>
-        <button v-for="item in periods" :key="item.value" type="button" class="btn btn-secondary"
-          :aria-pressed="period === item.value"
-          :class="period === item.value ? 'ring-2 ring-primary' : ''" @click="selectPeriod(item.value)">
-          {{ $t(item.label) }}
-        </button>
       </div>
     </div>
+
+    <section class="report-filters" data-testid="report-filters">
+      <div class="report-field">
+        <span class="report-label">{{ $t('Report period') }}</span>
+        <div class="report-periods" role="group" :aria-label="$t('Report period')">
+          <button v-for="item in periods" :key="item.value" type="button" class="report-period"
+            :aria-pressed="period === item.value"
+            :class="{ 'report-period-active': period === item.value }" @click="selectPeriod(item.value)">
+            {{ $t(item.label) }}
+          </button>
+        </div>
+      </div>
+      <label class="report-field">
+        <span class="report-label">{{$t('Compare with')}}</span>
+        <CommonAppNativeSelect :model-value="comparePeriod" class="select-field w-44" :aria-label="$t('Compare with period')" @update:model-value="selectCompare">
+          <option value="none">{{$t('None')}}</option>
+          <option v-for="item in compareOptions" :key="item.value" :value="item.value">{{ $t(item.label) }}</option>
+        </CommonAppNativeSelect>
+      </label>
+      <label class="report-field">
+        <span class="report-label">{{$t('Group')}}</span>
+        <CommonAppNativeSelect v-model="groupFilter" class="select-field w-44" :aria-label="$t('Filter report by group')">
+          <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ '— '.repeat(option.depth) + option.label }}</option>
+        </CommonAppNativeSelect>
+      </label>
+      <label class="report-field">
+        <span class="report-label">{{$t('SLA target')}}</span>
+        <CommonAppNativeSelect v-model.number="slaTarget" class="select-field w-28" :aria-label="$t('SLA target')">
+          <option :value="99">99%</option><option :value="99.9">99.9%</option><option :value="95">95%</option>
+        </CommonAppNativeSelect>
+      </label>
+      <label class="report-field">
+        <span class="report-label">{{$t('Limit')}}</span>
+        <CommonAppNativeSelect :model-value="limit" class="select-field w-28" :aria-label="$t('Report limit')" @update:model-value="selectLimit">
+          <option :value="200">200</option><option :value="500">500</option><option :value="1000">1000</option>
+        </CommonAppNativeSelect>
+      </label>
+      <label class="report-field report-search">
+        <span class="report-label">
+          {{ $t('Search') }}
+          <span v-if="rows.length" class="font-normal" :aria-label="$t('Report rows count')" role="status" aria-live="polite" aria-atomic="true">· {{ focusedRows.length }} / {{ rows.length }}</span>
+        </span>
+        <input v-model="searchInput" type="search" class="input-field w-full" :placeholder="$t('Search loaded report rows')" :aria-label="$t('Search monitors')" />
+      </label>
+      <button type="button" class="btn btn-secondary report-reset" @click="resetView">{{ $t('Reset filters') }}</button>
+    </section>
 
     <p v-if="truncated && rows.length" role="status" class="text-xs text-yellow-600 dark:text-yellow-400" :aria-label="$t('Report truncated')">
       {{ $t('Only the first {count} monitors loaded', {count:rows.length}) }}
@@ -531,6 +549,25 @@ watch([period, limit, comparePeriod, groupFilter], () => {
 </template>
 
 <style scoped>
+.report-filters {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem;
+  padding: 1rem; border: 1px solid var(--border-color); border-radius: 0.75rem; background: var(--bg-secondary);
+}
+.report-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.report-label { font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; }
+.report-search { flex: 1 1 14rem; }
+.report-reset { margin-left: auto; }
+.report-periods { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-color); border-radius: 0.5rem; overflow: hidden; background: var(--bg-tertiary); }
+.report-period { padding: 0.45rem 0.85rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-tertiary); white-space: nowrap; }
+.report-period + .report-period { border-left: 1px solid var(--border-color); }
+.report-period:hover { color: var(--text-primary); }
+.report-period-active, .report-period-active:hover { background: var(--uk-primary); color: var(--uk-on-primary, #fff); }
+@media (max-width: 640px) {
+  .report-field, .report-periods { width: 100%; }
+  .report-field :deep(select), .report-field select { width: 100%; }
+  .report-period { flex: 1 1 auto; text-align: center; }
+  .report-reset { margin-left: 0; width: 100%; }
+}
 .report-table-scroll {
   max-height: 70vh;
   overflow: auto;

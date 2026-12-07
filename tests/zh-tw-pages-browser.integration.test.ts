@@ -57,7 +57,7 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     await visit('/bruno-tests', 'bruno-tests', ['Bruno'], ['Upload a Bruno collection'])
     await visit('/maintenance', 'maintenance', ['維護時段'], ['Maintenance windows', 'Manage planned downtime'])
     await visit('/reports', 'reports', ['各監控的可用率'], ['Uptime, downtime and check counts'])
-    await visit('/monitoring-as-code', 'monitoring-as-code', ['監控即程式碼'], ['Monitoring as code', 'What this page does'])
+    await visit('/monitoring-as-code', 'monitoring-as-code', ['匯入', '監控即程式碼'], ['Import & export monitors', 'What this page does'])
     await visit('/monitors/groups', 'groups', ['匯出環境'], ['Export environment'])
     await visit('/monitors', 'monitors', ['監控'], ['Clear filters'])
     await visit('/settings/general', 'settings-general', ['Trace 網址範本'], ['Trace URL template', 'Send a W3C traceparent header'])

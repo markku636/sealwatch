@@ -8,6 +8,7 @@ import {MonitorWorker} from './worker'
 import {PushWatchdog} from './push-watchdog'
 import {HistoryMaintenance} from '../uptime/background'
 import {cleanupRuntime} from './cleanup'
+import {migrateLegacyAuditMonitors} from './legacy-audit-types'
 import {runtimeOptions,workerInstanceId} from './runtime-config'
 // Pod/node identity shown on Settings → Nodes; HOSTNAME is the Pod name in Kubernetes, NODE_NAME comes from the downward API.
 const identity={host:hostname(),node:process.env.NODE_NAME||null,release:process.env.RELEASE_SHA?.slice(0,12)||null}
@@ -22,6 +23,8 @@ export function initializeRuntime(){
   if(starting)return starting
   const attempt=(async()=>{
     const options=runtimeOptions();await securityReady();if(runtimeState.draining)return
+    // 合併前建立的 site-audit／security-scan 監控轉成 website-security-audit（加密欄位只能在這裡轉；失敗不擋啟動，舊型別仍可執行）
+    try{const converted=await migrateLegacyAuditMonitors(prisma);if(converted)console.info(`[Runtime] Converted ${converted} legacy audit/scan monitors to Website Security audit`)}catch(error){console.error('[Runtime] Legacy audit monitor conversion failed',error)}
     await prisma.$executeRaw`INSERT INTO worker_instances(instance_id,role,started_at,last_seen,draining,concurrency,inflight,metrics) VALUES(${workerInstanceId}::uuid,${options.role},clock_timestamp(),clock_timestamp(),false,${options.role==='api'?0:options.concurrency},0,${JSON.stringify(identity)}::jsonb) ON CONFLICT(instance_id) DO UPDATE SET last_seen=clock_timestamp(),draining=false`
     if(runtimeState.draining)return
     if(options.role!=='api'){

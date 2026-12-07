@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 // 純資料＋原始碼掃描：不載入 Nitro runtime、DB。
-import { CREATABLE_MONITOR_TYPES, PUSH_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES, SCHEDULED_MONITOR_TYPES, isScheduledMonitorType } from '../shared/monitor-types'
+import { CREATABLE_MONITOR_TYPES, LEGACY_MONITOR_TYPES, PUSH_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES, SCHEDULED_MONITOR_TYPES, isScheduledMonitorType } from '../shared/monitor-types'
 import { supportedScheduledTypes } from '../server/services/monitor/runtime-config'
 import { MONITOR_TYPE_META } from '../utils/monitor-type-meta'
 
@@ -24,7 +24,9 @@ test('每個可建立型別都有顯示名稱與圖示，可建立型別都是 r
     assert.ok(MONITOR_TYPE_META[type]?.label, `MONITOR_TYPE_META 缺少 ${type}`)
     assert.ok((RUNTIME_SUPPORTED_MONITOR_TYPES as readonly string[]).includes(type), `${type} 可建立但 runtime 不支援`)
   }
-  assert.deepEqual(new Set(CREATABLE_MONITOR_TYPES), new Set(RUNTIME_SUPPORTED_MONITOR_TYPES))
+  // runtime 支援＝可建立＋已合併的舊型別（site-audit／security-scan 仍可執行，但不提供新建）
+  assert.deepEqual(new Set([...CREATABLE_MONITOR_TYPES, ...LEGACY_MONITOR_TYPES]), new Set(RUNTIME_SUPPORTED_MONITOR_TYPES))
+  for (const type of LEGACY_MONITOR_TYPES) assert.ok(!(CREATABLE_MONITOR_TYPES as readonly string[]).includes(type), `${type} 已合併，不應出現在新增清單`)
 })
 
 test('佇列領取 SQL 的型別白名單來自共用清單，不再寫死', () => {

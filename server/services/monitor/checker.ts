@@ -28,6 +28,7 @@ import {
   checkSecurityScan
 } from './checkers'
 import { checkSiteCompare } from './checkers/site-audit-checker'
+import { checkWebsiteSecurityAudit } from './checkers/website-security-audit-checker'
 import { checkComposite } from './checkers/composite-checker'
 import { checkTcpPort } from './checkers/tcp-checker'
 import { checkDnsRecords } from './checkers/dns-checker'
@@ -155,6 +156,10 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
 
       case 'security-scan':
         return await checkSecurityScan(monitor, startTime, signal)
+
+      // 網站健檢＋安全掃描合併（舊的 site-audit／security-scan 仍可執行，但新建與 migration 都會轉成這個）
+      case 'website-security-audit':
+        return await checkWebsiteSecurityAudit(monitor, startTime, signal)
 
       default:
         throw new Error(`Unknown monitor type: ${monitor.type}`)
