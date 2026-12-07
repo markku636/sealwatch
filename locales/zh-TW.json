@@ -4711,5 +4711,8 @@
   "Export YAML": "匯出 YAML",
   "Imported {count} templates.": "已匯入 {count} 個範本。",
   "{a} vs {b}, daily, alert when Site A falls more than 5 points behind": "{a} 對比 {b}，每日執行，當網站 A 落後超過 5 分時發出警示",
-  "{url}, daily, alert below 60 points": "{url}，每日執行，低於 60 分時發出警示"
+  "{url}, daily, alert below 60 points": "{url}，每日執行，低於 60 分時發出警示",
+  "Audit score {score} out of 100, grade {grade}": "網站健檢分數 {score}（滿分 100），等級 {grade}",
+  "Website audit settings": "網站健檢設定",
+  "HTTP is always checked. The monitor goes down when the overall score is below the minimum.": "一律會檢查 HTTP。當整體分數低於最低分數時，監控會變為異常。"
 }

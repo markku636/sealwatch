@@ -4669,5 +4669,8 @@
   "Export YAML": "Export YAML",
   "Imported {count} templates.": "Imported {count} templates.",
   "{a} vs {b}, daily, alert when Site A falls more than 5 points behind": "{a} vs {b}, daily, alert when Site A falls more than 5 points behind",
-  "{url}, daily, alert below 60 points": "{url}, daily, alert below 60 points"
+  "{url}, daily, alert below 60 points": "{url}, daily, alert below 60 points",
+  "Audit score {score} out of 100, grade {grade}": "Audit score {score} out of 100, grade {grade}",
+  "Website audit settings": "Website audit settings",
+  "HTTP is always checked. The monitor goes down when the overall score is below the minimum.": "HTTP is always checked. The monitor goes down when the overall score is below the minimum."
 }

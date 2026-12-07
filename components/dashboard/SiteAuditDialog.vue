@@ -56,21 +56,25 @@
 
       <div v-if="report" class="mt-6 border-t border-divider pt-5">
         <div class="flex flex-wrap items-center gap-4 mb-4">
-          <div class="flex items-baseline gap-2">
-            <span class="text-4xl font-bold" :class="scoreColor">{{ report.score }}</span>
-            <span class="text-sm text-toned">/ 100</span>
+          <!-- 與安全掃描同一種分數環（Lighthouse 式） -->
+          <div class="audit-gauge" :style="{ '--gauge-value': `${report.score * 3.6}deg`, '--gauge-color': gaugeColor }" data-testid="audit-score"
+            role="img" :aria-label="$t('Audit score {score} out of 100, grade {grade}', { score: report.score, grade: report.grade })">
+            <div class="audit-gauge-inner"><strong :class="scoreColor">{{ report.score }}</strong><span>/ 100</span></div>
           </div>
-          <span class="badge text-base px-3 py-1" :class="scoreColor">{{ report.grade }}</span>
-          <div class="text-sm text-toned">
-            <div class="truncate max-w-md" :title="report.finalUrl">{{ report.finalUrl }}</div>
-            <div>{{ report.durationMs }} ms · {{ formatTime(report.checkedAt) }}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge text-sm px-2.5" :class="scoreColor">{{ report.grade }}</span>
+              <span v-for="status in (['pass', 'warn', 'fail'] as const)" :key="status" class="badge" :class="badgeClass(status)">{{ statusLabel(status) }} {{ statusCounts[status] }}</span>
+            </div>
+            <div class="text-sm text-toned truncate mt-1" :title="report.finalUrl">{{ report.finalUrl }}</div>
+            <div class="text-xs text-tertiary">{{ report.durationMs }} ms · {{ formatTime(report.checkedAt) }}</div>
           </div>
         </div>
         <SiteAuditLabMetrics v-if="report.lab" :lab="report.lab" class="mb-4" />
         <p v-else-if="report.labError" class="text-xs text-amber-500 mb-3">{{ $t('The real-browser measurement failed: {error}', { error: report.labError }) }}</p>
         <SiteAuditInsights v-if="report.insights" :insights="report.insights" class="mb-4" />
-        <div class="space-y-2">
-          <div v-for="check in report.checks" :key="check.id" class="card card-body !p-3">
+        <div class="grid gap-2 sm:grid-cols-2">
+          <div v-for="check in sortedChecks" :key="check.id" class="audit-check" :class="`audit-check-${check.status}`">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-medium text-highlighted">{{ $t(check.label) }}</span>
               <span class="badge" :class="badgeClass(check.status)">{{ statusLabel(check.status) }}</span>
@@ -193,6 +197,20 @@ function badgeClass(status: string): string {
     pass: 'badge-success', warn: 'badge-warning', fail: 'badge-danger', skip: 'bg-gray-700 text-gray-400',
   }[status] || ''
 }
+// 有問題的檢查排前面：失敗 → 警告 → 通過 → 略過
+const sortedChecks = computed(() => {
+  const order: Record<string, number> = { fail: 0, warn: 1, pass: 2, skip: 3 }
+  return [...(report.value?.checks || [])].sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4))
+})
+const statusCounts = computed(() => {
+  const counts: Record<string, number> = { pass: 0, warn: 0, fail: 0 }
+  for (const check of report.value?.checks || []) if (check.status in counts) counts[check.status]!++
+  return counts
+})
+const gaugeColor = computed(() => {
+  const score = report.value?.score ?? 0
+  return score >= 90 ? '#10b981' : score >= 60 ? '#f59e0b' : '#ef4444'
+})
 const scoreColor = computed(() => {
   const score = report.value?.score ?? 0
   return score >= 90 ? 'text-emerald-500' : score >= 60 ? 'text-amber-500' : 'text-red-500'
@@ -202,3 +220,16 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? '—' : dayjs(date).format('YYYY-MM-DD HH:mm:ss')
 }
 </script>
+
+<style scoped>
+.audit-gauge { width: 88px; height: 88px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--gauge-color) var(--gauge-value), var(--bg-tertiary, #eef2f8) 0); }
+.audit-gauge-inner { width: 70px; height: 70px; border-radius: 50%; background: var(--bg-card, #fff); display: grid; place-content: center; text-align: center; }
+.audit-gauge-inner strong { font-size: 1.5rem; line-height: 1; }
+.audit-gauge-inner span { font-size: .7rem; color: var(--text-muted, #94a3b8); }
+.audit-check { border: 1px solid var(--border-color); border-left-width: 4px; border-radius: 0.5rem; padding: 0.6rem 0.75rem; background: var(--bg-card); }
+.audit-check-pass { border-left-color: #10b981; }
+.audit-check-warn { border-left-color: #f59e0b; }
+.audit-check-fail { border-left-color: #ef4444; }
+.audit-check-skip { border-left-color: var(--border-color); opacity: 0.75; }
+</style>

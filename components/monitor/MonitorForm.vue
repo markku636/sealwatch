@@ -119,6 +119,35 @@
       />
     </div>
 
+    <!-- 網站健檢：常用設定用表單填（同步寫回下面的 JSON），不必手寫 JSON -->
+    <div v-if="form.type === 'site-audit'" class="section-card space-y-3" data-testid="site-audit-settings">
+      <h2 class="section-title">{{ $t('Website audit settings') }}</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="form-group">
+          <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
+          <input :value="auditConfig.minScore ?? 60" type="number" min="0" max="100" class="input-field" :aria-label="$t('Minimum score (0-100)')" data-testid="site-audit-min-score" :disabled="loading"
+            @change="setAuditConfig({ minScore: clampInt(($event.target as HTMLInputElement).value, 0, 100, 60) })" />
+        </div>
+        <div class="form-group">
+          <label class="input-label">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></label>
+          <input :value="auditConfig.keyword || ''" type="text" maxlength="200" class="input-field" :aria-label="$t('Expected keyword')" :disabled="loading"
+            @change="setAuditConfig({ keyword: ($event.target as HTMLInputElement).value.trim() || undefined })" />
+        </div>
+        <div class="form-group">
+          <label class="input-label">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></label>
+          <input :value="auditConfig.expectedStatus ?? ''" type="number" min="100" max="599" placeholder="200" class="input-field" :aria-label="$t('Expected HTTP status')" :disabled="loading"
+            @change="setAuditConfig({ expectedStatus: ($event.target as HTMLInputElement).value ? clampInt(($event.target as HTMLInputElement).value, 100, 599, 200) : undefined })" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-3 text-sm">
+        <label v-for="item in auditCheckOptions" :key="item.id" class="flex items-center gap-1 text-toned">
+          <input type="checkbox" :checked="auditConfig.checks?.[item.id] !== false" :disabled="loading" :data-testid="`site-audit-check-${item.id}`"
+            @change="setAuditCheck(item.id, ($event.target as HTMLInputElement).checked)" /> {{ $t(item.label) }}
+        </label>
+      </div>
+      <p class="text-xs text-secondary">{{ $t('HTTP is always checked. The monitor goes down when the overall score is below the minimum.') }}</p>
+    </div>
+
     <!-- Declarative scored checkers: browser flow / site audit / security scan -->
     <div v-if="showAdvancedConfig" class="section-card space-y-3">
       <h2 class="section-title">{{ $t('Checker settings (JSON)') }}</h2>
@@ -1624,6 +1653,28 @@ const form = reactive({
 })
 
 // site-compare: Site A is the shared URL field; these hold Site B + threshold.
+// 網站健檢設定表單 ↔ JSON（form.body）雙向同步；JSON 壞掉時表單用預設值顯示、不覆寫
+const auditCheckOptions = [
+  { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' }, { id: 'meta', label: 'Metadata' },
+  { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
+] as const
+interface AuditFormConfig { minScore?: number; keyword?: string; expectedStatus?: number; checks?: Record<string, boolean>; [key: string]: unknown }
+const auditConfig = computed<AuditFormConfig>(() => {
+  try { const parsed = JSON.parse(form.body || '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
+})
+function setAuditConfig(patch: Partial<AuditFormConfig>): void {
+  const next: AuditFormConfig = { ...auditConfig.value, ...patch }
+  for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key]
+  form.body = JSON.stringify(next, null, 2)
+}
+function setAuditCheck(id: string, enabled: boolean): void {
+  const checks = { ...(auditConfig.value.checks || {}), [id]: enabled }
+  setAuditConfig({ checks: Object.values(checks).every(Boolean) ? undefined : checks })
+}
+function clampInt(raw: string, min: number, max: number, fallback: number): number {
+  const value = Math.round(Number(raw))
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+}
 // 範例（使用者指定 esim.226network.com；競品用同類型的 eSIM 服務）
 const AUDIT_EXAMPLE = { url: 'https://esim.226network.com/', competitor: 'https://www.airalo.com/' } as const
 function fillAuditExample(): void {
