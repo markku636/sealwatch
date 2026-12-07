@@ -233,9 +233,9 @@
             <summary class="cursor-pointer text-secondary">{{ $t('Checks ({count})', { count: item.report?.checks?.length || 0 }) }}</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="check in item.report?.checks || []" :key="check.id" class="flex flex-wrap gap-2">
-                <span class="font-medium">{{ check.label }}</span>
-                <span class="text-tertiary">{{ check.status }}</span>
-                <span class="text-secondary">{{ check.summary }}</span>
+                <span class="font-medium">{{ $t(check.label) }}</span>
+                <span class="text-tertiary">{{ auditStatusLabel(check.status) }}</span>
+                <span class="text-secondary">{{ localizeAuditSummary(check.summary, t) }}</span>
               </li>
             </ul>
           </details>
@@ -792,6 +792,7 @@
 </template>
 
 <script setup lang="ts">
+import { localizeAuditSummary } from '~/utils/audit-summary'
 import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
@@ -1466,6 +1467,9 @@ const chartHeartbeats = computed(() => {
 })
 
 const latencyStats = computed(() => summarizeLatency(pingSeries.value))
+function auditStatusLabel(status: string): string {
+  return ({ pass: t('PASS'), warn: t('WARN'), fail: t('FAIL'), skip: t('N/A') } as Record<string, string>)[status] || status
+}
 const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },

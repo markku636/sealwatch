@@ -79,9 +79,9 @@
               <span class="font-medium text-highlighted">{{ $t(check.label) }}</span>
               <span class="badge" :class="badgeClass(check.status)">{{ statusLabel(check.status) }}</span>
             </div>
-            <p class="text-sm text-toned mt-1">{{ check.summary }}</p>
+            <p class="text-sm text-toned mt-1">{{ localizeAuditSummary(check.summary, t) }}</p>
             <ul v-if="check.detail?.length" class="mt-1 space-y-0.5 text-xs text-tertiary">
-              <li v-for="(line, index) in check.detail" :key="index" class="truncate" :title="line">· {{ line }}</li>
+              <li v-for="(line, index) in check.detail" :key="index" class="truncate" :title="line">· {{ localizeAuditSummary(line, t) }}</li>
             </ul>
           </div>
         </div>
@@ -92,6 +92,7 @@
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
+import { localizeAuditSummary } from '~/utils/audit-summary'
 
 interface AuditCheckView { id: string; label: string; status: string; summary: string; detail?: string[] }
 interface AuditReportView {

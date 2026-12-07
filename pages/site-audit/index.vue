@@ -178,13 +178,13 @@
                               {{ copiedKey === `${row.url}:${finding.id}` ? $t('Copied') : $t('Copy finding') }}
                             </button>
                           </div>
-                          <p class="text-sm text-secondary mt-1">{{ finding.summary }}</p>
+                          <p class="text-sm text-secondary mt-1">{{ localizeAuditSummary(finding.summary, t) }}</p>
                           <a v-if="finding.reference" :href="finding.reference.url" target="_blank" rel="noopener noreferrer"
                             class="text-xs text-emerald-400 hover:underline inline-block mt-1">↗ {{ finding.reference.label }}</a>
                           <details v-if="finding.detail?.length" class="mt-2">
                             <summary class="cursor-pointer text-xs text-toned">{{ $t('Evidence ({count})', { count: finding.detail.length }) }}</summary>
                             <ul class="text-xs text-secondary mt-1 pl-5 list-disc">
-                              <li v-for="(line, index) in finding.detail" :key="index" class="break-all">{{ line }}</li>
+                              <li v-for="(line, index) in finding.detail" :key="index" class="break-all">{{ localizeAuditSummary(line, t) }}</li>
                             </ul>
                           </details>
                         </div>
@@ -290,6 +290,7 @@
 </template>
 
 <script setup lang="ts">
+import { localizeAuditSummary } from '~/utils/audit-summary'
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
 const route = useRoute()
