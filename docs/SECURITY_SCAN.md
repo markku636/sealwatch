@@ -30,10 +30,10 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 
 | 類別 | 規則範例 | 嚴重度 |
 | --- | --- | --- |
-| `headers` | 缺少 CSP／X-Frame-Options／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短、CSP `unsafe-inline` | info–medium |
+| `headers` | 缺少 CSP／X-Frame-Options（有 CSP `frame-ancestors` 就不報）／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短；CSP 品質（參考 Google CSP Evaluator：`unsafe-inline`〔有 nonce／hash 不報〕、`unsafe-eval`、過寬來源、JSONP 跳板主機、`object-src`、`base-uri`、只有 Report-Only）；跨網域 `<script>` 缺 Subresource Integrity | info–medium |
 | `cookies` | 工作階段 cookie 缺少 Secure／HttpOnly／SameSite | medium–high |
 | `tls` | 憑證過期／即將過期、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding） | high–critical |
-| `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報） | low–medium |
+| `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報）、SPF `+all`／沒有 all／多筆 SPF、DMARC `p=none`；CAA（沿父網域往上查，RFC 8659） | info–high |
 | `fingerprint` | `Server`／`X-Powered-By` 等版本揭露、舊版 jQuery（CVE-2020-11022／11023） | info–high |
 | `redirect` | HTTPS 降級至 HTTP、過長的重新導向鏈 | info–high |
 | `exposure` | 固定路徑回 200 且非 HTML（active_light 限定） | high |
@@ -41,6 +41,39 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 每筆 finding 的格式仿 OCSF：`rule`、`key`（去重用）、`severity`、`title`、`detail`、`recommendation`、
 `location`、`evidence`、`cwe`、`refs`、`tags`。分數從 100 扣分（info 0／low 2／medium 6／high 14／critical 30），
 grade A–F，並回傳最高嚴重度 `riskLevel`。
+
+## 同網域爬蟲（選填）
+
+`crawl: { maxPages }`（手動 2–25 頁、排程 2–10 頁）：從首頁 BFS，只爬同 origin、只 GET、深度 2、併發 2、
+總時間 30 秒，遵守 robots.txt，略過登出／刪除類連結與非 HTML 資源。每頁跑被動的標頭、Cookie、mixed content、
+表單規則；同一規則跨頁合併成一筆，evidence 帶受影響頁數。
+
+## 攻擊面摘要
+
+報告的 `surface` 只用已抓到的頁面、CSP 與憑證 SAN（不多送請求）：同站其他主機、只出現在憑證裡的名稱
+（常是被遺忘的子網域）、第三方網域與用途（script／樣式表／iframe／表單／CSP）、表單入口點（方法、送往哪裡、
+是否含密碼或檔案上傳）、跨網域 script 數與缺 SRI 的清單。
+
+## 登入後掃描
+
+`auth: { header: 'cookie' | 'authorization', secret: '<環境機密名稱>' }`：伺服器從目前環境解出機密，瀏覽器只送名稱。
+登入標頭**每一跳都重新判斷**，只附加在與目標同 origin 的請求（子網域、http 降級、轉址到別站都不帶）；爬蟲與主動
+探測沿用同一套規則。報告只標 `authenticated: true`，不含憑證。請用低權限的測試帳號。
+
+## 發現生命週期與分流
+
+排程掃描每次都和 `security_finding_states` 對帳：新出現建檔、仍在就更新最後出現與次數、消失標記已解決、
+解決後又出現算重新開啟（每個監控最多追蹤 500 筆）。編輯者可把單一發現標成「接受風險」或「誤報」
+（必填說明、可設到期、最長一年）：分流只讓 `failOn` 閘門與 `alertOnNew` 跳過那一筆，不改分數。
+
+- `GET /api/v1/monitors/{id}/security-findings?state=open|resolved|triaged|all`（含平均修復時間）
+- `PATCH /api/v1/monitors/{id}/security-findings/{findingId}` `{ "triage": "accepted", "note": "…", "expiresAt": "…" }`
+- MCP 唯讀工具 `list_security_findings`
+
+## 分享
+
+報告可建立唯讀分享連結（`POST /api/v1/shares`，`kind: "security-scan"`，1／7／30／90 天、可撤銷）。
+公開頁 `/share/{token}` 不需登入；快照內網址去掉 query／hash。
 
 ## 安全護欄
 
@@ -84,4 +117,4 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
 ## 限制
 
 這是一套**輕量、可自動化、可重複**的檢查，不是完整滲透測試：沒有 nuclei／testssl.sh 的大型模板庫、沒有port scan、
-沒有登入後或需要身分的檢查，也不保證涵蓋所有 CVE。需要正式弱掃報告時，仍應使用專業工具與人工驗證。
+登入後掃描只支援帶一個 Cookie 或 Authorization 標頭（不會自動登入），也不保證涵蓋所有 CVE。需要正式弱掃報告時，仍應使用專業工具與人工驗證。
