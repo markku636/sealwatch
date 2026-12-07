@@ -4726,5 +4726,7 @@
   "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} is not sitemap XML (no <urlset> or <sitemapindex>)",
   "Chart period": "Chart period",
   "Page {page} of {pages} · {total} monitors": "Page {page} of {pages} · {total} monitors",
-  "Per page": "Per page"
+  "Per page": "Per page",
+  "Page {page} of {pages}": "Page {page} of {pages}",
+  "Default number of monitors per page. Visitors can change it on the status page.": "Default number of monitors per page. Visitors can change it on the status page."
 }

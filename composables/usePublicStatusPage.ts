@@ -112,7 +112,7 @@ const STATUS_PAGE_PARTIAL_DOWN = 1
 const STATUS_PAGE_ALL_DOWN = 2
 const STATUS_PAGE_MAINTENANCE = 3
 
-export function usePublicStatusPage(slug: Ref<string> | string, options: { problemsOnly?: boolean } = {}) {
+export function usePublicStatusPage(slug: Ref<string> | string, options: { problemsOnly?: boolean; perPage?: number | null } = {}) {
   const slugRef = isRef(slug) ? slug : ref(slug)
   
   // State
@@ -136,7 +136,8 @@ export function usePublicStatusPage(slug: Ref<string> | string, options: { probl
   const search = ref('')
   /** P9-U8：訪客「只看異常」 */
   const problemsOnly = ref(!!options.problemsOnly)
-  const perPage = ref(5)
+  /** 訪客自選的每頁筆數；null＝用狀態頁設定的預設（伺服器端決定，不送 limit） */
+  const perPage = ref<number | null>(options.perPage ?? null)
   const lastUpdateTime = ref<Date | null>(null)
   const updateCountdownText = ref('')
   
@@ -217,7 +218,7 @@ export function usePublicStatusPage(slug: Ref<string> | string, options: { probl
           activeTab.value = groupIdToUse
         }
         params.append('page', String(page.value))
-        params.append('limit', String(perPage.value))
+        if (perPage.value) params.append('limit', String(perPage.value))
         if (search.value.trim()) params.append('search', search.value.trim())
         if (problemsOnly.value) params.append('problems', '1')
       }
@@ -232,11 +233,6 @@ export function usePublicStatusPage(slug: Ref<string> | string, options: { probl
         groups.value = response.data.publicGroupList || []
         groupTabs.value = response.data.groupTabs || []
         pagination.value = response.data.pagination
-        
-        // Sync perPage from config (default to 5)
-        if (config.value?.perPage) {
-          perPage.value = config.value.perPage
-        }
         
         // Auto-select first tab if not set
         if (!activeTab.value && groupTabs.value.length > 0) {
@@ -324,6 +320,12 @@ export function usePublicStatusPage(slug: Ref<string> | string, options: { probl
     activeTab.value = tabId
     page.value = 1
     loadData()
+  }
+
+  /** 訪客改每頁筆數：回到第 1 頁；由呼叫端重新載入（與群組／頁碼一起寫回網址） */
+  function setPerPage(value: number | null) {
+    perPage.value = value
+    page.value = 1
   }
 
   function changePage(newPage: number) {
@@ -708,6 +710,7 @@ export function usePublicStatusPage(slug: Ref<string> | string, options: { probl
     // Methods
     init,
     loadData,
+    setPerPage,
     loadMaintenance,
     loadHeartbeat,
     switchTab,

@@ -88,7 +88,7 @@
           @update:model-value="(value: any) => localConfig.perPage = Number(value)"
         />
         <div class="form-text">
-          {{ $t('Number of monitors displayed per page') }}
+          {{ $t('Default number of monitors per page. Visitors can change it on the status page.') }}
         </div>
       </div>
 

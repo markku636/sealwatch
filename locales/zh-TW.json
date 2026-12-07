@@ -4768,5 +4768,7 @@
   "{url} is not sitemap XML (no <urlset> or <sitemapindex>)": "{url} 不是 sitemap XML（找不到 <urlset> 或 <sitemapindex>）",
   "Chart period": "圖表期間",
   "Page {page} of {pages} · {total} monitors": "第 {page} / {pages} 頁 · 共 {total} 個監控",
-  "Per page": "每頁筆數"
+  "Per page": "每頁筆數",
+  "Page {page} of {pages}": "第 {page} / {pages} 頁",
+  "Default number of monitors per page. Visitors can change it on the status page.": "每頁預設顯示的監控數量。訪客可在狀態頁上自行調整。"
 }

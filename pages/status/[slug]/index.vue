@@ -22,7 +22,7 @@ definePageMeta({
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import dayjs from 'dayjs'
-import { buildStatusPageQuery, parseStatusPageQuery, sameQuery } from '~/utils/status-page-url'
+import { buildStatusPageQuery, parseStatusPageQuery, sameQuery, STATUS_PAGE_SIZES } from '~/utils/status-page-url'
 import { statusPageSummary } from '~/utils/status-page-summary'
 import { readDensity, writeDensity, type StatusDensity } from '~/utils/status-page-prefs'
 import { parseMonth } from '#shared/incident-month'
@@ -68,6 +68,8 @@ const {
   page,
   search,
   problemsOnly,
+  perPage,
+  setPerPage,
   
   // UI State
   loading,
@@ -108,7 +110,7 @@ const {
   addMonitorToGroup,
   removeMonitorFromGroup,
   uploadLogo
-} = usePublicStatusPage(slug, { problemsOnly: parseStatusPageQuery(route.query as any, []).problems })
+} = usePublicStatusPage(slug, { problemsOnly: parseStatusPageQuery(route.query as any, []).problems, perPage: parseStatusPageQuery(route.query as any, []).perPage })
 
 // Other state
 const showEditSidebar = ref(false)
@@ -674,7 +676,7 @@ watch(problemsOnly, () => syncViewToUrl())
 
 // 把目前的群組／頁碼寫回網址（replace，不塞瀏覽紀錄）
 function syncViewToUrl() {
-  const next = buildStatusPageQuery(route.query as any, { groupId: activeGroupId.value ?? null, page: pagination.value?.currentPage ?? 1, problems: problemsOnly.value }, groupTabIds())
+  const next = buildStatusPageQuery(route.query as any, { groupId: activeGroupId.value ?? null, page: pagination.value?.currentPage ?? 1, problems: problemsOnly.value, perPage: perPage.value }, groupTabIds())
   if (!sameQuery(route.query as any, next)) void router.replace({ query: next as any })
 }
 
@@ -690,6 +692,17 @@ async function handlePageChange(newPage: number) {
   if (monitorIds.length) {
     await loadHeartbeat(monitorIds)
   }
+  syncViewToUrl()
+}
+
+// 每頁筆數：選回狀態頁設定的預設值就不寫進網址
+const pageSizeOptions = computed(() => [...new Set<number>([...STATUS_PAGE_SIZES, Number(statusPage.value?.perPage) || 5])].sort((a, b) => a - b))
+async function handlePerPageChange(size: number) {
+  if (editMode.value || !Number.isSafeInteger(size)) return
+  setPerPage(size === (Number(statusPage.value?.perPage) || 5) ? null : size)
+  await loadDataForGroup(activeGroupId.value)
+  const monitorIds = publicGroupList.value.flatMap(g => g.monitorList.map(m => m.id))
+  if (monitorIds.length) await loadHeartbeat(monitorIds)
   syncViewToUrl()
 }
 
@@ -1220,14 +1233,30 @@ function formatLastUpdated(date: Date | null) {
         />
 
         <!-- Pagination (only in view mode when viewing a single group with many monitors) -->
-        <div 
-          v-if="!editMode && pagination && pagination.totalPages > 1" 
+        <!-- 每頁筆數：狀態頁設定的預設值（編輯側欄 Items Per Page）；訪客可改，寫進網址 ?per= -->
+        <div
+          v-if="!editMode && pagination && pagination.total > STATUS_PAGE_SIZES[0]"
           class="mt-8 flex flex-col items-center gap-3"
+          data-testid="status-pagination"
         >
-          <p class="text-sm text-gray-500 dark:text-gray-400" data-testid="status-pagination-range">
-            {{ (pagination.currentPage - 1) * pagination.perPage + 1 }}–{{ Math.min(pagination.currentPage * pagination.perPage, pagination.total) }} / {{ pagination.total }}
-          </p>
-          <div class="inline-flex items-center gap-1">
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-500 dark:text-gray-400">
+            <p data-testid="status-pagination-range">
+              {{ (pagination.currentPage - 1) * pagination.perPage + 1 }}–{{ Math.min(pagination.currentPage * pagination.perPage, pagination.total) }} / {{ pagination.total }}
+              <span v-if="pagination.totalPages > 1"> · {{ $t('Page {page} of {pages}', { page: pagination.currentPage, pages: pagination.totalPages }) }}</span>
+            </p>
+            <label class="inline-flex items-center gap-2">
+              <span>{{ $t('Per page') }}</span>
+              <select
+                class="status-page-size"
+                data-testid="status-page-size"
+                :value="pagination.perPage"
+                @change="(event) => handlePerPageChange(Number((event.target as HTMLSelectElement).value))"
+              >
+                <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }}</option>
+              </select>
+            </label>
+          </div>
+          <div v-if="pagination.totalPages > 1" class="inline-flex items-center gap-1">
             <!-- First page button -->
             <button
               class="pagination-btn"
@@ -1664,6 +1693,29 @@ function formatLastUpdated(date: Date | null) {
 }
 
 /* Pagination - SealWatch style */
+.status-page-size {
+  height: 32px;
+  padding: 0 1.75rem 0 0.625rem;
+  font-size: 0.875rem;
+  color: #374151;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.status-page-size:focus-visible {
+  outline: none;
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+.dark .status-page-size {
+  color: #d1d5db;
+  background-color: #0d1117;
+  border-color: #1d2634;
+}
+
 .pagination-btn {
   display: inline-flex;
   align-items: center;
