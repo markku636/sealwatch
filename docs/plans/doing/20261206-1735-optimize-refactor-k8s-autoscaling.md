@@ -977,3 +977,5 @@ Website Security audit ✅ Website audit＋Security scan 合併成一個監控�
   Reports 表頭字級不一、期間按鈕手機版 2×2；各處類型顯示內部代碼（WEBSITE-SECURITY-AUDIT、SITE-COMPARE）改顯示類型名稱；
   有表單欄位的類型（安全健檢、健檢、比較）JSON 編輯器收進「進階」摺疊（JSON 錯誤時自動展開）。
   - 測試：8 項舊測試改成新介面（類型合併、期間按鈕 aria-pressed、計數）；相關瀏覽器測試 16/16。
+Website Security audit ✅ 詳情頁兩半各自的分數摘要卡（最新報告分數、等級、門檻、風險等級；關掉的一半顯示「此監控未包含」）；第一張統計卡改名「整體分數」（兩者較低分）。
+版面 ✅ 健檢／安全掃描／匯入匯出／瀏覽器流程頁的「返回」按鈕不再被擠成兩行，頁首改上緣對齊。

@@ -4793,5 +4793,9 @@
   "audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part": "audit：minScore + 檢查項目；security：minScore、failOn、ignoreRules、alertOnNew、crawl；設定 enabled: false 可略過該部分",
   "{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings": "{url}，每日執行，網站健檢與安全掃描，低於 60 分或出現高風險發現時警示",
   "Advanced: configuration JSON": "進階：設定 JSON",
-  "Status filter": "狀態篩選"
+  "Status filter": "狀態篩選",
+  "Overall score": "整體分數",
+  "Not included in this monitor": "此監控未包含",
+  "Minimum {score}": "最低 {score} 分",
+  "No reports yet.": "尚無報告。"
 }

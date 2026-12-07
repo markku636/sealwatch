@@ -6,7 +6,7 @@
           <h1 class="text-2xl font-bold text-primary">{{ $t('Browser flows') }}</h1>
           <p class="text-secondary mt-1">{{ $t('Synthetic browser checks: ordered steps with visible assertions. No JavaScript is executed.') }}</p>
         </div>
-        <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
+        <NuxtLink to="/dashboard" class="btn btn-secondary shrink-0 whitespace-nowrap">{{ $t('Back to dashboard') }}</NuxtLink>
       </div>
     </div>
 

@@ -4751,5 +4751,9 @@
   "audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part": "audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part",
   "{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings": "{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings",
   "Advanced: configuration JSON": "Advanced: configuration JSON",
-  "Status filter": "Status filter"
+  "Status filter": "Status filter",
+  "Overall score": "Overall score",
+  "Not included in this monitor": "Not included in this monitor",
+  "Minimum {score}": "Minimum {score}",
+  "No reports yet.": "No reports yet."
 }

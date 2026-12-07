@@ -1,11 +1,11 @@
 <template>
   <div class="page-container">
-    <div class="mb-6 flex items-center justify-between gap-3">
+    <div class="mb-6 flex items-start justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ $t('Security scan') }}</h1>
         <p class="text-secondary mt-1">{{ riskHint }}</p>
       </div>
-      <NuxtLink to="/dashboard" class="btn btn-secondary">{{ $t('Back to dashboard') }}</NuxtLink>
+      <NuxtLink to="/dashboard" class="btn btn-secondary shrink-0 whitespace-nowrap">{{ $t('Back to dashboard') }}</NuxtLink>
     </div>
 
     <nav class="mode-nav flex flex-wrap items-center gap-2 mb-6" :aria-label="$t('Audit and security modes')">

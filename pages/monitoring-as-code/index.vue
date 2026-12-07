@@ -1,6 +1,6 @@
 <template>
   <div class="page-container">
-    <div class="mb-6 flex items-center justify-between gap-3">
+    <div class="mb-6 flex items-start justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ $t('Import & export monitors') }}</h1>
         <p class="text-xs text-tertiary mt-0.5">{{ $t('Monitoring as code') }} · JSON / YAML</p>
@@ -27,7 +27,7 @@
           </ol>
         </nav>
       </div>
-      <NuxtLink to="/monitors" class="btn btn-secondary">{{ $t('Back to monitors') }}</NuxtLink>
+      <NuxtLink to="/monitors" class="btn btn-secondary shrink-0 whitespace-nowrap">{{ $t('Back to monitors') }}</NuxtLink>
     </div>
 
     <div class="card card-body mb-6">

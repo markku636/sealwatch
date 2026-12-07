@@ -72,6 +72,10 @@ test('Website Security audit: legacy types convert (API and stored rows), form e
     // 詳細頁：兩邊的報告區都出現；儀表板的類型篩選只有合併類型
     await page.getByRole('heading', {name:'Website audit reports'}).waitFor({timeout:20000})
     await page.getByRole('heading', {name:'Security scan reports'}).waitFor({timeout:20000})
+    // 兩半各自的分數摘要（還沒有報告）
+    await page.getByTestId('wsa-summary-audit').waitFor()
+    assert.match(await page.getByTestId('wsa-summary-audit').innerText(), /Website audit[\s\S]*No reports yet/)
+    assert.match(await page.getByTestId('wsa-summary-security').innerText(), /Security scan[\s\S]*No reports yet/)
     await page.goto(`${base}/dashboard`, {waitUntil:'domcontentloaded'})
     await page.getByTestId('dashboard-type-filter').waitFor()
     const filters = await page.getByTestId('dashboard-type-filter').locator('option').allInnerTexts()

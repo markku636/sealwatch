@@ -394,10 +394,31 @@
         <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
       </div>
 
+      <!-- Website Security audit：兩半各自最新一份報告的分數（心跳記的是兩者較低分，分開看才知道是哪邊拉低） -->
+      <div v-if="wsaConfig" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4" data-testid="wsa-summary">
+        <div v-for="part in wsaParts" :key="part.kind" class="stat-card" :data-testid="`wsa-summary-${part.kind}`">
+          <div class="flex items-center justify-between gap-2">
+            <div class="stat-label text-sm text-gray-600 dark:text-gray-400">{{ $t(part.label) }}</div>
+            <span v-if="part.report?.grade" class="badge" :class="gradeClass(part.report.grade)">{{ part.report.grade }}</span>
+          </div>
+          <div v-if="!part.enabled" class="text-sm text-secondary mt-2">{{ $t('Not included in this monitor') }}</div>
+          <template v-else-if="part.report">
+            <div class="stat-value text-2xl font-bold mt-1" :class="(part.report.score ?? 0) >= part.minScore ? 'text-emerald-400' : 'text-red-400'">
+              <span class="tabular-nums">{{ part.report.score }}</span><span class="text-lg">/100</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              {{ $t('Minimum {score}', { score: part.minScore }) }}<template v-if="part.report.riskLevel"> · {{ part.report.riskLevel }}</template>
+              · {{ formatDateTime(part.report.checkedAt || part.report.createdAt) }}
+            </div>
+          </template>
+          <div v-else class="text-sm text-secondary mt-2">{{ $t('No reports yet.') }}</div>
+        </div>
+      </div>
+
       <!-- Statistics Grid -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }}</div>
+          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ wsaConfig ? $t('Overall score') : isScoreMonitor ? $t('Audit score') : $t('Response Time') }}</div>
           <div class="stat-value text-2xl font-bold text-emerald-400" :key="lastPing">
             <span class="tabular-nums">{{ lastPing === null ? $t('N/A') : animatedPing }}</span><span v-if="lastPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
           </div>
@@ -912,6 +933,13 @@ const wsaConfig = computed<any>(() => {
 })
 const showAuditReports = computed(() => monitor.value?.type === 'site-audit' || (!!wsaConfig.value && wsaConfig.value.audit?.enabled !== false))
 const showSecurityReports = computed(() => monitor.value?.type === 'security-scan' || (!!wsaConfig.value && wsaConfig.value.security?.enabled !== false))
+const wsaParts = computed(() => {
+  const config = wsaConfig.value || {}
+  return [
+    { kind: 'audit', label: 'Website audit', enabled: config.audit?.enabled !== false, minScore: Number(config.audit?.minScore ?? 60), report: auditReports.value[0] || null },
+    { kind: 'security', label: 'Security scan', enabled: config.security?.enabled !== false, minScore: Number(config.security?.minScore ?? 60), report: securityReports.value[0] || null },
+  ]
+})
 /** 「立即健檢／立即掃描」的試跑設定：合併類型只跑其中一半 */
 function partTrialBody(kind: 'audit' | 'security') {
   let config: any = {}
