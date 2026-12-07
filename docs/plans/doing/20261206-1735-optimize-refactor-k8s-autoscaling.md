@@ -993,3 +993,8 @@ D6 SLO 與錯誤預算 ✅（Datadog SLO、Google SRE Workbook 多視窗燒速�
   - 測試：unit 3（預算、燒速雙視窗、用完優先、格式）；整合 1（API 驗證與預設、兩種狀態、告警只發一次、卡片、表單、清除）。
 D6 延伸 ✅ 報表依監控自己的 SLO 目標算預算與可用率顏色（其他監控照舊用報表上選的 SLA 目標），列上標「SLO 99.9%」；監控列表 API 回 sloTarget／sloWindowDays。
 深色模式巡檢 ✅ 主要頁面沒有對比或背景問題。
+D9 延遲異常告警 ✅（Datadog anomaly monitor；沿用「延遲對比平常」的同時段基準）
+  - ⚠️ 資料庫異動：migration `20261208020000_latency_anomaly_alert` —— monitors 新增 `latency_anomaly_alert` BOOLEAN NOT NULL DEFAULT false（常數預設，只改 catalog）。
+  - worker 每 5 分鐘（與 SLO 同一輪）：最近 1 小時 UP 延遲中位數 vs 過去 7 天同時段中位數／MAD，robust z ≥ 3 且 ≥ 1.5 倍 → `latency-anomaly` 通知（outbox＋dedupe，每 3 小時一次）；分數型與 push 跳過。
+  - 表單：回應時間門檻下方「同時段異常慢也告警」勾選；詳情頁「延遲對比平常」旁標示告警開／關。計算抽成 computeLatencyBaseline（API、MCP、告警共用）。
+  - 測試：整合 1（基準＋最近一小時、開關、正常延遲、分數型、dedupe）。

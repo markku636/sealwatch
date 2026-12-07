@@ -81,6 +81,11 @@ export async function sendNotification(
     message.title = `⚠️ ${monitor.name} is responding slowly`
     message.body = `Response time ${result.ping} ms exceeded the ${limit} ms threshold`
   }
+  if ((result as any).eventType === 'latency-anomaly') {
+    // D9：延遲比同時段平常慢；內文含最近 1 小時與平常的中位數
+    message.title = `🐢 ${monitor.name} is slower than usual`
+    message.body = result.msg || message.body
+  }
   if ((result as any).eventType === 'slo') {
     // D6：SLO 告警；內文是 slo-alerts 產生的完整說明（用量、燒速）
     message.title = result.code === 'SLO_BUDGET_EXHAUSTED' ? `🔥 ${monitor.name} used its whole error budget` : `📉 ${monitor.name} is burning its error budget fast`

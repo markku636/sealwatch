@@ -4816,5 +4816,9 @@
   "Burning fast": "消耗過快",
   "No data yet": "尚無資料",
   "On track": "正常",
-  "This monitor has its own SLO target": "此監控項目使用自己的 SLO 目標"
+  "This monitor has its own SLO target": "此監控項目使用自己的 SLO 目標",
+  "Alerts off": "警示已關閉",
+  "Alerts on": "警示已開啟",
+  "Also alert when it is unusually slow for this time of day": "在此時段回應異常緩慢時也發出警示",
+  "Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours.": "將最近一小時與過去 7 天同時段的回應時間相比。每 3 小時最多發出一次警示。"
 }

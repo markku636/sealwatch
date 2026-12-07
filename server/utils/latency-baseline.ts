@@ -8,10 +8,14 @@ const num = (value: unknown): number | null => value === null || value === undef
 export async function latencyBaseline(scope: { workspaceId: number; environmentId: number }, id: number) {
   const monitor = await prisma.monitor.findFirst({ where: { id, workspaceId: scope.workspaceId, environmentId: scope.environmentId }, select: { id: true } })
   if (!monitor) throw createError({ statusCode: 404, message: 'Monitor not found' })
+  return { ok: true, data: await computeLatencyBaseline(id) }
+}
 
-  const now = new Date(), hourAgo = new Date(now.getTime() - 3_600_000), weekAgo = new Date(now.getTime() - 7 * 86_400_000)
+/** 不檢查權限的計算本體：API（已檢查）與 worker 的異常告警共用 */
+export async function computeLatencyBaseline(id: number, db: any = prisma, now = new Date()) {
+  const hourAgo = new Date(now.getTime() - 3_600_000), weekAgo = new Date(now.getTime() - 7 * 86_400_000)
   const hours = baselineHours(now)
-  const [baseline] = await prisma.$queryRaw<Array<{ median: unknown; mad: unknown; samples: number }>>(Prisma.sql`
+  const [baseline]: Array<{ median: unknown; mad: unknown; samples: number }> = await db.$queryRaw(Prisma.sql`
     WITH base AS (
       SELECT ping FROM heartbeats
       WHERE monitor_id = ${id} AND status = 1 AND ping IS NOT NULL AND time >= ${weekAgo} AND time < ${hourAgo}
@@ -21,12 +25,12 @@ export async function latencyBaseline(scope: { workspaceId: number; environmentI
     SELECT med.m AS median, med.n AS samples,
       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(base.ping - med.m)) FROM base) AS mad
     FROM med`)
-  const [recent] = await prisma.$queryRaw<Array<{ median: unknown; samples: number }>>(Prisma.sql`
+  const [recent]: Array<{ median: unknown; samples: number }> = await db.$queryRaw(Prisma.sql`
     SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ping) AS median, count(*)::int AS samples
     FROM (SELECT ping FROM heartbeats WHERE monitor_id = ${id} AND status = 1 AND ping IS NOT NULL AND time >= ${hourAgo} AND time <= ${now} ORDER BY time DESC LIMIT 5000) recent`)
   const result = evaluateLatencyBaseline(
     { median: num(baseline?.median), mad: num(baseline?.mad), samples: Number(baseline?.samples ?? 0) },
     { median: num(recent?.median), samples: Number(recent?.samples ?? 0) },
   )
-  return { ok: true, data: { ...result, hoursUtc: hours, windowDays: 7 } }
+  return { ...result, hoursUtc: hours, windowDays: 7 }
 }

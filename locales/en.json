@@ -4774,5 +4774,9 @@
   "Burning fast": "Burning fast",
   "No data yet": "No data yet",
   "On track": "On track",
-  "This monitor has its own SLO target": "This monitor has its own SLO target"
+  "This monitor has its own SLO target": "This monitor has its own SLO target",
+  "Alerts off": "Alerts off",
+  "Alerts on": "Alerts on",
+  "Also alert when it is unusually slow for this time of day": "Also alert when it is unusually slow for this time of day",
+  "Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours.": "Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours."
 }

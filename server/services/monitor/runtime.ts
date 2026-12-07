@@ -10,6 +10,7 @@ import {HistoryMaintenance} from '../uptime/background'
 import {cleanupRuntime} from './cleanup'
 import {migrateLegacyAuditMonitors} from './legacy-audit-types'
 import {evaluateSloAlerts} from './slo-alerts'
+import {evaluateLatencyAnomalies} from './anomaly-alerts'
 import {runtimeOptions,workerInstanceId} from './runtime-config'
 // Pod/node identity shown on Settings → Nodes; HOSTNAME is the Pod name in Kubernetes, NODE_NAME comes from the downward API.
 const identity={host:hostname(),node:process.env.NODE_NAME||null,release:process.env.RELEASE_SHA?.slice(0,12)||null}
@@ -32,8 +33,8 @@ export function initializeRuntime(){
       history=new HistoryMaintenance();history.start()
       worker=new MonitorWorker(options);worker.start();pushWatchdog=new PushWatchdog();pushWatchdog.start();dispatcher=new NotificationDispatcher(options);dispatcher.start();subscriberDispatcher=new SubscriberOutboxDispatcher({pollMs:5000,maxAttempts:5,backoffMs:30000});subscriberDispatcher.start()
       let cleaning=false;cleanup=setInterval(async()=>{if(cleaning||runtimeState.draining)return;cleaning=true;try{await cleanupRuntime()}catch{}finally{cleaning=false}},60000);cleanup.unref()
-      // D6：每 5 分鐘檢查 SLO 燒速／預算用完（通知走 outbox＋dedupe，多個 worker 也只發一次）
-      let sloRunning=false;sloTimer=setInterval(async()=>{if(sloRunning||runtimeState.draining)return;sloRunning=true;try{await evaluateSloAlerts()}catch(error){console.error('[Runtime] SLO alert evaluation failed',error)}finally{sloRunning=false}},300000);sloTimer.unref()
+      // D6／D9：每 5 分鐘檢查 SLO 燒速／預算用完，以及延遲比平常慢（通知走 outbox＋dedupe，多個 worker 也只發一次）
+      let sloRunning=false;sloTimer=setInterval(async()=>{if(sloRunning||runtimeState.draining)return;sloRunning=true;try{await evaluateSloAlerts()}catch(error){console.error('[Runtime] SLO alert evaluation failed',error)}try{await evaluateLatencyAnomalies()}catch(error){console.error('[Runtime] Latency anomaly evaluation failed',error)}finally{sloRunning=false}},300000);sloTimer.unref()
     }
     if(options.role!=='worker'){bridge=new StateBridge();bridge.start()}
     runtimeState.databaseHealthy=true;runtimeState.ready=true;retryMs=1000

@@ -1213,6 +1213,13 @@
             :placeholder="$t('Off')"
           />
           <p class="text-xs text-secondary mt-1">{{ $t('Optional. Sends one alert per hour when a healthy check is slower than this.') }}</p>
+          <!-- D9：不用自己猜門檻——跟同時段的平常比 -->
+          <label v-if="supportsLatencyAnomaly" class="flex items-start gap-2 mt-2 text-sm text-toned">
+            <input v-model="form.latencyAnomalyAlert" type="checkbox" class="mt-1" :disabled="loading" data-testid="latency-anomaly-alert" />
+            <span>{{ $t('Also alert when it is unusually slow for this time of day') }}
+              <span class="block text-xs text-secondary">{{ $t('Compares the last hour with the same hours over the past 7 days. At most one alert every 3 hours.') }}</span>
+            </span>
+          </label>
         </div>
         <div class="form-group">
           <label class="input-label">{{ $t('Retry Interval (seconds)') }}</label>
@@ -1619,6 +1626,7 @@ const form = reactive({
   responseTimeThreshold: props.initialData?.responseTimeThreshold || null,
   sloTarget: props.initialData?.sloTarget ?? '' as number | string | null,
   sloWindowDays: Number(props.initialData?.sloWindowDays) || 30,
+  latencyAnomalyAlert: props.initialData?.latencyAnomalyAlert === true,
   retryInterval: props.initialData?.retryInterval || 60,
   maxretries: props.initialData?.maxretries || 0,
   description: props.initialData?.description || '',
@@ -1957,6 +1965,8 @@ const supportsConditions = computed(() =>
   ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
 )
 
+// D9：延遲異常告警只對 ping 是毫秒的類型有意義（分數型、push、組合監控不適用）
+const supportsLatencyAnomaly = computed(() => !['website-security-audit', 'site-audit', 'security-scan', 'site-compare', 'push', 'composite'].includes(form.type))
 // D6：SLO 目標（空白＝關閉）
 const sloTargetValue = computed<number | null>(() => {
   if (form.sloTarget === '' || form.sloTarget === null || form.sloTarget === undefined) return null
@@ -2080,6 +2090,7 @@ const handleSubmit = async (trial=false) => {
     // 空白＝不追蹤 SLO；不合法的值在畫面上就擋（下面 submit 檢查）
     sloTarget: form.type === 'composite' ? null : sloTargetValue.value,
     sloWindowDays: form.type !== 'composite' && sloTargetValue.value ? Number(form.sloWindowDays) : null,
+    latencyAnomalyAlert: supportsLatencyAnomaly.value && form.latencyAnomalyAlert === true,
     retryInterval: form.retryInterval,
     maxretries: form.maxretries,
     description: form.description || null,

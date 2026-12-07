@@ -575,6 +575,7 @@
           <span v-if="latencyBaseline.status === 'insufficient'" class="text-secondary">{{ $t('Not enough data yet') }}</span>
           <span v-else-if="latencyBaseline.status === 'elevated'" class="text-amber-500">{{ $t('Higher than usual ({ratio}× · {recent} ms vs {usual} ms)', { ratio: latencyBaseline.ratio, recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
           <span v-else class="text-emerald-500">{{ $t('Normal ({recent} ms vs {usual} ms)', { recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
+          <span class="ml-2 text-xs text-secondary" data-testid="latency-anomaly-state">· {{ monitor?.latencyAnomalyAlert ? $t('Alerts on') : $t('Alerts off') }}</span>
         </p>
         <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
           <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
