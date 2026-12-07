@@ -4829,5 +4829,16 @@
   "Look at the network path or the server connection backlog.": "請檢查網路路徑或伺服器的連線佇列。",
   "Look at the TLS handshake: certificate chain, OCSP or server CPU.": "請檢查 TLS 交握：憑證鏈、OCSP 或伺服器 CPU。",
   "The server takes longer to answer: application, database or upstream.": "伺服器回應變慢：請檢查應用程式、資料庫或上游服務。",
-  "The response got larger or bandwidth dropped.": "回應變大，或頻寬下降。"
+  "The response got larger or bandwidth dropped.": "回應變大，或頻寬下降。",
+  "Import format": "匯入格式",
+  "Playwright script": "Playwright 腳本",
+  "Convert to steps": "轉換為步驟",
+  "Converted {count} steps.": "已轉換 {count} 個步驟。",
+  "{count} more steps were left out (20-step limit).": "另有 {count} 個步驟未納入（上限為 20 個步驟）。",
+  "Skipped lines ({count})": "已略過的行（{count}）",
+  "Line {n}": "第 {n} 行",
+  "No steps could be converted from the script.": "無法從腳本轉換出任何步驟。",
+  "Converted {count} steps from the Playwright script. Review the inline validation, then save.": "已從 Playwright 腳本轉換 {count} 個步驟。請檢視行內驗證結果，再儲存。",
+  "Could not read the script.": "無法讀取腳本。",
+  "codegenImportHint": "請貼上以 `npx playwright codegen` 錄製的腳本（JavaScript 或 TypeScript）。系統只會讀取腳本，不會執行：頁面操作與 expect() 檢查會轉換為步驟，無法表示為步驟的行則會連同原因一併列出。"
 }

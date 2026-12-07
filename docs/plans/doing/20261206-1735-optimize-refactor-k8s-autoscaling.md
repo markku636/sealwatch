@@ -1007,3 +1007,9 @@ D5 延伸 請求時間分段 ✅（Datadog API test Timings）：心跳早已記
   - `shared/request-phases.ts`：指出增加最多的一段（≥1.5 倍且多 20 ms；樣本 24h ≥3、基準 ≥20），平常 0 ms 的段以 1 ms 為比例下限。
   - 監控頁「延遲對比平常」下方：分段比例條＋各段「平常 N ms」，變慢的段標黃並給排查方向（TTFB → 應用程式／資料庫／上游；TLS → 憑證鏈／OCSP；…）。沒有 timing 的監控不顯示。
   - 測試：unit 2；整合 1（API 中位數、DOWN 與 8 天前資料排除、重用連線、提示、無資料隱藏）；MCP 19/19。桌機與手機截圖確認。
+D11 錄製匯入 ✅（Datadog 瀏覽器測試錄製；Playwright codegen）
+  - `shared/playwright-codegen.ts`：把 `npx playwright codegen` 錄出的 JS／TS 腳本轉成宣告式步驟。自己寫的小剖析器只認 codegen 的形狀（`await page.…`、`await expect(…).…`），只接受字串、數字、布林、物件字面值與 codegen 會用的正規表示式；不 eval、不執行任何東西（樣板字串 `${}`、變數、函式呼叫一律拒絕）。
+  - 定位器轉成 Playwright 內建選擇器語法（getByRole → `internal:role=button[name="Sign in"i]`、getByText／Label／Placeholder／AltText／Title／TestId、locator、filter hasText、first／last／nth、鏈結用 ` >> `），與 Playwright 自己的轉法一致，所以既有 checker 直接可用，不必改執行端。
+  - 對照：click／fill／selectOption／check／uncheck／press／waitFor、keyboard.press、waitForTimeout、goto；expect：toBeVisible／not.toBeVisible／toBeHidden／toContainText／toHaveText／toHaveValue／toHaveCount／toBeChecked、expect(page).toHaveURL／toHaveTitle。dblclick、hover、popup、download、expect.soft、toHaveURL 正規表示式等不猜，逐行列出原因；超過 20 步截斷並告知。
+  - 介面：流程頁「匯入流程」加「流程 JSON／Playwright 腳本」切換；轉換後載入編輯器（網址取第一個 goto、名稱空白時用主機名），列出略過的行與原因。純前端轉換，存檔時伺服器照舊驗證。
+  - 測試：unit 3（典型錄製 19 種寫法、library 模式與多行、上限、拒絕清單）；整合 2（轉出的 19 步在真 Chromium 跑既有 checker 全過——驗證選擇器語法；流程頁貼上→轉換→略過行→步驟載入）；流程頁相關迴歸 6/6。

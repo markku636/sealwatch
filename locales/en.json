@@ -4787,5 +4787,16 @@
   "Look at the network path or the server connection backlog.": "Look at the network path or the server connection backlog.",
   "Look at the TLS handshake: certificate chain, OCSP or server CPU.": "Look at the TLS handshake: certificate chain, OCSP or server CPU.",
   "The server takes longer to answer: application, database or upstream.": "The server takes longer to answer: application, database or upstream.",
-  "The response got larger or bandwidth dropped.": "The response got larger or bandwidth dropped."
+  "The response got larger or bandwidth dropped.": "The response got larger or bandwidth dropped.",
+  "Import format": "Import format",
+  "Playwright script": "Playwright script",
+  "Convert to steps": "Convert to steps",
+  "Converted {count} steps.": "Converted {count} steps.",
+  "{count} more steps were left out (20-step limit).": "{count} more steps were left out (20-step limit).",
+  "Skipped lines ({count})": "Skipped lines ({count})",
+  "Line {n}": "Line {n}",
+  "No steps could be converted from the script.": "No steps could be converted from the script.",
+  "Converted {count} steps from the Playwright script. Review the inline validation, then save.": "Converted {count} steps from the Playwright script. Review the inline validation, then save.",
+  "Could not read the script.": "Could not read the script.",
+  "codegenImportHint": "Paste a script recorded with `npx playwright codegen` (JavaScript or TypeScript). It is read, never run: page actions and expect() checks become steps, and lines that cannot be expressed as steps are listed with the reason."
 }

@@ -147,15 +147,47 @@
       </div>
     </div>
 
-    <div class="card card-body mb-6">
-      <h2 class="section-title">{{ $t('Import flow') }}</h2>
-      <p class="text-sm text-secondary mt-1">{{ $t('flowImportHint') }}</p>
-      <textarea v-model="importJson" rows="5" maxlength="200000" :aria-label="$t('Flow JSON')"
-        placeholder='{"name":"Checkout","url":"https://example.com","body":{...}}'
-        class="input-field mt-2 font-mono text-sm"></textarea>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" class="btn btn-secondary" :disabled="!importJson.trim()" @click="importFlow">{{ $t('Import as draft') }}</button>
+    <div class="card card-body mb-6" data-testid="flow-import">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="section-title !mb-0">{{ $t('Import flow') }}</h2>
+        <div class="flex gap-1" role="group" :aria-label="$t('Import format')">
+          <button type="button" class="btn btn-sm" :class="importMode === 'json' ? 'btn-primary' : 'btn-secondary'" :aria-pressed="importMode === 'json'" @click="importMode = 'json'">{{ $t('Flow JSON') }}</button>
+          <button type="button" class="btn btn-sm" :class="importMode === 'codegen' ? 'btn-primary' : 'btn-secondary'" :aria-pressed="importMode === 'codegen'" data-testid="import-mode-codegen" @click="importMode = 'codegen'">{{ $t('Playwright script') }}</button>
+        </div>
       </div>
+      <template v-if="importMode === 'json'">
+        <p class="text-sm text-secondary mt-1">{{ $t('flowImportHint') }}</p>
+        <textarea v-model="importJson" rows="5" maxlength="200000" :aria-label="$t('Flow JSON')"
+          placeholder='{"name":"Checkout","url":"https://example.com","body":{...}}'
+          class="input-field mt-2 font-mono text-sm"></textarea>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="button" class="btn btn-secondary" :disabled="!importJson.trim()" @click="importFlow">{{ $t('Import as draft') }}</button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="text-sm text-secondary mt-1">{{ $t('codegenImportHint') }}</p>
+        <textarea v-model="importScript" rows="10" maxlength="200000" :aria-label="$t('Playwright script')" data-testid="codegen-script"
+          placeholder="await page.goto('https://example.com/');&#10;await page.getByRole('link', { name: 'Sign in' }).click();"
+          class="input-field mt-2 font-mono text-sm"></textarea>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="button" class="btn btn-secondary" :disabled="!importScript.trim() || !canEdit" data-testid="codegen-convert" @click="importCodegen">{{ $t('Convert to steps') }}</button>
+        </div>
+        <div v-if="codegenReport" class="mt-3 text-sm" data-testid="codegen-report" role="status">
+          <p>{{ $t('Converted {count} steps.', { count: codegenReport.steps.length }) }}
+            <span v-if="codegenReport.truncated" class="text-amber-500">{{ $t('{count} more steps were left out (20-step limit).', { count: codegenReport.truncated }) }}</span>
+          </p>
+          <template v-if="codegenReport.skipped.length">
+            <p class="mt-2 font-medium text-amber-500">{{ $t('Skipped lines ({count})', { count: codegenReport.skipped.length }) }}</p>
+            <ul class="mt-1 space-y-1">
+              <li v-for="item in codegenReport.skipped" :key="item.line" class="text-xs" data-testid="codegen-skipped">
+                <span class="text-tertiary">{{ $t('Line {n}', { n: item.line }) }}</span>
+                <code class="mx-1 break-all">{{ item.code }}</code>
+                <span class="text-secondary">— {{ item.reason }}</span>
+              </li>
+            </ul>
+          </template>
+        </div>
+      </template>
     </div>
 
     <div class="card card-body">
@@ -309,6 +341,7 @@
 
 <script setup lang="ts">
 import { useWorkspace } from '../../composables/useWorkspace'
+import { convertPlaywrightCodegen, type CodegenResult } from '#shared/playwright-codegen'
 import {
   buildBrowserFlowPayload, BROWSER_FLOW_ACTIONS, BROWSER_FLOW_TEMPLATES,
   getBrowserFlowTemplate, validateBrowserFlowStep, describeFlowCode,
@@ -877,6 +910,34 @@ async function exportFlow(flow: FlowRow): Promise<void> {
     URL.revokeObjectURL(link)
   } catch (error: any) {
     formError.value = error?.data?.message || error?.message || t('Could not export flow.')
+  }
+}
+
+// D11：Playwright codegen 腳本 → 步驟（只剖析、不執行；轉不了的行列出原因）
+const importMode = ref<'json' | 'codegen'>('json')
+const importScript = ref('')
+const codegenReport = ref<CodegenResult | null>(null)
+function importCodegen(): void {
+  try {
+    const result = convertPlaywrightCodegen(importScript.value)
+    codegenReport.value = result
+    if (!result.steps.length) {
+      formError.value = t('No steps could be converted from the script.')
+      formNotice.value = ''
+      return
+    }
+    steps.value = result.steps.map(step => ({ action: step.action, selector: step.selector || '', value: step.value || '', timeoutMs: null }))
+    if (result.startUrl) {
+      url.value = result.startUrl.slice(0, 8192)
+      if (!name.value) { try { name.value = new URL(result.startUrl).hostname } catch { /* 保留空白 */ } }
+    }
+    formError.value = ''
+    formNotice.value = t('Converted {count} steps from the Playwright script. Review the inline validation, then save.', { count: result.steps.length })
+    trial.value = null
+  } catch (error: any) {
+    codegenReport.value = null
+    formError.value = error?.message || t('Could not read the script.')
+    formNotice.value = ''
   }
 }
 
