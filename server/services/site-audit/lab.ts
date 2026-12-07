@@ -5,7 +5,7 @@
 import { chromium } from 'playwright'
 import { assertPublicUrl } from '../monitor/checkers/browser-flow-checker'
 
-import { type LabMetrics } from '../../../shared/lab-metrics'
+import { labScore, type LabMetrics } from '../../../shared/lab-metrics'
 export { LAB_THRESHOLDS, rateLab, type LabMetrics, type LabRating } from '../../../shared/lab-metrics'
 
 export interface LabDeps {
@@ -70,7 +70,7 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}): Promise<La
     const tbt = tasks.filter(([start]) => fcp == null || start >= fcp).reduce((sum, [, duration]) => sum + Math.max(0, duration - 50), 0)
     let thirdPartyBytes = 0
     for (const [name, bytes] of raw.resources) { try { if (new URL(name).origin !== origin) thirdPartyBytes += bytes } catch { /* 略過 data: 等 */ } }
-    return {
+    const metrics: LabMetrics = {
       lcpMs: round(raw.lab?.lcp), fcpMs: round(fcp),
       cls: raw.lab ? Math.round(raw.lab.cls * 1000) / 1000 : null,
       tbtMs: raw.lab ? Math.round(tbt) : null,
@@ -80,6 +80,7 @@ export async function measureLab(rawUrl: string, deps: LabDeps = {}): Promise<La
       transferBytes: raw.navBytes + raw.resources.reduce((sum, [, bytes]) => sum + bytes, 0),
       thirdPartyBytes, blockedRequests,
     }
+    return { ...metrics, score: labScore(metrics) }
   } finally {
     try { await browser?.close() } catch { /* 已關閉 */ }
     release()

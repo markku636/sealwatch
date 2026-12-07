@@ -73,6 +73,8 @@ test('site audit shows category scores, severity filters and fixes', {timeout:90
       assert.match(await page.getByTestId('lab-lcp').innerText(), locale ? /3\.2 s[\s\S]*需要改善/ : /3\.2 s[\s\S]*Needs improvement/)
       assert.match(await page.getByTestId('lab-tbt').innerText(), locale ? /650 ms[\s\S]*不佳/ : /650 ms[\s\S]*Poor/)
       assert.match(await labCard.innerText(), /58[\s\S]*1500 KB[\s\S]*500 KB/)
+      const score = Number((await page.getByTestId('lab-score').innerText()).trim())
+      assert.ok(score > 0 && score < 90, `lab score ${score} reflects slow LCP and high TBT`)
       await page.screenshot({path:`.data/validation-logs/audit-insights${locale ? '-zh' : ''}.png`, fullPage:true})
       assert.deepEqual(errors, [])
       await context.close()

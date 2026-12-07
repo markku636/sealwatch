@@ -11,6 +11,8 @@ export interface LabMetrics {
   transferBytes: number
   thirdPartyBytes: number
   blockedRequests: number
+  /** Lighthouse 式效能分數（0–100；伺服器量完就算好，舊結果沒有）。 */
+  score?: number | null
 }
 export type LabRating = 'good' | 'needs-improvement' | 'poor'
 
@@ -22,3 +24,33 @@ export function rateLab(metric: keyof typeof LAB_THRESHOLDS, value: number | nul
   return value <= good ? 'good' : value <= poor ? 'needs-improvement' : 'poor'
 }
 
+
+// Lighthouse（桌面版）效能分數：各指標用 log-normal 曲線換成 0–1，再加權。
+// 沒有 Speed Index，權重按比例重新分配（FCP 10、LCP 25、TBT 30、CLS 25 → 除以 90）。
+const CURVES = { fcpMs: { p10: 934, median: 1600 }, lcpMs: { p10: 1200, median: 2400 }, tbtMs: { p10: 150, median: 350 }, cls: { p10: 0.1, median: 0.25 } } as const
+const WEIGHTS = { fcpMs: 10, lcpMs: 25, tbtMs: 30, cls: 25 } as const
+
+function erfc(x: number): number {
+  // Abramowitz–Stegun 7.1.26
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z)
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))))
+  return x >= 0 ? r : 2 - r
+}
+/** 單一指標的 Lighthouse 分數（0–1）：中位數得 0.5、p10 得 0.9。 */
+export function metricScore(metric: keyof typeof CURVES, value: number): number {
+  const { p10, median } = CURVES[metric]
+  if (value <= 0) return 1
+  const sigma = Math.log(median / p10) / 1.2815516  // Φ⁻¹(0.9)
+  const standard = Math.log(value / median) / sigma
+  return Math.max(0, Math.min(1, erfc(standard / Math.SQRT2) / 2))
+}
+/** 0–100；缺任何一個指標就回 null。 */
+export function labScore(lab: Pick<LabMetrics, 'fcpMs' | 'lcpMs' | 'tbtMs' | 'cls'>): number | null {
+  let sum = 0, weight = 0
+  for (const metric of Object.keys(WEIGHTS) as Array<keyof typeof WEIGHTS>) {
+    const value = lab[metric]
+    if (value == null) return null
+    sum += metricScore(metric, value) * WEIGHTS[metric]; weight += WEIGHTS[metric]
+  }
+  return Math.round(sum / weight * 100)
+}

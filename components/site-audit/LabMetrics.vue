@@ -1,7 +1,10 @@
 <template>
   <div class="lab-metrics" data-testid="lab-metrics">
     <div class="flex items-baseline justify-between gap-2 mb-2">
-      <h4 class="text-sm font-semibold">{{ $t('Real-browser lab metrics') }}</h4>
+      <h4 class="text-sm font-semibold">
+        {{ $t('Real-browser lab metrics') }}
+        <span v-if="score !== null" class="lab-score ms-2" :class="scoreClass" data-testid="lab-score" :title="$t('Lighthouse-style performance score (desktop weights, without Speed Index)')">{{ score }}</span>
+      </h4>
       <span class="text-xs text-tertiary">{{ $t('{requests} requests · {weight} KB ({third} KB third-party)', { requests: lab.requests, weight: kb(lab.transferBytes), third: kb(lab.thirdPartyBytes) }) }}</span>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -16,12 +19,14 @@
 </template>
 
 <script setup lang="ts">
-import { rateLab, type LabMetrics, type LabRating } from '#shared/lab-metrics'
+import { labScore, rateLab, type LabMetrics, type LabRating } from '#shared/lab-metrics'
 
 const props = defineProps<{ lab: LabMetrics }>()
 const { t } = (useI18n as any)()
 const ms = (value: number | null) => value == null ? '—' : value >= 1000 ? `${Math.round(value / 100) / 10} s` : `${value} ms`
 const kb = (bytes: number) => Math.round(bytes / 1024)
+const score = computed(() => props.lab.score ?? labScore(props.lab))
+const scoreClass = computed(() => score.value === null ? '' : score.value >= 90 ? 'lab-good' : score.value >= 50 ? 'lab-needs-improvement' : 'lab-poor')
 const tiles = computed(() => [
   { id: 'lcp', label: 'Largest Contentful Paint', text: ms(props.lab.lcpMs), rating: rateLab('lcpMs', props.lab.lcpMs) },
   { id: 'cls', label: 'Cumulative Layout Shift', text: props.lab.cls == null ? '—' : String(props.lab.cls), rating: rateLab('cls', props.lab.cls) },
@@ -34,6 +39,7 @@ function ratingLabel(rating: LabRating): string {
 </script>
 
 <style scoped>
+.lab-score { display: inline-block; min-width: 2.25rem; text-align: center; border: 2px solid; border-radius: 999px; padding: 0 0.4rem; font-size: 0.8rem; }
 .lab-tile { border: 1px solid var(--ui-border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
 .lab-good { border-color: color-mix(in srgb, var(--ui-success) 50%, transparent); color: var(--ui-success); }
 .lab-needs-improvement { border-color: color-mix(in srgb, var(--ui-warning) 60%, transparent); color: var(--ui-warning); }

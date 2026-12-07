@@ -4606,5 +4606,7 @@
   "No active share links.": "目前沒有有效的分享連結。",
   "expires {date}": "{date} 到期",
   "Sensitive file may be exposed: {path}": "可能暴露敏感檔案：{path}",
-  "Block public access to {path} on the web server and check whether its contents ever leaked.": "在網頁伺服器阻擋 {path} 的公開存取，並檢查內容是否曾經外洩。"
+  "Block public access to {path} on the web server and check whether its contents ever leaked.": "在網頁伺服器阻擋 {path} 的公開存取，並檢查內容是否曾經外洩。",
+  "Lab performance score": "實驗室效能分數",
+  "Lighthouse-style performance score (desktop weights, without Speed Index)": "Lighthouse 風格的效能分數（採用桌面版權重，不含 Speed Index）"
 }

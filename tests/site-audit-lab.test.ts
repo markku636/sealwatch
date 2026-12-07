@@ -31,7 +31,8 @@ test('實驗室量測：LCP／CLS／TBT（FCP 之後超過 50 ms 的部分）、
     guard: async url => { if (url.hostname.startsWith('10.')) throw new Error('DESTINATION_DENIED') },
   })
   assert.deepEqual(metrics, { lcpMs: 2346, fcpMs: 800, cls: 0.123, tbtMs: 70, longestTaskMs: 300, domContentLoadedMs: 1200, loadMs: 2100,
-    requests: 4, transferBytes: 100_000, thirdPartyBytes: 30_000, blockedRequests: 1 })
+    requests: 4, transferBytes: 100_000, thirdPartyBytes: 30_000, blockedRequests: 1, score: metrics.score })
+  assert.equal(typeof metrics.score, 'number')
   assert.deepEqual(browser.closed, ['closed'], 'browser is always closed')
   await assert.rejects(measureLab('http://169.254.169.254/', { launch: browser.launch, guard: async () => { throw new Error('DESTINATION_DENIED') } }), /DESTINATION_DENIED/)
   assert.equal(rateLab('lcpMs', 2400), 'good'); assert.equal(rateLab('cls', 0.2), 'needs-improvement'); assert.equal(rateLab('tbtMs', 700), 'poor')
@@ -55,8 +56,8 @@ test('健檢只在要求時量測；量測失敗只記 labError，不影響總�
 test('比對表：真瀏覽器量測一段，低者最佳；量測失敗顯示 error', () => {
   const audit = (lab: any, labError?: string) => ({ score: 90, grade: 'A', durationMs: 1, checks: [], ...(lab ? { lab } : {}), ...(labError ? { labError } : {}) })
   const rows = buildCompareMatrix([
-    { url: 'https://a.example', audit: audit({ lcpMs: 1800, fcpMs: 900, cls: 0.02, tbtMs: 50, requests: 40, transferBytes: 900_000, thirdPartyBytes: 100_000 }) },
-    { url: 'https://b.example', audit: audit({ lcpMs: 4200, fcpMs: 1500, cls: 0.3, tbtMs: 700, requests: 120, transferBytes: 3_500_000, thirdPartyBytes: 1_800_000 }) },
+    { url: 'https://a.example', audit: audit({ score: 92, lcpMs: 1800, fcpMs: 900, cls: 0.02, tbtMs: 50, requests: 40, transferBytes: 900_000, thirdPartyBytes: 100_000 }) },
+    { url: 'https://b.example', audit: audit({ score: 21, lcpMs: 4200, fcpMs: 1500, cls: 0.3, tbtMs: 700, requests: 120, transferBytes: 3_500_000, thirdPartyBytes: 1_800_000 }) },
     { url: 'https://c.example', audit: audit(null, 'TIMEOUT') },
   ] as any, 0)
   const lcp = rows.find(r => r.id === 'lab-lcp')!
@@ -65,4 +66,19 @@ test('比對表：真瀏覽器量測一段，低者最佳；量測失敗顯示 e
   assert.equal(lcp.cells[0]!.isBest, true)
   assert.deepEqual(rows.find(r => r.id === 'lab-cls')!.cells.map(c => c.text), ['0.02', '0.3', 'error'])
   assert.deepEqual(rows.find(r => r.id === 'lab-tbt')!.cells.map(c => c.text), ['50 ms', '700 ms', 'error'])
+  const score = rows.find(r => r.id === 'lab-score')!
+  assert.equal(score.direction, 'higher')
+  assert.ok(Number(score.cells[0]!.text) > Number(score.cells[1]!.text))
+  assert.equal(score.cells[0]!.isBest, true)
+})
+
+test('Lighthouse 式效能分數：中位數 0.5、p10 0.9；缺指標回 null', async () => {
+  const { metricScore, labScore } = await import('../shared/lab-metrics')
+  assert.ok(Math.abs(metricScore('lcpMs', 2400) - 0.5) < 0.01)
+  assert.ok(Math.abs(metricScore('lcpMs', 1200) - 0.9) < 0.01)
+  assert.ok(Math.abs(metricScore('cls', 0.1) - 0.9) < 0.01)
+  assert.equal(metricScore('tbtMs', 0), 1)
+  assert.ok(labScore({ fcpMs: 500, lcpMs: 800, tbtMs: 0, cls: 0 })! >= 98)
+  assert.ok(labScore({ fcpMs: 4000, lcpMs: 8000, tbtMs: 2000, cls: 0.6 })! <= 5)
+  assert.equal(labScore({ fcpMs: 500, lcpMs: null, tbtMs: 0, cls: 0 }), null)
 })

@@ -22,7 +22,7 @@ export interface CompareAudit {
   insights?: { categories: Record<'performance' | 'seo' | 'security' | 'bestPractices', { score: number }>; issues: Array<{ severity: string }> }
   /** C5：資源組成（只數 HTML 標籤）。 */
   /** L1：真瀏覽器量測（選填）。 */
-  lab?: { lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
+  lab?: { score?: number | null; lcpMs: number | null; fcpMs: number | null; cls: number | null; tbtMs: number | null; requests: number; transferBytes: number; thirdPartyBytes: number }
   labError?: string
   composition?: { htmlBytes: number; scripts: number; inlineScripts: number; stylesheets: number; images: number; iframes: number; fonts: number; renderBlocking: number; thirdPartyHosts: string[] }
 }
@@ -162,6 +162,7 @@ export function buildCompareMatrix(sites: CompareSite[], baselineIndex = 0): Com
     const lab = (id: string, label: string, pick: (m: NonNullable<CompareAudit['lab']>) => { text: string; value: number | null }) =>
       rows.push(makeRow(`lab-${id}`, 'lab', label, 'lower', sites.map(s => s.audit?.lab ? pick(s.audit.lab) : { text: s.audit?.labError ? 'error' : '—', value: null }), baseline))
     const ms = (value: number | null) => value == null ? { text: '—', value: null } : { text: value >= 1000 ? `${Math.round(value / 100) / 10} s` : `${value} ms`, value }
+    rows.push(makeRow('lab-score', 'lab', 'Lab performance score', 'higher', sites.map(s => { const value = s.audit?.lab?.score ?? null; return value == null ? { text: s.audit?.labError ? 'error' : '—', value: null } : { text: String(value), value } }), baseline))
     lab('lcp', 'Largest Contentful Paint', m => ms(m.lcpMs))
     lab('cls', 'Cumulative Layout Shift', m => m.cls == null ? { text: '—', value: null } : { text: String(m.cls), value: m.cls })
     lab('tbt', 'Total Blocking Time', m => ms(m.tbtMs))

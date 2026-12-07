@@ -73,7 +73,7 @@ test('MCP endpoint requires existing API key auth and refuses GET', async () => 
 test('every exposed tool is declared read-only with strict input schemas', async () => {
   const listed = await mcp(owner.key, 'tools/list')
   const tools: any[] = (await listed.json()).result.tools
-  assert.equal(tools.length, 20)
+  assert.equal(tools.length, 21)
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, tool.name)
     assert.equal(tool.annotations?.destructiveHint, false, tool.name)
@@ -112,7 +112,7 @@ test('initialize and tools/list work with an API key', async () => {
   assert.equal(initBody.result.serverInfo.name, 'sealwatch')
   const listed = await mcp(owner.key, 'tools/list')
   const names = ((await listed.json()).result.tools as any[]).map(t => t.name)
-  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'search'])
+  assert.deepEqual(names, ['search_monitors', 'monitor_overview', 'get_monitor', 'monitor_heartbeats', 'monitor_uptime', 'uptime_batch', 'list_incidents', 'get_incident', 'list_maintenance', 'list_notification_channels', 'delivery_log', 'delivery_health', 'list_status_pages', 'recent_events', 'get_status_page', 'list_certificates', 'get_latency_baseline', 'get_composite_children', 'get_autoscaling_status', 'list_security_findings', 'search'])
 })
 
 test('search_monitors is scoped, bounded and never returns credentials', async () => {
@@ -276,5 +276,29 @@ test('get_autoscaling_status is platform-admin only and reports workers and the 
     for (const key of ['due', 'oldestDueSeconds', 'inflight']) assert.equal(typeof status.data.queue[key], 'number', key)
   } finally {
     await prisma.workerInstance.deleteMany({ where: { instanceId } })
+  }
+})
+
+test('list_security_findings is scoped and filters by state and severity', async () => {
+  const monitor = await prisma.monitor.findUniqueOrThrow({ where: { id: monitorId }, select: { workspaceId: true, environmentId: true } })
+  const base = { monitorId, workspaceId: monitor.workspaceId, environmentId: monitor.environmentId, category: 'headers', firstSeenAt: new Date(Date.now() - 10 * 86_400_000), lastSeenAt: new Date() }
+  await prisma.securityFindingState.createMany({ data: [
+    { ...base, key: 'mcp|high', rule: 'headers.csp.missing', severity: 'high', title: 'CSP missing' },
+    { ...base, key: 'mcp|low', rule: 'headers.referrer.missing', severity: 'low', title: 'Referrer missing' },
+    { ...base, key: 'mcp|fixed', rule: 'headers.hsts.short', severity: 'medium', title: 'HSTS short', resolvedAt: new Date() },
+    { ...base, key: 'mcp|accepted', rule: 'cookies.attributes', severity: 'high', title: 'Cookie flags', triage: 'accepted', triageNote: 'legacy app' },
+  ] })
+  try {
+    const open = await content(await mcp(owner.key, 'tools/call', { name: 'list_security_findings', arguments: { minSeverity: 'medium' } }))
+    assert.deepEqual(open.data.map((row: any) => row.key), ['mcp|high'])
+    assert.equal(open.data[0].daysOpen, 10)
+    const triaged = await content(await mcp(owner.key, 'tools/call', { name: 'list_security_findings', arguments: { state: 'triaged' } }))
+    assert.equal(triaged.data[0].triageNote, 'legacy app')
+    const all = await content(await mcp(owner.key, 'tools/call', { name: 'list_security_findings', arguments: { state: 'all', monitorId } }))
+    assert.equal(all.total, 4)
+    const foreign = await content(await mcp(stranger.key, 'tools/call', { name: 'list_security_findings', arguments: { state: 'all' } }))
+    assert.equal(foreign.total, 0, 'other workspaces see nothing')
+  } finally {
+    await prisma.securityFindingState.deleteMany({ where: { key: { startsWith: 'mcp|' } } })
   }
 })

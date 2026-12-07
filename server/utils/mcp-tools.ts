@@ -14,6 +14,7 @@ import { certificateOverview } from './certificate-overview'
 import { latencyBaseline } from './latency-baseline'
 import { compositeChildren } from './composite-children'
 import { schedulerQueue } from './scheduler-queue'
+import { triageActive } from '../services/security-scan/finding-lifecycle'
 
 const boundedText = z.string().trim().max(200)
 const boundedLimit = (maximum: number, fallback: number) => z.number().int().min(1).max(maximum).default(fallback)
@@ -448,6 +449,32 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
             workers: workers.map(row => ({ id: row.instanceId.slice(0, 8), role: row.role, concurrency: row.concurrency, inflight: row.inflight, draining: row.draining, lastSeen: row.lastSeen.toISOString() })),
           },
         }
+      },
+    },
+    {
+      name: 'list_security_findings',
+      description: '排程安全掃描的發現生命週期：每筆發現首次／最後出現、出現次數、是否已解決或重新出現，以及人工分流（接受風險／誤報與到期）。問「有哪些高風險還沒修」「這個問題多久了」時用；state 預設 open（未處理），minSeverity 篩最低嚴重度。',
+      schema: z.object({
+        monitorId: monitorId.optional(),
+        state: z.enum(['open', 'resolved', 'triaged', 'all']).default('open'),
+        minSeverity: z.enum(['info', 'low', 'medium', 'high', 'critical']).default('info'),
+        limit: boundedLimit(100, 25),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const rank: Record<string, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 }
+        const now = new Date()
+        const rows = await prisma.securityFindingState.findMany({
+          where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId, ...(args.monitorId ? { monitorId: args.monitorId } : {}) },
+          orderBy: [{ lastSeenAt: 'desc' }, { id: 'desc' }], take: 2000,
+          select: { id: true, monitorId: true, key: true, rule: true, category: true, severity: true, title: true, firstSeenAt: true, lastSeenAt: true, resolvedAt: true, occurrences: true, reopenedCount: true, triage: true, triageNote: true, triageExpiresAt: true },
+        })
+        const items = rows.map(row => {
+          const triaged = triageActive(row, now)
+          return { ...row, state: triaged ? 'triaged' : row.resolvedAt ? 'resolved' : 'open', daysOpen: Math.floor(((row.resolvedAt ?? now).getTime() - row.firstSeenAt.getTime()) / 86_400_000) }
+        }).filter(item => (args.state === 'all' || item.state === args.state) && (rank[item.severity] ?? 0) >= rank[args.minSeverity]!)
+          .sort((a, b) => (rank[b.severity] ?? 0) - (rank[a.severity] ?? 0) || b.daysOpen - a.daysOpen)
+        return { ok: true, total: items.length, data: items.slice(0, args.limit) }
       },
     },
     {

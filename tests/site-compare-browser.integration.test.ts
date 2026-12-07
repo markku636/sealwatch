@@ -40,8 +40,8 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
           ? (isAudit ? audit(70, 'C', 'warn') : scan(66, 'C', [{category:'headers',severity:'medium'},{category:'cookies',severity:'high'}], ['Nuxt']))
           : (isAudit ? audit(95, 'A', 'pass') : scan(100, 'A', [], ['Next.js', 'React']))
         if (isAudit && posted.lab) (body as any).data.lab = target.includes('mine')
-          ? {lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
-          : {lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
+          ? {score:38, lcpMs:3900, fcpMs:1400, cls:0.18, tbtMs:420, requests:96, transferBytes:2_400_000, thirdPartyBytes:900_000}
+          : {score:96, lcpMs:1600, fcpMs:700, cls:0.01, tbtMs:60, requests:38, transferBytes:700_000, thirdPartyBytes:50_000}
         return route.fulfill({status:200, contentType:'application/json', body:JSON.stringify(body)})
       }
       return route.continue()
@@ -89,7 +89,7 @@ test('site compare: 3 sites, baseline, best/behind marks, security and technolog
     assert.match(await gapsBox.innerText(), /Where mine\.example is behind/)
     assert.match(await gapsBox.getByTestId('compare-gap').first().innerText(), /Website audit score: 70 \(C\) vs 95 \(A\) on rival\.example/)
     // C5：Lighthouse 式分類分數與頁面組成（sitespeed.io 式資源數）
-    const perf = table.locator('tr', {hasText:'Performance'}).first()
+    const perf = table.locator('tr').filter({has: page.locator('td.compare-sticky', {hasText:/^Performance$/})})
     assert.match(await perf.locator('td.compare-best').innerText(), /92/)
     assert.match(await table.locator('tr', {hasText:'Render-blocking scripts'}).locator('td.compare-worst').innerText(), /3/)
     assert.match(await table.locator('tr', {hasText:'Third-party hosts'}).innerText(), /googletagmanager/)
