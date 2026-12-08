@@ -1,5 +1,5 @@
 import {databaseNow,initialMonitorSchedule} from './monitor-mutation'
-import { reserveMonitorId, monitorDbInput } from './monitor-secrets'
+import { reserveMonitorId, monitorDbInput, hydrateMonitor } from './monitor-secrets'
 import { z } from 'zod'
 import { prisma } from './prisma'
 import { requireWorkspace } from './workspace'
@@ -12,6 +12,11 @@ function safeURL(value: string | null) {
   try { const url = new URL(value); url.username = ''; url.password = ''; for (const key of url.searchParams.keys()) url.searchParams.set(key, '{{redacted}}'); return url.toString() }
   catch { return value.includes('{{') ? value : '' }
 }
+/** url 是加密欄位（存在 requestSecrets）：解開後再交給 safeURL 去掉帳密與查詢值；解不開就當沒有 */
+function sealedUrl(monitor: any): string | null {
+  try { return hydrateMonitor(monitor).url ?? null } catch { return null }
+}
+
 export const exportBackup = defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'owner'), where = { workspaceId: scope.workspaceId }
   const [monitors, tags, notifications, proxies, dockerHosts, statusPages, maintenances] = await Promise.all([
@@ -23,7 +28,7 @@ export const exportBackup = defineEventHandler(async event => {
   ])
   return { version: '1.1', exportedAt: new Date().toISOString(), redacted: true,
     notice: 'Secrets, headers, bodies and URL query values are omitted. Restores create paused monitors; configure secrets before activation.', data: {
-      monitors: monitors.map(m => ({ id: m.id, name: m.name, type: m.type, description: m.description, url: safeURL(m.url), hostname: m.hostname,
+      monitors: monitors.map(m => ({ id: m.id, name: m.name, type: m.type, description: m.description, url: safeURL(sealedUrl(m)), hostname: m.hostname,
         port: m.port, interval: m.interval, timeout: m.timeout, retryInterval: m.retryInterval, maxretries: m.maxretries, method: m.method,
         assertions: m.assertions, visualConfig: m.visualConfig, jsonPath: m.jsonPath, expectedValue: m.expectedValue, keyword: m.keyword, acceptedStatuscodes: m.acceptedStatuscodes, active: false, ignoreTls: m.ignoreTls, upsideDown: m.upsideDown, tagIds: m.tags.map(x => x.tagId), notificationIds: m.monitorNotifications.map(x => x.notificationId) })),
       tags: tags.map(t => ({ id: t.id, name: t.name, color: t.color })),

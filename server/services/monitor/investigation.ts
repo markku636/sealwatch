@@ -2,6 +2,7 @@
 // 彙整成一份可下載、不含 secret 的 JSON，供值班或 agent 判斷。
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
+import { hydrateMonitor } from '../../utils/monitor-secrets'
 import { computeLatencyBaseline, computeRequestPhases } from '../../utils/latency-baseline'
 import { hintText, investigationHints, type InvestigationHint } from '../../../shared/investigation-hints'
 
@@ -29,7 +30,7 @@ export async function buildInvestigationBundle(
 ): Promise<InvestigationBundle | null> {
   const monitor = await db.monitor.findFirst({
     where: { id: monitorId, workspaceId, environmentId },
-    select: { id: true, name: true, type: true, active: true, interval: true, url: true, tlsInfo: true, workspaceId: true, environmentId: true },
+    select: { id: true, name: true, type: true, active: true, interval: true, url: true, tlsInfo: true, workspaceId: true, environmentId: true, requestSecrets: true },
   })
   if (!monitor) return null
 
@@ -53,7 +54,8 @@ export async function buildInvestigationBundle(
   ])
 
   let host: string | null = null
-  try { host = monitor.url ? new URL(monitor.url).hostname : null } catch { host = null }
+  // url 是加密欄位（存在 requestSecrets）：解開後只取主機名，證據包不帶完整網址
+  try { const url = hydrateMonitor(monitor).url; host = url ? new URL(url).hostname : null } catch { host = null }
   const tls: any = monitor.tlsInfo
   const tlsInfo = tls && typeof tls === 'object' && Number.isFinite(Number(tls.daysRemaining)) ? {
     daysRemaining: Number(tls.daysRemaining), issuer: String(tls.issuer || '').slice(0, 200),

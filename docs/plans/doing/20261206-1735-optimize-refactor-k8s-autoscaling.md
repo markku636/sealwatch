@@ -1052,3 +1052,4 @@ D11 延伸 ✅ Playwright codegen 匯入也接受 Python 版（同步 API）：s
   - 套用（apply）建立監控時把 url／body 明文寫進資料庫（啟動時的 backfill 之後才會加密）；更新時明文寫入又會被舊的加密值蓋掉 → 用文件改網址等於沒改。改成與 API 相同的 monitorDbInput／monitorSecretUpdate。
   - 新欄位與型別：dnsRecordType、dnsResolver、grpcServiceName、grpcEnableTls、sloTarget、sloWindowDays、latencyAnomalyAlert、responseTimeThreshold 可匯出／匯入；WebSocket 的訊息（body）、site-compare 設定可匯出；套用時檢查 WebSocket 網址協定與 gRPC 主機／連接埠／服務名稱。
   - 測試：unit 6/6（建立時 body 加密）；整合 1（資料庫無明文、匯出解開、改網址生效、新欄位來回、錯誤的 WebSocket／gRPC 被拒）；既有 stepper 迴歸通過。
+修 同類問題再兩處 ✅：備份匯出（`/api/v1/backup/export`）與調查證據包的 urlHost 也直接讀加密前的 url 欄位（永遠是空的）→ 先解開再處理（備份照舊去掉帳密、查詢值遮掉；證據包只留主機名，不含完整網址）。整合：workspace 10/10（新增備份網址斷言）、investigation 1/1（主機名、不含 token）。其他讀網址的地方（狀態頁顯示網址、Bruno 匯出、worker）原本就有解開。

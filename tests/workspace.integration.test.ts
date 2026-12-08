@@ -107,6 +107,9 @@ test('backup export excludes secrets; imported foreign relation IDs roll back th
   const text = await exported.text(); assert.equal(exported.status,200,text)
   assert.ok(!text.includes('PRIVATE-QUERY')); assert.ok(!text.includes('PRIVATE-HEADER')); assert.ok(!text.includes('PRIVATE-PASSWORD'))
   assert.ok(!text.includes('only-b'))
+  // url 是加密欄位：匯出要解開後只留路徑（查詢值遮掉），不能是空的
+  const only = JSON.parse(text).data.monitors.find((monitor: any) => monitor.name === 'only-a')
+  assert.match(only.url, /^http:\/\/127\.0\.0\.1:39999\/path\?token=/)
   const count = await prisma.monitor.count({where:{workspaceId:a.workspaceId}})
   const response = await request('/api/v1/backup/import','POST',owner,a,{data:{version:'1.1',data:{monitors:[{name:'must-rollback',type:'push',tagIds:[tagB]}]}},options:{}})
   assert.equal(response.status,400,await response.text()); assert.equal(await prisma.monitor.count({where:{workspaceId:a.workspaceId}}),count)

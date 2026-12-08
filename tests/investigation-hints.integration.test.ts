@@ -33,6 +33,11 @@ test('investigation bundle explains likely causes', {timeout:90000}, async () =>
     assert.ok(ids.includes('since'))
     assert.match(bundle.agentHint, /Likely causes \(rule-based, not certain\):\n- \[high\] The server returns an unexpected HTTP status/)
     assert.deepEqual((await data(await request(`/api/v1/monitors/${healthy}/investigation`, 'GET', identity, scope))).data.hints, [])
+    // 證據包只帶主機名（url 是加密欄位，要解開才拿得到）
+    const web = (await data(await request('/api/v1/monitors', 'POST', identity, scope, {name:'Web', type:'http', url:'https://shop.example.com/cart?token=abc', active:false}))).data.id
+    const webBundle = (await data(await request(`/api/v1/monitors/${web}/investigation`, 'GET', identity, scope))).data
+    assert.equal(webBundle.monitor.urlHost, 'shop.example.com')
+    assert.ok(!JSON.stringify(webBundle).includes('token=abc'))
 
     const context = await browser.newContext({viewport:{width:1280,height:1000}})
     await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
