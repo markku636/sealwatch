@@ -4922,5 +4922,7 @@
   "SLOs at risk": "有風險的 SLO",
   "{count} of {total} tracked SLOs": "追蹤中的 {total} 個 SLO 有 {count} 個",
   "Low budget": "預算偏低",
-  "Response time trend: {min}–{max} ms over the last {count} checks": "回應時間趨勢：最近 {count} 次檢查介於 {min}–{max} ms"
+  "Response time trend: {min}–{max} ms over the last {count} checks": "回應時間趨勢：最近 {count} 次檢查介於 {min}–{max} ms",
+  "Slower than usual": "比平常慢",
+  "Fallback selector used": "使用了備援 selector"
 }

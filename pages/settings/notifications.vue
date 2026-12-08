@@ -330,7 +330,7 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
     <div class="flex flex-wrap items-center gap-2">
       <input v-model="outboxSearch" type="search" maxlength="120" :placeholder="$t('Search monitor, channel or error')" :aria-label="$t('Search delivery log')" class="input-field max-w-xs" @keyup.enter="fetchOutbox()" />
       <CommonAppNativeSelect v-model="outboxEvent" class="select-field" :aria-label="$t('Filter delivery event')" @change="fetchOutbox()">
-        <option value="">{{ $t('All events') }}</option><option value="status">{{ $t('Status') }}</option><option value="tls-expiry">{{ $t('TLS expiry') }}</option><option value="response-time">{{ $t('Response time') }}</option><option value="resend">{{ $t('Still down') }}</option>
+        <option value="">{{ $t('All events') }}</option><option value="status">{{ $t('Status') }}</option><option value="tls-expiry">{{ $t('TLS expiry') }}</option><option value="response-time">{{ $t('Response time') }}</option><option value="resend">{{ $t('Still down') }}</option><option value="latency-anomaly">{{ $t('Slower than usual') }}</option><option value="flow-fallback">{{ $t('Fallback selector used') }}</option>
       </CommonAppNativeSelect>
       <CommonAppNativeSelect v-model="outboxStatus" class="select-field" :aria-label="$t('Filter delivery status')">
         <option value="">{{ $t('All statuses') }}</option><option value="pending">{{ $t('Pending') }}</option><option value="processing">{{ $t('Processing') }}</option><option value="delivered">{{ $t('Delivered') }}</option><option value="cancelled">{{ $t('Cancelled') }}</option><option value="dead">{{ $t('Failed') }}</option>

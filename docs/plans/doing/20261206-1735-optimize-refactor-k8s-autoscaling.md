@@ -1084,3 +1084,4 @@ API 文件 ✅ OpenAPI 補 `latency-baseline`（含 phases）、`summary?slo=tru
   - 報表：回到每列都用報表上選的 SLA 目標（報表原本就有的「錯誤預算」欄保留，它是報表的 SLA 計算，不是監控設定）。
   - 修：WebSocket 改的網址欄提示只套用在 WebSocket（其他型別維持 https://example.com，兩個既有測試靠它找欄位）。
   - 驗證：typecheck、build；整合 25/25（斷言、進階表單、MCP、監控即程式碼、WebSocket、儀表板、延遲異常）＋報表 14/14；unit 621/622（EPSS 需外網）。
+D13 延伸 ✅ 流程靠備援 selector 才通過時發提醒：每個監控／通道每天一次（outbox＋dedupe），標題「passed using a fallback selector」、內文說明哪一步用了第幾個備援並提醒更新 selector（網址查詢字串照舊去掉）；一般通過不發。通知紀錄的事件篩選加「比平常慢」「使用了備援 selector」。unit 2（去重、內文、FLOW_OK 不發）；整合 4/4。

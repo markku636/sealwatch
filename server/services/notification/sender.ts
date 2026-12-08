@@ -86,6 +86,11 @@ export async function sendNotification(
     message.title = `🐢 ${monitor.name} is slower than usual`
     message.body = result.msg || message.body
   }
+  if ((result as any).eventType === 'flow-fallback') {
+    // D13：流程靠備援 selector 才通過；內文是哪一步用了第幾個備援
+    message.title = `🩹 ${monitor.name} passed using a fallback selector`
+    message.body = `${result.msg || 'A step needed a fallback selector'}. Update the step's selector so the flow does not depend on the fallback.`.slice(0, 500)
+  }
   if ((result as any).eventType === 'resend') {
     message.title = `🔁 ${monitor.name} is still down`
     message.body = `Still down after ${(result as any).downMinutes ?? '?'} minutes`

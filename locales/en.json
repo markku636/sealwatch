@@ -4880,5 +4880,7 @@
   "SLOs at risk": "SLOs at risk",
   "{count} of {total} tracked SLOs": "{count} of {total} tracked SLOs",
   "Low budget": "Low budget",
-  "Response time trend: {min}–{max} ms over the last {count} checks": "Response time trend: {min}–{max} ms over the last {count} checks"
+  "Response time trend: {min}–{max} ms over the last {count} checks": "Response time trend: {min}–{max} ms over the last {count} checks",
+  "Slower than usual": "Slower than usual",
+  "Fallback selector used": "Fallback selector used"
 }
