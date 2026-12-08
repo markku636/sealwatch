@@ -1053,3 +1053,17 @@ D11 延伸 ✅ Playwright codegen 匯入也接受 Python 版（同步 API）：s
   - 新欄位與型別：dnsRecordType、dnsResolver、grpcServiceName、grpcEnableTls、sloTarget、sloWindowDays、latencyAnomalyAlert、responseTimeThreshold 可匯出／匯入；WebSocket 的訊息（body）、site-compare 設定可匯出；套用時檢查 WebSocket 網址協定與 gRPC 主機／連接埠／服務名稱。
   - 測試：unit 6/6（建立時 body 加密）；整合 1（資料庫無明文、匯出解開、改網址生效、新欄位來回、錯誤的 WebSocket／gRPC 被拒）；既有 stepper 迴歸通過。
 修 同類問題再兩處 ✅：備份匯出（`/api/v1/backup/export`）與調查證據包的 urlHost 也直接讀加密前的 url 欄位（永遠是空的）→ 先解開再處理（備份照舊去掉帳密、查詢值遮掉；證據包只留主機名，不含完整網址）。整合：workspace 10/10（新增備份網址斷言）、investigation 1/1（主機名、不含 token）。其他讀網址的地方（狀態頁顯示網址、Bruno 匯出、worker）原本就有解開。
+
+D1／D2 多地點檢查與「N 個地點中 K 個失敗才告警」— 設計（未實作，待你決定）
+  - 為什麼沒在這輪做：現在的排程是「每個監控一把租約」（monitors.lease_owner／run_id／scheduled_for，一個監控同時只會有一次檢查）；多地點要變成「每個監控 × 每個地點各一把租約、各自的狀態」，是排程核心與資料表的結構性改動，還牽涉遠端探測點怎麼連回來（網路、認證），不適合在截止前趕。
+  - 建議架構（參考 Datadog private locations、Checkly private locations）：
+    1. 新表 `monitor_locations`（monitor_id、location、next_check_at、lease_*、run_id、config_version；PK (monitor_id, location)）取代 monitors 上的租約欄位做排程；`monitor_location_states`（每地點最新狀態）。monitors 加 `locations text[]`（空＝預設地點）、`alert_min_locations int`（K）、`alert_for_seconds int`（持續多久）。heartbeats 加 `location varchar(32)`（可為 NULL＝預設地點）。
+    2. 總狀態：每次某地點的結果寫入後，用 `monitor_location_states` 算「失敗地點數 ≥ K 且持續 ≥ X 秒」才把 monitor_states 轉 DOWN；恢復要失敗地點數 < K。通知、SLO、狀態頁沿用 monitor_states，不用改。
+    3. 地點：叢集內的 worker 加 `WORKER_LOCATION`（預設 `default`），只認領自己地點的工作；遠端探測點跑同一個 image 的 `APP_ROLE=probe`：不連資料庫，只用「探測點金鑰」對 API 長輪詢領工作（`POST /api/v1/probe/claim`）、回報結果（`POST /api/v1/probe/complete`），API 端驗租約 token 後寫入。檢查設定（含解開後的網址與標頭）只在領工作時下發、走 HTTPS。
+    4. 介面：表單選地點（多選）＋「至少 K 個地點失敗、持續 X 分鐘才告警」；詳情頁每地點的狀態與延遲；地點管理頁（建立探測點金鑰、最後回報時間、版本）。
+  - 需要你決定：
+    1. 第一批要哪些地點？（例：台灣家裡主機＋一台雲端 VM；或先只做叢集內多個 worker 標地點）
+    2. 遠端探測點的網路：能否從外面連到 API（uptime.226network.com）？要不要另開專用網域／路徑給探測點？
+    3. 探測點金鑰的權限邊界：全站共用一組，還是每個工作區自己建探測點（像 Datadog private location 屬於組織）？
+    4. 計費／用量：每多一個地點，檢查次數 ×N；是否要對每個工作區限制地點數。
+  - 預估：資料表＋排程改造＋總狀態計算＋API 探測模式＋介面，約 3–4 個中型 Spec；需要 ⚠️ 資料庫異動（新表兩張、monitors 三欄、heartbeats 一欄）。

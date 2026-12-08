@@ -24,6 +24,17 @@ curl -sS -X POST "$BASE_URL/api/v1/monitors" \
  -H 'content-type: application/json' --data '{"name":"Health contract","type":"http","url":"https://example.invalid/health","active":false,"interval":60,"timeout":5,"assertions":{"version":1,"mode":"all","rules":[{"id":"status","source":"status","operator":"equals","expected":200}]}}'
 ```
 
+Network monitor types use the same endpoint (bodies shown without the common headers):
+
+```jsonc
+{"name":"Port","type":"tcp","hostname":"db.example.com","port":5432}
+{"name":"MX","type":"dns","hostname":"example.com","dnsRecordType":"MX","dnsResolver":"1.1.1.1"}
+// WebSocket: body is an optional text message sent after the handshake; keyword is text the reply must contain
+{"name":"Feed","type":"websocket","url":"wss://ws.example.com/feed","body":"{\"type\":\"ping\"}","keyword":"pong"}
+// gRPC health: calls grpc.health.v1.Health/Check; grpcServiceName optional, grpcEnableTls for TLS
+{"name":"Orders","type":"grpc","hostname":"grpc.example.com","port":443,"grpcServiceName":"orders.v1.Orders","grpcEnableTls":true}
+```
+
 Take the returned `data.id` as `MONITOR_ID`. Creation returns HTTP200 with `{ok,data}`. Request URL, headers/body and credentials are write-only. Safe responses expose configured flags; omitted secret fields on PUT preserve existing configuration, supplied values replace it, `clearSecrets:["headers"]` explicitly clears it. Replacement wins if the same field is supplied and cleared. Editors are trusted to use workspace secrets; this does not prevent them sending preserved secrets to a changed destination.
 
 `resendInterval` is 0–1440 minutes; 0 disables repeated DOWN reminders. Each channel receives at most one `STILL_DOWN` reminder per interval bucket **within one continuous DOWN incident** (`statusChangedAt` defines the incident). Recovery and a later DOWN start a new incident with a fresh reminder sequence, so an old dedupe record cannot suppress the new incident's reminders.
