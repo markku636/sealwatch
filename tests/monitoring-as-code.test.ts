@@ -4,6 +4,9 @@ import {
   exportDeclarative, planDeclarative, applyDeclarative, declarativeDocumentSchema, DECLARATIVE_VERSION,
   findDuplicateNames, listUnmanaged, buildPlanDetails, documentIssues,
 } from '../server/services/monitoring-as-code'
+import { randomBytes } from 'node:crypto'
+
+process.env.APP_ENCRYPTION_KEY ||= randomBytes(32).toString('hex')
 
 const rows = [
   { name: 'Site A', type: 'browser-flow', url: 'https://user:pass@example.com/a?token=abc', hostname: null, port: null, interval: 3600, timeout: 30, method: 'GET', keyword: null, jsonPath: null, expectedValue: null, ignoreTls: false, upsideDown: false, maxRedirects: 10, active: true, body: '{"steps":[{"action":"goto"}]}', assertions: null, visualConfig: null },
@@ -37,6 +40,7 @@ test('apply creates and updates monitors atomically with paused defaults', async
       findMany: async () => [{ id: 3, name: 'A' }],
       create: async ({ data }: any) => { created.push(data); return data },
       update: async ({ where, data }: any) => { updated.push({ where, data }); return data },
+      findUniqueOrThrow: async () => ({ id: 3, name: 'A', type: 'http', workspaceId: 1, environmentId: 1, requestSecrets: null }),
     },
     $queryRaw: async () => [{ now: new Date('2026-11-28T00:00:00Z') }],
     $queryRawUnsafe: async () => [{ id: 9 }],
@@ -53,6 +57,9 @@ test('apply creates and updates monitors atomically with paused defaults', async
   assert.equal(created[0].id, 9)
   assert.equal(updated[0].data.interval, 120)
   assert.equal('active' in updated[0].data, false)
+  // 敏感欄位不以明文進資料庫：流程設定（body）加密存在 requestSecrets
+  assert.equal(created[0].body, null)
+  assert.ok(typeof created[0].requestSecrets === 'string' && created[0].requestSecrets.length > 20)
 })
 
 test('document schema rejects unknown fields and wrong version', () => {

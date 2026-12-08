@@ -3,7 +3,9 @@
 import { z } from 'zod'
 import { createMonitorSchema } from '../utils/monitor-input'
 import { toWebsiteSecurityAudit } from './monitor/checkers/website-security-audit-checker'
-import { reserveMonitorId } from '../utils/monitor-secrets'
+import { assertWebSocketInput } from './monitor/checkers/websocket-checker'
+import { grpcHealthTarget } from './monitor/checkers/grpc-health-checker'
+import { hydrateMonitor, monitorDbInput, monitorSecretUpdate, reserveMonitorId } from '../utils/monitor-secrets'
 import { initialMonitorSchedule, databaseNow } from '../utils/monitor-mutation'
 
 export const DECLARATIVE_VERSION = '1.0'
@@ -28,6 +30,15 @@ const declarativeMonitorSchema = z.object({
   body: z.string().max(1048576).optional(),
   assertions: z.unknown().optional(),
   visualConfig: z.unknown().optional(),
+  // DNS／gRPC 健康檢查、SLO、延遲告警（2026-12-08 補上，避免匯出再匯入時遺失）
+  dnsRecordType: z.string().max(10).optional(),
+  dnsResolver: z.string().max(255).optional(),
+  grpcServiceName: z.string().max(200).optional(),
+  grpcEnableTls: z.boolean().optional(),
+  sloTarget: z.number().min(50).lt(100).optional(),
+  sloWindowDays: z.union([z.literal(7), z.literal(28), z.literal(30), z.literal(90)]).optional(),
+  latencyAnomalyAlert: z.boolean().optional(),
+  responseTimeThreshold: z.number().int().min(1).max(300000).optional(),
 }).strict()
 
 export const declarativeDocumentSchema = z.object({
@@ -56,7 +67,7 @@ function safeURL(value: string | null): string | undefined {
 }
 
 /** body 只對宣告式流程型別匯出；一般 HTTP body 可能含 secret，一律省略。 */
-const BODY_TYPES = new Set(['browser-flow', 'site-audit', 'website-security-audit'])
+const BODY_TYPES = new Set(['browser-flow', 'site-audit', 'website-security-audit', 'site-compare', 'websocket'])
 
 export async function exportDeclarative(scope: { workspaceId: number; environmentId: number }, db: any): Promise<DeclarativeDocument> {
   const rows = await db.monitor.findMany({
@@ -66,11 +77,16 @@ export async function exportDeclarative(scope: { workspaceId: number; environmen
       name: true, type: true, url: true, hostname: true, port: true, interval: true, timeout: true,
       method: true, keyword: true, jsonPath: true, expectedValue: true, ignoreTls: true, upsideDown: true,
       maxRedirects: true, active: true, body: true, assertions: true, visualConfig: true,
+      dnsRecordType: true, dnsResolver: true, grpcServiceName: true, grpcEnableTls: true,
+      sloTarget: true, sloWindowDays: true, latencyAnomalyAlert: true, responseTimeThreshold: true,
+      // url／body 是加密欄位：要用 requestSecrets 解開（加密內容綁 workspace／environment／id）
+      id: true, workspaceId: true, environmentId: true, requestSecrets: true,
     },
   })
   return {
     version: DECLARATIVE_VERSION,
-    monitors: rows.map((row: any) => {
+    monitors: rows.map((sealed: any) => {
+      const row = hydrateMonitor(sealed)
       const doc: Record<string, unknown> = {
         name: row.name, type: row.type, interval: row.interval, timeout: row.timeout, active: row.active,
       }
@@ -78,6 +94,10 @@ export async function exportDeclarative(scope: { workspaceId: number; environmen
         url: safeURL(row.url), hostname: row.hostname, port: row.port, method: row.method,
         keyword: row.keyword, jsonPath: row.jsonPath, expectedValue: row.expectedValue,
         ignoreTls: row.ignoreTls, upsideDown: row.upsideDown, maxRedirects: row.maxRedirects,
+        dnsRecordType: row.type === 'dns' ? row.dnsRecordType : undefined, dnsResolver: row.dnsResolver,
+        grpcServiceName: row.grpcServiceName, grpcEnableTls: row.grpcEnableTls,
+        sloTarget: row.sloTarget, sloWindowDays: row.sloTarget != null ? row.sloWindowDays : undefined,
+        latencyAnomalyAlert: row.latencyAnomalyAlert, responseTimeThreshold: row.responseTimeThreshold,
       }
       for (const [key, value] of Object.entries(optional)) if (value !== undefined && value !== null && value !== false && value !== 0) doc[key] = value
       if (BODY_TYPES.has(row.type) && typeof row.body === 'string') doc.body = row.body
@@ -108,16 +128,20 @@ export async function applyDeclarative(
     const byName = new Map(existingRows.map((row: any) => [row.name, row.id]))
     for (const monitor of desired.monitors) {
       if (!BODY_TYPES.has(monitor.type) && monitor.body !== undefined) throw new Error(`body is not declarative for ${monitor.type}`)
+      // 與 API 相同的型別檢查（網址可含 {{變數}}）
+      if (monitor.type === 'websocket') { try { assertWebSocketInput(monitor.url, monitor.body) } catch (error: any) { throw new Error(`Invalid monitor ${monitor.name}: ${error?.message || error}`) } }
+      if (monitor.type === 'grpc' && (!monitor.hostname || !monitor.port || !grpcHealthTarget(monitor))) throw new Error(`Invalid monitor ${monitor.name}: gRPC monitors need a hostname, a port and a service name without spaces`)
       const id = byName.get(monitor.name)
       if (!id) {
         const parsed = createMonitorSchema.safeParse({ ...monitor, active: options.activate === true && monitor.active !== false })
         if (!parsed.success) throw new Error(`Invalid monitor ${monitor.name}: ${parsed.error.issues[0]?.message}`)
         const { tags: _tags, notifications: _notifications, clearSecrets: _clear, ...fields } = toWebsiteSecurityAudit(parsed.data as any) as any
         const nextId = await reserveMonitorId(tx)
-        await tx.monitor.create({ data: {
+        // 與 API 建立監控相同：url／body 等敏感欄位加密後才進資料庫
+        await tx.monitor.create({ data: monitorDbInput({
           ...fields, id: nextId, workspaceId: scope.workspaceId, environmentId: scope.environmentId,
           userId: scope.user.id, ...initialMonitorSchedule(nextId, fields.interval, await databaseNow(tx)),
-        } })
+        }) })
         result.created.push(monitor.name)
       } else {
         const parsed = createMonitorSchema.partial().safeParse(monitor)
@@ -126,7 +150,12 @@ export async function applyDeclarative(
         if (options.activate !== true) delete updates.active
         else if (monitor.active === false) updates.active = false
         const keys = Object.keys(updates)
-        if (keys.length) { await tx.monitor.update({ where: { id }, data: updates }); result.updated.push(monitor.name) }
+        if (keys.length) {
+          // 與 API 更新相同：敏感欄位跟既有的加密內容合併後重新加密（直接寫明文會被舊的加密值蓋掉）
+          const existing = await tx.monitor.findUniqueOrThrow({ where: { id } })
+          await tx.monitor.update({ where: { id }, data: monitorSecretUpdate(existing, updates) })
+          result.updated.push(monitor.name)
+        }
         else result.unchanged.push(monitor.name)
       }
     }

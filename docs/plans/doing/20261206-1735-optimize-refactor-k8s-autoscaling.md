@@ -1047,3 +1047,8 @@ D9 延伸 ✅ 延遲異常告警指出變慢的那一段：告警時用最近 1 
 繁中與手機巡檢 ✅ WebSocket／gRPC 表單區塊、可能原因清單（桌機＋390px）：無截字、無英文殘留（品牌與協定名除外）。
 D11 延伸 ✅ Playwright codegen 匯入也接受 Python 版（同步 API）：snake_case 方法名轉 camelCase（to_have_url → toHaveURL、not_to_be_visible → not.toBeVisible）、關鍵字參數（name="…", exact=True）收成選項物件、True／False、`re.compile(r"…"[, re.IGNORECASE])` 轉正規表示式、`.first`／`.last` 屬性；Python 樣板（import、def run、with sync_playwright、browser／context／page 建立與關閉、# 註解）略過；`expect_popup`／`page1` 標「不支援彈出視窗」。unit 4/4（新增一份完整的 Python 錄製）。
 驗證（08:30）✅ 全量整合 275 項：273 通過、0 失敗、2 略過（大量資料、繁中巡檢）；unit 622/623（只剩需外網的 EPSS）；typecheck 通過。
+修 監控即程式碼（匯入／匯出）三個問題 ✅（檢查新型別能不能匯出再匯入時發現）
+  - 匯出讀的是資料庫裡的 url／body 欄位，但這兩個是加密欄位（實際存在 requestSecrets）→ 真實資料匯出時 HTTP 監控沒有網址、瀏覽器流程沒有設定。改成先解開再匯出（網址照舊去掉帳密、查詢參數遮成 {{redacted}}）。
+  - 套用（apply）建立監控時把 url／body 明文寫進資料庫（啟動時的 backfill 之後才會加密）；更新時明文寫入又會被舊的加密值蓋掉 → 用文件改網址等於沒改。改成與 API 相同的 monitorDbInput／monitorSecretUpdate。
+  - 新欄位與型別：dnsRecordType、dnsResolver、grpcServiceName、grpcEnableTls、sloTarget、sloWindowDays、latencyAnomalyAlert、responseTimeThreshold 可匯出／匯入；WebSocket 的訊息（body）、site-compare 設定可匯出；套用時檢查 WebSocket 網址協定與 gRPC 主機／連接埠／服務名稱。
+  - 測試：unit 6/6（建立時 body 加密）；整合 1（資料庫無明文、匯出解開、改網址生效、新欄位來回、錯誤的 WebSocket／gRPC 被拒）；既有 stepper 迴歸通過。
