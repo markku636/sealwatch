@@ -1076,3 +1076,4 @@ WebSocket 編輯 ✅ 網址與訊息是加密欄位：編輯頁欄位留空時�
   - 修：平均回應時間原本把失敗的檢查（ping 是失敗前耗時，常是逾時）算進去，一次逾時就讓平均暴增；改成排除 DOWN（分數型的低分仍算進平均分數）。
   - 修：狀態頁與嵌入版判斷「分數型」只認 AUDIT_ 碼，合併後的 Website Security audit（WSA_／SCAN_）與比較（COMPARE_）會被顯示成「ms」；改成四種碼都認。
   - 測試：unit 3（趨勢線縮放、略過 DOWN、平線、分數型平均）；整合 3（趨勢線、平均 156 ms 不含失敗、狀態頁每頁筆數與群組健康迴歸）。
+API 文件 ✅ OpenAPI 補 `latency-baseline`（含 phases）、`summary?slo=true`、證據包的 hints 與 urlHost 說明。
