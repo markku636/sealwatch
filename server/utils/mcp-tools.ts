@@ -13,6 +13,7 @@ import type { McpTool } from './mcp-protocol'
 import { certificateOverview } from './certificate-overview'
 import { latencyBaseline } from './latency-baseline'
 import { monitorSlo } from '../services/uptime/slo'
+import { buildInvestigationBundle } from '../services/monitor/investigation'
 import { compositeChildren } from './composite-children'
 import { schedulerQueue } from './scheduler-queue'
 import { triageActive } from '../services/security-scan/finding-lifecycle'
@@ -416,6 +417,17 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
       schema: z.object({ id: monitorId }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => latencyBaseline(scope, args.id),
+    },
+    {
+      name: 'investigate_monitor',
+      description: '某監控的調查證據包：最近心跳與檢查碼、TLS、健檢報告摘要、瀏覽器流程失敗證據、通知投遞，以及依規則推測的「可能原因」hints（信心 high／medium／low：DNS、TLS、拒絕連線、逾時、HTTP 狀態、內容不符、改設定後開始失敗、同時失敗的其他監控、時好時壞、哪一段請求變慢、憑證快到期）。問「為什麼掛了」「先查哪裡」時用；hints 是規則推測、不是確定結論。不含 secret。',
+      schema: z.object({ id: monitorId }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const bundle = await buildInvestigationBundle(args.id, scope.workspaceId, scope.environmentId, prisma)
+        if (!bundle) throw createError({ statusCode: 404, message: 'Monitor not found' })
+        return { ok: true, data: bundle }
+      },
     },
     {
       name: 'get_monitor_slo',

@@ -819,6 +819,20 @@
         </div>
         <p v-if="investigationError" role="alert" class="text-sm text-red-400">{{ investigationError }}</p>
         <template v-if="investigation">
+          <section class="mb-4" data-testid="investigation-hints" :aria-label="$t('Likely causes')">
+            <h3 class="text-sm font-semibold text-highlighted">{{ $t('Likely causes') }}</h3>
+            <p class="text-xs text-tertiary">{{ $t('Rule-based suggestions from the evidence below, most likely first. Not a certain diagnosis.') }}</p>
+            <p v-if="!investigation.hints?.length" class="text-sm text-secondary mt-2" data-testid="investigation-no-hints">{{ $t('Nothing stands out: no recent failures, slowdowns or certificate problems.') }}</p>
+            <ol v-else class="mt-2 space-y-2">
+              <li v-for="hint in investigation.hints" :key="hint.id" class="rounded border border-[var(--border-color)] p-2 text-sm" :data-hint="hint.id">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge" :class="hint.confidence === 'high' ? 'badge-danger' : hint.confidence === 'medium' ? 'badge-warning' : 'badge-secondary'">{{ $t(confidenceLabel[hint.confidence]) }}</span>
+                  <span class="font-medium text-highlighted">{{ $t(hint.title, hintParams(hint)) }}</span>
+                </div>
+                <p class="text-xs text-toned mt-1">{{ $t(hint.next, hintParams(hint)) }}</p>
+              </li>
+            </ol>
+          </section>
           <pre class="text-xs text-toned whitespace-pre-wrap break-all bg-[var(--bg-secondary)] rounded p-3 max-h-64 overflow-auto">{{ investigation.agentHint }}</pre>
           <div class="grid gap-3 md:grid-cols-3 mt-4 text-sm">
             <div class="card card-body !p-3">
@@ -886,6 +900,14 @@ function timingTitle(timing: any): string | undefined {
   if (!timing) return undefined
   const part = (label: string, value: unknown) => typeof value === 'number' ? `${label} ${value} ms` : null
   return [part('DNS', timing.dns), part(t('Connect'), timing.connect), part('TLS', timing.tls), part('TTFB', timing.ttfb), part(t('Download'), timing.download)].filter(Boolean).join(' · ')
+}
+// D12：可能原因的信心標籤與參數（時間轉成本地格式、請求分段名稱翻譯）
+const confidenceLabel: Record<string, string> = { high: 'Likely', medium: 'Possible', low: 'Context' }
+function hintParams(hint: { params?: Record<string, string | number> }): Record<string, string | number> {
+  const params = { ...(hint.params || {}) }
+  if (typeof params.time === 'string') { const date = new Date(params.time); if (!Number.isNaN(date.getTime())) params.time = date.toLocaleString() }
+  if (params.phase === 'Connect' || params.phase === 'Download') params.phase = t(String(params.phase))
+  return params
 }
 const { $socket } = useNuxtApp()
 

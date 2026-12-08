@@ -22,7 +22,8 @@ export interface FlowStepResult {
 
 /** 主要 selector「找不到元素」類的失敗才改試備援；文字不符等是真的失敗，不換 selector 掩蓋 */
 function isNotFound(result: { code?: string; error?: any }): boolean {
-  if (result.code) return result.code === 'ELEMENT_NOT_FOUND'
+  // 步驟細節碼（不是心跳檢查碼）
+  if (result.code) return ['ELEMENT_NOT_FOUND'].includes(result.code)
   const name = String(result.error?.name || ''), message = String(result.error?.message || '')
   return name === 'TimeoutError' || /Timeout \d+ms exceeded|waiting for (locator|selector)/i.test(message)
 }

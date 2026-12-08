@@ -1036,3 +1036,10 @@ D13 自動修復定位器（保守版）✅（Datadog self-healing、Testim smar
   - `monitor-list-density-browser`：監控是啟用的，worker 在全套時真的檢查並蓋掉種下的狀態（NETWORK_ERROR），改成兩種檢查碼都接受（只驗有顯示）。
   - `playwright-codegen-browser`：按鈕早於 hydration 被按到，改成沒生效就重按（最多 5 次）。
   - README：網路層型別已可排程（TCP／DNS／WebSocket／gRPC 健康檢查）、codegen 匯入、備援 selector、延遲對比與請求分段。
+D12 自動調查（規則版，不依賴 LLM）✅（Datadog Bits AI／Watchdog RCA 的呈現方式）
+  - `shared/investigation-hints.ts`：從證據包的訊號套固定規則，列出最多 5 條「可能原因」＋下一步，標信心 high／medium／low（畫面：可能性高／可能／參考），不假裝確定。
+  - 規則：最新失敗檢查碼分類（DNS、TLS、拒絕連線、網路、逾時、HTTP 狀態、內容不符、gRPC 不服務、push 停止、目的地被擋、分數低＋列出沒過的項目）；瀏覽器流程失敗步驟「找不到元素」→ 頁面改版、建議加備援 selector；失敗從改設定（configVersion 不同）後開始；開始失敗前後 15 分鐘內 ≥2 個其他監控也轉 DOWN → 共同依賴或探測端；時好時壞（≥6 次狀態變化）；請求分段變慢的那一段（沒有分段時用延遲對比平常）；憑證無效／14 天內到期；連續失敗次數與開始時間。
+  - 證據包（REST `/investigation`）多回 `hints`，agentHint 文字附上；詳情頁 Investigate 對話框新增「可能原因」清單；新 MCP 唯讀工具 `investigate_monitor`（24 個工具，docs/MCP.md 更新）。不改資料表。
+  - 為什麼不用 LLM：沒有設定任何模型供應商，且這些判斷用規則就能解釋、可測；之後若要 LLM 摘要，可把 hints＋證據包當輸入（需你決定供應商與費用）。
+  - 測試：unit 4（健康無提示、排序與參數、流程步驟兩種、分數、時好時壞、分段優先、TLS 兩種且不重複）；整合 1（改設定後開始失敗＋3 個其他監控同時 DOWN＋連續失敗、健康監控無提示、對話框顯示）；MCP 20/20。
+  - 修：check-codes 掃描測試把步驟細節碼 ELEMENT_NOT_FOUND 誤認成心跳碼，改寫法避開。
