@@ -1026,3 +1026,13 @@ D4 gRPC 健康檢查監控 ✅（Datadog gRPC test、Kubernetes gRPC probe；D4 
   - 沿用既有欄位（hostname、port、grpc_service_name、grpc_enable_tls、ignore_tls），不改資料表；舊的 `grpc-keyword`（需 .proto、分散式 worker 不支援）維持原狀。
   - API 驗證（主機、連接埠、服務名稱無空白 ≤200）、試跑、列表顯示主機:連接埠、表單「gRPC 健康檢查」區塊、檢查碼說明與繁中、OpenAPI、型別註冊表、Helm 擴縮型別清單。
   - 測試：unit 2（protobuf 編解碼含兩位元組 varint 與略過未知欄位、目標驗證；本機 grpc-js 伺服器：整體／指定服務 SERVING、NOT_SERVING、未知服務、未實作、逾時、TLS 對明文伺服器、反向、metadata 位址、拒絕連線）；整合 1（API 驗證、試跑、排程 UP→改服務名 DOWN、列表目標、表單測試連線）；網路型別與型別清單迴歸 6/6；unit 616/617（只剩需外網的 EPSS）。
+D13 自動修復定位器（保守版）✅（Datadog self-healing、Testim smart locators；照計畫「先做備援、不自動改設定」）
+  - 步驟可帶 `fallbackSelectors`（最多 3 個，存在 monitor.body 的流程 JSON，不改資料表）。主要 selector「找不到元素」（逾時或 ELEMENT_NOT_FOUND）時，依序試頁面上真的有的備援（每個最多 2 秒）；文字不符、值不符等真的失敗不換 selector 掩蓋。assertHidden／assertCount 不適用。
+  - 用到備援：檢查仍是 UP，但檢查碼改 `FLOW_FALLBACK_USED`，訊息寫哪一步用了第幾個備援，逐步 trace 標 `FALLBACK_USED`——提醒更新主要 selector；不自動改設定。
+  - 線上錄製會一併記下其他定位方式（data-testid、id、name、aria-label、短文字的精確比對、tag.class）：第一個當主要、其餘當備援。
+  - 流程頁每一步可展開「備援 selector」編輯（一行一個），即時驗證（最多 3 個、不可重複、不可與主要相同）；JSON 匯入／匯出保留。
+  - 測試：unit 1（schema 與編輯器規則）；整合 2（真 Chromium：改版後 #buy 不見改用第 2 個備援、FLOW_FALLBACK_USED；沒用到時 FLOW_OK；文字不符不換；沒可用備援維持失敗；流程頁編輯、驗證、JSON 匯入）；既有流程 unit 28/28。
+驗證（08:00）✅ 全量整合 272 項（含 WebSocket、gRPC、codegen、請求分段）：268 通過、2 略過、2 失敗——都是全套高負載下的測試時序問題，已修並單獨重跑通過：
+  - `monitor-list-density-browser`：監控是啟用的，worker 在全套時真的檢查並蓋掉種下的狀態（NETWORK_ERROR），改成兩種檢查碼都接受（只驗有顯示）。
+  - `playwright-codegen-browser`：按鈕早於 hydration 被按到，改成沒生效就重按（最多 5 次）。
+  - README：網路層型別已可排程（TCP／DNS／WebSocket／gRPC 健康檢查）、codegen 匯入、備援 selector、延遲對比與請求分段。

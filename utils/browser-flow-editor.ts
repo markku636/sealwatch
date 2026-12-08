@@ -6,7 +6,13 @@ export interface BrowserFlowEditorStep {
   selector: string
   value: string
   timeoutMs: number | null
+  /** D13：備援 selector，一行一個（最多 3 個） */
+  fallbackSelectors?: string
 }
+
+/** 可以有備援 selector 的動作：有 selector，且「找不到」不是預期結果 */
+export const usesFallbacks = (action: string): boolean => !SELECTOR_OPTIONAL.has(action) && !['assertHidden', 'assertCount'].includes(action)
+export const parseFallbackSelectors = (raw: string | undefined): string[] => (raw || '').split('\n').map(line => line.trim()).filter(Boolean)
 
 export interface BrowserFlowEditorInput {
   name: string
@@ -42,6 +48,7 @@ export interface CleanStep {
   selector?: string
   value?: string
   timeoutMs?: number
+  fallbackSelectors?: string[]
 }
 
 /**
@@ -100,6 +107,13 @@ export function cleanBrowserFlowSteps(steps: BrowserFlowEditorStep[]): CleanStep
     if (step.action === 'waitForTimeout' && value && (!/^\d{1,5}$/.test(value) || Number(value) > 30000)) throw new Error(`Step ${n}: wait must be 0–30000 ms`)
     if (step.action === 'press' && value.length > 100) throw new Error(`Step ${n}: key too long`)
     if (VALUE_ACTIONS.has(step.action) && value) clean.value = value
+    const fallbacks = parseFallbackSelectors(step.fallbackSelectors)
+    if (fallbacks.length && usesFallbacks(step.action)) {
+      if (fallbacks.length > 3) throw new Error(`Step ${n}: at most 3 fallback selectors`)
+      if (fallbacks.some(item => item.length > 512)) throw new Error(`Step ${n}: fallback selector too long`)
+      if (new Set(fallbacks).size !== fallbacks.length || fallbacks.includes(rawSelector)) throw new Error(`Step ${n}: fallback selectors must differ from each other and from the selector`)
+      clean.fallbackSelectors = fallbacks
+    }
     if (step.timeoutMs !== null && step.timeoutMs !== undefined) {
       const timeout = Number(step.timeoutMs)
       if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 30000) throw new Error(`Step ${n}: timeout must be 1–30000 ms`)
@@ -123,6 +137,8 @@ export function validateBrowserFlowStep(step: BrowserFlowEditorStep, index = 0):
 export function describeFlowCode(code?: string | null): string {
   if (!code) return 'Unknown result'
   if (code === 'FLOW_OK') return 'All steps passed'
+  if (code === 'FLOW_FALLBACK_USED') return 'All steps passed, but a step needed a fallback selector'
+  if (code === 'FALLBACK_USED') return 'Passed with a fallback selector — consider updating the selector'
   if (code === 'FLOW_STEP_FAILED') return 'A step failed'
   if (code === 'FLOW_ERROR') return 'Browser could not start or the flow crashed'
   if (code === 'CONFIG_ERROR') return 'Flow configuration is invalid'

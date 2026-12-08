@@ -38,6 +38,8 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   強制 deny private/metadata 目的地，不寫歷史、不發通知。排程請用 **Website Security audit** 監控（見下）。
 - **SLO 與錯誤預算**：每個監控可設可用率目標（例如 99.9%）與視窗（7／28／30／90 天）。詳情頁顯示剩餘預算、達成率與 1／6 小時燒速；
   燒太快（Google SRE 多視窗：1 小時 ≥ 14.4 倍且 6 小時 ≥ 6 倍）與預算用完各發一次通知（走既有通知佇列與去重）。
+- **延遲對比平常與請求時間分段**：最近 1 小時延遲對照過去 7 天同時段（robust z-score），可勾選「異常慢也告警」；
+  詳情頁顯示 DNS／連線／TLS／TTFB／下載各段 24 小時中位數對照前 6 天，指出變慢的是哪一段與排查方向（REST 與 MCP 皆可查）。
 - **Website Security audit（網站安全健檢監控）**：原本的 Website audit 與 Security scan 兩個監控類型已合併
   （`website-security-audit`）。同一個網址每次依序跑網站健檢與被動安全掃描，兩邊都達門檻才 UP，心跳記較低的分數；
   任一半可在表單關掉。舊的 `site-audit`／`security-scan` 監控在啟動時自動轉換（加密設定解開、搬到對應的一半、
@@ -53,6 +55,9 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   （goto／click／fill／waitFor／assertVisible／assertText／assertValue）、Test draft、Save、Test now、
   間隔（預設每小時）；worker 以 Playwright headless Chromium 順序執行、逐步計時與失敗原因，不執行任意 JS。
   排程失敗會在監控詳情頁留一張截圖與逐步 trace。
+  可貼上 `npx playwright codegen` 錄出的腳本轉成步驟（只剖析、不執行；getByRole 等定位器轉成 Playwright 選擇器，
+  轉不了的行逐行說明原因）。
+  每一步可設最多 3 個備援 selector（線上錄製會自動記下）：主要 selector 找不到元素時改用備援，檢查仍通過但標 `FLOW_FALLBACK_USED`，提醒更新。
   artifact 已內建 Chromium 與 bookworm 系統函式庫（`PLAYWRIGHT_BROWSERS_PATH`／`LD_LIBRARY_PATH`）。
 - **Bruno multi-API tests**：Bruno collection 可宣告式建立測試流程（suite），跨步驟以
   `res.body.token` 等白名單萃取變數帶到下一步，手動執行後在站內看逐步報告並下載 JSON／CSV；
@@ -68,7 +73,7 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   並從公開頁隱藏；以事件標題綁定 monitor，避免重複開立。
 - PostgreSQL lease/fencing、多 API／worker、Kubernetes 多節點部署設定。
 
-舊 TCP、Ping、DNS、Docker、gRPC、database、MQTT、Kafka、RabbitMQ、GameDig 等配置可保留，但目前分散 worker 沒有對應 bounded adapter，會顯示 unsupported；不要視為已可排程。HTTP proxy、NTLM/mTLS 同樣未支援，不會悄悄改成直接連線。
+網路層型別已有可取消、有資源上限的排程 checker：**TCP 連接埠、DNS、WebSocket（握手＋可選送訊息比對回覆）、gRPC 健康檢查（標準 grpc.health.v1，不需 .proto）**，都與 HTTP 共用目的地規則（先解析驗證、再連已驗證的 IP）。舊 Ping、Docker、gRPC keyword（需 .proto）、database、MQTT、Kafka、RabbitMQ、GameDig 等配置可保留，但目前分散 worker 沒有對應 bounded adapter，會顯示 unsupported；不要視為已可排程。HTTP proxy、NTLM/mTLS 同樣未支援，不會悄悄改成直接連線。
 
 2026-11-22 迭代新增：
 - **Quick add**：首頁輸入單一 URL 即以 HTTP/GET、60 秒間隔建立監控；進階表單仍保留完整選項。
@@ -156,14 +161,14 @@ Settings → Notifications 的每條 Discord 頻道都有 `Test`（UP）與 `Tes
 - TLS 到期通知天數的全域設定現在與通知引擎使用同一設定鍵；時區設定套用於通用時間元件與監控詳情。
 
 不支援（畫面已明確標示）：Real Browser screenshot、Ping packet count/size、
-Monitor Conditions、自訂網域、舊類型 checker（TCP/Ping/DNS/SNMP 等可保存但不排程）。
+Monitor Conditions、自訂網域、舊類型 checker（Ping／SNMP 等可保存但不排程）。
 多地點探測、SMS/voice 通知不在本部署範圍。
 
 ## 🆚 與 Uptime Kuma 比較（Uptime Kuma 沒有 / 痛點）
 
 SealWatch 是受 [Uptime Kuma](https://github.com/louislam/uptime-kuma) 啟發、用 **Nuxt 4** 重新開發的監控系統，
 不是 drop-in replacement；下表列出 **Uptime Kuma 原生沒有、SealWatch 補上的能力** 與它解決的痛點。
-（既有 TCP／Ping／DNS／Docker 等可保留但目前分散 worker 無 bounded adapter → 顯示 unsupported，不要視為可排程；
+（TCP、DNS、WebSocket、gRPC 健康檢查已可排程；既有 Ping／Docker 等可保留但目前分散 worker 無 bounded adapter → 顯示 unsupported，不要視為可排程；
 HTTP proxy／NTLM／mTLS 未支援；非本表綠勾不代表功能完整對齊。）
 
 | 領域 | Uptime Kuma 原生 | SealWatch（這裡更完整） | 解決的痛點 |

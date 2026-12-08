@@ -16,6 +16,39 @@ export interface FlowStepResult {
   status: 'pass' | 'fail' | 'skip'
   elapsedMs: number
   detail?: string
+  /** D13：用到第幾個備援 selector（1 起算） */
+  fallback?: number
+}
+
+/** 主要 selector「找不到元素」類的失敗才改試備援；文字不符等是真的失敗，不換 selector 掩蓋 */
+function isNotFound(result: { code?: string; error?: any }): boolean {
+  if (result.code) return result.code === 'ELEMENT_NOT_FOUND'
+  const name = String(result.error?.name || ''), message = String(result.error?.message || '')
+  return name === 'TimeoutError' || /Timeout \d+ms exceeded|waiting for (locator|selector)/i.test(message)
+}
+
+/**
+ * D13 自動修復定位器的保守版（參考 Datadog self-healing、Testim smart locators）：
+ * 主要 selector 找不到時，依序試備援 selector（頁面上要真的有符合的元素才試，每個最多 2 秒），
+ * 成功就回報用了哪一個；不自動改設定，由使用者決定要不要換掉主要 selector。
+ */
+async function runStepWithFallbacks(page: any, step: BrowserFlowStep, config: BrowserFlowConfig, monitorUrl: string, resolve: NonNullable<BrowserFlowDeps['resolve']>): Promise<{ code?: string; fallback?: number }> {
+  let primary: { code?: string; error?: any }
+  try { primary = { code: await runStep(page, step, config, monitorUrl, resolve) } } catch (error) { primary = { error } }
+  if (!primary.code && !primary.error) return {}
+  const fallbacks = step.fallbackSelectors || []
+  if (fallbacks.length && step.selector && isNotFound(primary)) {
+    for (let index = 0; index < fallbacks.length; index++) {
+      const selector = fallbacks[index]!
+      try {
+        if (await page.locator(selector).count() === 0) continue
+        const code = await runStep(page, { ...step, selector, timeoutMs: Math.min(2000, stepTimeout(config, step)) }, config, monitorUrl, resolve)
+        if (!code) return { fallback: index + 1 }
+      } catch { /* 這個備援也不行，試下一個 */ }
+    }
+  }
+  if (primary.error) throw primary.error
+  return { code: primary.code }
 }
 
 export interface FlowFailureArtifact {
@@ -239,7 +272,7 @@ export async function checkBrowserFlow(
       const step = config.steps[index]!
       const before = Date.now()
       try {
-        const errorCode = await runStep(page, step, config, startUrl, guard)
+        const { code: errorCode, fallback } = await runStepWithFallbacks(page, step, config, startUrl, guard)
         if (!errorCode && typeof page.url === 'function') await guard(new URL(page.url()))
         const elapsedMs = Date.now() - before
         if (errorCode) {
@@ -247,7 +280,7 @@ export async function checkBrowserFlow(
           await persistFailure('FLOW_STEP_FAILED')
           return failure(startTime, 'FLOW_STEP_FAILED', `Step ${index + 1}/${config.steps.length} (${step.action}) failed: ${errorCode}`, steps)
         }
-        steps.push({ index: index + 1, action: step.action, status: 'pass', elapsedMs })
+        steps.push({ index: index + 1, action: step.action, status: 'pass', elapsedMs, ...(fallback ? { fallback, detail: 'FALLBACK_USED' } : {}) })
       } catch (error: any) {
         const message = error instanceof HttpCheckError ? error.code : String(error?.message || error).slice(0, 160)
         steps.push({ index: index + 1, action: step.action, status: 'fail', elapsedMs: Date.now() - before, detail: message })
@@ -255,12 +288,18 @@ export async function checkBrowserFlow(
         return failure(startTime, 'FLOW_STEP_FAILED', `Step ${index + 1}/${config.steps.length} (${step.action}) failed: ${message}`, steps)
       }
     }
+    // 有步驟靠備援 selector 才過：仍是 UP，但用不同的檢查碼讓人看得到、該更新主要 selector 了
+    const healed = steps.filter(step => step.fallback)
+    const code = healed.length ? 'FLOW_FALLBACK_USED' : 'FLOW_OK'
     if (!monitor.includeTrialResponse && monitor.id && deps.saveTrace) {
-      try { await deps.saveTrace(monitor.id, { code: 'FLOW_OK', flowSteps: steps, url: monitor.url, configVersion: monitor.configVersion ?? 1 }) } catch { /* trace 失敗不影響判定 */ }
+      try { await deps.saveTrace(monitor.id, { code, flowSteps: steps, url: monitor.url, configVersion: monitor.configVersion ?? 1 }) } catch { /* trace 失敗不影響判定 */ }
     }
     return {
-      status: 1, ping: Date.now() - startTime, code: 'FLOW_OK',
-      msg: `Flow passed (${steps.length} steps)`, flowSteps: steps,
+      status: 1, ping: Date.now() - startTime, code,
+      msg: healed.length
+        ? `Flow passed (${steps.length} steps); fallback selector used on step ${healed.map(step => `${step.index} (#${step.fallback})`).join(', ')}`
+        : `Flow passed (${steps.length} steps)`,
+      flowSteps: steps,
     }
   } catch (error: any) {
     return failure(startTime, 'FLOW_ERROR', String(error?.message || error).slice(0, 1600), steps)

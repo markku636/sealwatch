@@ -4820,5 +4820,14 @@
   "Server does not implement the gRPC health check": "Server does not implement the gRPC health check",
   "gRPC server unavailable (connection or TLS failed)": "gRPC server unavailable (connection or TLS failed)",
   "gRPC call failed": "gRPC call failed",
-  "gRPC service is serving (inverted check)": "gRPC service is serving (inverted check)"
+  "gRPC service is serving (inverted check)": "gRPC service is serving (inverted check)",
+  "Fallback selectors ({count})": "Fallback selectors ({count})",
+  "Step {n} fallback selectors": "Step {n} fallback selectors",
+  "One per line (up to 3), tried in order when the selector finds nothing": "One per line (up to 3), tried in order when the selector finds nothing",
+  "at most 3 fallback selectors": "at most 3 fallback selectors",
+  "fallback selector too long": "fallback selector too long",
+  "fallback selectors must differ from each other and from the selector": "fallback selectors must differ from each other and from the selector",
+  "All steps passed, but a step needed a fallback selector": "All steps passed, but a step needed a fallback selector",
+  "Passed with a fallback selector — consider updating the selector": "Passed with a fallback selector — consider updating the selector",
+  "Browser flow passed using a fallback selector": "Browser flow passed using a fallback selector"
 }

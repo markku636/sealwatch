@@ -33,7 +33,8 @@ test('browser switches monitor list density and shows last check', {timeout:6000
 
     const card = page.locator('a[href="/monitors/' + monitor.data.id + '"]')
     assert.match(await card.innerText(), /Last check:\s*\d+m ago|Last check:\s*just now/)
-    assert.match(await card.innerText(), /CONNECTION_REFUSED/)
+    // 監控是啟用的：全套並行時 worker 可能已經真的檢查過、蓋掉種下的狀態（連不到 → NETWORK_ERROR）；這裡只驗檢查碼有顯示
+    assert.match(await card.innerText(), /CONNECTION_REFUSED|NETWORK_ERROR/)
     assert.equal(await page.locator('[data-density]').getAttribute('data-density'), 'comfortable')
 
     await page.getByLabel('Compact monitor list').click()

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { chromium } from 'playwright'
 import { assertPublicUrl } from './monitor/checkers/browser-flow-checker'
 
-interface RecordedStep { action: string; selector?: string; value?: string; timeoutMs?: number }
+interface RecordedStep { action: string; selector?: string; value?: string; timeoutMs?: number; fallbackSelectors?: string[] }
 interface Session {
   id: string
   userId: number
@@ -83,23 +83,31 @@ export async function startRecording(userId: number, rawUrl: string): Promise<{ 
   }
 }
 
-async function describeAt(page: any, x: number, y: number): Promise<{ selector?: string; tag: string; text: string } | null> {
+async function describeAt(page: any, x: number, y: number): Promise<{ selector?: string; fallbacks: string[]; tag: string; text: string } | null> {
   return page.evaluate(({ x, y }: { x: number; y: number }) => {
     const win: any = globalThis
     const element: any = win.document.elementFromPoint(x, y)
     if (!element) return null
     const text = (element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+    const tag = element.tagName.toLowerCase()
+    // 依穩定程度排序的候選定位方式；第一個當主要 selector，其餘（最多 3 個）當備援（D13）
+    const candidates: string[] = []
     for (const attr of ['data-testid', 'id', 'name', 'aria-label']) {
       const value = element.getAttribute(attr)
-      if (value && /^[A-Za-z0-9._:-]{1,80}$/.test(value)) {
-        return { selector: `[${attr}="${value}"]`, tag: element.tagName.toLowerCase(), text }
-      }
+      if (value && /^[A-Za-z0-9._:-]{1,80}$/.test(value)) candidates.push(`[${attr}="${value}"]`)
+    }
+    // 按鈕、連結、標題等短文字：用 Playwright 的精確文字比對
+    if (text && text.length <= 50 && ['a', 'button', 'label', 'h1', 'h2', 'h3', 'h4', 'summary', 'li', 'span', 'td', 'th'].includes(tag)) {
+      candidates.push(`internal:text=${JSON.stringify(text)}s`)
     }
     const classes = (Array.from(element.classList) as string[]).filter(name => /^[A-Za-z0-9_-]{1,40}$/.test(name)).slice(0, 2)
-    const tag = element.tagName.toLowerCase()
-    return { selector: classes.length ? `${tag}.${classes.join('.')}` : tag, tag, text }
+    candidates.push(classes.length ? `${tag}.${classes.join('.')}` : tag)
+    const unique = [...new Set(candidates)]
+    return { selector: unique[0], fallbacks: unique.slice(1, 4), tag, text }
   }, { x, y })
 }
+
+const withFallbacks = (fallbacks?: string[]) => fallbacks?.length ? { fallbackSelectors: fallbacks } : {}
 
 export async function recordAction(
   session: Session,
@@ -124,10 +132,10 @@ export async function recordAction(
       // 斷言模式不點選頁面，避免誤觸按鈕／連結；value 為非空白時改為文字斷言（向後相容 assertVisible）。
       const value = String(action.value ?? '').trim().slice(0, 4096)
       if (value) {
-        session.steps.push({ action: 'assertText', selector: target.selector, value })
+        session.steps.push({ action: 'assertText', selector: target.selector, value, ...withFallbacks(target.fallbacks) })
         detail = `Asserted text “${value}” at ${target.selector}`
       } else {
-        session.steps.push({ action: 'assertVisible', selector: target.selector })
+        session.steps.push({ action: 'assertVisible', selector: target.selector, ...withFallbacks(target.fallbacks) })
         detail = `Asserted ${target.selector}`
       }
     } else {
@@ -135,10 +143,10 @@ export async function recordAction(
       if (action.type === 'fill') {
         const value = String(action.value ?? '').slice(0, 4096)
         await session.page.keyboard.type(value)
-        session.steps.push({ action: 'fill', selector: target.selector, value })
+        session.steps.push({ action: 'fill', selector: target.selector, value, ...withFallbacks(target.fallbacks) })
         detail = `Filled ${target.selector}`
       } else {
-        session.steps.push({ action: 'click', selector: target.selector })
+        session.steps.push({ action: 'click', selector: target.selector, ...withFallbacks(target.fallbacks) })
         detail = `Clicked ${target.selector}`
       }
     }

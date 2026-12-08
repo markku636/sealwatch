@@ -10,7 +10,13 @@ const stepSchema = z.object({
   value: z.string().max(4096).optional(),
   // 0 在 Playwright 代表「不逾時」，會讓 trial 永久佔住 slot，故禁止。
   timeoutMs: z.number().int().min(1).max(30000).optional(),
+  // D13：主要 selector 找不到元素時依序改試；只給有 selector、且「找不到」不是預期結果的動作
+  fallbackSelectors: z.array(z.string().trim().min(1).max(512)).max(3).optional(),
 }).strict().superRefine((step, ctx) => {
+  if (step.fallbackSelectors?.length) {
+    if (!step.selector || ['assertHidden', 'assertCount'].includes(step.action)) ctx.addIssue({ code: 'custom', message: 'fallback selectors need a selector step (not assertHidden or assertCount)', path: ['fallbackSelectors'] })
+    if (new Set(step.fallbackSelectors).size !== step.fallbackSelectors.length || step.fallbackSelectors.includes(step.selector ?? '')) ctx.addIssue({ code: 'custom', message: 'fallback selectors must be different from each other and from the selector', path: ['fallbackSelectors'] })
+  }
   const selectorOptional = ['goto', 'assertUrl', 'assertTitle', 'press', 'waitForTimeout'].includes(step.action)
   if (!selectorOptional && !step.selector) ctx.addIssue({ code: 'custom', message: 'selector is required', path: ['selector'] })
   if (step.selector !== undefined && !step.selector.trim()) ctx.addIssue({ code: 'custom', message: 'selector must not be blank', path: ['selector'] })

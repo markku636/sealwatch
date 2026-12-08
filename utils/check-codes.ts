@@ -72,6 +72,7 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   SCAN_NEW_SEVERE: 'New high or critical finding since the previous scan',
   // 瀏覽器流程／視覺
   FLOW_OK: 'Browser flow passed',
+  FLOW_FALLBACK_USED: 'Browser flow passed using a fallback selector',
   FLOW_ERROR: 'Browser flow could not run',
   FLOW_STEP_FAILED: 'A browser flow step failed',
   VISUAL_OK: 'Layout matches the baseline',

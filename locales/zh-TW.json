@@ -4862,5 +4862,14 @@
   "Server does not implement the gRPC health check": "伺服器未實作 gRPC 健康檢查",
   "gRPC server unavailable (connection or TLS failed)": "gRPC 伺服器無法使用（連線或 TLS 失敗）",
   "gRPC call failed": "gRPC 呼叫失敗",
-  "gRPC service is serving (inverted check)": "gRPC 服務正在提供服務（反向檢查）"
+  "gRPC service is serving (inverted check)": "gRPC 服務正在提供服務（反向檢查）",
+  "Fallback selectors ({count})": "備援 selector（{count}）",
+  "Step {n} fallback selectors": "步驟 {n} 的備援 selector",
+  "One per line (up to 3), tried in order when the selector finds nothing": "每行一個（最多 3 個），當 selector 找不到元素時會依序嘗試",
+  "at most 3 fallback selectors": "備援 selector 最多 3 個",
+  "fallback selector too long": "備援 selector 過長",
+  "fallback selectors must differ from each other and from the selector": "備援 selector 之間以及與 selector 不可重複",
+  "All steps passed, but a step needed a fallback selector": "所有步驟皆通過，但有步驟使用了備援 selector",
+  "Passed with a fallback selector — consider updating the selector": "已使用備援 selector 通過，建議更新 selector",
+  "Browser flow passed using a fallback selector": "瀏覽器流程已使用備援 selector 通過"
 }

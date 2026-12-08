@@ -24,6 +24,8 @@ export interface BrowserFlowStep {
   selector?: string
   value?: string
   timeoutMs?: number
+  /** D13：主要 selector 找不到元素時依序改試（最多 3 個）；用到時檢查仍算通過，但標「改用備援」 */
+  fallbackSelectors?: string[]
 }
 
 export interface BrowserFlowConfig {

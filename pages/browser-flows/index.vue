@@ -110,6 +110,11 @@
               <button type="button" class="action-btn" :aria-label="$t('Remove step {n}', { n: index + 1 })" @click="removeStep(index)">&times;</button>
             </div>
           </div>
+          <details v-if="usesFallbacks(step.action)" class="fallback-selectors" :open="!!(step.fallbackSelectors || '').trim()" data-testid="step-fallbacks">
+            <summary class="text-xs text-secondary cursor-pointer">{{ $t('Fallback selectors ({count})', { count: parseFallbackSelectors(step.fallbackSelectors).length }) }}</summary>
+            <textarea v-model="step.fallbackSelectors" rows="2" maxlength="1600" class="input-field mt-1 font-mono text-xs"
+              :aria-label="$t('Step {n} fallback selectors', { n: index + 1 })" :placeholder="$t('One per line (up to 3), tried in order when the selector finds nothing')" :disabled="!canEdit" />
+          </details>
           <p v-if="stepIssue(index)" class="step-error" role="alert">{{ localizeStepIssue(stepIssue(index)!) }}</p>
         </div>
       </div>
@@ -345,7 +350,7 @@ import { convertPlaywrightCodegen, type CodegenResult } from '#shared/playwright
 import {
   buildBrowserFlowPayload, BROWSER_FLOW_ACTIONS, BROWSER_FLOW_TEMPLATES,
   getBrowserFlowTemplate, validateBrowserFlowStep, describeFlowCode,
-  usesValue, usesSelector, type BrowserFlowEditorStep,
+  usesValue, usesSelector, usesFallbacks, parseFallbackSelectors, type BrowserFlowEditorStep,
 } from '../../utils/browser-flow-editor'
 
 definePageMeta({ middleware: ['auth'] })
@@ -413,6 +418,9 @@ function localizeStepIssue(message: string): string {
     'wait must be 0–30000 ms': t('wait must be 0–30000 ms'),
     'key too long': t('key too long'),
     'timeout must be 1–30000 ms': t('timeout must be 1–30000 ms'),
+    'at most 3 fallback selectors': t('at most 3 fallback selectors'),
+    'fallback selector too long': t('fallback selector too long'),
+    'fallback selectors must differ from each other and from the selector': t('fallback selectors must differ from each other and from the selector'),
   }
   if (known[rest]) return t('Step {n}: {message}', { n, message: known[rest] })
   const url = /^(\w+) URL (is required|must be http\/https|must not contain credentials|invalid)$/.exec(rest)
@@ -450,7 +458,7 @@ const recordingOpen = ref(false)
 const recordUrl = ref('')
 const recordSession = ref('')
 const recordScreenshot = ref('')
-const recordSteps = ref<Array<{ action: string; selector?: string; value?: string }>>([])
+const recordSteps = ref<Array<{ action: string; selector?: string; value?: string; fallbackSelectors?: string[] }>>([])
 // 'assertText' 只是前端模式判別；送到後端仍用 type:'assert' + value，由 recorder 決定產生 assertText 或 assertVisible。
 const recordMode = ref<'click' | 'fill' | 'assert' | 'assertText'>('click')
 const recordModes = [
@@ -564,6 +572,8 @@ function useRecordedSteps(): void {
     selector: step.selector || '',
     value: step.value || '',
     timeoutMs: null,
+    // 錄製時一併記下的其他定位方式（id、文字…），主要 selector 失效時備援
+    fallbackSelectors: (step.fallbackSelectors || []).join('\n'),
   }))
   url.value = recordUrl.value
   recordingOpen.value = false
@@ -955,6 +965,7 @@ function importFlow(): void {
       action: String(step.action || 'assertVisible'),
       selector: String(step.selector || ''), value: String(step.value || ''),
       timeoutMs: step.timeoutMs === undefined ? null : Number(step.timeoutMs),
+      fallbackSelectors: Array.isArray(step.fallbackSelectors) ? step.fallbackSelectors.map(String).join('\n') : '',
     }))
     formError.value = ''
     formNotice.value = t('Imported {count} steps as a draft. Review the inline validation, then save.', { count: steps.value.length })
@@ -970,6 +981,7 @@ onMounted(load)
 
 <style scoped>
 .flow-step { padding: 0.15rem 0; }
+.fallback-selectors { margin: 0.15rem 0 0 3rem; }
 .step-index {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 2rem; height: 1.75rem; border-radius: 0.375rem;

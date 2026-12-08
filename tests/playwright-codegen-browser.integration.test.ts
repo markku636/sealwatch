@@ -69,7 +69,11 @@ test('flows page converts a pasted Playwright script into editable steps', {time
     const page = await context.newPage(), errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/browser-flows`)
-    await page.getByTestId('import-mode-codegen').click()
+    // 高負載下按鈕可能早於 hydration 被按到：沒生效就重按（最多 5 次）
+    for (let attempt = 0; attempt < 5 && !(await page.getByTestId('codegen-script').count()); attempt++) {
+      await page.getByTestId('import-mode-codegen').click()
+      await page.getByTestId('codegen-script').waitFor({timeout: 3000}).catch(() => {})
+    }
     await page.getByTestId('codegen-script').fill(`import { test, expect } from '@playwright/test';
 test('test', async ({ page }) => {
   await page.goto('https://shop.example.com/');
