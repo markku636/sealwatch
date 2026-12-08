@@ -4921,5 +4921,6 @@
   "Fix the failing checks first: {checks}.": "請先修復失敗的檢查：{checks}。",
   "SLOs at risk": "有風險的 SLO",
   "{count} of {total} tracked SLOs": "追蹤中的 {total} 個 SLO 有 {count} 個",
-  "Low budget": "預算偏低"
+  "Low budget": "預算偏低",
+  "Response time trend: {min}–{max} ms over the last {count} checks": "回應時間趨勢：最近 {count} 次檢查介於 {min}–{max} ms"
 }

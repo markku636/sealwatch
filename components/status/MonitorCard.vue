@@ -83,6 +83,12 @@
         <span v-if="avgPing !== null" class="text-xs text-gray-500 tabular-nums" :title="isAuditMonitor ? $t('Average audit score of recent checks') : $t('Average response time of recent checks')">
           {{ avgPing }}{{ isAuditMonitor ? '/100' : ' ms' }}
         </span>
+        <!-- 最近回應時間的小趨勢線（分數型監控不畫） -->
+        <svg v-if="sparkline && !isAuditMonitor" class="ping-sparkline text-emerald-500" :viewBox="`0 0 ${SPARK_W} ${SPARK_H}`" :width="SPARK_W" :height="SPARK_H" role="img" data-testid="ping-sparkline"
+          :aria-label="$t('Response time trend: {min}–{max} ms over the last {count} checks', { min: sparkline.min, max: sparkline.max, count: sparkline.count })">
+          <title>{{ $t('Response time trend: {min}–{max} ms over the last {count} checks', { min: sparkline.min, max: sparkline.max, count: sparkline.count }) }}</title>
+          <polyline :points="sparkline.points" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>
         <span v-if="typeof monitor.uptime7 === 'number'" class="text-xs text-gray-400" :title="$t('7-day uptime')">
           {{ $t('7d') }} {{ monitor.uptime7.toFixed(2) }}%
         </span>
@@ -180,8 +186,10 @@ const lastCheckLabel = computed(() => {
 
 // Recent response time (ms) from the latest observations, excluding failed checks.
 const avgPing = computed(() => recentAveragePing(props.monitor.heartbeats))
+const SPARK_W = 64, SPARK_H = 16
+const sparkline = computed(() => pingSparkline(props.monitor.heartbeats, SPARK_W, SPARK_H))
 // site-audit 的心跳 ping 是分數；用 checkCode 判定，不需更動公開 API 形狀。
-const isAuditMonitor = computed(() => (props.monitor.heartbeats || []).some((beat: any) => /^AUDIT_/.test(String(beat?.checkCode || ''))))
+const isAuditMonitor = computed(() => (props.monitor.heartbeats || []).some((beat: any) => /^(AUDIT_|SCAN_|COMPARE_|WSA_)/.test(String(beat?.checkCode || ''))))
 
 // Certificate expiry color and text
 const certExpiryColor = computed((): 'error' | 'success' | 'neutral' => {
