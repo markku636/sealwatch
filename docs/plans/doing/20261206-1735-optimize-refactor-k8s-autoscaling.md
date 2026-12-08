@@ -1069,3 +1069,4 @@ D1／D2 多地點檢查與「N 個地點中 K 個失敗才告警」— 設計（
   - 預估：資料表＋排程改造＋總狀態計算＋API 探測模式＋介面，約 3–4 個中型 Spec；需要 ⚠️ 資料庫異動（新表兩張、monitors 三欄、heartbeats 一欄）。
 D11 延伸 ✅ Python async 版 codegen 的樣板（async def、await playwright.chromium.launch、async with async_playwright、asyncio.run）也安靜略過；unit 5/5。
 驗證（08:55）✅ 全量整合 276 項：274 通過、0 失敗、2 略過（含監控即程式碼加密欄位、備份網址、調查證據包主機名的新斷言）。
+D6 延伸 ✅ 儀表板「有風險的 SLO」卡片：燒太快、預算用完、剩不到 25% 的監控（用完的排前面，最多 8 個），顯示目標與視窗、剩餘預算（比例＋時間）、1 小時燒速、狀態；沒有風險時不顯示。資料來自既有 `/api/v1/monitors/summary?slo=true`（批次算 SLO、最多掃 500 個，不新增路由）。整合：SLO 測試補 API 與卡片斷言、儀表板篩選迴歸 2/2。

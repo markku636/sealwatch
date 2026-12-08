@@ -4876,5 +4876,8 @@
   "The server returns an unexpected HTTP status": "The server returns an unexpected HTTP status",
   "The service reports it is not serving": "The service reports it is not serving",
   "{count} other monitors started failing at the same time": "{count} other monitors started failing at the same time",
-  "Fix the failing checks first: {checks}.": "Fix the failing checks first: {checks}."
+  "Fix the failing checks first: {checks}.": "Fix the failing checks first: {checks}.",
+  "SLOs at risk": "SLOs at risk",
+  "{count} of {total} tracked SLOs": "{count} of {total} tracked SLOs",
+  "Low budget": "Low budget"
 }

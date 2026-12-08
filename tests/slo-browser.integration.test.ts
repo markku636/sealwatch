@@ -68,6 +68,15 @@ test('SLO: target + window saved, fast burn and exhausted states, alert once per
     await page.goto(`${base}/reports`, {waitUntil:'domcontentloaded'})
     await page.getByTestId('report-row-slo').first().waitFor({timeout:20000})
     assert.deepEqual((await page.getByTestId('report-row-slo').allInnerTexts()).sort(), ['SLO 99%', 'SLO 99.9%'])
+    // 儀表板：有風險的 SLO（用完的排前面）；summary 只有 ?slo=true 才附
+    const summary = (await data(await request('/api/v1/monitors/summary?slo=true', 'GET', identity, scope))).data
+    assert.equal(summary.slo.tracked, 2)
+    assert.deepEqual(summary.slo.atRisk.map((row: any) => [row.name, row.state]), [['SLO exhausted', 'exhausted'], ['SLO burning', 'fast-burn']])
+    assert.equal((await data(await request('/api/v1/monitors/summary', 'GET', identity, scope))).data.slo, undefined)
+    await page.goto(`${base}/dashboard`, {waitUntil:'domcontentloaded'})
+    await page.getByTestId('slo-at-risk').waitFor({timeout:20000})
+    assert.deepEqual(await page.locator('[data-testid="slo-at-risk"] tr[data-slo-state]').evaluateAll(rows => rows.map(row => row.getAttribute('data-slo-state'))), ['exhausted', 'fast-burn'])
+    assert.match(await page.getByTestId('slo-at-risk').innerText(), /2 of 2 tracked SLOs[\s\S]*SLO exhausted[\s\S]*Budget exhausted/)
     await page.goto(`${base}/monitors/${burning.id}/edit`, {waitUntil:'domcontentloaded'})
     await page.getByTestId('slo-target').waitFor()
     assert.equal(await page.getByTestId('slo-target').inputValue(), '99.9')

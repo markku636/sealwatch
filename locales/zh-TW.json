@@ -4918,5 +4918,8 @@
   "The server returns an unexpected HTTP status": "伺服器回傳非預期的 HTTP 狀態",
   "The service reports it is not serving": "服務回報目前未提供服務",
   "{count} other monitors started failing at the same time": "同一時間有 {count} 個其他監控開始失敗",
-  "Fix the failing checks first: {checks}.": "請先修復失敗的檢查：{checks}。"
+  "Fix the failing checks first: {checks}.": "請先修復失敗的檢查：{checks}。",
+  "SLOs at risk": "有風險的 SLO",
+  "{count} of {total} tracked SLOs": "追蹤中的 {total} 個 SLO 有 {count} 個",
+  "Low budget": "預算偏低"
 }

@@ -78,6 +78,28 @@
       </div>
     </div>
 
+    <!-- D6：有風險的 SLO（燒太快、用完、剩不到 25%） -->
+    <div v-if="sloRisk.length" class="card card-body mb-6" data-testid="slo-at-risk">
+      <div class="flex items-center justify-between gap-3 mb-2">
+        <h2 class="section-title !mb-0">{{ $t('SLOs at risk') }}</h2>
+        <span class="text-sm text-secondary">{{ $t('{count} of {total} tracked SLOs', { count: sloRisk.length, total: sloTracked }) }}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead><tr><th>{{ $t('Monitor') }}</th><th>SLO</th><th>{{ $t('Error budget left') }}</th><th>{{ $t('Burn rate (1 hour)') }}</th><th>{{ $t('Status') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="row in sloRisk" :key="row.id" :data-slo-state="row.state">
+              <td><NuxtLink :to="`/monitors/${row.id}`" class="link">{{ row.name }}</NuxtLink></td>
+              <td class="text-sm tabular-nums">{{ row.target }}% · {{ $t('{days} days', { days: row.windowDays }) }}</td>
+              <td class="tabular-nums" :class="row.remainingRatio <= 0 ? 'text-red-500' : row.remainingRatio < 0.25 ? 'text-amber-500' : ''">{{ Math.max(0, Math.round(row.remainingRatio * 100)) }}% · {{ formatBudget(Math.max(0, row.remainingMs)) }}</td>
+              <td class="text-sm tabular-nums">{{ row.burnRate1h === null ? '—' : `${row.burnRate1h}×` }}</td>
+              <td><span class="badge" :class="row.state === 'exhausted' ? 'badge-danger' : 'badge-warning'">{{ $t(row.state === 'exhausted' ? 'Budget exhausted' : row.state === 'fast-burn' ? 'Burning fast' : 'Low budget') }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Search and Filter Bar -->
     <div class="card card-body mb-6">
       <div class="flex flex-col md:flex-row gap-4">
@@ -383,6 +405,7 @@
 
 <script setup lang="ts">
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
+import { formatBudget } from '#shared/slo'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 const { t } = (useI18n as any)()
@@ -402,6 +425,8 @@ let socket:any=null
 
 // Quick add (UptimeRobot-style single URL flow)
 const toast = useToast()
+const sloRisk = ref<Array<{ id: number; name: string; target: number; windowDays: number; state: string; remainingRatio: number; remainingMs: number; burnRate1h: number | null }>>([])
+const sloTracked = ref(0)
 const expiringCerts = ref<Array<{ id: number; name: string; host: string; daysRemaining: number; issuer: string; valid: boolean }>>([])
 const quickAddOpen = ref(false)
 const quickAddUrl = ref('')
@@ -468,6 +493,7 @@ const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats
 onMounted(async()=>{
   try{const result=await $fetch<any>('/api/v1/groups');groups.value=Array.isArray(result)?result:(result?.data?.groups||[])}catch{groups.value=[]}
   try{const result=await $fetch<any>('/api/v1/monitors/certificates',{query:{limit:50}});expiringCerts.value=result?.data||[]}catch{expiringCerts.value=[]}
+  try{const result=await $fetch<any>('/api/v1/monitors/summary',{query:{slo:'true'}});sloRisk.value=result?.data?.slo?.atRisk||[];sloTracked.value=result?.data?.slo?.tracked||0}catch{sloRisk.value=[]}
 })
 const filteredMonitors=computed(()=>monitorsWithLiveData.value)
 const {data:eventData,pending:eventsPending,error:eventsError,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})
