@@ -30,13 +30,11 @@ const declarativeMonitorSchema = z.object({
   body: z.string().max(1048576).optional(),
   assertions: z.unknown().optional(),
   visualConfig: z.unknown().optional(),
-  // DNS／gRPC 健康檢查、SLO、延遲告警（2026-12-08 補上，避免匯出再匯入時遺失）
+  // DNS／gRPC 健康檢查、延遲告警（2026-12-08 補上，避免匯出再匯入時遺失）
   dnsRecordType: z.string().max(10).optional(),
   dnsResolver: z.string().max(255).optional(),
   grpcServiceName: z.string().max(200).optional(),
   grpcEnableTls: z.boolean().optional(),
-  sloTarget: z.number().min(50).lt(100).optional(),
-  sloWindowDays: z.union([z.literal(7), z.literal(28), z.literal(30), z.literal(90)]).optional(),
   latencyAnomalyAlert: z.boolean().optional(),
   responseTimeThreshold: z.number().int().min(1).max(300000).optional(),
 }).strict()
@@ -78,7 +76,7 @@ export async function exportDeclarative(scope: { workspaceId: number; environmen
       method: true, keyword: true, jsonPath: true, expectedValue: true, ignoreTls: true, upsideDown: true,
       maxRedirects: true, active: true, body: true, assertions: true, visualConfig: true,
       dnsRecordType: true, dnsResolver: true, grpcServiceName: true, grpcEnableTls: true,
-      sloTarget: true, sloWindowDays: true, latencyAnomalyAlert: true, responseTimeThreshold: true,
+      latencyAnomalyAlert: true, responseTimeThreshold: true,
       // url／body 是加密欄位：要用 requestSecrets 解開（加密內容綁 workspace／environment／id）
       id: true, workspaceId: true, environmentId: true, requestSecrets: true,
     },
@@ -96,7 +94,6 @@ export async function exportDeclarative(scope: { workspaceId: number; environmen
         ignoreTls: row.ignoreTls, upsideDown: row.upsideDown, maxRedirects: row.maxRedirects,
         dnsRecordType: row.type === 'dns' ? row.dnsRecordType : undefined, dnsResolver: row.dnsResolver,
         grpcServiceName: row.grpcServiceName, grpcEnableTls: row.grpcEnableTls,
-        sloTarget: row.sloTarget, sloWindowDays: row.sloTarget != null ? row.sloWindowDays : undefined,
         latencyAnomalyAlert: row.latencyAnomalyAlert, responseTimeThreshold: row.responseTimeThreshold,
       }
       for (const [key, value] of Object.entries(optional)) if (value !== undefined && value !== null && value !== false && value !== 0) doc[key] = value

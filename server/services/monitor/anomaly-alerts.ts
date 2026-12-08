@@ -1,6 +1,6 @@
 // D9：延遲異常告警（參考 Datadog anomaly monitor）。沿用「延遲對比平常」的同時段基準：
 // 最近 1 小時 UP 延遲中位數 vs 過去 7 天同一小時的中位數與 MAD，robust z ≥ 3 且至少慢 1.5 倍才算異常。
-// worker 每 5 分鐘（與 SLO 同一輪）掃有開啟的啟用中監控；每個監控／通道每 3 小時最多一次，走 outbox＋dedupe。
+// worker 每 5 分鐘掃有開啟的啟用中監控；每個監控／通道每 3 小時最多一次，走 outbox＋dedupe。
 import { createHash, randomUUID } from 'node:crypto'
 import { workerPrisma } from '../../utils/worker-prisma'
 import { computeLatencyBaseline, computeRequestPhases } from '../../utils/latency-baseline'

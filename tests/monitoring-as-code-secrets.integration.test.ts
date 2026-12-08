@@ -9,7 +9,7 @@ test('monitoring as code keeps request fields encrypted and round-trips new fiel
     identity = await user('mac-secrets'); scope = await workspace(identity, 'MaC secrets')
     const apply = (monitors: unknown[]) => request('/api/v1/monitoring/apply', 'POST', identity, scope, {document: {version: '1.0', monitors}})
     const docMonitors = [
-      {name: 'API', type: 'http', url: 'https://api.example.com/health', interval: 60, sloTarget: 99.9, sloWindowDays: 28, latencyAnomalyAlert: true, responseTimeThreshold: 800},
+      {name: 'API', type: 'http', url: 'https://api.example.com/health', interval: 60, latencyAnomalyAlert: true, responseTimeThreshold: 800},
       {name: 'Socket', type: 'websocket', url: 'wss://ws.example.com/feed', body: '{"type":"ping"}', keyword: 'pong'},
       {name: 'Health', type: 'grpc', hostname: 'grpc.example.com', port: 443, grpcServiceName: 'api', grpcEnableTls: true},
       {name: 'Records', type: 'dns', hostname: 'example.com', dnsRecordType: 'MX', dnsResolver: '1.1.1.1'},
@@ -25,7 +25,7 @@ test('monitoring as code keeps request fields encrypted and round-trips new fiel
     const exported = (await data(await request('/api/v1/monitoring/export', 'GET', identity, scope))).data.monitors
     const byName = Object.fromEntries(exported.map((monitor: any) => [monitor.name, monitor]))
     assert.equal(byName.API.url, 'https://api.example.com/health')
-    assert.deepEqual([byName.API.sloTarget, byName.API.sloWindowDays, byName.API.latencyAnomalyAlert, byName.API.responseTimeThreshold], [99.9, 28, true, 800])
+    assert.deepEqual([byName.API.latencyAnomalyAlert, byName.API.responseTimeThreshold], [true, 800])
     assert.deepEqual([byName.Socket.url, byName.Socket.body, byName.Socket.keyword], ['wss://ws.example.com/feed', '{"type":"ping"}', 'pong'])
     assert.deepEqual([byName.Health.grpcServiceName, byName.Health.grpcEnableTls, byName.Health.port], ['api', true, 443])
     assert.deepEqual([byName.Records.dnsRecordType, byName.Records.dnsResolver], ['MX', '1.1.1.1'])

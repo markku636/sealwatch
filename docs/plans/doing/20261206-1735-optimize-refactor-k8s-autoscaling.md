@@ -1077,3 +1077,10 @@ WebSocket 編輯 ✅ 網址與訊息是加密欄位：編輯頁欄位留空時�
   - 修：狀態頁與嵌入版判斷「分數型」只認 AUDIT_ 碼，合併後的 Website Security audit（WSA_／SCAN_）與比較（COMPARE_）會被顯示成「ms」；改成四種碼都認。
   - 測試：unit 3（趨勢線縮放、略過 DOWN、平線、分數型平均）；整合 3（趨勢線、平均 156 ms 不含失敗、狀態頁每頁筆數與群組健康迴歸）。
 API 文件 ✅ OpenAPI 補 `latency-baseline`（含 phases）、`summary?slo=true`、證據包的 hints 與 urlHost 說明。
+
+移除 SLO／錯誤預算（使用者 09:22：「不需要有監控預算，幫我刪掉這個功能」）✅
+  - ⚠️ 資料庫異動：新增 migration `20261208030000_remove_monitor_slo` —— 刪 monitors 的 `slo_target`、`slo_window_days` 與兩個 CHECK（IF EXISTS，不論前一個 migration 有沒有跑過都能套用）；schema.prisma 同步拿掉。
+  - 移除：表單「SLO 與錯誤預算」、詳情頁 SLO 卡、儀表板「有風險的 SLO」、SLO 告警（worker 每 5 分鐘那輪只剩延遲異常）、通知標題、MCP `get_monitor_slo`（剩 23 個工具）、`/uptime?slo=true`、`summary?slo=true`、API 輸入與 DTO 欄位、監控即程式碼欄位、`shared/slo.ts`、`server/services/uptime/slo.ts`、`slo-alerts.ts`、兩個 SLO 測試檔、README／MCP／REST 文件段落。
+  - 報表：回到每列都用報表上選的 SLA 目標（報表原本就有的「錯誤預算」欄保留，它是報表的 SLA 計算，不是監控設定）。
+  - 修：WebSocket 改的網址欄提示只套用在 WebSocket（其他型別維持 https://example.com，兩個既有測試靠它找欄位）。
+  - 驗證：typecheck、build；整合 25/25（斷言、進階表單、MCP、監控即程式碼、WebSocket、儀表板、延遲異常）＋報表 14/14；unit 621/622（EPSS 需外網）。

@@ -12,7 +12,6 @@ import { deliveryErrorInfo } from '../../utils/notification-error'
 import type { McpTool } from './mcp-protocol'
 import { certificateOverview } from './certificate-overview'
 import { latencyBaseline } from './latency-baseline'
-import { monitorSlo } from '../services/uptime/slo'
 import { buildInvestigationBundle } from '../services/monitor/investigation'
 import { compositeChildren } from './composite-children'
 import { schedulerQueue } from './scheduler-queue'
@@ -427,18 +426,6 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
         const bundle = await buildInvestigationBundle(args.id, scope.workspaceId, scope.environmentId, prisma)
         if (!bundle) throw createError({ statusCode: 404, message: 'Monitor not found' })
         return { ok: true, data: bundle }
-      },
-    },
-    {
-      name: 'get_monitor_slo',
-      description: '某監控的 SLO 與錯誤預算：目標、視窗、達成率、整個視窗允許的停機、已用與剩餘、最近 1／6 小時燒速與狀態（healthy／fast-burn／exhausted／no-data）。問「還剩多少錯誤預算」「SLO 會不會爆」時用；沒設 SLO 回 slo: null。',
-      schema: z.object({ id: monitorId }),
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      run: async (args) => {
-        const monitor = await prisma.monitor.findFirst({ where: { id: args.id, workspaceId: scope.workspaceId, environmentId: scope.environmentId }, select: { id: true, name: true, sloTarget: true, sloWindowDays: true } })
-        // 與其他單一監控工具一致：找不到（含別人的工作區）就是工具錯誤
-        if (!monitor) throw createError({ statusCode: 404, message: 'Monitor not found' })
-        return { ok: true, data: { id: monitor.id, name: monitor.name, slo: await monitorSlo(monitor) } }
       },
     },
     {

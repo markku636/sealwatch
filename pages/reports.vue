@@ -115,11 +115,10 @@ const focus = ref<ReportFocus>(initialView.focus)
 const budgetedRows = computed(() => (rows.value as ReportRow[]).map(row => ({
   ...row,
   groupName: row.groupId ? (groupFlat.value.find(group => group.id === row.groupId)?.name || t('Ungrouped')) : t('Ungrouped'),
-  // 監控自己設了 SLO 就用它的目標；其他監控用報表上選的 SLA 目標
-  errorBudgetMinutes: errorBudgetMinutes(row.uptimeValue, row.downtimeMinutes || 0, period.value, (row as any).sloTarget ?? slaTarget.value),
+  errorBudgetMinutes: errorBudgetMinutes(row.uptimeValue, row.downtimeMinutes || 0, period.value, slaTarget.value),
 })))
-/** 監控自己的 SLO 目標優先，否則用報表上選的 SLA 目標 */
-function rowTarget(row: any): number { return typeof row?.sloTarget === 'number' ? row.sloTarget : slaTarget.value }
+/** 每列都用報表上選的 SLA 目標 */
+function rowTarget(_row: any): number { return slaTarget.value }
 const searchedRows = computed(() => matchReportRows(budgetedRows.value, search.value))
 const statusFilteredRows = computed(() => filterReportStatus(searchedRows.value as ReportRow[], statusFilter.value))
 const focusCounts = computed(() => reportFocusCounts(statusFilteredRows.value as ReportRow[], slaTarget.value))
@@ -298,7 +297,6 @@ async function load() {
         type: m.type,
         active: m.active,
         groupId: m.groupId ?? null,
-        sloTarget: typeof m.sloTarget === 'number' ? m.sloTarget : null,
         viewStatus: m.viewStatus || null,
         lastCheckedAt: m.state?.checkedAt ? String(m.state.checkedAt) : null,
         lastCheckCode: m.state?.checkCode || null,
@@ -525,7 +523,6 @@ watch([period, limit, comparePeriod, groupFilter], () => {
               <span v-else-if="key === 'checked'" class="text-xs" :class="reportFreshness(row.lastCheckedAt, reportNow, row.viewStatus).tone" :title="`${row.lastCheckedAt || '—'} ${row.lastCheckCode || ''}`">{{ reportFreshness(row.lastCheckedAt, reportNow).text }}</span>
               <template v-else-if="key === 'uptime'">
                 <span :class="uptimeColorClass(row.uptimeValue, rowTarget(row))" :title="$t('Uptime against current SLA target') + ': ' + rowTarget(row) + '%'">{{ row.uptime }}</span>
-                <span v-if="row.sloTarget" class="ml-1 text-[10px] font-semibold text-secondary" :title="$t('This monitor has its own SLO target')" data-testid="report-row-slo">SLO {{ row.sloTarget }}%</span>
                 <span class="block h-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mt-1">
                   <span class="block h-full rounded-full" :class="uptimeBarClass(row.uptimeValue, slaTarget)" :style="{ width: `${Math.min(row.uptimeValue || 0, 100)}%` }" />
                 </span>

@@ -33,9 +33,6 @@ export default defineEventHandler(async (event) => {
 
   // 舊的 site-audit／security-scan 轉成合併後的 Website Security audit
   const data = toWebsiteSecurityAudit(result.data)
-  // SLO：只設目標時視窗預設 30 天；沒有目標就不留視窗
-  if (data.sloTarget != null && data.sloWindowDays == null) data.sloWindowDays = 30
-  if (data.sloTarget == null) data.sloWindowDays = null
 
   // Validate based on monitor type
   if (['http','keyword','json-query'].includes(data.type) && !data.url) {

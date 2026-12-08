@@ -7,8 +7,6 @@ export function monitorSummary(monitor: any) {
     active: monitor.active, scheduleSupported:supportedScheduledTypes.includes(monitor.type),runtimeStatus:monitor.type==='push'?'push':!monitor.active?'paused':supportedScheduledTypes.includes(monitor.type)?'scheduled':'unsupported', interval: monitor.interval, retryInterval: monitor.retryInterval,
     timeout: monitor.timeout, maxretries: monitor.maxretries, weight: monitor.weight,
     createdAt: monitor.createdAt, parent: monitor.parent, groupId: monitor.groupId ?? null, tags: monitor.tags || [],
-    // D6：SLO 目標不是敏感設定，列表與報表要用（報表依監控自己的目標算預算）
-    ...(monitor.sloTarget != null ? { sloTarget: monitor.sloTarget, sloWindowDays: monitor.sloWindowDays ?? 30 } : {}),
     heartbeats: (monitor.heartbeats || []).map(heartbeatSummary),
   }
 }

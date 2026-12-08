@@ -67,7 +67,6 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `list_security_findings` | 排程安全掃描的發現生命週期（首次／最後出現、次數、已解決／重新開啟、接受風險／誤報與到期），依嚴重度與存在天數排序 | `monitorId`、`state`（open／resolved／triaged／all）、`minSeverity`、`limit`（≤100） |
 | `get_latency_baseline` | 延遲對比平常：最近 1 小時中位數 vs 過去 7 天同時段（normal／elevated／insufficient）；`phases` 是請求時間分段（DNS／連線／TLS／TTFB／下載）24 小時中位數對照前 6 天，`changed` 指出變慢最多的一段 | `id` |
 | `investigate_monitor` | 調查證據包：最近心跳與檢查碼、TLS、健檢摘要、流程失敗證據、通知投遞，加上依規則推測的 `hints`（信心 high／medium／low；DNS、TLS、拒絕連線、逾時、HTTP 狀態、內容不符、改設定後開始失敗、同時失敗的其他監控、時好時壞、哪一段變慢、憑證快到期）。不含 secret | `id` |
-| `get_monitor_slo` | 監控的 SLO 與錯誤預算：目標、視窗、達成率、允許／已用／剩餘停機、1／6 小時燒速、狀態；沒設 SLO 回 `slo: null` | `id` |
 | `get_compare_trend` | 排程兩站比較（`site-compare`）的競品基準趨勢：各次兩站分數、A 領先次數、最新差距、B 超越 A 的時間點（只回解析出的分數，不回心跳原文） | `monitorId`、`limit`（≤200） |
 | `search` | 整合搜尋：跨上述資源（含 `events`，管理員可加 `delivery`） | `query`、`kinds`、`limitPerKind`（≤20） |
 
@@ -79,7 +78,6 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 - 「 Discord 通知最近有沒有投遞失敗？」→ `delivery_log {status:"dead", search:"Discord", limit:25}`（需平台管理員 session）或 `delivery_health`。
 - 「這個服務變慢是 DNS、網路還是伺服器的問題？」→ `get_latency_baseline {id}` 看 `phases.changed`。
 - 「這個監控為什麼掛了？先查哪裡？」→ `investigate_monitor {id}` 看 `hints`（規則推測，不是確定結論）。
-- 「這個服務還剩多少錯誤預算？SLO 會不會爆？」→ `get_monitor_slo {id}`。
 - 「我們跟競品最近比起來怎樣？對手什麼時候超過我們？」→ `get_compare_trend {monitorId}`。
 - 「有哪些高風險還沒修？放多久了？」→ `list_security_findings {minSeverity:"high"}`（`daysOpen` 是首次出現到現在的天數）。
 - 「找名字含 esim 的所有東西」→ `search {query:"esim", kinds:["monitors","events","incidents","status_pages","notifications"], limitPerKind:10}`。

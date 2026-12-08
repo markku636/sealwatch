@@ -415,30 +415,6 @@
         </div>
       </div>
 
-      <!-- D6：SLO 與錯誤預算 -->
-      <div v-if="sloSummary" class="section-card mb-6 space-y-3" data-testid="slo-card">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="section-title !mb-0">{{ $t('SLO {target}% · {days} days', { target: sloSummary.target, days: sloSummary.windowDays }) }}</h3>
-          <span class="badge" :class="sloStateMeta.tone" data-testid="slo-state">{{ $t(sloStateMeta.label) }}</span>
-        </div>
-        <div>
-          <div class="flex flex-wrap justify-between gap-2 text-sm">
-            <span>{{ $t('Error budget left') }}: <strong class="tabular-nums">{{ formatBudget(sloSummary.remainingMs) }}</strong> / {{ formatBudget(sloSummary.budgetMs) }}</span>
-            <span class="text-secondary tabular-nums">{{ Math.round(Math.max(0, sloSummary.remainingRatio) * 100) }}%</span>
-          </div>
-          <div class="h-2 mt-1 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden" role="meter" :aria-valuenow="Math.round(Math.max(0, sloSummary.remainingRatio) * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="$t('Error budget left')">
-            <div class="h-full rounded-full" :class="sloStateMeta.bar" :style="{ width: `${Math.min(100, Math.max(0, sloSummary.remainingRatio * 100))}%` }" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-          <div><div class="text-xs text-secondary">{{ $t('Achieved') }}</div><div class="font-semibold tabular-nums">{{ sloSummary.attainment === null ? '—' : `${sloSummary.attainment}%` }}</div></div>
-          <div><div class="text-xs text-secondary">{{ $t('Downtime used') }}</div><div class="font-semibold tabular-nums">{{ formatBudget(sloSummary.usedMs) }}</div></div>
-          <div><div class="text-xs text-secondary">{{ $t('Burn rate (1 hour)') }}</div><div class="font-semibold tabular-nums">{{ sloSummary.burnRate1h === null ? '—' : `${sloSummary.burnRate1h}×` }}</div></div>
-          <div><div class="text-xs text-secondary">{{ $t('Burn rate (6 hours)') }}</div><div class="font-semibold tabular-nums">{{ sloSummary.burnRate6h === null ? '—' : `${sloSummary.burnRate6h}×` }}</div></div>
-        </div>
-        <p class="text-xs text-secondary">{{ $t('A burn rate of 1× uses the budget exactly by the end of the window. An alert is sent when the last hour burns at least 14.4× and the last 6 hours at least 6×, and again when the budget runs out.') }}</p>
-      </div>
-
       <!-- Statistics Grid -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="stat-card card-interactive">
@@ -873,7 +849,6 @@ import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
-import { formatBudget } from '#shared/slo'
 import { summarizeLatency } from '~/utils/latency-percentiles'
 import { summarizeOutages, formatDuration } from '~/utils/outage-episodes'
 import { summarizeCadence } from '~/utils/heartbeat-cadence'
@@ -1344,21 +1319,11 @@ async function loadMoreHistory(){
 }
 const uptimeDataRef = uptimeData
 const uptimeLoading = ref(false), uptimeError = ref('')
-// D6：SLO 摘要（監控沒設 SLO 時是 null）
-const sloSummary = ref<import('#shared/slo').SloSummary | null>(null)
-const sloStateMeta = computed(() => {
-  const state = sloSummary.value?.state
-  return state === 'exhausted' ? { label: 'Budget exhausted', tone: 'badge-danger', bar: 'bg-red-500' }
-    : state === 'fast-burn' ? { label: 'Burning fast', tone: 'badge-warning', bar: 'bg-amber-500' }
-      : state === 'no-data' ? { label: 'No data yet', tone: 'badge-secondary', bar: 'bg-gray-400' }
-        : { label: 'On track', tone: 'badge-success', bar: 'bg-emerald-500' }
-})
 async function loadUptime() {
   uptimeLoading.value = true; uptimeError.value = ''
   try {
-    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90,slo:'true'}})
+    const result = await $fetch<any>(`/api/v1/monitors/${monitorId.value}/uptime`, {query:{history:'true',historyDays:90}})
     uptimeDataRef.value = result.data.uptime
-    sloSummary.value = result.data.slo ?? null
     historyData.value = (result.data.history||[]).map((day:any)=>({
       date:String(day.date).slice(0,10),
       ...(typeof day.uptime==='number'?{uptime:day.uptime}:{}),
