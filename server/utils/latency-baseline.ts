@@ -17,8 +17,9 @@ export async function latencyBaseline(scope: { workspaceId: number; environmentI
  * 請求時間分段：最近 24 小時 vs 前 6 天的各段中位數（只看 UP、有 timing 的心跳；最多 20,000 筆）。
  * percentile_cont 會略過 NULL（重用連線時的 connect／tls），所以各段樣本數可能不同；samples 是心跳數。
  */
-export async function computeRequestPhases(id: number, db: any = prisma, now = new Date()) {
-  const dayAgo = new Date(now.getTime() - 86_400_000), weekAgo = new Date(now.getTime() - 7 * 86_400_000)
+export async function computeRequestPhases(id: number, db: any = prisma, now = new Date(), recentMs = 86_400_000) {
+  // 「最近」預設 24 小時（詳情頁）；延遲異常告警用最近 1 小時，與告警的判斷窗一致
+  const dayAgo = new Date(now.getTime() - recentMs), weekAgo = new Date(now.getTime() - 7 * 86_400_000)
   const rows: Array<Record<string, unknown>> = await db.$queryRaw(Prisma.sql`
     WITH t AS (
       SELECT time >= ${dayAgo} AS recent, timing FROM heartbeats

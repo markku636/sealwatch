@@ -1043,3 +1043,5 @@ D12 自動調查（規則版，不依賴 LLM）✅（Datadog Bits AI／Watchdog 
   - 為什麼不用 LLM：沒有設定任何模型供應商，且這些判斷用規則就能解釋、可測；之後若要 LLM 摘要，可把 hints＋證據包當輸入（需你決定供應商與費用）。
   - 測試：unit 4（健康無提示、排序與參數、流程步驟兩種、分數、時好時壞、分段優先、TLS 兩種且不重複）；整合 1（改設定後開始失敗＋3 個其他監控同時 DOWN＋連續失敗、健康監控無提示、對話框顯示）；MCP 20/20。
   - 修：check-codes 掃描測試把步驟細節碼 ELEMENT_NOT_FOUND 誤認成心跳碼，改寫法避開。
+D9 延伸 ✅ 延遲異常告警指出變慢的那一段：告警時用最近 1 小時 vs 前 6 天的請求分段（`computeRequestPhases` 加 `recentMs` 參數，詳情頁仍是 24 小時），內文附「Slowest change: Time to first byte (server) is 4.8× slower (+300 ms)」，payload 帶 `phase`。整合測試補分段斷言；相關 3/3。
+繁中與手機巡檢 ✅ WebSocket／gRPC 表單區塊、可能原因清單（桌機＋390px）：無截字、無英文殘留（品牌與協定名除外）。

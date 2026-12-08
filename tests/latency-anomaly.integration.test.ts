@@ -25,10 +25,10 @@ test('latency anomaly alert: same-hour baseline, opt-in, deduplicated', {timeout
     for (const monitor of [slow, off, normal]) {
       for (let day = 1; day <= 6; day++) {
         const base = new Date(now.getTime() - day * 86_400_000); base.setUTCHours(hour, 5, 0, 0)
-        for (let i = 0; i < 5; i++) beats.push({monitorId:monitor.id, status:1, ping:95 + i * 3, time:new Date(base.getTime() + i * 60_000), coverageSeconds:60})
+        for (let i = 0; i < 5; i++) beats.push({monitorId:monitor.id, status:1, ping:95 + i * 3, time:new Date(base.getTime() + i * 60_000), coverageSeconds:60, timing:{dns:2, connect:5, tls:8, ttfb:80, download:5}})
       }
       const recentPing = monitor.id === normal.id ? 105 : 400
-      for (let i = 1; i <= 5; i++) beats.push({monitorId:monitor.id, status:1, ping:recentPing + i, time:new Date(now.getTime() - i * 5 * 60_000), coverageSeconds:300})
+      for (let i = 1; i <= 5; i++) beats.push({monitorId:monitor.id, status:1, ping:recentPing + i, time:new Date(now.getTime() - i * 5 * 60_000), coverageSeconds:300, timing:{dns:2, connect:5, tls:8, ttfb:recentPing - 20, download:5}})
     }
     await prisma.heartbeat.createMany({data:beats})
 
@@ -38,6 +38,9 @@ test('latency anomaly alert: same-hour baseline, opt-in, deduplicated', {timeout
     const rows = await prisma.notificationOutbox.findMany({where:{workspaceId:scope.workspaceId, eventType:'latency-anomaly'}, select:{monitorId:true, payload:true}})
     assert.deepEqual(rows.map(row => row.monitorId), [slow.id])
     assert.match((rows[0]!.payload as any).detail, /slower than usual[\s\S]*40\d ms over the last hour vs 10\d ms normally/)
+    // 請求分段：伺服器回應（TTFB）80 → 380 ms
+    assert.match((rows[0]!.payload as any).detail, /Slowest change: Time to first byte \(server\) is 4\.8× slower \(\+300 ms\)/)
+    assert.equal((rows[0]!.payload as any).phase, 'ttfb')
     assert.equal(await evaluateLatencyAnomalies(prisma, now), 0, 'deduplicated within the 3-hour bucket')
 
     // 分數型監控不適用（ping 是分數）
