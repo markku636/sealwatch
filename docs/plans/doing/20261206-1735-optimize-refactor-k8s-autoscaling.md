@@ -1045,3 +1045,5 @@ D12 自動調查（規則版，不依賴 LLM）✅（Datadog Bits AI／Watchdog 
   - 修：check-codes 掃描測試把步驟細節碼 ELEMENT_NOT_FOUND 誤認成心跳碼，改寫法避開。
 D9 延伸 ✅ 延遲異常告警指出變慢的那一段：告警時用最近 1 小時 vs 前 6 天的請求分段（`computeRequestPhases` 加 `recentMs` 參數，詳情頁仍是 24 小時），內文附「Slowest change: Time to first byte (server) is 4.8× slower (+300 ms)」，payload 帶 `phase`。整合測試補分段斷言；相關 3/3。
 繁中與手機巡檢 ✅ WebSocket／gRPC 表單區塊、可能原因清單（桌機＋390px）：無截字、無英文殘留（品牌與協定名除外）。
+D11 延伸 ✅ Playwright codegen 匯入也接受 Python 版（同步 API）：snake_case 方法名轉 camelCase（to_have_url → toHaveURL、not_to_be_visible → not.toBeVisible）、關鍵字參數（name="…", exact=True）收成選項物件、True／False、`re.compile(r"…"[, re.IGNORECASE])` 轉正規表示式、`.first`／`.last` 屬性；Python 樣板（import、def run、with sync_playwright、browser／context／page 建立與關閉、# 註解）略過；`expect_popup`／`page1` 標「不支援彈出視窗」。unit 4/4（新增一份完整的 Python 錄製）。
+驗證（08:30）✅ 全量整合 275 項：273 通過、0 失敗、2 略過（大量資料、繁中巡檢）；unit 622/623（只剩需外網的 EPSS）；typecheck 通過。

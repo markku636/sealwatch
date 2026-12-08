@@ -6,6 +6,8 @@
  * getByRole／getByText 等定位器轉成 Playwright 內建的選擇器語法（`internal:role=…`），
  * 與 Playwright 自己把 locator 轉成選擇器字串的寫法一致，所以 checker 的 `page.click(selector)` 能直接用。
  * 轉不了的行不猜，列在 skipped 裡說明原因。
+ * 也接受 Python 版 codegen（`page.get_by_role("button", name="Sign in").click()`）：snake_case 方法名、
+ * 關鍵字參數、True／False、`re.compile(r"…")` 轉成同一套表示。
  */
 import type { BrowserFlowAction, BrowserFlowStep } from './types/browser-flow'
 
@@ -38,6 +40,13 @@ function tokenize(source: string): Token[] {
   while (i < source.length) {
     const ch = source[i]
     if (/\s/.test(ch)) { i++; continue }
+    // Python raw string：r"..."（re.compile 的正規表示式），不處理跳脫
+    if ((ch === 'r' || ch === 'R') && (source[i + 1] === '"' || source[i + 1] === "'") && !/[\w$]/.test(source[i - 1] ?? '')) {
+      const quote = source[i + 1]!
+      const end = source.indexOf(quote, i + 2)
+      if (end < 0) throw new CodegenError('unterminated string')
+      tokens.push({ kind: 'string', value: source.slice(i + 2, end) }); i = end + 1; continue
+    }
     if (/[A-Za-z_$]/.test(ch)) {
       let j = i + 1
       while (j < source.length && /[\w$]/.test(source[j])) j++
@@ -91,7 +100,7 @@ function tokenize(source: string): Token[] {
       tokens.push({ kind: 'regex', value: literal }); i = k
       continue
     }
-    if ('.(),{}:;[]!'.includes(ch)) { tokens.push({ kind: 'punct', value: ch }); i++; continue }
+    if ('.(),{}:;[]!='.includes(ch)) { tokens.push({ kind: 'punct', value: ch }); i++; continue }
     throw new CodegenError(`unexpected "${ch}"`)
   }
   return tokens
@@ -122,7 +131,7 @@ class Parser {
     if (token.kind === 'string') { this.index++; return { type: 'string', value: token.value } }
     if (token.kind === 'number') { this.index++; return { type: 'number', value: token.value } }
     if (token.kind === 'regex') { this.index++; return { type: 'regex', value: token.value } }
-    if (token.kind === 'ident' && (token.value === 'true' || token.value === 'false')) { this.index++; return { type: 'bool', value: token.value } }
+    if (token.kind === 'ident' && ['true', 'false', 'True', 'False'].includes(token.value)) { this.index++; return { type: 'bool', value: token.value.toLowerCase() } }
     if (this.isPunct('{')) {
       this.take('punct', '{')
       const entries: Record<string, Value> = {}
@@ -140,11 +149,21 @@ class Parser {
   args(): Value[] {
     this.take('punct', '(')
     const out: Value[] = []
+    // Python 關鍵字參數（name="Sign in", exact=True）收成最後一個物件，與 JS 的 { name, exact } 同形
+    const keywords: Record<string, Value> = {}
     while (!this.isPunct(')')) {
-      out.push(this.value())
+      if (this.peek()?.kind === 'ident' && this.peek(1)?.kind === 'punct' && this.peek(1)?.value === '=') {
+        const key = camelCase(this.take('ident').value)
+        this.take('punct', '=')
+        keywords[key] = this.value()
+      } else {
+        if (Object.keys(keywords).length) throw new CodegenError('positional argument after keyword argument')
+        out.push(this.value())
+      }
       if (!this.isPunct(')')) this.take('punct', ',')
     }
     this.take('punct', ')')
+    if (Object.keys(keywords).length) out.push({ type: 'object', entries: keywords })
     return out
   }
   chain(): Value {
@@ -158,12 +177,32 @@ class Parser {
     const links: Link[] = []
     while (this.isPunct('.')) {
       this.take('punct', '.')
-      const name = this.take('ident').value
+      let name = this.take('ident').value
+      // Python：expect(...).not_to_be_visible() → .not.toBeVisible()
+      if (name.startsWith('not_to_')) { links.push({ name: 'not', call: false, args: [] }); name = name.slice(4) }
+      name = camelCase(name)
       if (this.isPunct('(')) links.push({ name, call: true, args: this.args() })
       else links.push({ name, call: false, args: [] })
     }
+    // Python：re.compile(r"^Plan$"[, re.IGNORECASE]) → 正規表示式字面值
+    if (root.kind === 'ident' && root.name === 're' && links.length === 1 && links[0]!.name === 'compile' && links[0]!.call) {
+      const [pattern, flags] = links[0]!.args
+      if (pattern?.type !== 'string') throw new CodegenError('re.compile() needs a string')
+      const flag = flags === undefined ? '' : flags.type === 'chain' && flags.root.kind === 'ident' && flags.root.name === 're' && flags.links.length === 1 && ['IGNORECASE', 'I'].includes(flags.links[0]!.name) ? 'i' : null
+      if (flag === null) throw new CodegenError('only re.IGNORECASE is supported')
+      const literal = `/${pattern.value.replace(/(^|[^\\])\//g, '$1\\/')}/${flag}`
+      if (literal.length > 200) throw new CodegenError('regular expression longer than 200 characters')
+      return { type: 'regex', value: literal }
+    }
     return { type: 'chain', root, links }
   }
+}
+
+/** Python 的 snake_case → Playwright JS 的 camelCase（to_have_url 是 toHaveURL） */
+function camelCase(name: string): string {
+  if (!name.includes('_') || name.startsWith('_')) return name
+  if (name === 'to_have_url') return 'toHaveURL'
+  return name.replace(/_([a-z0-9])/g, (_, ch: string) => ch.toUpperCase())
 }
 
 // ── 選擇器 ─────────────────────────────────────────────────────────────
@@ -198,7 +237,8 @@ const ROLE_FLAGS = ['checked', 'disabled', 'expanded', 'includeHidden', 'level',
 
 /** 一個定位器方法 → 選擇器片段；不是定位器方法回 null */
 function locatorPart(link: Link): string | null {
-  if (!link.call) return null
+  // Python 的 .first／.last 是屬性
+  if (!link.call) return link.name === 'first' ? 'nth=0' : link.name === 'last' ? 'nth=-1' : null
   const [first, second] = link.args
   switch (link.name) {
     case 'locator': {
@@ -342,6 +382,9 @@ const BOILERPLATE = [
   /^\}\)\s*;?$/, /^\}\s*\)\s*\(\s*\)\s*;?$/, /^\(async\s*\(\)\s*=>\s*\{$/, /^\/\//, /^\/?\*/, /^\}$/, /^['"]use strict['"];?$/,
   /^const\s+browser\s*=\s*await\s+\w+\.launch\(/, /^const\s+context\s*=\s*await\s+browser\.newContext\(/, /^const\s+page\s*=\s*await\s+context\.newPage\(\)/,
   /^await\s+(page|context|browser)\.close\(\)\s*;?$/, /^\w+\.use\(/, /^[)}\];,\s]*$/,
+  // Python 版 codegen 的樣板
+  /^#/, /^from\s+\S+\s+import\s/, /^def\s+\w+\(.*\).*:$/, /^with\s+sync_playwright\(\)/, /^(browser|context|page)\s*=\s*(playwright|browser|context)\./,
+  /^(page|context|browser)\.close\(\)$/, /^run\(playwright\)$/,
 ]
 
 /** 把多行的 await 陳述式（例如 codegen 斷行的長參數）併成一句 */
@@ -371,9 +414,10 @@ export function convertPlaywrightCodegen(source: string): CodegenResult {
   for (const { line, code } of statements(source)) {
     if (BOILERPLATE.some(pattern => pattern.test(code))) continue
     const short = code.length > 160 ? `${code.slice(0, 157)}…` : code
-    const awaited = code.match(/^await\s+([\s\S]*?);?\s*$/)
-    if (/waitForEvent\(\s*['"](popup|download)|\bpage\d+\b/.test(code)) { skipped.push({ line, code: short, reason: 'Popups, downloads and other pages are not supported' }); continue }
-    if (!awaited) { skipped.push({ line, code: short, reason: 'Only await page.… and await expect(…) statements are converted' }); continue }
+    // JS：await page.…；Python（同步 API）：page.… 或 expect(…)
+    const awaited = code.match(/^await\s+([\s\S]*?);?\s*$/) ?? code.match(/^((?:page|expect)\b[\s\S]*?);?\s*$/)
+    if (/waitForEvent\(\s*['"](popup|download)|expect_(popup|download)|\bpage\d+(_\w+)?\b/.test(code)) { skipped.push({ line, code: short, reason: 'Popups, downloads and other pages are not supported' }); continue }
+    if (!awaited) { skipped.push({ line, code: short, reason: 'Only page actions and expect(…) checks are converted' }); continue }
     try {
       const parser = new Parser(tokenize(awaited[1]))
       const expr = parser.chain()

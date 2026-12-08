@@ -4840,7 +4840,7 @@
   "No steps could be converted from the script.": "無法從腳本轉換出任何步驟。",
   "Converted {count} steps from the Playwright script. Review the inline validation, then save.": "已從 Playwright 腳本轉換 {count} 個步驟。請檢視行內驗證結果，再儲存。",
   "Could not read the script.": "無法讀取腳本。",
-  "codegenImportHint": "請貼上以 `npx playwright codegen` 錄製的腳本（JavaScript 或 TypeScript）。系統只會讀取腳本，不會執行：頁面操作與 expect() 檢查會轉換為步驟，無法表示為步驟的行則會連同原因一併列出。",
+  "codegenImportHint": "請貼上以 `npx playwright codegen` 錄製的腳本（JavaScript、TypeScript 或 Python）。系統只會讀取腳本，不會執行：頁面操作與 expect() 檢查會轉換為步驟，無法表示為步驟的行則會連同原因一併列出。",
   "WebSocket": "WebSocket",
   "Connects to the ws:// or wss:// URL and completes the WebSocket handshake. Optionally sends a text message and waits for a reply that contains the expected text.": "連線至 ws:// 或 wss:// 網址並完成 WebSocket 握手。可選擇傳送文字訊息，並等待包含預期文字的回覆。",
   "Message to send (optional)": "要傳送的訊息（選填）",

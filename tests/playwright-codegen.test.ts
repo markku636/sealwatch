@@ -101,8 +101,66 @@ test('codegen: never evaluates code and rejects what it cannot express', () => {
   assert.match(reasons('await expect(page).toHaveURL(/dashboard/);')[0], /regular expressions are not supported/)
   assert.match(reasons('await expect.soft(page.getByText("x")).toBeVisible();')[0], /expect\.soft is not supported/)
   assert.match(reasons('await page.waitForTimeout(60000);')[0], /0–30000/)
-  assert.match(reasons('fetch("https://evil.example");')[0], /Only await/)
+  assert.match(reasons('fetch("https://evil.example");')[0], /Only page actions/)
   assert.match(reasons(`await page.locator('${'a'.repeat(600)}').click();`)[0], /longer than 512/)
   // 有危險副作用的寫法也只是被當成文字略過，沒有任何東西被執行
   assert.deepEqual(convertPlaywrightCodegen('await page.getByText("x").click(); process.exit(1)').steps, [])
+})
+
+test('codegen: Python (sync API) recordings', () => {
+  const python = `import re
+from playwright.sync_api import Playwright, sync_playwright, expect
+
+
+def run(playwright: Playwright) -> None:
+    browser = playwright.chromium.launch(headless=False)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto("https://example.com/")
+    page.get_by_role("link", name="More information...").click()
+    page.get_by_placeholder("Email").fill("qa@example.com")
+    page.get_by_label("Password", exact=True).fill("secret")
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    page.locator("div").filter(has_text=re.compile(r"^Plan$")).first.click()
+    page.get_by_test_id("menu").get_by_role("menuitem").nth(2).click()
+    page.locator("#country").select_option("TW")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Welcome")
+    expect(page.locator(".spinner")).not_to_be_visible()
+    expect(page.get_by_text("Saved", exact=True)).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/dashboard", re.IGNORECASE))
+    expect(page).to_have_title("Dashboard")
+    with page.expect_popup() as page1_info:
+        page.get_by_text("Docs").click()
+    page1 = page1_info.value
+
+    # ---------------------
+    context.close()
+    browser.close()
+
+
+with sync_playwright() as playwright:
+    run(playwright)
+`
+  const result = convertPlaywrightCodegen(python)
+  assert.equal(result.startUrl, 'https://example.com/')
+  assert.deepEqual(result.steps.slice(1, 13).map(step => [step.action, step.selector, step.value]), [
+    ['click', 'internal:role=link[name="More information..."i]', undefined],
+    ['fill', 'internal:attr=[placeholder="Email"i]', 'qa@example.com'],
+    ['fill', 'internal:label="Password"s', 'secret'],
+    ['click', 'internal:role=button[name="Sign in"s]', undefined],
+    ['click', 'div >> internal:has-text=/^Plan$/ >> nth=0', undefined],
+    ['click', 'internal:testid=[data-testid="menu"s] >> internal:role=menuitem >> nth=2', undefined],
+    ['selectOption', '#country', 'TW'],
+    ['press', undefined, 'Escape'],
+    ['assertText', 'internal:role=heading[level=1]', 'Welcome'],
+    ['assertHidden', '.spinner', undefined],
+    ['assertVisible', 'internal:text="Saved"s', undefined],
+    ['assertTitle', undefined, 'Dashboard'],
+  ])
+  assert.equal(result.steps.at(-1)!.selector, 'internal:text="Docs"i')
+  const reasons = Object.fromEntries(result.skipped.map(item => [item.line, item.reason]))
+  assert.match(reasons[21]!, /regular expressions are not supported/, 'toHaveURL with a regex')
+  assert.match(reasons[23]!, /Popups/); assert.match(reasons[25]!, /Popups/)
+  assert.equal(Object.keys(reasons).length, 3)
 })

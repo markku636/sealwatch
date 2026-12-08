@@ -55,7 +55,7 @@ OpenCode / Claude Code 連線設定（需先設 `SEALWATCH_API_KEY`），工具�
   （goto／click／fill／waitFor／assertVisible／assertText／assertValue）、Test draft、Save、Test now、
   間隔（預設每小時）；worker 以 Playwright headless Chromium 順序執行、逐步計時與失敗原因，不執行任意 JS。
   排程失敗會在監控詳情頁留一張截圖與逐步 trace。
-  可貼上 `npx playwright codegen` 錄出的腳本轉成步驟（只剖析、不執行；getByRole 等定位器轉成 Playwright 選擇器，
+  可貼上 `npx playwright codegen` 錄出的腳本（JavaScript／TypeScript／Python）轉成步驟（只剖析、不執行；getByRole 等定位器轉成 Playwright 選擇器，
   轉不了的行逐行說明原因）。
   每一步可設最多 3 個備援 selector（線上錄製會自動記下）：主要 selector 找不到元素時改用備援，檢查仍通過但標 `FLOW_FALLBACK_USED`，提醒更新。
   artifact 已內建 Chromium 與 bookworm 系統函式庫（`PLAYWRIGHT_BROWSERS_PATH`／`LD_LIBRARY_PATH`）。
