@@ -41,7 +41,7 @@
             v-model="form.url" 
             type="text" 
             class="input-field" 
-            :placeholder="form.type === 'websocket' ? 'wss://example.com/socket' : 'https://example.com'"
+            :placeholder="configuredFields.includes('url') ? $t('Configured — leave blank to keep') : form.type === 'websocket' ? 'wss://example.com/socket' : 'https://example.com'"
             :disabled="loading"
           />
           <p class="text-xs text-gray-400 mt-1">
@@ -1179,7 +1179,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group">
           <label class="input-label" for="ws-message">{{ $t('Message to send (optional)') }}</label>
-          <textarea id="ws-message" v-model="form.body" rows="3" maxlength="4096" class="input-field font-mono text-xs" placeholder='{"type":"ping"}' :disabled="loading" data-testid="ws-message"></textarea>
+          <textarea id="ws-message" v-model="form.body" rows="3" maxlength="4096" class="input-field font-mono text-xs" :placeholder="configuredFields.includes('body') ? $t('Configured — leave blank to keep') : '{&quot;type&quot;:&quot;ping&quot;}'" :disabled="loading" data-testid="ws-message"></textarea>
         </div>
         <div class="form-group">
           <label class="input-label" for="ws-expect">{{ $t('Reply must contain (optional)') }}</label>
@@ -1191,7 +1191,7 @@
         <input v-model="form.ignoreTls" type="checkbox" class="checkbox" :disabled="loading" />
         <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
       </label>
-      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.url" data-testid="ws-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
+      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || (!form.url && !configuredFields.includes('url'))" data-testid="ws-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
       <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
       <p v-if="trialResult" data-testid="ws-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
     </div>

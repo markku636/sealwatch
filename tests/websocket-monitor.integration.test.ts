@@ -52,6 +52,15 @@ test('websocket monitors handshake, exchange a message and test from the form', 
     await page.goto(`${base}/monitors/${id}`)
     // 網址是加密欄位，詳情頁跟 HTTP 監控一樣不顯示；類型名稱要顯示
     await page.locator('span.font-medium', {hasText: /^WebSocket$/}).waitFor()
+    // 編輯頁：網址與訊息是加密欄位，欄位留空＝保留；仍可測試連線（伺服器已關 → 拒絕連線）
+    await page.goto(`${base}/monitors/${id}/edit`)
+    await page.getByTestId('websocket-settings').waitFor()
+    assert.equal(await page.getByTestId('ws-message').getAttribute('placeholder'), 'Configured — leave blank to keep')
+    for (let attempt = 0; attempt < 5 && !(await page.getByTestId('ws-trial-result').count()); attempt++) {
+      await page.getByTestId('ws-trial').click()
+      await page.getByTestId('ws-trial-result').waitFor({timeout: 5000}).catch(() => {})
+    }
+    assert.match(await page.getByTestId('ws-trial-result').innerText(), /WS_REFUSED|refused/i)
     await page.goto(`${base}/monitors/add`)
     await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(b => b.textContent?.trim() === 'Create Monitor' && !(b as HTMLButtonElement).disabled))
     await page.getByLabel('Monitor type').selectOption('websocket')
