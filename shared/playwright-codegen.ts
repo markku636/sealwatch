@@ -383,8 +383,9 @@ const BOILERPLATE = [
   /^const\s+browser\s*=\s*await\s+\w+\.launch\(/, /^const\s+context\s*=\s*await\s+browser\.newContext\(/, /^const\s+page\s*=\s*await\s+context\.newPage\(\)/,
   /^await\s+(page|context|browser)\.close\(\)\s*;?$/, /^\w+\.use\(/, /^[)}\];,\s]*$/,
   // Python 版 codegen 的樣板
-  /^#/, /^from\s+\S+\s+import\s/, /^def\s+\w+\(.*\).*:$/, /^with\s+sync_playwright\(\)/, /^(browser|context|page)\s*=\s*(playwright|browser|context)\./,
-  /^(page|context|browser)\.close\(\)$/, /^run\(playwright\)$/,
+  /^#/, /^from\s+\S+\s+import\s/, /^(async\s+)?def\s+\w+\(.*\).*:$/, /^(async\s+)?with\s+(sync|async)_playwright\(\)/,
+  /^(browser|context|page)\s*=\s*(await\s+)?(playwright|browser|context)\./,
+  /^(await\s+)?(page|context|browser)\.close\(\)$/, /^(await\s+)?run\(playwright\)$/, /^asyncio\.run\(main\(\)\)$/,
 ]
 
 /** 把多行的 await 陳述式（例如 codegen 斷行的長參數）併成一句 */

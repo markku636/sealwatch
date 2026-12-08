@@ -1067,3 +1067,5 @@ D1／D2 多地點檢查與「N 個地點中 K 個失敗才告警」— 設計（
     3. 探測點金鑰的權限邊界：全站共用一組，還是每個工作區自己建探測點（像 Datadog private location 屬於組織）？
     4. 計費／用量：每多一個地點，檢查次數 ×N；是否要對每個工作區限制地點數。
   - 預估：資料表＋排程改造＋總狀態計算＋API 探測模式＋介面，約 3–4 個中型 Spec；需要 ⚠️ 資料庫異動（新表兩張、monitors 三欄、heartbeats 一欄）。
+D11 延伸 ✅ Python async 版 codegen 的樣板（async def、await playwright.chromium.launch、async with async_playwright、asyncio.run）也安靜略過；unit 5/5。
+驗證（08:55）✅ 全量整合 276 項：274 通過、0 失敗、2 略過（含監控即程式碼加密欄位、備份網址、調查證據包主機名的新斷言）。

@@ -164,3 +164,33 @@ with sync_playwright() as playwright:
   assert.match(reasons[23]!, /Popups/); assert.match(reasons[25]!, /Popups/)
   assert.equal(Object.keys(reasons).length, 3)
 })
+
+test('codegen: Python async API boilerplate is skipped quietly', () => {
+  const result = convertPlaywrightCodegen(`import asyncio
+from playwright.async_api import Playwright, async_playwright, expect
+
+
+async def run(playwright: Playwright) -> None:
+    browser = await playwright.chromium.launch(headless=False)
+    context = await browser.new_context()
+    page = await context.new_page()
+    await page.goto("https://example.com/")
+    await page.get_by_role("link", name="More").click()
+    await expect(page.get_by_text("Hi")).to_be_visible()
+
+    # ---------------------
+    await context.close()
+    await browser.close()
+
+
+async def main() -> None:
+    async with async_playwright() as playwright:
+        await run(playwright)
+
+
+asyncio.run(main())
+`)
+  assert.deepEqual(result.skipped, [])
+  assert.deepEqual(result.steps.map(step => step.action), ['goto', 'click', 'assertVisible'])
+  assert.equal(result.steps[1]!.selector, 'internal:role=link[name="More"i]')
+})
