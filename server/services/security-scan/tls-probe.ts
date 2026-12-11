@@ -18,7 +18,7 @@ export interface TlsProbeResult {
   /** 不限版本、不限套件時伺服器選的協定與套件。 */
   negotiated?: { protocol: string | null; cipher: string | null }
   /** 憑證鏈：authorized＝可鏈到受信任根；error 為 OpenSSL 驗證錯誤碼。 */
-  chain?: { authorized: boolean; error: string | null; depth: number; keyType: string | null; keyBits: number | null }
+  chain?: { authorized: boolean; error: string | null; depth: number; keyType: string | null; keyBits: number | null; signatureAlgorithm?: string | null }
   /** TLS 1.2 只給 RSA 金鑰交換套件時仍握手成功。 */
   nonForwardSecrecyAccepted?: boolean
   /** TLS 1.2 只給 3DES 套件時仍握手成功；本機 OpenSSL 不支援時不存在。 */
@@ -50,6 +50,76 @@ function handshake(options: tls.ConnectionOptions, inspect?: (socket: tls.TLSSoc
     socket.once('error', (error: Error & { code?: string }) => done({ ok: false, message: error.message, local: LOCAL_CIPHER_ERRORS.test(`${error.code || ''} ${error.message}`) }))
     socket.once('timeout', () => done({ ok: false, message: 'timeout', local: false }))
   })
+}
+
+/** 常見簽章演算法 OID → 名稱；只收需要辨認的弱雜湊與常見的現行演算法。 */
+const SIGNATURE_OIDS: Readonly<Record<string, string>> = {
+  '1.2.840.113549.1.1.2': 'md2WithRSAEncryption',
+  '1.2.840.113549.1.1.4': 'md5WithRSAEncryption',
+  '1.2.840.113549.1.1.5': 'sha1WithRSAEncryption',
+  '1.3.14.3.2.29': 'sha1WithRSA',
+  '1.2.840.10040.4.3': 'dsaWithSHA1',
+  '1.2.840.10045.4.1': 'ecdsaWithSHA1',
+  '1.2.840.113549.1.1.11': 'sha256WithRSAEncryption',
+  '1.2.840.113549.1.1.12': 'sha384WithRSAEncryption',
+  '1.2.840.113549.1.1.13': 'sha512WithRSAEncryption',
+  '1.2.840.113549.1.1.10': 'RSASSA-PSS',
+  '1.2.840.10045.4.3.2': 'ecdsaWithSHA256',
+  '1.2.840.10045.4.3.3': 'ecdsaWithSHA384',
+  '1.2.840.10045.4.3.4': 'ecdsaWithSHA512',
+  '1.3.101.112': 'Ed25519',
+  '1.3.101.113': 'Ed448',
+}
+
+/** 簽章演算法使用 SHA-1／MD5／MD2 的名稱；其餘回 false。 */
+export function isWeakSignatureAlgorithm(name: string | null | undefined): boolean {
+  return !!name && /md2|md5|sha1/i.test(name)
+}
+
+/** 讀 DER 的 tag／length，回傳內容起點與長度；格式不對回 null。 */
+function readDer(buffer: Buffer, offset: number): { tag: number; start: number; length: number } | null {
+  if (offset + 2 > buffer.length) return null
+  const tag = buffer[offset]!
+  let length = buffer[offset + 1]!
+  let start = offset + 2
+  if (length & 0x80) {
+    const bytes = length & 0x7f
+    if (bytes < 1 || bytes > 4 || start + bytes > buffer.length) return null
+    length = 0
+    for (let i = 0; i < bytes; i++) length = length * 256 + buffer[start + i]!
+    start += bytes
+  }
+  return start + length <= buffer.length ? { tag, start, length } : null
+}
+
+function decodeOid(bytes: Buffer): string {
+  const parts: number[] = []
+  let value = 0
+  for (const byte of bytes) {
+    value = value * 128 + (byte & 0x7f)
+    if (!(byte & 0x80)) { parts.push(value); value = 0 }
+  }
+  if (!parts.length) return ''
+  const first = parts.shift()!
+  return [first < 80 ? Math.floor(first / 40) : 2, first < 80 ? first % 40 : first - 80, ...parts].join('.')
+}
+
+/** 從憑證 DER 讀 signatureAlgorithm（Certificate ::= SEQUENCE { tbsCertificate, signatureAlgorithm, signatureValue }）。 */
+export function certificateSignatureAlgorithm(raw: Buffer | Uint8Array | undefined | null): string | null {
+  if (!raw?.length) return null
+  try {
+    const der = Buffer.from(raw)
+    const certificate = readDer(der, 0)
+    if (!certificate || certificate.tag !== 0x30) return null
+    const tbs = readDer(der, certificate.start)
+    if (!tbs) return null
+    const algorithm = readDer(der, tbs.start + tbs.length)
+    if (!algorithm || algorithm.tag !== 0x30) return null
+    const oid = readDer(der, algorithm.start)
+    if (!oid || oid.tag !== 0x06) return null
+    const text = decodeOid(der.subarray(oid.start, oid.start + oid.length))
+    return SIGNATURE_OIDS[text] ?? text
+  } catch { return null }
 }
 
 function chainDepth(cert: tls.DetailedPeerCertificate | null | undefined): number {
@@ -92,6 +162,7 @@ export async function probeTlsAddress(address: string, port: number, servername:
         depth: chainDepth(cert),
         keyType: asymmetric,
         keyBits: typeof (cert as any)?.bits === 'number' ? (cert as any).bits : null,
+        signatureAlgorithm: certificateSignatureAlgorithm((cert as any)?.raw),
       }
     }),
     handshake({ ...base, minVersion: 'TLSv1.3', maxVersion: 'TLSv1.3' }),

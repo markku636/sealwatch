@@ -82,6 +82,21 @@ export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
     detail: 'An allowed host serves JSONP endpoints or legacy AngularJS, which attackers can abuse to bypass an allowlist-based CSP.',
     recommendation: "Use a nonce with 'strict-dynamic', or allow only full file paths instead of whole hosts.",
   },
+  'headers.coop.missing': {
+    title: 'Missing Cross-Origin-Opener-Policy',
+    detail: 'The response has no Cross-Origin-Opener-Policy header, so pages opened from or by this site share a browsing context group with it.',
+    recommendation: 'Where isolation is needed, set Cross-Origin-Opener-Policy: same-origin (or same-origin-allow-popups if you rely on popups).',
+  },
+  'headers.cors.permissive': {
+    title: 'CORS allows any origin with credentials',
+    detail: 'Access-Control-Allow-Origin is * or null while Access-Control-Allow-Credentials is true. This points to a broken origin check and can let other sites read authenticated responses.',
+    recommendation: 'Restrict Access-Control-Allow-Origin to an explicit list of trusted origins, and never combine credentials with * or null.',
+  },
+  'headers.corp.missing': {
+    title: 'Missing Cross-Origin-Resource-Policy',
+    detail: 'The response has no Cross-Origin-Resource-Policy header, so other sites can embed this resource freely.',
+    recommendation: 'For resources that should not be embedded elsewhere, set Cross-Origin-Resource-Policy: same-origin (or same-site).',
+  },
   'headers.csp.missing': {
     title: 'Missing Content-Security-Policy header',
     detail: 'The response has no Content-Security-Policy header, so the browser has no policy to limit script execution and other resource loading.',
@@ -127,6 +142,16 @@ export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
     detail: 'The Strict-Transport-Security max-age is below the recommended minimum of 180 days.',
     recommendation: 'Raise max-age to 15552000 (180 days) or more, and confirm the includeSubDomains setting fits your needs.',
   },
+  'headers.hsts.no_subdomains': {
+    title: 'HSTS does not cover subdomains',
+    detail: 'Strict-Transport-Security has no includeSubDomains, so subdomains can still be downgraded to HTTP, which can be used to steal or overwrite cookies of the parent domain.',
+    recommendation: 'Once every subdomain supports HTTPS, add includeSubDomains to the HSTS header.',
+  },
+  'headers.hsts.not_preload_ready': {
+    title: 'HSTS does not meet the preload requirements',
+    detail: "To be added to the browsers' HSTS preload list the header needs max-age of at least one year, includeSubDomains and preload.",
+    recommendation: 'Meet the requirements and submit the domain at hstspreload.org if you want first-visit protection; otherwise this can be ignored.',
+  },
   'headers.nosniff.missing': {
     title: 'Missing X-Content-Type-Options header',
     detail: 'The response has no X-Content-Type-Options header, so browsers may guess (sniff) the content type.',
@@ -142,15 +167,35 @@ export const FINDING_TEXT: Readonly<Record<string, FindingText>> = {
     detail: 'The response has no Referrer-Policy header, so full URLs may leak to other sites through the Referer header.',
     recommendation: 'Set Referrer-Policy: strict-origin-when-cross-origin to reduce URL information leakage.',
   },
+  'headers.xss_protection.legacy': {
+    title: 'Deprecated X-XSS-Protection header',
+    detail: 'X-XSS-Protection is enabled. Modern browsers have removed the filter, and the old XSS auditor in legacy browsers can itself be abused.',
+    recommendation: 'Set X-XSS-Protection: 0 (or remove the header) and rely on Content-Security-Policy instead.',
+  },
   'redirect.chain': {
     title: 'Redirect chain is too long',
     detail: 'The request passes through more than two redirects before reaching the final URL.',
     recommendation: 'Shorten the redirect chain to reduce latency and maintenance cost.',
   },
+  'redirect.http_not_upgraded': {
+    title: 'HTTP does not redirect to HTTPS',
+    detail: 'The http:// version of the site does not answer with a 301, 302, 307 or 308 redirect to the same site over https.',
+    recommendation: 'Permanently redirect port 80 to the matching https:// URL (301 or 308) and send HSTS on the HTTPS responses.',
+  },
   'redirect.downgrade': {
     title: 'HTTPS redirects to HTTP',
     detail: 'The HTTPS URL redirects to an unencrypted HTTP URL, exposing traffic to eavesdropping and tampering.',
     recommendation: 'Fix the redirect rules and enable HSTS to prevent downgrade attacks.',
+  },
+  'redirect.http_served_in_clear': {
+    title: 'HTTP version serves content in clear text',
+    detail: 'The http:// version answers with content instead of a redirect, so pages and cookies can be read or modified on the network.',
+    recommendation: 'Stop serving content on port 80, redirect to https:// instead, and enable HSTS.',
+  },
+  'tls.cert.sha1_signature': {
+    title: 'Certificate uses a weak signature algorithm',
+    detail: 'The server certificate is signed with SHA-1 or MD5. Practical collision attacks exist and browsers stopped trusting such certificates long ago.',
+    recommendation: 'Reissue the certificate with SHA-256 or stronger (most CAs do this by default).',
   },
   'tls.cert.expired': {
     title: 'TLS certificate is invalid or expired',

@@ -4,6 +4,7 @@
 
 import type { SecurityScanSeverity, SecurityTlsSummary } from '../../../shared/types/security-scan'
 import type { TlsProbeResult } from './tls-probe'
+import { isWeakSignatureAlgorithm } from './tls-probe'
 
 export interface TlsGradeContext {
   url: string
@@ -71,6 +72,11 @@ export function gradeTls(probe: TlsProbeResult, ctx: TlsGradeContext): { summary
   if (smallKey) findings.push(make(ctx, 'tls.key.small', 'high', `RSA 金鑰過短（${chain!.keyBits} bits）`,
     'RSA 金鑰小於 2048 bits 已不足以抵抗現代攻擊。', '重新簽發至少 2048 bits（建議 3072）RSA 或 ECDSA P-256 憑證。',
     { keyBits: chain!.keyBits, keyType: chain!.keyType }, ['CWE-326'], ['https://www.rfc-editor.org/rfc/rfc8017']))
+  const weakSignature = isWeakSignatureAlgorithm(chain?.signatureAlgorithm)
+  if (weakSignature) findings.push(make(ctx, 'tls.cert.sha1_signature', 'high', `憑證使用弱簽章演算法（${chain!.signatureAlgorithm}）`,
+    `伺服器憑證以 ${chain!.signatureAlgorithm} 簽署；SHA-1／MD5 的碰撞攻擊已可實作，瀏覽器也早已不信任這類憑證。`,
+    '重新簽發憑證，使用 SHA-256 以上的簽章演算法（多數 CA 預設如此）。', { signatureAlgorithm: chain!.signatureAlgorithm ?? null }, ['CWE-328'],
+    ['https://shattered.io/', 'https://developer.mozilla.org/en-US/docs/Web/Security/Certificates']))
   if (weakNegotiated || probe.weakCipherAccepted) findings.push(make(ctx, 'tls.cipher.weak', 'high', '接受弱加密套件',
     `伺服器${weakNegotiated ? `預設協商出弱套件（${negotiated!.cipher}）` : '在探測時接受 3DES 等弱套件'}；這類套件已有公開攻擊（如 SWEET32）。`,
     '只啟用 AEAD 套件（AES-GCM、ChaCha20-Poly1305），關閉 3DES、RC4、NULL、EXPORT。',
@@ -90,7 +96,7 @@ export function gradeTls(probe: TlsProbeResult, ctx: TlsGradeContext): { summary
   const cap = (limit: SecurityTlsSummary['grade']) => { if (GRADE_ORDER.indexOf(limit) > GRADE_ORDER.indexOf(grade)) grade = limit }
   if (ctx.certExpired || ctx.hostnameMismatch || untrusted) cap('F')
   if (probe.legacy || weakNegotiated || probe.weakCipherAccepted) cap('C')
-  if (incompleteChain || smallKey || forwardSecrecy === false || probe.nonForwardSecrecyAccepted) cap('B')
+  if (incompleteChain || smallKey || weakSignature || forwardSecrecy === false || probe.nonForwardSecrecyAccepted) cap('B')
   if (grade === 'A' && probe.tls13 && (ctx.hstsMaxAge ?? 0) >= HALF_YEAR) grade = 'A+'
 
   return {

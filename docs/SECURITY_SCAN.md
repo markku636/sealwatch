@@ -38,17 +38,30 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 
 | 類別 | 規則範例 | 嚴重度 |
 | --- | --- | --- |
-| `headers` | 缺少 CSP／X-Frame-Options（有 CSP `frame-ancestors` 就不報）／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短；CSP 品質（參考 Google CSP Evaluator：`unsafe-inline`〔有 nonce／hash 不報〕、`unsafe-eval`、過寬來源、JSONP 跳板主機、`object-src`、`base-uri`、只有 Report-Only）；跨網域 `<script>` 缺 Subresource Integrity | info–medium |
+| `headers` | 缺少 CSP／X-Frame-Options（有 CSP `frame-ancestors` 就不報）／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短；HSTS 細項（`headers.hsts.no_subdomains` low：沒有 `includeSubDomains`；`headers.hsts.not_preload_ready` info：不符 preload 條件）；`headers.cors.permissive` medium（`Access-Control-Allow-Origin` 為 `*` 或 `null` 且 `Allow-Credentials: true`，只看既有回應、不送 Origin 探測，所以抓不到「反射任意 Origin」）；`headers.coop.missing`／`headers.corp.missing` info；`headers.xss_protection.legacy` info（值不是 `0` 才報）；CSP 品質（參考 Google CSP Evaluator：`unsafe-inline`〔有 nonce／hash 不報〕、`unsafe-eval`、過寬來源、JSONP 跳板主機、`object-src`、`base-uri`、只有 Report-Only）；跨網域 `<script>` 缺 Subresource Integrity | info–medium |
 | `cookies` | 工作階段 cookie 缺少 Secure／HttpOnly／SameSite | medium–high |
-| `tls` | 憑證過期／即將過期、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding） | high–critical |
+| `tls` | 憑證過期／即將過期（≤7 天 critical、≤14 天 high、≤30 天 medium）、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding）；`tls.cert.sha1_signature` high（伺服器憑證以 SHA-1／MD5 簽章，從 DER 讀簽章 OID） | high–critical |
 | `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報）、SPF `+all`／沒有 all／多筆 SPF、DMARC `p=none`；有 MX 但沒有 MTA-STS（`_mta-sts` TXT，RFC 8461）或 TLS-RPT（`_smtp._tls` TXT，RFC 8460）；CAA（沿父網域往上查，RFC 8659） | info–high |
 | `fingerprint` | `Server`／`X-Powered-By` 等版本揭露、舊版 jQuery（CVE-2020-11022／11023） | info–high |
-| `redirect` | HTTPS 降級至 HTTP、過長的重新導向鏈 | info–high |
+| `redirect` | HTTPS 降級至 HTTP、過長的重新導向鏈；`redirect.http_not_upgraded` low（同 host 的 `http://` 沒有以 301／302／307／308 轉到 https）；`redirect.http_served_in_clear` medium（`http://` 直接回 2xx 明文） | info–high |
 | `exposure` | 固定路徑回 200 且非 HTML（active_light 限定） | high |
 
 每筆 finding 的格式仿 OCSF：`rule`、`key`（去重用）、`severity`、`title`、`detail`、`recommendation`、
 `location`、`evidence`、`cwe`、`refs`、`tags`。分數從 100 扣分（info 0／low 2／medium 6／high 14／critical 30），
 grade A–F，並回傳最高嚴重度 `riskLevel`。
+
+## 每次掃描的請求數
+
+被動掃描對目標網站送出的請求（不含 DNS 查詢與 TLS handshake）：
+
+| 請求 | 數量 | 備註 |
+| --- | --- | --- |
+| 首頁 GET（最多跟 2 跳轉址） | 1–3 | 既有 |
+| `http://` 升級探測 | **1** | 目標是 https 且為預設埠時才送；GET、`redirect: manual`（不跟轉址）、`strictPrivate` 守衛、逾時 3 秒、不帶登入標頭；連不上或回 5xx 只在報告 `warnings` 記 `HTTP_UPGRADE_PROBE_FAILED`，不產生 finding；`categories.redirect` 關閉時不送 |
+| 同網域爬蟲 | 0（預設）；開啟時最多 `maxPages` | 見下節 |
+| 敏感路徑 HEAD 探測 | 0（passive）；active_light 最多 6 | 見上文 |
+
+TLS 另有數個只做 handshake 的探測（不是 HTTP 請求）。
 
 ## 同網域爬蟲（選填）
 
