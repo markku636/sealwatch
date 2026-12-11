@@ -112,3 +112,35 @@ export async function seedReadmeWorkspace(identity: Identity, scope: Scope): Pro
   for (const page of pages) await data(await request('/api/v1/status-pages', 'POST', identity, scope, { ...page, published: true }))
   return { http, wsa, monitors }
 }
+
+/** README 第二批截圖：分組樹、第二個環境、環境變數與加密密鑰、API key、平台管理員（看 worker 節點頁）。值一律是示範值。 */
+export async function seedReadmeOrganization(identity: Identity, scope: Scope, fixtures: ReadmeFixtures): Promise<void> {
+  const group = async (name: string, parentId: number | null = null): Promise<number> =>
+    (await data(await request('/api/v1/groups', 'POST', identity, scope, { name, parentId }))).data.id as number
+  const storefront = await group('Storefront'), checkout = await group('Checkout', storefront)
+  const platform = await group('Platform'), security = await group('Security')
+  const [http, marketing, publicApi, docs, login, grpc, postgres, mx, prices, wsa] = fixtures.monitors
+  const move = async (groupId: number, monitorIds: Array<number | undefined>): Promise<void> => {
+    await data(await request('/api/v1/groups/move', 'POST', identity, scope, { monitorIds: monitorIds.filter(Boolean), groupId }))
+  }
+  await move(checkout, [http, login])
+  await move(storefront, [marketing, docs, prices])
+  await move(platform, [publicApi, grpc, postgres, mx])
+  await move(security, [wsa])
+
+  const environments = `/api/v1/workspaces/${scope.workspaceId}/environments`
+  await data(await request(`${environments}/${scope.environmentId}`, 'PUT', identity, scope, {
+    name: 'production',
+    variables: { baseUrl: 'https://shop.example.com', apiVersion: 'v1', region: 'ap-east-1' },
+    secrets: { apiToken: 'demo-token-not-real', dbPassword: 'demo-password-not-real' },
+  }))
+  const staging = (await data(await request(environments, 'POST', identity, scope, { name: 'staging' }))).data.id as number
+  await data(await request(`${environments}/${staging}`, 'PUT', identity, scope, {
+    variables: { baseUrl: 'https://staging.shop.example.com', apiVersion: 'v1', region: 'ap-east-1' },
+    secrets: { apiToken: 'demo-staging-token-not-real' },
+  }))
+  await data(await request('/api/v1/api-keys', 'POST', identity, scope, { name: 'CI pipeline', scope: 'write' }))
+  await data(await request('/api/v1/api-keys', 'POST', identity, scope, { name: 'Grafana dashboard', scope: 'read', environmentId: scope.environmentId }))
+  await data(await request('/api/v1/api-keys', 'POST', identity, scope, { name: 'Claude Code (MCP)', scope: 'read' }))
+  await prisma.user.update({ where: { id: identity.id }, data: { platformAdmin: true } })
+}

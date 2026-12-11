@@ -4,8 +4,23 @@ import http from 'node:http'
 import { mkdirSync } from 'node:fs'
 import { chromium, type Browser, type Page } from 'playwright'
 import { base, workspace, cleanup, request, data, prisma, type Identity, type Scope } from './helpers/http'
-import { demoUser, seedReadmeWorkspace } from './helpers/readme-fixtures'
+import { demoUser, seedReadmeOrganization, seedReadmeWorkspace } from './helpers/readme-fixtures'
 import { MOCK_REPORT } from './helpers/security-scan-shots'
+
+/** 網站比較用的固定報告：example.com 是自家站（較差），example.org 是比較對象 */
+function compareReport(target: string, isAudit: boolean): Record<string, unknown> {
+  const mine = target.includes('example.com')
+  if (!isAudit) return { ok: true, data: { url: target, score: mine ? 68 : 94, grade: mine ? 'C' : 'A', riskLevel: mine ? 'high' : 'low', warnings: [],
+    findings: mine ? [{ category: 'cookies', severity: 'high' }, { category: 'headers', severity: 'medium' }, { category: 'dns', severity: 'low' }] : [{ category: 'headers', severity: 'low' }],
+    fingerprint: { status: 200, title: null, server: mine ? 'nginx/1.24.0' : 'cloudflare', technologies: mine ? ['nginx', 'Nuxt'] : ['Next.js', 'React'], finalUrl: target, redirects: mine ? 1 : 0 } } }
+  return { ok: true, data: { url: target, finalUrl: target, checkedAt: new Date().toISOString(), durationMs: mine ? 1240 : 610, score: mine ? 78 : 93, grade: mine ? 'C' : 'A', redirectChain: mine ? ['http://www.example.com/'] : [],
+    checks: [{ id: 'tls', label: 'TLS certificate', status: 'pass', summary: 'valid' }, { id: 'headers', label: 'Security headers', status: mine ? 'warn' : 'pass', summary: mine ? '3/6' : '6/6' }],
+    seo: { titleLength: mine ? 14 : 52, descriptionLength: mine ? null : 128, canonical: mine ? null : target, openGraph: { title: true, description: !mine, image: !mine }, twitterCard: null,
+      jsonLdTypes: mine ? [] : ['Organization'], h1Count: 1, hreflangCount: 0, imagesMissingAlt: mine ? 4 : 0, imageCount: 9, robots: { noindex: false, nofollow: false } },
+    insights: { categories: { performance: { score: mine ? 61 : 90 }, seo: { score: mine ? 76 : 92 }, security: { score: mine ? 70 : 95 }, bestPractices: { score: 95 } }, issues: [] },
+    composition: { htmlBytes: mine ? 48_000 : 22_000, scripts: mine ? 12 : 5, inlineScripts: 2, stylesheets: 3, images: 9, iframes: 0, fonts: 2, renderBlocking: mine ? 3 : 0,
+      thirdPartyHosts: mine ? ['www.googletagmanager.com', 'connect.facebook.net', 'static.hotjar.com'] : ['cdn.example-cdn.net'] } } }
+}
 
 // 重新產生 README 的截圖（docs/screenshots/*.png）：1280 寬、亮色、英文介面、示範資料。
 // 預設略過；要更新截圖時：
@@ -97,7 +112,9 @@ async function brunoSuite(identity: Identity, scope: Scope): Promise<{ monitorId
 test('README screenshots', { skip: !enabled && 'set README_SCREENSHOTS=1 to regenerate docs/screenshots', timeout: 300000 }, async () => {
   mkdirSync(OUT, { recursive: true })
   let identity: Identity | undefined, scope: Scope | undefined, suite: Awaited<ReturnType<typeof brunoSuite>> | undefined
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+  // 瀏覽器介面語言固定英文：日期欄位的「年/月/日」提示跟著主機語系走，不看 context 的 locale
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=en-US'],
+    env: { ...process.env, LANG: 'en_US.UTF-8', LANGUAGE: 'en_US' } })
   const errors: string[] = []
   try {
     identity = await demoUser()
@@ -165,6 +182,71 @@ test('README screenshots', { skip: !enabled && 'set README_SCREENSHOTS=1 to rege
     page = await open(browser, identity, scope, '/api-docs', errors)
     await page.locator('#swagger-ui .opblock').first().waitFor({ timeout: 30000 })
     await shot(page, 'api-docs', 1000)
+    await page.context().close()
+
+    // 第二批：分組、環境變數與金鑰、MCP、worker 節點、網站比較
+    await seedReadmeOrganization(identity, scope, ids)
+
+    page = await open(browser, identity, scope, '/monitors/groups', errors)
+    await page.getByRole('button', { name: 'Expand Storefront' }).click()
+    await page.getByRole('button', { name: 'Expand Checkout' }).click()
+    await page.getByText('Checkout API').first().waitFor()
+    await shot(page, 'monitor-groups', 1000)
+    await page.context().close()
+
+    page = await open(browser, identity, scope, '/settings/secrets', errors)
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(input => input.value === 'baseUrl'))
+    await shot(page, 'environment-variables', 1300)
+    await page.getByRole('button', { name: 'API keys' }).first().click()
+    await page.getByText('Grafana dashboard').first().waitFor()
+    await shot(page, 'api-keys', 1300)
+    await page.context().close()
+
+    page = await open(browser, identity, scope, '/settings/mcp', errors)
+    await page.locator('code', { hasText: 'monitor_overview' }).first().waitFor()
+    await shot(page, 'mcp-settings', 1300)
+    await page.context().close()
+
+    // 節點頁：harness 只有一個 all-in-one 行程，改回一份示範叢集拓撲（2 個 API、4 個 worker，其中 1 個正在排空）
+    page = await open(browser, identity, scope, '/settings/nodes', errors)
+    await page.route('**/api/v1/nodes/runtime', async route => {
+      const real = await (await route.fetch()).json()
+      const at = (ms: number) => new Date(Date.now() - ms).toISOString()
+      const pod = (instanceId: string, role: string, node: string, inflight: number, completed: number, state = 'running') => ({
+        instanceId, role, state, draining: state === 'draining', host: instanceId, node, release: 'sealwatch-1.8.0', startedAt: at(6 * 3600_000), lastSeen: at(2000),
+        inflight: role === 'api' ? 0 : inflight, concurrency: role === 'api' ? 0 : 32, effectiveConcurrency: role === 'api' || state !== 'running' ? 0 : 32,
+        completed, failures: Math.round(completed / 400), leaseLost: 0, maxLagMs: 800, metrics: {} })
+      const instances = [
+        pod('sealwatch-api-7d9f8-2xk4p', 'api', 'node-a', 0, 0), pod('sealwatch-api-7d9f8-q8zr1', 'api', 'node-b', 0, 0),
+        pod('sealwatch-worker-5c6b4-h2m9d', 'worker', 'node-a', 27, 18420), pod('sealwatch-worker-5c6b4-n7v3k', 'worker', 'node-b', 24, 17985),
+        pod('sealwatch-worker-5c6b4-t4w8s', 'worker', 'node-c', 22, 9312), pod('sealwatch-worker-5c6b4-x1p6f', 'worker', 'node-c', 3, 15770, 'draining'),
+      ]
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...real, data: { ...real.data, role: 'api', instances,
+        summary: { api: 2, workers: 3, slots: 96, inflight: 73, stopped: 1, nodes: 3 }, queue: { scheduled: 1240, due: 18, oldestDueMs: 1400 }, outbox: { pending: 2, dead: 0 } } }) })
+    })
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByText('sealwatch-worker-5c6b4-h2m9d').first().waitFor()
+    await shot(page, 'worker-nodes', 1100)
+    await page.context().close()
+
+    // 網站比較：健檢與掃描 API 攔下來回固定報告；30 天可用率來自示範資料裡已在監控的 www.example.com
+    page = await open(browser, identity, scope, '/site-audit', errors)
+    await page.route(url => ['/api/v1/site-audit', '/api/v1/security-scan'].includes(url.pathname), route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      const target = String(JSON.parse(route.request().postData() || '{}').url || '')
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(compareReport(target, route.request().url().endsWith('/site-audit'))) })
+    })
+    const compare = page.getByTestId('site-compare')
+    await compare.waitFor()
+    await page.waitForTimeout(500) // 等 hydration，避免填值事件在 Vue 接手前遺失
+    await compare.getByRole('textbox', { name: /site 1/i }).fill('https://www.example.com/')
+    await compare.getByRole('textbox', { name: /site 2/i }).fill('https://www.example.org/')
+    await page.getByTestId('site-compare-run').click()
+    await page.getByTestId('site-compare-table').waitFor()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(400)
+    const box = (await compare.boundingBox())!
+    await page.screenshot({ path: `${OUT}/site-compare.png`, fullPage: true, clip: { x: box.x - 16, y: box.y - 16, width: box.width + 32, height: Math.min(1400, box.height + 32) } })
     await page.context().close()
 
     assert.deepEqual(errors, [])
