@@ -236,6 +236,23 @@ export interface MonitorFormSectionProps {
 export interface MonitorFormSectionApi {
   validate(): string | null
   serialize(data: Record<string, unknown>): void
+  /** 選用：送出前要先把區塊內的編輯序列化回 form（Bruno UI 模式 → .bru）；失敗要 throw */
+  sync?(): Promise<void>
+  /** 選用：「環境變數」對話框插入 token（Bruno 編輯器最後聚焦的欄位）；區塊沒有就回到 URL 欄 */
+  insertVariable?(token: string): void
+}
+
+/** 外殼 provide、區塊 inject 的共用內容（試跑結果、環境 ID、既有監控資料） */
+export const MONITOR_FORM_CONTEXT_KEY = 'monitorFormContext'
+export interface MonitorFormContext {
+  /** 編輯時的既有監控（新增時是 undefined）；只用來還原區塊自己的狀態，不要改它 */
+  initialData?: any
+  environmentId?: number
+  trialLoading: boolean
+  trialError: string
+  trialResult: any
+  /** 觸發外殼的「試跑」（handleSubmit(true)） */
+  runTrial(): void
 }
 
 /** 數字欄位：四捨五入後夾在 [min, max]，不是數字就用 fallback */
