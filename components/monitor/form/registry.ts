@@ -23,6 +23,7 @@ import SiteAuditSection from './types/SiteAuditSection.vue'
 import SiteCompareSection from './types/SiteCompareSection.vue'
 import VisualDiffSection from './types/VisualDiffSection.vue'
 import WebsiteSecurityAuditSection from './types/WebsiteSecurityAuditSection.vue'
+import BrunoSuiteSection from './types/BrunoSuiteSection.vue'
 
 // 值型別刻意用 object：Vue 的 Component 型別在這裡會讓 vue-tsc 推導過深（TS2589）
 export const MONITOR_FORM_SECTIONS: Readonly<Record<string, object>> = {
@@ -58,6 +59,8 @@ export const MONITOR_FORM_SECTIONS: Readonly<Record<string, object>> = {
   redis: DatabaseSection,
   // 已合併的舊型別：DB 若還有（正常會在啟動時轉成 WSA），編輯時整份 body 就是健檢設定
   'site-audit': SiteAuditSection,
+  // Bruno 測試套件（多步）：選既有 collection＋排序＋失敗策略（計劃書 20261212-0010）
+  'bruno-suite': BrunoSuiteSection,
 }
 
 /** 這個型別有沒有抽出去的區塊元件；沒有就回 null（外殼照舊畫） */

@@ -154,3 +154,15 @@ test('型別特性：與拆分前 MonitorForm.vue 寫死的集合完全一致', 
     assert.equal(traits.noLatencyAnomaly !== true, !['website-security-audit', 'site-audit', 'security-scan', 'site-compare', 'push', 'composite'].includes(type), `${type}.latencyAnomaly`)
   }
 })
+
+// 計劃書 20261212-0010 P1：Bruno 測試套件（多步）是 HTTP 分組裡緊接 bruno 的一項，預設 15 分鐘，可用 ?type= 深連結
+test('登錄表：bruno-suite 緊接 bruno、預設 900 秒、名稱有翻譯、?type=bruno-suite 可直接開', () => {
+  const http = MONITOR_FORM_TYPES.filter(entry => entry.group === 'http').map(entry => entry.id)
+  assert.equal(http[http.indexOf('bruno') + 1], 'bruno-suite')
+  assert.equal(defaultIntervalForType('bruno-suite'), 900)
+  const entry = MONITOR_FORM_TYPES.find(item => item.id === 'bruno-suite')!
+  assert.equal(en[entry.labelKey!], 'Bruno suite (multi-step)')
+  assert.equal(zh[entry.labelKey!], 'Bruno 測試套件（多步）')
+  assert.deepEqual(resolveCreateTypeQuery('bruno-suite'), { type: 'bruno-suite' })
+  assert.match(readFileSync('components/monitor/form/registry.ts', 'utf8'), /'bruno-suite': BrunoSuiteSection/)
+})

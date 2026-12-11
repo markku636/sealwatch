@@ -3,6 +3,8 @@ import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/websi
 import { assertWebSocketInput } from '../../../services/monitor/checkers/websocket-checker'
 import { grpcHealthTarget } from '../../../services/monitor/checkers/grpc-health-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
+import { assertBrunoSuiteConfig, assertBrunoSuiteInterval, syncBrunoSuiteLinks } from '../../../utils/bruno-suite-input'
+import { BRUNO_SUITE_TYPE, buildBrunoSuiteBody } from '../../../../shared/bruno-suite-monitor'
 // server/api/v1/monitors/[id].put.ts
 import { Prisma } from '@prisma/client'
 import { hydrateMonitor, monitorEditorDTO, monitorSecretUpdate } from '../../../utils/monitor-secrets'
@@ -88,6 +90,16 @@ export default defineEventHandler(async (event) => {
       const body = Object.hasOwn(monitorData, 'body') ? monitorData.body : hydrateMonitor(current).body
       await assertCompositeConfig(tx, body, session.workspaceId, id)
     }
+    // bruno-suite：型別、設定或間隔有變就重新檢查並同步掛載；型別改掉就全部解除掛載（collection 回到未掛載，不刪）
+    const brunoScope = { workspaceId: session.workspaceId, environmentId: session.environmentId }
+    if ((monitorData.type ?? current.type) === BRUNO_SUITE_TYPE) {
+      if (['type', 'interval'].some(key => Object.hasOwn(monitorData, key))) assertBrunoSuiteInterval(monitorData.interval ?? current.interval)
+      if (['type', 'body'].some(key => Object.hasOwn(monitorData, key))) {
+        const config = await assertBrunoSuiteConfig(tx, Object.hasOwn(monitorData, 'body') ? monitorData.body : hydrateMonitor(current).body, brunoScope, id)
+        monitorData.body = buildBrunoSuiteBody(config)
+        await syncBrunoSuiteLinks(tx, id, config.suiteIds, brunoScope)
+      }
+    } else if (current.type === BRUNO_SUITE_TYPE) await syncBrunoSuiteLinks(tx, id, [], brunoScope)
     if (tags) {
       const ids = await assertWorkspaceIds(tx, 'tag', tags, session.workspaceId)
       await tx.monitorTag.deleteMany({ where: { monitorId: id } })

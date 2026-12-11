@@ -10,7 +10,8 @@ export async function pollBrunoTestSchedules(now = new Date()) {
   polling = true
   try {
     const due = await prisma.brunoTestSuite.findMany({
-      where: { scheduleIntervalSec: { gt: 0 }, OR: [{ nextRunAt: null }, { nextRunAt: { lte: now } }] },
+      // 已掛到 bruno-suite 監控的 collection 由 worker 排程，舊排程器不再撈（計劃書 20261212-0010 §2.4）
+      where: { monitorId: null, scheduleIntervalSec: { gt: 0 }, OR: [{ nextRunAt: null }, { nextRunAt: { lte: now } }] },
       orderBy: { nextRunAt: 'asc' },
       take: 50,
     })
@@ -18,7 +19,7 @@ export async function pollBrunoTestSchedules(now = new Date()) {
       try {
         await withTestRunCapacity(suite.createdBy, () => runBrunoTestSuite({
           workspaceId: suite.workspaceId, environmentId: suite.environmentId, user: { id: suite.createdBy },
-        }, suite.id))
+        }, suite.id, { trigger: 'schedule' }))
       } catch {
         // Another pod may be running it, or capacity is full: skip this tick and retry next time.
       }

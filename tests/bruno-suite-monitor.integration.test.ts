@@ -1,0 +1,169 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { prisma, request, data, user, workspace, cleanup, type Identity, type Scope } from './helpers/http'
+
+// 計劃書 docs/plans/20261212-0010-bruno-suite-as-monitor.md P1：bruno-suite 監控掛多個既有 collection，
+// worker 排程執行、一次檢查一筆心跳、每個 collection 一筆報告（monitor_run_id 對回心跳）。
+
+let owner: Identity, viewer: Identity, scope: Scope, other: Scope
+let origin = ''
+let flakyFails = false
+const notified: any[] = []
+
+const bru = (name: string, seq: number, method: string, path: string, extra = '') =>
+  `meta {\n  name: ${name}\n  type: http\n  seq: ${seq}\n}\n\n${method} {\n  url: ${origin}${path}\n  body: none\n  auth: none\n}\n${extra}`
+const manifest = (collectionId: string, name: string, files: Array<{ path: string; content: string }>) => ({
+  collectionId, name,
+  files: [{ path: 'bruno.json', content: JSON.stringify({ name, version: '1', type: 'collection' }) }, ...files],
+})
+
+async function createSuite(body: ReturnType<typeof manifest>): Promise<number> {
+  const preview = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))
+  assert.equal(preview.ok, true, JSON.stringify(preview.issues))
+  return (await data(await request('/api/v1/bruno/tests', 'POST', owner, scope, { ...body, digest: preview.digest }))).data.id
+}
+
+async function heartbeats(monitorId: number, count: number, timeoutMs = 45000): Promise<any[]> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const rows = await prisma.heartbeat.findMany({ where: { monitorId }, orderBy: { id: 'asc' } })
+    if (rows.length >= count) return rows
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${count} heartbeat(s) on monitor ${monitorId}; have ${rows.length}`)
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
+}
+
+before(async () => {
+  const fixture = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json')
+    if (req.url === '/login') return res.end(JSON.stringify({ token: 'fixture-token' }))
+    if (req.url === '/list') return res.end(JSON.stringify({ ok: true }))
+    if (req.url === '/orders') {
+      res.statusCode = flakyFails ? 500 : 200
+      return res.end(JSON.stringify({ ok: !flakyFails }))
+    }
+    if (req.url?.startsWith('/notify')) {
+      let raw = ''
+      req.on('data', chunk => { raw += chunk })
+      req.on('end', () => { notified.push(raw); res.end('{}') })
+      return
+    }
+    res.statusCode = 404
+    res.end('{}')
+  })
+  await new Promise<void>(resolve => fixture.listen(0, '127.0.0.1', resolve))
+  origin = `http://127.0.0.1:${(fixture.address() as any).port}`
+  ;(globalThis as any).__brunoSuiteFixture = fixture
+  owner = await user('bruno-suite-owner')
+  viewer = await user('bruno-suite-viewer')
+  scope = await workspace(owner, 'Bruno suite monitor')
+  other = await workspace(owner, 'Bruno suite monitor other')
+  await data(await request(`/api/v1/workspaces/${scope.workspaceId}/members`, 'POST', owner, scope, { username: viewer.username, role: 'viewer' }))
+})
+after(async () => {
+  await cleanup([owner, viewer], [scope, other])
+  await new Promise<void>(resolve => (globalThis as any).__brunoSuiteFixture.close(() => resolve()))
+})
+
+test('bruno-suite monitor runs attached collections in order, reports per collection and alerts on failure', { timeout: 180000 }, async () => {
+  const login = await createSuite(manifest('suite-monitor', 'Login flow', [
+    { path: 'login.bru', content: bru('Login', 1, 'post', '/login', '\nassert {\n  res.status: eq 200\n}\n') },
+    { path: 'list.bru', content: bru('List', 2, 'get', '/list', '\nassert {\n  res.body.ok: eq true\n}\n') },
+  ]))
+  const checkout = await createSuite(manifest('suite-monitor', 'Checkout', [
+    { path: 'order.bru', content: bru('Create order', 1, 'post', '/orders', '\nassert {\n  res.status: eq 200\n}\n') },
+  ]))
+  const spare = await createSuite(manifest('suite-monitor', 'Spare', [{ path: 'list.bru', content: bru('List', 1, 'get', '/list') }]))
+  const channel = (await data(await request('/api/v1/notifications', 'POST', owner, scope, { name: 'Suite channel', type: 'webhook', active: true, config: { url: `${origin}/notify` } }))).data.id
+  const body = (suiteIds: number[], onFailure = 'continue') => JSON.stringify({ version: 1, suiteIds, onFailure })
+
+  // 權限、間隔下限、設定驗證
+  assert.equal((await request('/api/v1/monitors', 'POST', viewer, scope, { name: 'Nope', type: 'bruno-suite', body: body([login]) })).status, 403)
+  assert.equal((await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Too often', type: 'bruno-suite', interval: 60, body: body([login]) })).status, 400)
+  assert.equal((await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Empty', type: 'bruno-suite', body: body([]) })).status, 400)
+  assert.equal((await request('/api/v1/monitors', 'POST', owner, other, { name: 'Foreign', type: 'bruno-suite', body: body([login]) })).status, 400, '別的 workspace 的 collection 不能掛')
+
+  const created = await data(await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Suite monitor', type: 'bruno-suite', active: true, body: body([login, checkout]), notifications: [channel] }))
+  const monitorId = created.data.id
+  assert.equal(created.data.interval, 900, '沒給間隔用此型別預設 900 秒')
+  assert.equal(created.data.timeout, 110)
+  const linked = await prisma.brunoTestSuite.findMany({ where: { monitorId }, orderBy: { position: 'asc' }, select: { id: true, position: true } })
+  assert.deepEqual(linked, [{ id: login, position: 0 }, { id: checkout, position: 1 }])
+  // 同一個 collection 不能掛到第二個監控
+  assert.equal((await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Second', type: 'bruno-suite', body: body([login]) })).status, 400)
+  // 編輯頁拿得到 body（只有 id，沒有 secrets）
+  const editor = await data(await request(`/api/v1/monitors/${monitorId}`, 'GET', owner, scope))
+  assert.deepEqual(JSON.parse(editor.data.body).suiteIds, [login, checkout])
+  // 已掛載的 collection：未掛載清單看不到、舊排程拒絕
+  const unattached = await data(await request('/api/v1/bruno/tests?unattached=1', 'GET', owner, scope))
+  assert.deepEqual(unattached.data.map((row: any) => row.id), [spare])
+  const all = await data(await request('/api/v1/bruno/tests', 'GET', viewer, scope))
+  assert.equal(all.data.find((row: any) => row.id === login).monitorId, monitorId)
+  assert.equal((await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 409)
+  await data(await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { scheduleIntervalSec: 0, failFast: true }))
+
+  // 第一次檢查：全部通過＝UP，一筆心跳、兩筆 run 對回這次心跳（新建時排程可能已經領走 → 409 也行）
+  assert.ok([200, 409].includes((await request(`/api/v1/monitors/${monitorId}/check-now`, 'POST', owner, scope)).status))
+  const [first] = await heartbeats(monitorId, 1)
+  assert.equal(first.status, 1, first.msg)
+  assert.ok(first.ping > 0)
+  assert.equal(first.checkCode, 'SUITE_PASSED')
+  assert.match(first.msg, /^2\/2 collections passed · 3 steps · /)
+  const runs = await prisma.brunoTestRun.findMany({ where: { monitorId }, orderBy: { id: 'asc' } })
+  assert.deepEqual(runs.map(run => [run.suiteId, run.status, run.trigger, run.monitorRunId]), [
+    [login, 'pass', 'monitor', first.runId], [checkout, 'pass', 'monitor', first.runId],
+  ])
+  assert.equal(await prisma.brunoTestStep.count({ where: { runId: { in: runs.map(run => run.id) } } }), 3)
+
+  // 第二個 collection 失敗 → DOWN＋通知（含 collection 與步驟名稱）
+  flakyFails = true
+  await data(await request(`/api/v1/monitors/${monitorId}/check-now`, 'POST', owner, scope))
+  const second = (await heartbeats(monitorId, 2))[1]
+  assert.equal(second.status, 0)
+  assert.equal(second.checkCode, 'SUITE_FAILED')
+  assert.match(second.msg, /1\/2 collections failed · Checkout: step 1 "Create order" HTTP 500/)
+  const outbox = await prisma.notificationOutbox.findFirst({ where: { monitorId, eventType: 'status', runId: second.runId } })
+  assert.ok(outbox, 'DOWN 寫進通知 outbox')
+  assert.match(String((outbox!.payload as any).detail), /Checkout: step 1 "Create order"/)
+  assert.ok(!JSON.stringify(outbox!.payload).includes('fixture-token'))
+  flakyFails = false
+
+  // 編輯：移除一個 collection → 回到未掛載（不刪）；間隔不能改成 60
+  assert.equal((await request(`/api/v1/monitors/${monitorId}`, 'PUT', owner, scope, { interval: 60 })).status, 400)
+  await data(await request(`/api/v1/monitors/${monitorId}`, 'PUT', owner, scope, { body: body([checkout], 'stop') }))
+  assert.equal((await prisma.brunoTestSuite.findUniqueOrThrow({ where: { id: login } })).monitorId, null)
+  assert.equal((await prisma.brunoTestSuite.findUniqueOrThrow({ where: { id: checkout } })).position, 0)
+
+  // 複製：不帶 collection、暫停
+  const copy = await data(await request(`/api/v1/monitors/${monitorId}/clone`, 'POST', owner, scope))
+  assert.equal(copy.data.active, false)
+  const copyEditor = await data(await request(`/api/v1/monitors/${copy.data.id}`, 'GET', owner, scope))
+  assert.deepEqual(JSON.parse(copyEditor.data.body), { version: 1, suiteIds: [], onFailure: 'stop' })
+  assert.equal(await prisma.brunoTestSuite.count({ where: { monitorId: copy.data.id } }), 0)
+
+  // 暫停後「立即檢查」走一次性試跑：跑完、留報告（monitor_run_id 為 NULL）、不寫心跳
+  await data(await request(`/api/v1/monitors/${monitorId}/pause`, 'POST', owner, scope))
+  // 改設定會重排下一次檢查，暫停前可能又跑了一次；以暫停後的數量為準
+  const beatsBeforeTrial = await prisma.heartbeat.count({ where: { monitorId } })
+  const trial = await data(await request(`/api/v1/monitors/${monitorId}/check-now`, 'POST', owner, scope))
+  assert.equal(trial.data.status, 1, JSON.stringify(trial.data))
+  const trialRun = await prisma.brunoTestRun.findFirstOrThrow({ where: { monitorId, suiteId: checkout }, orderBy: { id: 'desc' } })
+  assert.equal(trialRun.monitorRunId, null)
+  assert.equal(trialRun.trigger, 'monitor')
+  assert.equal(await prisma.heartbeat.count({ where: { monitorId } }), beatsBeforeTrial)
+
+  // 型別改掉 → 全部解除掛載
+  const swap = await data(await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Swap', type: 'bruno-suite', active: false, body: body([spare]) }))
+  await data(await request(`/api/v1/monitors/${swap.data.id}`, 'PUT', owner, scope, { type: 'push' }))
+  assert.equal((await prisma.brunoTestSuite.findUniqueOrThrow({ where: { id: spare } })).monitorId, null)
+
+  // 刪監控 → 掛在底下的 collection 與報告一起刪；已解除掛載的不受影響
+  const checkoutRuns = await prisma.brunoTestRun.count({ where: { suiteId: checkout } })
+  assert.ok(checkoutRuns >= 2)
+  await data(await request(`/api/v1/monitors/${monitorId}`, 'DELETE', owner, scope))
+  assert.equal(await prisma.brunoTestSuite.count({ where: { id: checkout } }), 0)
+  assert.equal(await prisma.brunoTestRun.count({ where: { suiteId: checkout } }), 0)
+  assert.equal(await prisma.brunoTestSuite.count({ where: { id: login } }), 1)
+  assert.ok(await prisma.brunoTestRun.count({ where: { suiteId: login } }) >= 1, '解除掛載的 collection 報告保留')
+})

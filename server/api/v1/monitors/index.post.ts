@@ -9,6 +9,8 @@ import { toWebsiteSecurityAudit } from '../../../services/monitor/checkers/websi
 import { assertWebSocketInput } from '../../../services/monitor/checkers/websocket-checker'
 import { grpcHealthTarget } from '../../../services/monitor/checkers/grpc-health-checker'
 import { assertCompositeConfig } from '../../../utils/composite-input'
+import { assertBrunoSuiteConfig, assertBrunoSuiteInterval, syncBrunoSuiteLinks } from '../../../utils/bruno-suite-input'
+import { BRUNO_SUITE_TYPE, DEFAULT_BRUNO_SUITE_INTERVAL, DEFAULT_BRUNO_SUITE_TIMEOUT, buildBrunoSuiteBody } from '../../../../shared/bruno-suite-monitor'
 
 export default defineEventHandler(async (event) => {
   const session = await requireRequestSession(event)
@@ -67,6 +69,13 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'gRPC monitors need a port and a service name without spaces (up to 200 characters)' })
   }
 
+  // bruno-suite：沒給就用此型別的預設（間隔 900 秒、整次預算 110 秒）；間隔下限 300 秒
+  if (data.type === BRUNO_SUITE_TYPE) {
+    if (!Object.hasOwn(body || {}, 'interval')) data.interval = DEFAULT_BRUNO_SUITE_INTERVAL
+    if (!Object.hasOwn(body || {}, 'timeout')) data.timeout = DEFAULT_BRUNO_SUITE_TIMEOUT
+    assertBrunoSuiteInterval(data.interval)
+  }
+
   // Generate push token for push monitors
   const pushToken = data.type === 'push' ? nanoid(32) : undefined
 
@@ -81,10 +90,13 @@ export default defineEventHandler(async (event) => {
     if (monitorData.dockerHost && /^\d+$/.test(monitorData.dockerHost)) await assertWorkspaceIds(tx, 'dockerHost', [Number(monitorData.dockerHost)], session.workspaceId)
     if (monitorData.parent) await assertWorkspaceIds(tx, 'monitor', [monitorData.parent], session.workspaceId)
     if (monitorData.type === 'composite') await assertCompositeConfig(tx, monitorData.body, session.workspaceId)
+    const brunoSuite = monitorData.type === BRUNO_SUITE_TYPE ? await assertBrunoSuiteConfig(tx, monitorData.body, session) : null
+    if (brunoSuite) monitorData.body = buildBrunoSuiteBody(brunoSuite)
     const id=await reserveMonitorId(tx)
     const input:any={...monitorData,...initialMonitorSchedule(id,monitorData.interval,await databaseNow(tx)),id,workspaceId:session.workspaceId,environmentId:session.environmentId,userId:session.user.id,pushToken}
     for(const key of ['assertions','acceptedStatuscodes','tlsExpiryDays']) if(input[key]===null)delete input[key]
     const monitor = await tx.monitor.create({data:monitorDbInput(input)})
+    if (brunoSuite) await syncBrunoSuiteLinks(tx, monitor.id, brunoSuite.suiteIds, session)
     if (tagIds.length) await tx.monitorTag.createMany({ data: tagIds.map(tagId => ({ monitorId: monitor.id, tagId })) })
     if (notificationIds.length) await tx.monitorNotification.createMany({ data: notificationIds.map(notificationId => ({ monitorId: monitor.id, notificationId, delayMinutes: Number(notificationDelays?.[String(notificationId)]) || 0 })) })
     return tx.monitor.findUniqueOrThrow({ where: { id: monitor.id }, include: { tags: { include: { tag: true } }, monitorNotifications: true } })

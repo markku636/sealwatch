@@ -3,8 +3,10 @@ import { suiteDTO } from '~/server/services/bruno/test-definition'
 
 export default defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'viewer')
+  // ?unattached=1：只列還沒掛到任何監控的 collection（bruno-suite 監控表單「加入既有 collection」用）
+  const unattached = ['1', 'true'].includes(String(getQuery(event).unattached ?? ''))
   const rows = await prisma.brunoTestSuite.findMany({
-    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId },
+    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId, ...(unattached ? { monitorId: null } : {}) },
     orderBy: { id: 'desc' },
     take: 200,
   })

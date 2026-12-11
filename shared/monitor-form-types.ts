@@ -46,6 +46,7 @@ export const MONITOR_FORM_TYPES: readonly MonitorFormTypeEntry[] = [
   { id: 'json-query', group: 'http', label: 'HTTP(s) - JSON Query', defaultInterval: MINUTE },
   { id: 'elk', group: 'http', label: 'ELK / Elasticsearch', defaultInterval: MINUTE },
   { id: 'bruno', group: 'http', labelKey: 'Bruno (.bru request)', defaultInterval: MINUTE },
+  { id: 'bruno-suite', group: 'http', labelKey: 'Bruno suite (multi-step)', defaultInterval: 15 * MINUTE },
   { id: 'browser-flow', group: 'http', labelKey: 'Browser flow (declarative steps)', defaultInterval: MINUTE },
   { id: 'visual-diff', group: 'http', labelKey: 'Layout (Visual Diff)', defaultInterval: MINUTE },
   // 網站與安全：只有一項

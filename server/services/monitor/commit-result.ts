@@ -6,6 +6,8 @@ import {readAlertDelayMinutes} from '../../utils/alert-delay'
 import {syncAutoIncident} from './auto-incident'
 function safeCode(code:unknown){return typeof code==='string'&&/^[A-Z0-9_]{1,64}$/.test(code)?code:'CHECK_COMPLETE'}
 function msgSafe(value:unknown){return String(value||'').replace(/https?:\/\/[^\s)）"'，,]+/gi,raw=>{try{const u=new URL(raw);return `${u.origin}${u.pathname}`}catch{return '[redacted-url]'}})}
+/** bruno-suite 的摘要（collection／步驟名稱＋計數，不含回應內容；shared/bruno-suite-monitor.ts 組）照存，其餘型別心跳只存固定訊息 */
+function suiteMsg(code:string,msg:unknown){return /^SUITE_/.test(code)&&typeof msg==='string'&&msg?msgSafe(msg).slice(0,240):undefined}
 function safeAssertions(input:any){
   if(!input||!Array.isArray(input.rules))return undefined
   return {passed:!!input.passed,...(input.error&&['INVALID_JSON','JSON_LIMIT'].includes(input.error)?{error:input.error}:{}),rules:input.rules.slice(0,21).map((row:any)=>({ruleId:String(row.ruleId||'').slice(0,100),source:String(row.source||'').slice(0,20),operator:String(row.operator||'').slice(0,30),passed:!!row.passed,reason:/^[a-z_]{1,64}$/.test(row.reason)?row.reason:'evaluated'}))}
@@ -29,7 +31,7 @@ export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult)
     if(changed&&[1,3].includes(result.status)){
       await tx.notificationOutbox.deleteMany({where:{monitorId:monitor.id,eventType:'status',completedAt:null,nextAttemptAt:{gt:now},payload:{path:['status'],equals:0}}})
     }
-    const heartbeat=await tx.heartbeat.create({data:{monitorId:monitor.id,runId:monitor.runId,scheduledFor:monitor.scheduledFor,configVersion:monitor.configVersion,coverageSeconds:Math.min(7200,Math.max(2,monitor.interval*2)),time:now,status:result.status,ping,msg:result.status===1?'Up':result.status===3?'Under maintenance':result.status===2?'Pending':'Check failed',checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,traceId:safeTraceId(result.traceId),timing:safeTiming(result.timing)??Prisma.DbNull,important:changed,duration:previous?Math.max(0,Math.floor((now.getTime()-previous.checkedAt.getTime())/1000)):0}})
+    const heartbeat=await tx.heartbeat.create({data:{monitorId:monitor.id,runId:monitor.runId,scheduledFor:monitor.scheduledFor,configVersion:monitor.configVersion,coverageSeconds:Math.min(7200,Math.max(2,monitor.interval*2)),time:now,status:result.status,ping,msg:suiteMsg(code,result.msg)??(result.status===1?'Up':result.status===3?'Under maintenance':result.status===2?'Pending':'Check failed'),checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,traceId:safeTraceId(result.traceId),timing:safeTiming(result.timing)??Prisma.DbNull,important:changed,duration:previous?Math.max(0,Math.floor((now.getTime()-previous.checkedAt.getTime())/1000)):0}})
     const state=await tx.monitorState.upsert({where:{monitorId:monitor.id},create:{monitorId:monitor.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,heartbeatId:heartbeat.id,runId:monitor.runId,traceId:heartbeat.traceId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:now},update:{heartbeatId:heartbeat.id,runId:monitor.runId,traceId:heartbeat.traceId,status:result.status,ping,checkCode:code,assertionResults:safeAssertions(result.assertionResults)??Prisma.DbNull,checkedAt:now,statusChangedAt:changed?now:previous.statusChangedAt,revision:{increment:1}}})
     if(changed)try{await syncAutoIncident(tx,monitor,result.status,now)}catch{/* 事件自動化失敗不影響判定 */}
     const tls=(result as any).tlsInfo
@@ -51,7 +53,7 @@ export async function commitMonitorResult(tx:any,monitor:any,result:CheckResult)
           const channelDelay=Number(channel.monitorNotifications?.[0]?.delayMinutes)||0
           const delayMinutes=result.status===0?(channelDelay>0?channelDelay:alertDelayMinutes):0
           const deliverAt=new Date(now.getTime()+delayMinutes*60_000)
-          return ({runId:monitor.runId,eventType:'status',notificationId:channel.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,monitorId:monitor.id,payload:{monitorId:monitor.id,name:monitor.name,status:result.status,ping,code,...(/^(AUDIT_|FLOW_)/.test(code)?{detail:String(msgSafe(result.msg)).slice(0,300)}:{}),time:now.toISOString()},nextAttemptAt:deliverAt})}),skipDuplicates:true})
+          return ({runId:monitor.runId,eventType:'status',notificationId:channel.id,workspaceId:monitor.workspaceId,environmentId:monitor.environmentId,monitorId:monitor.id,payload:{monitorId:monitor.id,name:monitor.name,status:result.status,ping,code,...(/^(AUDIT_|FLOW_|SUITE_)/.test(code)?{detail:String(msgSafe(result.msg)).slice(0,300)}:{}),time:now.toISOString()},nextAttemptAt:deliverAt})}),skipDuplicates:true})
       }
       if(tlsWarning&&channels.length){
         let days=monitor.tlsExpiryDays

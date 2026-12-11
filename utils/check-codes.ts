@@ -81,6 +81,11 @@ export const CHECK_CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   BASELINE_STALE: 'The baseline is out of date and needs review',
   // 組合
   COMPOSITE_RULE_FAILED: 'Combined monitors did not meet the rule',
+  // Bruno 測試套件（多步）
+  SUITE_PASSED: 'Every Bruno collection passed',
+  SUITE_FAILED: 'A Bruno collection failed',
+  SUITE_TIMEOUT: 'The check ran out of time before every collection finished',
+  SUITE_BUSY: 'A collection was already running; it will be checked again next interval',
 }
 
 export function describeCheckCode(code: string | null | undefined): string | null {

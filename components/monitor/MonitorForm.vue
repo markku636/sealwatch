@@ -559,7 +559,7 @@ const form = reactive({
   ignoreTls: props.initialData?.ignoreTls || false,
   upsideDown: props.initialData?.upsideDown || false,
   interval: Number(props.initialData?.interval) || defaultIntervalFor(presetType || props.initialData?.type || 'http'),
-  timeout: props.initialData?.timeout || 48,
+  timeout: props.initialData?.timeout || (presetType === 'bruno-suite' ? 110 : 48), // bruno-suite：整次檢查預算 110 秒
   responseTimeThreshold: props.initialData?.responseTimeThreshold || null,
   latencyAnomalyAlert: props.initialData?.latencyAnomalyAlert === true,
   retryInterval: props.initialData?.retryInterval || 60,
@@ -1005,6 +1005,7 @@ const handleSubmit = async (trial=false) => {
 // 一旦 interval 偏離預設（60 / 86400），視為使用者已選，不再自動覆蓋。
 watch(() => form.type, (next) => {
   if (form.interval === 60 || form.interval === 86400) form.interval = defaultIntervalFor(next)
+  if (next === 'bruno-suite' && form.timeout === 48) form.timeout = 110
 })
 </script>
 

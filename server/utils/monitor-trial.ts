@@ -6,7 +6,7 @@ let total=0
 /** Trials share the actual checker, but never write history or dispatch notifications.
  *  The optional checker argument exists only so unit tests can inject a recorder. */
 export async function trialMonitor(userId:number,monitor:any,checker:typeof checkMonitor=checkMonitor) {
-  if(!['http','keyword','json-query','bruno','browser-flow','website-security-audit','site-audit','security-scan','tcp','dns','websocket','grpc'].includes(monitor.type))throw createError({statusCode:400,message:'Trial does not support this monitor type'})
+  if(!['http','keyword','json-query','bruno','bruno-suite','browser-flow','website-security-audit','site-audit','security-scan','tcp','dns','websocket','grpc'].includes(monitor.type))throw createError({statusCode:400,message:'Trial does not support this monitor type'})
   const now=Date.now(),window=windows.get(userId)
   const current=window&&now-window.time<60000?window:{time:now,count:0}
   if(current.count>=10||active.has(userId)||total>=8)throw createError({statusCode:429,message:'Trial capacity reached; retry shortly'})
@@ -18,7 +18,7 @@ export async function trialMonitor(userId:number,monitor:any,checker:typeof chec
     const result=await checker({...monitor, includeTrialResponse:true},deadline)
     return {ok:true,data:{status:result.status,ping:result.ping,code:result.code||'CHECK_COMPLETE',
       msg:result.status===1?'Check passed':'Check failed',
-      ...(String(result.code||'').startsWith('FLOW')||String(result.code||'').startsWith('SCAN')?{detail:result.msg}:{}),
+      ...(/^(FLOW|SCAN|SUITE_)/.test(String(result.code||''))?{detail:result.msg}:{}),
       assertionResults:result.assertionResults,
       ...(result.flowSteps?{flowSteps:result.flowSteps}:{}),
       ...(result.response?{response:result.response}:{}),
