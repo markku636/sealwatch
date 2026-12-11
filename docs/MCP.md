@@ -65,6 +65,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 | `list_status_pages` | 狀態頁 slug／標題／發布狀態 | `query`、`limit`（≤50） |
 | `get_status_page` | 單一狀態頁設定＋收錄監控＋最近事件 | `slug` |
 | `list_security_findings` | 排程安全掃描的發現生命週期（首次／最後出現、次數、已解決／重新開啟、接受風險／誤報與到期），依嚴重度與存在天數排序 | `monitorId`、`state`（open／resolved／triaged／all）、`minSeverity`、`limit`（≤100） |
+| `get_security_overview` | 安全總覽（與 `/security` 頁同一份資料）：每個開了安全檢查的監控最新報告的等級、分數、風險、各嚴重度未處理數，加整體彙總 | `onlyAttention`（只回低於門檻／有未處理高風險／down）、`limit`（≤200） |
 | `get_latency_baseline` | 延遲對比平常：最近 1 小時中位數 vs 過去 7 天同時段（normal／elevated／insufficient）；`phases` 是請求時間分段（DNS／連線／TLS／TTFB／下載）24 小時中位數對照前 6 天，`changed` 指出變慢最多的一段 | `id` |
 | `investigate_monitor` | 調查證據包：最近心跳與檢查碼、TLS、健檢摘要、流程失敗證據、通知投遞，加上依規則推測的 `hints`（信心 high／medium／low；DNS、TLS、拒絕連線、逾時、HTTP 狀態、內容不符、改設定後開始失敗、同時失敗的其他監控、時好時壞、哪一段變慢、憑證快到期）。不含 secret | `id` |
 | `get_compare_trend` | 排程兩站比較（`site-compare`）的競品基準趨勢：各次兩站分數、A 領先次數、最新差距、B 超越 A 的時間點（只回解析出的分數，不回心跳原文） | `monitorId`、`limit`（≤200） |
@@ -79,6 +80,7 @@ curl -sS https://uptime.markkulab.net/api/v1/mcp \
 - 「這個服務變慢是 DNS、網路還是伺服器的問題？」→ `get_latency_baseline {id}` 看 `phases.changed`。
 - 「這個監控為什麼掛了？先查哪裡？」→ `investigate_monitor {id}` 看 `hints`（規則推測，不是確定結論）。
 - 「我們跟競品最近比起來怎樣？對手什麼時候超過我們？」→ `get_compare_trend {monitorId}`。
+- 「整體資安狀況如何？哪些站要先處理？」→ `get_security_overview {onlyAttention:true}`。
 - 「有哪些高風險還沒修？放多久了？」→ `list_security_findings {minSeverity:"high"}`（`daysOpen` 是首次出現到現在的天數）。
 - 「找名字含 esim 的所有東西」→ `search {query:"esim", kinds:["monitors","events","incidents","status_pages","notifications"], limitPerKind:10}`。
 - 「比較監控 1、2、4 最近 7 天的可用率」→ `uptime_batch {ids:[1,2,4], period:"7d"}`（先 `search_monitors` 查 ID）。

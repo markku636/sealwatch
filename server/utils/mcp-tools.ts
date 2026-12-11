@@ -17,6 +17,7 @@ import { compositeChildren } from './composite-children'
 import { schedulerQueue } from './scheduler-queue'
 import { triageActive } from '../services/security-scan/finding-lifecycle'
 import { parseCompareTrend } from '../../shared/compare-trend'
+import { securityOverview } from './security-overview'
 
 const boundedText = z.string().trim().max(200)
 const boundedLimit = (maximum: number, fallback: number) => z.number().int().min(1).max(maximum).default(fallback)
@@ -488,6 +489,20 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
         }).filter(item => (args.state === 'all' || item.state === args.state) && (rank[item.severity] ?? 0) >= rank[args.minSeverity]!)
           .sort((a, b) => (rank[b.severity] ?? 0) - (rank[a.severity] ?? 0) || b.daysOpen - a.daysOpen)
         return { ok: true, total: items.length, data: items.slice(0, args.limit) }
+      },
+    },
+    {
+      name: 'get_security_overview',
+      description: '安全總覽（與 /security 頁同一份資料）：每個有開安全檢查的監控最新一次報告的等級、分數、風險、各嚴重度未處理發現數與是否低於門檻，加上整體彙總（各等級數、未處理高風險、近 7 天新增）。問「整體資安狀況如何」「哪些站分數最低」時用；要看單筆發現改用 list_security_findings。',
+      schema: z.object({
+        onlyAttention: z.boolean().default(false).describe('只回分數低於門檻、有未處理高風險或狀態為 down 的監控'),
+        limit: boundedLimit(200, 50),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      run: async (args) => {
+        const overview = await securityOverview(scope)
+        const rows = args.onlyAttention ? overview.monitors.filter(row => row.status === 'down' || row.openHigh > 0 || (row.score !== null && row.score < row.minScore)) : overview.monitors
+        return { ok: true, totals: overview.totals, truncated: overview.truncated || rows.length > args.limit, total: rows.length, data: rows.slice(0, args.limit) }
       },
     },
     {

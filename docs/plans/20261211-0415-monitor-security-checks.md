@@ -357,7 +357,9 @@ iterate/uptime-security-20261211 ──(ff / merge)──▶ iterate/uptime-2026
 
 最終：unit 672/672、typecheck ✅。行為變化（要讓使用者知道）：預設門檻下憑證剩 22–30 天不再扣分、「即將到期」從 30 天縮成 21 天；I4 新規則會讓部分監控少幾分。
 
-仍未做：R-live（登入後實際畫面，需使用者）、`main` 合併、MCP `get_security_overview`、deploy repo chart 與 repo chart 不一致（另開 Spec）。
+MCP `get_security_overview` 補做（下一個 commit）：沿用 `server/utils/security-overview.ts`，`onlyAttention` 篩低於門檻／未處理高風險／down；`mcp.integration` 20/20。
+
+仍未做：R-live（登入後實際畫面，需使用者）、`main` 合併、deploy repo chart 與 repo chart 不一致（另開 Spec）。
 
 ## 10. AI 協作紀錄
 

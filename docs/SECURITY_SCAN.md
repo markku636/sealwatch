@@ -104,7 +104,7 @@ TLS 另有數個只做 handshake 的探測（不是 HTTP 請求）。
 
 - `GET /api/v1/monitors/{id}/security-findings?state=open|resolved|triaged|all`（含平均修復時間）
 - `PATCH /api/v1/monitors/{id}/security-findings/{findingId}` `{ "triage": "accepted", "note": "…", "expiresAt": "…" }`
-- MCP 唯讀工具 `list_security_findings`
+- MCP 唯讀工具 `list_security_findings`、`get_security_overview`（總覽）
 
 ## 偵測模板（Nuclei 相容的安全子集）
 
