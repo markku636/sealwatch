@@ -193,6 +193,18 @@ test('matchRuleSignature 共用安全比對邏輯且阻擋規則提供的正則'
   assert.deepEqual(matchRuleSignature(anyVersion, 'JQUERY loaded'), { matched: true, reason: 'Signature matched' })
 })
 
+test('matchRuleSignature 只認獨立的字、版本要緊接簽章（短套件名不再命中一般單字）', () => {
+  const tar = { signature: 'tar', maxVersion: '6.2.1', active: true }
+  assert.equal(matchRuleSignature(tar, 'Get started with our eSIM. Target 120 countries, 4.9 stars').matched, false)
+  assert.equal(matchRuleSignature({ signature: 'tar', active: true }, 'start target star').matched, false)
+  assert.equal(matchRuleSignature(tar, 'download archive.tar.gz 1.2').matched, false)
+  assert.deepEqual(matchRuleSignature(tar, 'node-tar 6.1.0').version, '6.1.0')
+  const jq = { signature: 'jquery', maxVersion: '3.5.1', active: true }
+  for (const sample of ['jquery-3.4.1.min.js', '/jquery/3.4.1/', 'jQuery v3.4.1', 'jquery@3.4.1']) assert.equal(matchRuleSignature(jq, sample).version, '3.4.1', sample)
+  assert.equal(matchRuleSignature(jq, 'jquery is used on 2026-12-11 page 3.4').matched, false)
+  assert.equal(matchRuleSignature({ signature: 'Apache/2.4.49', active: true }, 'Server: Apache/2.4.49 (Unix)').matched, true)
+})
+
 test('scoreFindings 依嚴重度扣分並給風險等級', () => {
   const clean = scoreFindings([])
   assert.deepEqual(clean, { score: 100, grade: 'A', riskLevel: 'none' })

@@ -460,17 +460,40 @@ export function compareVersion(left: string, right: string): number {
   return 0
 }
 
-/** 安全比對：大小寫不敏感字串＋固定版本上限；不執行規則提供的正則。掃描與規則試算共用，避免規則漂移。 */
+const WORD_CHAR = /[a-z0-9]/
+/**
+ * 簽章以「獨立的字」出現的位置（前後不能緊貼英數字）；`lowered` 與 `needle` 都要先轉小寫。
+ * 套件型來源（GitHub Advisory／OSV）的簽章就是套件名，`tar`、`ms`、`ws` 這種短名用子字串比對會命中
+ * `start`、`items`、`news`——2026-12-11 esim.226network.com 因此出現 31 筆 node-tar 誤報、分數 0。
+ */
+export function signatureTokenPositions(lowered: string, needle: string, limit = 50): number[] {
+  const out: number[] = []
+  if (!needle) return out
+  const openStart = !WORD_CHAR.test(needle[0]!), openEnd = !WORD_CHAR.test(needle[needle.length - 1]!)
+  for (let at = lowered.indexOf(needle); at >= 0 && out.length < limit; at = lowered.indexOf(needle, at + 1)) {
+    const before = lowered[at - 1] ?? '', after = lowered[at + needle.length] ?? ''
+    if ((openStart || !WORD_CHAR.test(before)) && (openEnd || !WORD_CHAR.test(after))) out.push(at)
+  }
+  return out
+}
+
+/** 安全比對：大小寫不敏感、以獨立字出現的字串＋固定版本上限；不執行規則提供的正則。掃描與規則試算共用，避免規則漂移。 */
 export function matchRuleSignature(
   rule: { signature: string; maxVersion?: string | null; active?: boolean },
   text: string,
 ): { matched: boolean; version?: string; reason: string } {
   if (rule.active === false) return { matched: false, reason: 'Rule is disabled' }
   if (!rule.signature) return { matched: false, reason: 'Signature is empty' }
-  if (!text.toLowerCase().includes(rule.signature.toLowerCase())) return { matched: false, reason: 'Signature not found in sample' }
+  const needle = rule.signature.toLowerCase()
+  const positions = signatureTokenPositions(text.toLowerCase(), needle)
+  if (!positions.length) return { matched: false, reason: 'Signature not found in sample' }
   if (!rule.maxVersion) return { matched: true, reason: 'Signature matched' }
-  const escaped = rule.signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const found = new RegExp(`${escaped}[^0-9]{0,16}(\\d+(?:\\.\\d+){1,3})`, 'i').exec(text)
+  // 版本要緊接在簽章後（jquery-3.4.1、nginx/1.18.0、jquery v3.4.1、jquery@3.4.1），不再往後 16 字內隨便抓一個數字
+  let found: RegExpExecArray | null = null
+  for (const at of positions) {
+    found = /^[\s/@:=_-]{0,3}v?(\d+(?:\.\d+){1,3})(?!\.?\d)/i.exec(text.slice(at + needle.length, at + needle.length + 32))
+    if (found) break
+  }
   if (!found) return { matched: false, reason: 'No version found after signature' }
   if (compareVersion(found[1]!, rule.maxVersion) > 0) {
     return { matched: false, version: found[1], reason: `Version ${found[1]} is above the upper bound ${rule.maxVersion}` }
@@ -494,7 +517,7 @@ export function ruleFindings(page: AuditFetchResult, rules: SecurityRule[], url:
   for (const rule of rules.slice(0, MAX_SCAN_RULES)) {
     if (rule.active === false || !rule.signature) continue
     const needle = rule.signature.toLowerCase()
-    const index = lowered.findIndex(source => source.includes(needle))
+    const index = lowered.findIndex(source => source.includes(needle) && signatureTokenPositions(source, needle, 1).length > 0)
     if (index < 0) continue
     const result = matchRuleSignature(rule, sources[index]!)
     if (!result.matched) continue
