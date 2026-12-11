@@ -12,11 +12,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <div class="form-group md:col-span-2">
           <label class="input-label">{{ $t('Monitor Type') }} <span class="text-red-400">*</span></label>
-          <CommonAppNativeSelect v-model="form.type" :aria-label="$t('Monitor type')" class="select-field" :disabled="loading">
-            <option v-for="type in monitorTypes" :key="type.value" :value="type.value">
-              {{ RUNTIME_SUPPORTED.includes(type.value) ? type.label : $t('{label} (unsupported)', { label: type.label }) }}
-            </option>
-          </CommonAppNativeSelect>
+          <MonitorTypeSelect v-model="form.type" :disabled="loading" />
           <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">{{ $t('This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.') }}</p>
           <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">{{ $t('Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored.') }} <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">{{ $t('Need multi-step collections & reports? Use Bruno suites') }}</NuxtLink></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">{{ $t('The first check creates a baseline and shows UP; afterwards each viewport is compared against layout rules and screenshot differences. When a baseline becomes stale, accept the new baseline on the monitor detail page.') }}</p>
@@ -125,117 +121,11 @@
       />
     </div>
 
-    <!-- Website Security audit（合併類型）：同一個網址跑網站健檢＋被動安全掃描，兩半都可關掉其中一個 -->
-    <div v-if="isWsa" class="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 space-y-1" data-testid="wsa-settings">
-      <h2 class="text-sm font-semibold text-primary">{{ $t('Website Security audit settings') }}</h2>
-      <p class="text-sm text-secondary">{{ $t('Each run audits the website (HTTP, TLS, headers, SEO, links) and passively scans it for security issues. The monitor is UP only when every enabled part passes; the heartbeat records the lower score.') }}</p>
-    </div>
+    <!-- 型別專屬區塊（components/monitor/form/registry.ts）：目前是網站安全健檢（兩個勾選＋健檢＋安全）與舊 site-audit -->
+    <component :is="typeSection" v-if="typeSection" ref="typeSectionRef" v-model="form.body" :loading="loading" :mode="initialData?.id ? 'edit' : 'create'" :configured-fields="configuredFields" />
 
-    <!-- 網站健檢：常用設定用表單填（同步寫回下面的 JSON），不必手寫 JSON -->
-    <div v-if="form.type === 'site-audit' || isWsa" class="section-card space-y-3" data-testid="site-audit-settings">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="section-title">{{ $t('Website audit settings') }}</h2>
-        <label v-if="isWsa" class="flex items-center gap-2 text-sm text-toned">
-          <input type="checkbox" :checked="wsaPartEnabled('audit')" :disabled="loading || (wsaPartEnabled('audit') && !wsaPartEnabled('security'))" data-testid="wsa-audit-enabled"
-            @change="setWsaPart('audit', ($event.target as HTMLInputElement).checked)" /> {{ $t('Include website audit') }}
-        </label>
-      </div>
-      <div v-show="!isWsa || wsaPartEnabled('audit')" class="space-y-3">
-      <div class="grid gap-4 md:grid-cols-3">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
-          <input :value="auditConfig.minScore ?? 60" type="number" min="0" max="100" class="input-field" :aria-label="$t('Minimum score (0-100)')" data-testid="site-audit-min-score" :disabled="loading"
-            @change="setAuditConfig({ minScore: clampInt(($event.target as HTMLInputElement).value, 0, 100, 60) })" />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Expected keyword') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></label>
-          <input :value="auditConfig.keyword || ''" type="text" maxlength="200" class="input-field" :aria-label="$t('Expected keyword')" :disabled="loading"
-            @change="setAuditConfig({ keyword: ($event.target as HTMLInputElement).value.trim() || undefined })" />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Expected HTTP status') }} <span class="text-tertiary">{{ $t('(optional)') }}</span></label>
-          <input :value="auditConfig.expectedStatus ?? ''" type="number" min="100" max="599" placeholder="200" class="input-field" :aria-label="$t('Expected HTTP status')" :disabled="loading"
-            @change="setAuditConfig({ expectedStatus: ($event.target as HTMLInputElement).value ? clampInt(($event.target as HTMLInputElement).value, 100, 599, 200) : undefined })" />
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-3 text-sm">
-        <label v-for="item in auditCheckOptions" :key="item.id" class="flex items-center gap-1 text-toned">
-          <input type="checkbox" :checked="auditConfig.checks?.[item.id] !== false" :disabled="loading" :data-testid="`site-audit-check-${item.id}`"
-            @change="setAuditCheck(item.id, ($event.target as HTMLInputElement).checked)" /> {{ $t(item.label) }}
-        </label>
-      </div>
-      <p class="text-xs text-secondary">{{ $t('HTTP is always checked. The monitor goes down when the overall score is below the minimum.') }}</p>
-      </div>
-    </div>
-
-    <!-- 安全掃描半段（被動掃描；與 /security-scan 的排程設定相同） -->
-    <div v-if="isWsa" class="section-card space-y-3" data-testid="wsa-security-settings">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="section-title">{{ $t('Security scan settings') }}</h2>
-        <label class="flex items-center gap-2 text-sm text-toned">
-          <input type="checkbox" :checked="wsaPartEnabled('security')" :disabled="loading || (wsaPartEnabled('security') && !wsaPartEnabled('audit'))" data-testid="wsa-security-enabled"
-            @change="setWsaPart('security', ($event.target as HTMLInputElement).checked)" /> {{ $t('Include security scan') }}
-        </label>
-      </div>
-      <div v-show="wsaPartEnabled('security')" class="space-y-3">
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="form-group">
-            <label class="input-label">{{ $t('Minimum score (0–100)') }}</label>
-            <input :value="securityConfig.minScore ?? 60" type="number" min="0" max="100" class="input-field" :aria-label="$t('Security minimum score (0-100)')" data-testid="wsa-security-min-score" :disabled="loading"
-              @change="setSecurityConfig({ minScore: clampInt(($event.target as HTMLInputElement).value, 0, 100, 60) })" />
-          </div>
-          <div class="form-group">
-            <label class="input-label">{{ $t('Go down on findings at or above') }}</label>
-            <CommonAppNativeSelect :model-value="securityConfig.failOn || ''" class="select-field" :aria-label="$t('Go down on findings at or above')" data-testid="wsa-security-fail-on" :disabled="loading"
-              @update:model-value="(value: any) => setSecurityConfig({ failOn: value || undefined })">
-              <option value="">{{ $t('Score only') }}</option>
-              <option v-for="level in SECURITY_FAIL_LEVELS" :key="level" :value="level">{{ $t(sevLabelOf(level)) }}</option>
-            </CommonAppNativeSelect>
-          </div>
-          <div class="form-group">
-            <label class="input-label">{{ $t('Crawl pages') }}</label>
-            <CommonAppNativeSelect :model-value="String(securityConfig.crawl?.maxPages || 0)" class="select-field" :aria-label="$t('Crawl pages')" :disabled="loading"
-              @update:model-value="(value: any) => setSecurityConfig({ crawl: Number(value) >= 2 ? { maxPages: Number(value) } : undefined })">
-              <option value="0">{{ $t('Start page only') }}</option>
-              <option v-for="pages in [3, 5, 10]" :key="pages" :value="String(pages)">{{ $t('Up to {count} pages', { count: pages }) }}</option>
-            </CommonAppNativeSelect>
-          </div>
-        </div>
-        <label class="flex items-center gap-2 text-sm text-toned">
-          <input type="checkbox" :checked="securityConfig.alertOnNew === true" :disabled="loading" data-testid="wsa-security-alert-new"
-            @change="setSecurityConfig({ alertOnNew: ($event.target as HTMLInputElement).checked || undefined })" />
-          {{ $t('Go down when a new high or critical finding appears') }}
-        </label>
-        <!-- I5：敏感路徑探測，預設關；只對已驗證擁有權的網站 -->
-        <label class="flex items-start gap-2 text-sm text-toned">
-          <input type="checkbox" class="mt-1" :checked="securityConfig.exposure?.enabled === true" :disabled="loading" data-testid="wsa-security-exposure"
-            @change="setSecurityConfig({ exposure: ($event.target as HTMLInputElement).checked ? { enabled: true } : undefined })" />
-          <span>
-            {{ $t('Check exposed sensitive paths') }}
-            <span class="block text-xs text-secondary" data-testid="wsa-security-exposure-help">{{ $t('Only for sites whose ownership is verified: at most 6 HEAD requests every 24 hours to fixed paths (/.env, /.git/config and similar); response bodies are never read. Ownership is checked with the verification code you already placed from the security scan page; without it, or after it expires (90 days), no probe is sent.') }}</span>
-          </span>
-        </label>
-        <p class="text-xs text-secondary">{{ $t('Passive scan only: headers, TLS, cookies, exposed files and known vulnerable libraries. No attack payloads are sent.') }}</p>
-      </div>
-    </div>
-
-    <!-- Declarative scored checkers: browser flow / site audit / security scan -->
-    <!-- 有表單欄位的類型（健檢、安全健檢、兩站比較）JSON 只是進階選項，預設收起；其他類型照舊攤開 -->
-    <details v-if="showAdvancedConfig" class="section-card" :open="!advancedConfigCollapsed || !!advancedConfigError" data-testid="advanced-config">
-      <summary class="section-title cursor-pointer select-none" :class="advancedConfigCollapsed ? '!mb-0' : ''">{{ advancedConfigCollapsed ? $t('Advanced: configuration JSON') : $t('Checker settings (JSON)') }}</summary>
-      <div class="space-y-3">
-        <p v-if="form.type === 'site-compare'" class="text-sm text-secondary">{{ $t('Site A, Site B and the minimum score are set in the fields above. Use this JSON only for optional scoring tweaks (checks, keyword, expectedStatus).') }}</p>
-        <p v-else class="text-sm text-secondary">{{ $t('This checker runs on the bounded worker. Keep the JSON small; the target URL above is merged into the config automatically.') }}</p>
-        <label class="block text-sm">{{ $t('Configuration') }}
-          <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" :aria-label="$t('Checker JSON configuration')"></textarea>
-        </label>
-        <p v-if="advancedConfigError" role="alert" data-form-error class="text-sm text-red-400">{{ advancedConfigError }}</p>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">{{ $t('Load example') }}</button>
-          <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
-        </div>
-      </div>
-    </details>
+    <!-- 進階設定 JSON（browser-flow、兩站比較、網站安全健檢…） -->
+    <AdvancedConfigJson v-if="showAdvancedConfig" v-model="form.body" v-model:error="advancedConfigError" :type="form.type" :loading="loading" />
 
     <!-- Compare two sites: Site A is the URL field above; Site B + minScore here. -->
     <div v-if="form.type === 'site-compare'" class="section-card space-y-3">
@@ -1529,9 +1419,13 @@
 import type { AssertionSet } from '../../shared/types/assertions'
 import { CREATABLE_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES } from '#shared/monitor-types'
 import { parseCompositeConfig } from '#shared/composite-monitor'
+import { defaultIntervalForType, prefillUrlFromQuery, wsaInitialBody, type MonitorFormSectionApi, type WsaParts } from '#shared/monitor-form-types'
 import { fetchAllMonitors } from '~/utils/status-page-picker'
 import BrunoRequestEditor from './BrunoRequestEditor.vue'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
+import MonitorTypeSelect from './form/MonitorTypeSelect.vue'
+import AdvancedConfigJson from './form/types/AdvancedConfigJson.vue'
+import { monitorFormSectionFor } from './form/registry'
 const { t } = (useI18n as any)()
 const variableToken = '{' + '{variable}' + '}'
 const { canEdit, current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
@@ -1546,6 +1440,10 @@ interface Props {
   loading?: boolean
   submitLabel?: string
   initialType?: string
+  /** 網站安全健檢的預設勾選（/monitors/add?type=security-scan|site-audit 別名）；只在新增時用 */
+  initialWsaParts?: WsaParts
+  /** /monitors/add?url= 預填（只接受 http／https） */
+  initialUrl?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -1644,14 +1542,16 @@ const initHeaders = (): Array<{ key: string; value: string }> => {
 
 // 安全檢查／網站檢查預設一天一次（86400 秒），其餘類型維持每分鐘（60 秒）。
 // 既有 monitor 的 interval 優先，不覆蓋使用者已選的值。
-const dailyTypes = ['site-audit', 'security-scan', 'website-security-audit', 'site-compare'] as const
-const defaultIntervalFor = (type: string): number =>
-  (dailyTypes as readonly string[]).includes(type) ? 86400 : 60
+// 預設間隔來自型別登錄表（shared/monitor-form-types.ts）
+const defaultIntervalFor = (type: string): number => defaultIntervalForType(type)
+// 深連結：?type=security-scan 只勾安全掃描、?type=site-audit 只勾網站健檢；編輯時一律由 body 還原，不看這兩個 prop
+const presetBody = !props.initialData && presetType === 'website-security-audit' && props.initialWsaParts ? wsaInitialBody(props.initialWsaParts) : ''
+const presetUrl = !props.initialData ? prefillUrlFromQuery(props.initialUrl) : ''
 
 const form = reactive({
   type: presetType || props.initialData?.type || 'http',
   name: props.initialData?.name || '',
-  url: props.initialData?.url || '',
+  url: props.initialData?.url || presetUrl,
   hostname: props.initialData?.hostname || '',
   port: props.initialData?.port || 443,
   method: props.initialData?.method || 'GET',
@@ -1680,7 +1580,7 @@ const form = reactive({
   proxyId: props.initialData?.proxyId || null,
   acceptedStatuscodes: props.initialData?.acceptedStatuscodes?.join(', ') ?? '200-399',
   headers: initHeaders(),
-  body: props.initialData?.body || '',
+  body: props.initialData?.body || presetBody,
   // JSON Query
   jsonPath: props.initialData?.jsonPath || '',
   expectedValue: props.initialData?.expectedValue || '',
@@ -1778,52 +1678,11 @@ const form = reactive({
   assignedNode: props.initialData?.assigned_node || props.initialData?.assignedNode || null,
 })
 
-// site-compare: Site A is the shared URL field; these hold Site B + threshold.
-// 網站健檢設定表單 ↔ JSON（form.body）雙向同步；JSON 壞掉時表單用預設值顯示、不覆寫
-const auditCheckOptions = [
-  { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' }, { id: 'meta', label: 'Metadata' },
-  { id: 'links', label: 'Links' }, { id: 'keyword', label: 'Keyword' }, { id: 'crawl', label: 'Robots & sitemap' },
-] as const
-interface AuditFormConfig { minScore?: number; keyword?: string; expectedStatus?: number; checks?: Record<string, boolean>; [key: string]: unknown }
-const bodyObject = computed<Record<string, any>>(() => {
-  try { const parsed = JSON.parse(form.body || '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
-})
-/** 合併類型的設定是 { url?, audit: {...}, security: {...} }；舊 site-audit 是整份就是健檢設定 */
+/** 合併類型的設定是 { url?, audit: {...}, security: {...} }；兩半的表單在 components/monitor/form/types/ */
 const isWsa = computed(() => form.type === 'website-security-audit')
-const auditConfig = computed<AuditFormConfig>(() => isWsa.value ? (bodyObject.value.audit || {}) : bodyObject.value)
-function withoutUndefined<T extends Record<string, unknown>>(value: T): T {
-  for (const key of Object.keys(value)) if (value[key] === undefined) delete value[key]
-  return value
-}
-function setAuditConfig(patch: Partial<AuditFormConfig>): void {
-  const next: AuditFormConfig = withoutUndefined({ ...auditConfig.value, ...patch })
-  form.body = JSON.stringify(isWsa.value ? { ...bodyObject.value, audit: next } : next, null, 2)
-}
-interface SecurityFormConfig { minScore?: number; failOn?: string; alertOnNew?: boolean; crawl?: { maxPages: number }; exposure?: { enabled: boolean; maxProbes?: number }; enabled?: boolean; [key: string]: unknown }
-const SECURITY_FAIL_LEVELS = ['critical', 'high', 'medium', 'low'] as const
-const sevLabelOf = (level: string) => ({ critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as Record<string, string>)[level] || level
-const securityConfig = computed<SecurityFormConfig>(() => bodyObject.value.security || {})
-function setSecurityConfig(patch: Partial<SecurityFormConfig>): void {
-  form.body = JSON.stringify({ ...bodyObject.value, security: withoutUndefined({ ...securityConfig.value, ...patch }) }, null, 2)
-}
-function wsaPartEnabled(kind: 'audit' | 'security'): boolean {
-  return bodyObject.value[kind]?.enabled !== false
-}
-/** 兩半至少留一個：關掉最後一個開著的會被 UI 擋（checkbox disabled），這裡再保險一次 */
-function setWsaPart(kind: 'audit' | 'security', enabled: boolean): void {
-  const other = kind === 'audit' ? 'security' : 'audit'
-  if (!enabled && !wsaPartEnabled(other)) return
-  const part = withoutUndefined({ ...(bodyObject.value[kind] || {}), enabled: enabled ? undefined : false })
-  form.body = JSON.stringify({ ...bodyObject.value, [kind]: part }, null, 2)
-}
-function setAuditCheck(id: string, enabled: boolean): void {
-  const checks = { ...(auditConfig.value.checks || {}), [id]: enabled }
-  setAuditConfig({ checks: Object.values(checks).every(Boolean) ? undefined : checks })
-}
-function clampInt(raw: string, min: number, max: number, fallback: number): number {
-  const value = Math.round(Number(raw))
-  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
-}
+// 型別專屬區塊（registry.ts）；送出時先 validate 再 serialize
+const typeSection = computed(() => monitorFormSectionFor(form.type))
+const typeSectionRef = ref<MonitorFormSectionApi | null>(null)
 // 範例（使用者指定 esim.226network.com；競品用同類型的 eSIM 服務）
 const AUDIT_EXAMPLE = { url: 'https://esim.226network.com/', competitor: 'https://www.airalo.com/' } as const
 function fillAuditExample(): void {
@@ -1921,39 +1780,6 @@ watch(() => form.type, async type => {
 
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
-const monitorTypes = computed(() => [
-  { value: 'http', label: 'HTTP(s)' },
-  { value: 'keyword', label: 'HTTP(s) - Keyword' },
-  { value: 'json-query', label: 'HTTP(s) - JSON Query' },
-  { value: 'elk', label: 'ELK / Elasticsearch' },
-  { value: 'bruno', label: t('Bruno (.bru request)') },
-  { value: 'browser-flow', label: t('Browser flow (declarative steps)') },
-  { value: 'website-security-audit', label: t('Website Security audit (scored)') },
-  { value: 'site-compare', label: t('Compare two sites (scored)') },
-  { value: 'composite', label: t('Composite (combine monitors)') },
-  { value: 'grpc-keyword', label: 'gRPC(s) - Keyword' },
-  { value: 'tcp', label: t('TCP Port') },
-  { value: 'ping', label: 'Ping' },
-  { value: 'dns', label: 'DNS' },
-  { value: 'websocket', label: 'WebSocket' },
-  { value: 'grpc', label: t('gRPC health') },
-  { value: 'push', label: 'Push' },
-  { value: 'snmp', label: 'SNMP' },
-  { value: 'docker', label: t('Docker Container') },
-  { value: 'mongodb', label: 'MongoDB' },
-  { value: 'mysql', label: 'MySQL/MariaDB' },
-  { value: 'postgres', label: 'PostgreSQL' },
-  { value: 'sqlserver', label: 'SQL Server' },
-  { value: 'redis', label: 'Redis' },
-  { value: 'mqtt', label: 'MQTT' },
-  { value: 'kafka', label: t('Kafka Producer') },
-  { value: 'rabbitmq', label: 'RabbitMQ' },
-  { value: 'steam', label: t('Steam Game Server') },
-  { value: 'gamedig', label: t('Game Server (GameDig)') },
-  { value: 'radius', label: 'Radius' },
-  { value: 'tailscale-ping', label: 'Tailscale Ping' },
-])
-
 const httpMethods = [
   { value: 'GET', label: 'GET' },
   { value: 'POST', label: 'POST' },
@@ -2007,29 +1833,7 @@ const supportsConditions = computed(() =>
 const supportsLatencyAnomaly = computed(() => !['website-security-audit', 'site-audit', 'security-scan', 'site-compare', 'push', 'composite'].includes(form.type))
 const advancedConfigTypes = ['browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit'] as const
 const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
-const advancedConfigCollapsed = computed(() => ['website-security-audit', 'site-audit', 'site-compare'].includes(form.type))
 const advancedConfigError = ref('')
-const advancedExamples = computed<Record<string, string>>(() => ({
-  'browser-flow': t('Declarative steps: goto → click → assertVisible'),
-  'site-audit': t('minScore + checks (optional)'),
-  'site-compare': t('Site A / Site B / minScore; UP only when both sites meet the threshold'),
-  'security-scan': t('minScore + categories, failOn, ignoreRules, alertOnNew and crawl (optional)'),
-  'website-security-audit': t('audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part'),
-}))
-const advancedDefaults: Record<string, string> = {
-  'browser-flow': JSON.stringify({ steps: [
-    { action: 'goto', value: '{{baseUrl}}' },
-    { action: 'assertVisible', selector: 'body' },
-  ] }, null, 2),
-  'site-audit': JSON.stringify({ minScore: 60 }, null, 2),
-  'site-compare': JSON.stringify({ checks: { tls: true, headers: true, meta: true }, expectedStatus: 200 }, null, 2),
-  'security-scan': JSON.stringify({ minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true, crawl: { maxPages: 5 } }, null, 2),
-  'website-security-audit': JSON.stringify({ audit: { minScore: 60 }, security: { minScore: 60, failOn: 'high', ignoreRules: [], alertOnNew: true } }, null, 2),
-}
-function loadAdvancedExample() {
-  form.body = advancedDefaults[form.type] || '{}'
-  advancedConfigError.value = ''
-}
 
 const showVisualSettings = computed(() => form.type === 'visual-diff')
 const visualConfigError = ref('')
@@ -2125,6 +1929,8 @@ const handleSubmit = async (trial=false) => {
     nameError.value = form.name.trim() ? '' : t('Please enter a name')
     if (nameError.value) { await revealFormError(); return }
   }
+  // 型別專屬區塊自己的檢查（例如網站安全健檢兩個勾選都取消）；錯誤已畫在區塊內
+  if (typeSection.value && typeSectionRef.value?.validate()) { await revealFormError(); return }
   // UI-mode edits only live in the child component until serialized back to .bru.
   if (form.type === 'bruno' && brunoEditor.value?.sync) {
     try { await brunoEditor.value.sync() }
@@ -2177,6 +1983,7 @@ const handleSubmit = async (trial=false) => {
         data.body = JSON.stringify(form.url ? { ...config, [urlKey]: form.url } : config)
       }
       advancedConfigError.value = ''
+      typeSectionRef.value?.serialize(data)
     } catch (error: any) {
       advancedConfigError.value = t('Invalid JSON config: {error}', { error: error?.message || String(error) })
       await revealFormError()

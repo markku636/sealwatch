@@ -52,3 +52,15 @@ test('server／頁面／元件不再寫死整份型別清單', () => {
     .filter(file => pattern.test(readFileSync(file, 'utf8')))
   assert.deepEqual(offenders, [])
 })
+
+// 2026-12-11：新增監控的下拉改讀表單登錄表（shared/monitor-form-types.ts），不再在 MonitorForm.vue 寫死一份
+test('新增監控下拉讀表單登錄表：涵蓋全部可建立型別、不含舊型別，表單不再寫死型別清單', async () => {
+  const { MONITOR_FORM_TYPES } = await import('../shared/monitor-form-types')
+  const ids = MONITOR_FORM_TYPES.map(entry => entry.id)
+  for (const type of CREATABLE_MONITOR_TYPES) assert.ok(ids.includes(type), `表單登錄表缺 ${type}`)
+  for (const type of LEGACY_MONITOR_TYPES) assert.ok(!ids.includes(type), `${type} 已合併，不應出現在下拉`)
+  const form = readFileSync('components/monitor/MonitorForm.vue', 'utf8')
+  assert.doesNotMatch(form, /const monitorTypes = /, 'MonitorForm.vue 不再寫死下拉清單')
+  assert.match(form, /<MonitorTypeSelect /)
+  assert.match(readFileSync('components/monitor/form/MonitorTypeSelect.vue', 'utf8'), /MONITOR_FORM_TYPES/)
+})

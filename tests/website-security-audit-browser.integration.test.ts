@@ -45,8 +45,12 @@ test('Website Security audit: legacy types convert (API and stored rows), form e
     const page = await context.newPage(), errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/monitors/add?type=website-security-audit`, {waitUntil:'networkidle'})
-    const typeOptions = await page.locator('select').first().locator('option').allInnerTexts()
-    assert.ok(typeOptions.some(text => /Website Security audit/.test(text)), typeOptions.join('|'))
+    // 2026-12-11：網站健檢＋安全掃描在下拉只有一項（網站安全健檢），放在「網站與安全」分組。
+    // 原本用 page.locator('select').first() 取到的是頁首的工作區下拉（工作區名稱剛好含 Website Security audit），改用 testid。
+    const typeSelect = page.getByTestId('monitor-type-select')
+    const typeOptions = await typeSelect.locator('option').allInnerTexts()
+    assert.ok(typeOptions.some(text => /Website & security audit/.test(text)), typeOptions.join('|'))
+    assert.equal(await typeSelect.locator('optgroup[label="Website & security"] option').count(), 1)
     assert.ok(!typeOptions.some(text => /^Website audit \(scored\)$|^Security scan \(scored\)$/.test(text)), 'the two old types are no longer offered')
     await page.getByTestId('audit-example-fill').click()
     await page.getByTestId('wsa-security-settings').waitFor()
@@ -54,10 +58,15 @@ test('Website Security audit: legacy types convert (API and stored rows), form e
     assert.equal(await page.getByTestId('wsa-security-alert-new').isChecked(), true)
     await page.getByTestId('site-audit-min-score').fill('75'); await page.getByTestId('site-audit-min-score').blur()
     await page.getByTestId('wsa-security-min-score').fill('55'); await page.getByTestId('wsa-security-min-score').blur()
-    // 關掉安全掃描後，網站健檢那一半不能再關（兩半至少留一個）
+    // 兩半至少留一個：兩個都取消時出現提示（送出會被擋，見 monitor-form-security-types-browser）
     await page.getByTestId('wsa-security-enabled').uncheck()
-    assert.equal(await page.getByTestId('wsa-audit-enabled').isDisabled(), true)
+    await page.getByTestId('wsa-security-settings').waitFor({state:'detached'})
+    await page.getByTestId('wsa-audit-enabled').uncheck()
+    await page.getByTestId('wsa-parts-error').waitFor()
+    await page.getByTestId('wsa-audit-enabled').check()
+    await page.getByTestId('wsa-parts-error').waitFor({state:'detached'})
     await page.getByTestId('wsa-security-enabled').check()
+    await page.getByTestId('wsa-security-settings').waitFor()
     await page.screenshot({path:'.data/validation-logs/website-security-audit-form.png', fullPage:true})
     await page.locator('form button[type="submit"]').click()
     await page.waitForURL(url => /\/monitors\/\d+$/.test(url.pathname), {timeout:20000})

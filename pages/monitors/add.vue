@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { CREATABLE_MONITOR_TYPES } from '#shared/monitor-types'
+import { prefillUrlFromQuery, resolveCreateTypeQuery } from '#shared/monitor-form-types'
 definePageMeta({middleware:['auth']})
-// Only fully implemented, individually creatable types may be preselected from ?type=.
-// 型別清單的唯一來源：shared/monitor-types.ts
-const creatableTypes:readonly string[]=CREATABLE_MONITOR_TYPES
+// ?type= 白名單＝可建立的型別（shared/monitor-types.ts）＋網站安全健檢的兩個別名：
+// ?type=security-scan → 網站安全健檢、只勾安全掃描；?type=site-audit → 只勾網站健檢（shared/monitor-form-types.ts）。
+// ?url= 只接受 http／https，預填網址欄位。
 const route=useRoute()
-const requestedType=typeof route.query.type==='string'?route.query.type:''
-const initialTypeProps=computed(()=>creatableTypes.includes(requestedType)?{initialType:requestedType}:{})
+const requested=resolveCreateTypeQuery(route.query.type)
+const prefillUrl=prefillUrlFromQuery(route.query.url)
+const initialTypeProps=computed(()=>({
+  ...(requested?{initialType:requested.type}:{}),
+  ...(requested?.wsaParts?{initialWsaParts:requested.wsaParts}:{}),
+  ...(prefillUrl?{initialUrl:prefillUrl}:{}),
+}))
 const loading=ref(false),toast=useToast(),router=useRouter(),store=useMonitorStore()
 const { t } = (useI18n as any)()
 const provisioning=ref<string|null>(null)
