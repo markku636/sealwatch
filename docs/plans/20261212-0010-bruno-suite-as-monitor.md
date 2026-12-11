@@ -427,3 +427,35 @@ monitor 列有 lease、`config_version`、加密欄位等初始化邏輯（`rese
 | Q7 | `/bruno-tests/:id` 深層頁長期要不要併進表單（抽屜式逐步編輯）？ | 先保留深層頁；等表單拆分完成後再評估 | P2 之後 |
 | Q8 | 單一請求的 `bruno` 型別要不要併進新型別？ | 不併，兩項並存、相鄰、互相指路（§3.5） | 無 |
 | Q9 | 一個 monitor 的 collection 上限 5 個、最小間隔 5 分鐘是否合適？ | 照此值；都是 `shared/bruno-suite-monitor.ts` 的常數 | P1 |
+
+---
+
+## P1 驗證紀錄（2026-12-11，Opus 實作；worktree `uptime-bruno-suite-20261212`，分支 `iterate/bruno-suite-monitor-20261212`）
+
+### 結果
+
+| 項目 | 結果 |
+| --- | --- |
+| `npm test` | 698／698 通過（新增 `bruno-suite-monitor.test.ts` 6 例、`bruno-suite-checker.test.ts` 8 例、`monitor-form-types.test.ts` +1 例） |
+| `npm run typecheck` | 0 錯 |
+| `npx nuxi build` | 通過 |
+| 整合（獨立測試資料庫，harness 套 migration） | 17 檔 78 例：77 過、1 個 scale 例照慣例略過；`scheduler.integration` 的「crash after actual HTTP…」在 17 檔一起跑時逾時一次，單獨重跑 13／13 通過（port-forward 中途斷線過一次，重連後重跑） |
+| 新增整合 | `bruno-suite-monitor.integration.test.ts`（API 全流程：權限、間隔、跨 workspace、重複掛載 400、UP 心跳＋兩筆 run 的 `monitor_run_id`＝心跳 `run_id`、DOWN＋outbox `detail` 含 collection 與步驟、移除回未掛載、複製、暫停後立即檢查、改型別解除掛載、刪監控 cascade）；`bruno-suite-form-browser.integration.test.ts`（表單：空清單擋下、加入兩個、上移、stop、建立、編輯頁順序還原；P2 會擴充這支） |
+| 修改整合 | `bruno-tests.integration.test.ts` +1 例：已掛載 suite 設排程 409、送回 0 仍可存、手動 run `trigger=manual` |
+| migration 回滾 | 在獨立 `uptime_test_rollback_*` 資料庫：套全部 migration → 跑 §5.1 回滾 SQL（4 欄消失）→ 重新套用（4 欄回來）→ 刪庫。未碰 `uptime_kuma` |
+
+### 與計劃不同處
+
+1. **心跳 msg 原本不存 checker 文字**（`commit-result.ts` 一律寫固定的 Up／Check failed；通知 `detail` 只給 `AUDIT_`／`FLOW_`）。要達成 §2.1／§4.5 與驗收 2，改了 `commit-result.ts` 兩處：檢查碼 `SUITE_*` 時心跳 msg 存摘要（`msgSafe` 去網址 query、≤240 字）、通知 `detail` 也收 `SUITE_*`。
+2. **檢查碼**改用 `SUITE_PASSED`／`SUITE_FAILED`／`SUITE_TIMEOUT`／`SUITE_BUSY`（＋`CONFIG_ERROR`），不用計劃寫的 `CHECK_OK`／`TIMEOUT`——UP 也要帶摘要，且要跟一般逾時區分。四個碼加進 `utils/check-codes.ts`＋兩份 locale。
+3. **已掛載 suite 的排程**：只拒絕「設成新的非 0 值」（409）；送回既有值或 0 放行，因為 `/bruno-tests/:id` 存檔一律帶 `scheduleIntervalSec`。
+4. **runner 行為修正**：`failFast=false` 時失敗步驟原本不會讓整次變 fail（overall 停在 pass），現在會；讀設定／環境丟例外時把 running 列收尾成 error（原本會卡 10 分鐘）。
+5. **額外要同步的地方**：`deploy/helm/uptime-api/templates/autoscaling.yaml` 的 `$scheduledTypes`（`helm-autoscaling.test.ts` 要求與 `SCHEDULED_MONITOR_TYPES` 一致）、`tests/monitor-score.test.ts` 的型別數 16→17。
+6. **MonitorForm.vue** 只改 3 行（無進階 JSON 的區塊也呼叫 `serialize`、此型別逾時預設 110 的兩處）；計劃列的「型別說明文字」「逾時欄位改標整次檢查上限」沒做，說明放在區塊內，留到表單拆分合併後。
+7. **POST** 沒給 `interval`／`timeout` 時此型別預設 900／110（schema 的通用預設 60 會撞間隔下限）。
+
+### 沒做／留給後續
+
+- `GET /api/v1/nodes/runtime` 的佇列統計 SQL 本來就只列 5 種型別（既有漂移），沒有加。
+- 備份還原／monitoring-as-code 建出的 `bruno-suite` 不會建立掛載（checker 會回 CONFIG_ERROR）——P3。
+- 未在 lab／正式部署驗證；migration 由部署腳本套用。
