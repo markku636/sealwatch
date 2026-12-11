@@ -214,6 +214,8 @@
                         :aria-label="$t('Schedule monitor for {url}', { url: row.url })" @click.stop="scheduleMonitor(row)">
                         {{ $t('Schedule monitor') }}
                       </button>
+                      <NuxtLink :to="monitorFormLinkFor('site-audit', row.url)" class="btn btn-secondary small-btn" data-testid="schedule-in-form"
+                        :title="$t('Open the monitor form with this URL to adjust the settings before creating it')" @click.stop>{{ $t('Adjust in the monitor form') }}</NuxtLink>
                       <span class="text-xs text-tertiary">{{ $t('Audits every 5 minutes; score threshold 60.') }}</span>
                     </div>
                   </template>
@@ -291,6 +293,7 @@
 
 <script setup lang="ts">
 import { localizeAuditSummary } from '~/utils/audit-summary'
+import { buildWsaBody, monitorFormLinkFor } from '#shared/monitor-form-types'
 definePageMeta({ middleware: ['auth'] })
 const { t } = (useI18n as any)()
 const route = useRoute()
@@ -579,7 +582,8 @@ function schedulePayload(row: BatchRow) {
     name: `Website Security audit · ${host}`,
     type: 'website-security-audit',
     url: row.url,
-    body: JSON.stringify({ url: row.url, audit: JSON.parse(scheduleConfig()), security: { minScore: 60 } }),
+    // WSA 設定的唯一組法（與監控表單共用）：shared/monitor-form-types.ts
+    body: buildWsaBody({ url: row.url, audit: JSON.parse(scheduleConfig()), security: { minScore: 60 } }),
     interval: 86400,
   }
 }

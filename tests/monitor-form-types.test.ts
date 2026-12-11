@@ -120,3 +120,15 @@ test('buildWsaBody：形狀與 checker schema 相容；false 關一半、enabled
   assert.equal(JSON.parse(stray).foo, 1)
   assert.throws(() => parse(stray))
 })
+
+test('工具頁與表單不再各自組 WSA body', () => {
+  for (const file of ['pages/security-scan/index.vue', 'pages/site-audit/index.vue']) {
+    const source = readFileSync(file, 'utf8')
+    assert.match(source, /buildWsaBody\(/, `${file} 用 buildWsaBody`)
+    assert.doesNotMatch(source, /JSON\.stringify\(\{\s*url: row\.url, audit|JSON\.stringify\(config\)/, `${file} 不再手寫 WSA body`)
+    assert.match(source, /data-testid="schedule-in-form"/, `${file} 有「在監控表單中調整後建立」`)
+  }
+  assert.match(readFileSync('components/monitor/form/types/WebsiteSecurityAuditSection.vue', 'utf8'), /buildWsaBody\(/)
+  // utils/ 不 import shared/ 的值（nuxi build 會解析失敗）
+  assert.doesNotMatch(readFileSync('utils/monitor-type-meta.ts', 'utf8'), /from '(#shared|\.\.\/shared)\/monitor-form-types'/)
+})

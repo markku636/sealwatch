@@ -141,6 +141,9 @@
           </button>
           <span v-if="verifiedActive" class="basis-full text-xs text-tertiary" data-testid="schedule-exposure-note">{{ $t('Scheduled runs re-check ownership with the saved verification code and probe these paths at most once every 24 hours.') }}</span>
         </template>
+        <!-- 不必先掃描：帶網址開「新增監控」（網站安全健檢、只勾安全掃描），在表單裡調整後再建立 -->
+        <NuxtLink v-if="urlValid" :to="monitorFormLinkFor('security-scan', url)" class="btn btn-secondary" data-testid="schedule-in-form"
+          :title="$t('Open the monitor form with this URL to adjust the settings before creating it')">{{ $t('Adjust in the monitor form') }}</NuxtLink>
       </div>
     </div>
 
@@ -728,6 +731,7 @@
 import type { SecurityTlsSummary } from '../../shared/types/security-scan'
 import { toSarif } from '#shared/security-gate'
 import { owaspFor, owaspSummary } from '#shared/owasp-top10'
+import { buildWsaBody, monitorFormLinkFor } from '#shared/monitor-form-types'
 import { issueTrackerUrl, type IssueFinding } from '~/utils/finding-issue'
 import { loadSecurityHistoryMonitors, type MonitorListPage } from '~/utils/security-history-monitors'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
@@ -1530,7 +1534,8 @@ function batchMonitorPayload(row: BatchRow) {
     name: `Website Security audit · ${name.slice(0, 160)}`,
     type: 'website-security-audit',
     url: row.url,
-    body: JSON.stringify({
+    // WSA 設定的唯一組法（與監控表單共用）：shared/monitor-form-types.ts
+    body: buildWsaBody({
       url: row.url, audit: { minScore: 60 },
       security: { minScore: clampedMinScore.value, categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])) },
     }),
@@ -1650,8 +1655,8 @@ async function schedule(): Promise<void> {
   scheduling.value = true
   error.value = ''
   try {
-    // Website Security audit：這裡設定的是安全掃描那一半；網站健檢用預設門檻一起跑
-    const config = {
+    // Website Security audit：這裡設定的是安全掃描那一半；網站健檢用預設門檻一起跑（body 由共用的 buildWsaBody 組）
+    const body = buildWsaBody({
       url: url.value.trim(),
       audit: { minScore: 60 },
       security: {
@@ -1662,7 +1667,7 @@ async function schedule(): Promise<void> {
         // I5：已驗證擁有權的 Active light 掃描排程時，預設開啟路徑探測（每 24 小時最多一次）
         ...(verifiedActive.value ? { exposure: { enabled: true, maxProbes: Math.min(6, Math.max(0, Math.round(Number(maxProbes.value) || 0))) } } : {}),
       },
-    }
+    })
     let name = url.value.trim()
     try { name = new URL(name).hostname.replace(/^www\./, '') } catch { /* keep raw input */ }
     const interval = scheduleInterval.value
@@ -1670,7 +1675,7 @@ async function schedule(): Promise<void> {
       method: 'POST',
       body: {
         name: `Website Security audit · ${name.slice(0, 160)}`, type: 'website-security-audit',
-        url: url.value.trim(), body: JSON.stringify(config),
+        url: url.value.trim(), body,
         // Off creates a paused monitor; interval=0 is rejected by the backend.
         interval: interval === 0 ? 86400 : interval, timeout: 60, method: 'GET',
         active: interval !== 0,
