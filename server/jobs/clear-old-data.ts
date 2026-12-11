@@ -10,12 +10,21 @@ const DEFAULT_KEEP_PERIOD = 180
  * Reads the keepDataPeriodDays setting and deletes heartbeats older than that period.
  * @returns {Promise<void>}
  */
-export async function clearOldData(): Promise<void> {
+/**
+ * 排程掃描／健檢／比較的報告也存在 visual_check_artifacts，但它們不是心跳的附屬資料：
+ * 一個月跑一次的掃描若跟著 keepDataPeriodDays（例如 7 天）清，就一份報告都不剩。
+ * 這些報告只受各 checker 自己的「每監控最多 20 份」上限管，保留天數不清它們。
+ */
+export const REPORT_VIEWPORT_LABELS = ['security-report', 'audit-report', 'compare-report'] as const
+
+type ClearOldDataDb = Pick<typeof prisma, 'setting' | 'heartbeat' | 'visualCheckArtifact'>
+
+export async function clearOldData(db: ClearOldDataDb = prisma): Promise<void> {
   console.log('[ClearOldData] Starting cleanup job...')
 
   try {
     // Get keepDataPeriodDays setting
-    const setting = await prisma.setting.findUnique({
+    const setting = await db.setting.findUnique({
       where: { key: 'keepDataPeriodDays' }
     })
 
@@ -30,7 +39,7 @@ export async function clearOldData(): Promise<void> {
       }
     } else {
       // Create default setting if not exists
-      await prisma.setting.upsert({
+      await db.setting.upsert({
         where: { key: 'keepDataPeriodDays' },
         create: { key: 'keepDataPeriodDays', value: String(DEFAULT_KEEP_PERIOD) },
         update: {}
@@ -51,7 +60,7 @@ export async function clearOldData(): Promise<void> {
     cutoffDate.setDate(cutoffDate.getDate() - keepDays)
 
     // Delete old heartbeats
-    const heartbeatResult = await prisma.heartbeat.deleteMany({
+    const heartbeatResult = await db.heartbeat.deleteMany({
       where: {
         time: { lt: cutoffDate }
       }
@@ -60,8 +69,9 @@ export async function clearOldData(): Promise<void> {
     console.log(`[ClearOldData] Deleted ${heartbeatResult.count} old heartbeats`)
 
     // Visual diff 的差異圖比心跳大很多，跟著同一個保留天數清掉；基準是必要狀態，保留。
-    const visualResult = await prisma.visualCheckArtifact.deleteMany({
-      where: { checkedAt: { lt: cutoffDate } },
+    // 報告類（REPORT_VIEWPORT_LABELS）不在此清：見上方常數說明。
+    const visualResult = await db.visualCheckArtifact.deleteMany({
+      where: { checkedAt: { lt: cutoffDate }, viewportLabel: { notIn: [...REPORT_VIEWPORT_LABELS] } },
     })
     console.log(`[ClearOldData] Deleted ${visualResult.count} old visual check artifacts`)
 

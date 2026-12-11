@@ -139,8 +139,13 @@ export async function checkSiteAudit(
   try {
     const report = await deps.audit({ url: target, ...(config.keyword ? { keyword: config.keyword } : {}), ...(config.checks ? { checks: config.checks } : {}), ...(config.expectedStatus ? { expectedStatus: config.expectedStatus } : {}) })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
+    // 報告保存失敗不影響判定，但要記 log 並在心跳訊息註明（否則畫面只會一直沒有報告）
+    let saveNote = ''
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {
-      try { await deps.saveReport(monitor.id, report) } catch { /* 報告保存失敗不影響判定 */ }
+      try { await deps.saveReport(monitor.id, report) } catch (error) {
+        console.warn('[site-audit] report save failed', { monitorId: monitor.id, error })
+        saveNote = ' · report not saved'
+      }
     }
     const up = report.score >= config.minScore
     const failures = report.checks.filter(check => check.status === 'fail').map(check => check.id)
@@ -149,7 +154,7 @@ export async function checkSiteAudit(
       // ping 在 site-audit 代表分數（0–100），不是毫秒。
       ping: report.score,
       code: up ? 'AUDIT_OK' : 'AUDIT_LOW',
-      msg: `Audit ${report.score}/100 (${report.grade})${failures.length ? ` · fail: ${failures.join(',')}` : ''}`,
+      msg: `Audit ${report.score}/100 (${report.grade})${failures.length ? ` · fail: ${failures.join(',')}` : ''}${saveNote}`,
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'AUDIT_ERROR', msg: String(error?.message || error).slice(0, 200) }
@@ -212,6 +217,7 @@ export async function checkSiteCompare(
     // msg 只放分數與差值，不放任何可能帶 query/token 的 URL。
     const msg = `Compare A ${scoreA}/B ${scoreB} · Δ${scoreDelta} (min ${minScore})${lead ? ` · lead mode${margin ? ` ±${margin}` : ''}${scoreA < scoreB ? ` · behind by ${scoreB - scoreA}` : ''}` : ''}`
 
+    let compareSaveNote = ''
     if (!monitor.includeTrialResponse && monitor.id && deps.saveCompareReport) {
       const aChecks = new Map(a.checks.map(check => [check.id, check.status]))
       const bChecks = new Map(b.checks.map(check => [check.id, check.status]))
@@ -223,11 +229,14 @@ export async function checkSiteCompare(
         viewportLabel: 'compare-report', a: redA, b: redB, reportA: redA, reportB: redB,
         scoreA, scoreB, scoreDelta, minScore, differentCheckIds, diffCheckIds: differentCheckIds,
       }
-      try { await deps.saveCompareReport(monitor.id, summary) } catch { /* 報告保存失敗不影響判定 */ }
+      try { await deps.saveCompareReport(monitor.id, summary) } catch (error) {
+        console.warn('[site-compare] report save failed', { monitorId: monitor.id, error })
+        compareSaveNote = ' · report not saved'
+      }
     }
 
     // lead 模式的 ping 存自己的分數（趨勢圖看的是自己）；both 模式存兩站較低分
-    return { status: up ? 1 : 0, ping: lead ? scoreA : Math.min(scoreA, scoreB), code, msg }
+    return { status: up ? 1 : 0, ping: lead ? scoreA : Math.min(scoreA, scoreB), code, msg: `${msg}${compareSaveNote}` }
   } catch (error: any) {
     return failed('COMPARE_ERROR', `Compare failed: ${redactCompareText(String(error?.message || error)).slice(0, 200)}`)
   }

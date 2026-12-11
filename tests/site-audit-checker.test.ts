@@ -249,3 +249,13 @@ test('C8 競品模式：只看 Site A；落後超過容許分差才 DOWN，競�
   assert.equal(low.code, 'COMPARE_LOW', 'your own score below minScore is still LOW')
   assert.equal(siteCompareConfigSchema.safeParse({ urlA: 'https://a.example', urlB: 'https://b.example', mode: 'lead', leadMargin: 51 }).success, false)
 })
+
+test('I1: site-audit report save failures are logged and surfaced in the heartbeat message', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const result = await checkSiteAudit({ id: 9, url: 'https://example.com' }, Date.now(), undefined,
+    { audit: async () => report(88), saveReport: async () => { throw new Error('disk full') } })
+  assert.equal(result.status, 1)
+  assert.match(result.msg, /report not saved/)
+  assert.equal(warn.mock.callCount(), 1)
+  assert.equal(warn.mock.calls[0]!.arguments[0], '[site-audit] report save failed')
+})

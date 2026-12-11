@@ -2921,7 +2921,7 @@
   "Monitor schedule": "監控排程",
   "Current (every {seconds}s)": "目前（每 {seconds} 秒）",
   "Loading scan history…": "正在載入掃描歷史…",
-  "No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.": "尚無排程的安全掃描監控。請先在上方執行掃描，並使用「排程」開始記錄歷史。",
+  "No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.": "還沒有排程的安全掃描監控。先掃一次，再按「排程」開始記錄歷史。",
   "No reports recorded for this monitor yet.": "此監控尚無任何報告記錄。",
   "Copy history summary": "複製歷史摘要",
   "Older": "較舊",
@@ -4924,5 +4924,8 @@
   "Low budget": "預算偏低",
   "Response time trend: {min}–{max} ms over the last {count} checks": "回應時間趨勢：最近 {count} 次檢查介於 {min}–{max} ms",
   "Slower than usual": "比平常慢",
-  "Fallback selector used": "使用了備援 selector"
+  "Fallback selector used": "使用了備援 selector",
+  "navSecurity": "安全",
+  "Two-site comparison": "兩站比較",
+  "Create a Website Security audit monitor": "建立網站安全健檢監控"
 }

@@ -127,3 +127,34 @@ test('排程掃描可帶同網域爬蟲（最多 10 頁）', async () => {
   await checkSecurityScan({ url: 'https://example.com', body: JSON.stringify({ minScore: 60 }) }, Date.now(), undefined, { scan: async input => { seen = input; return report(95) } })
   assert.equal(seen.crawl, undefined, 'no crawl unless configured')
 })
+
+test('I1: report save / finding sync failures are logged and surfaced in the heartbeat message', async (t) => {
+  const warnings: unknown[][] = []
+  t.mock.method(console, 'warn', (...args: unknown[]) => { warnings.push(args) })
+  const result = await checkSecurityScan(
+    { id: 9, workspaceId: 1, environmentId: 1, url: 'https://example.com', body: JSON.stringify({ minScore: 60 }) },
+    Date.now(), undefined,
+    {
+      scan: async () => report(88),
+      saveReport: async () => { throw new Error('relation "visual_check_artifacts" does not exist') },
+      syncFindings: async () => { throw new Error('relation "security_finding_states" does not exist') },
+      loadTriaged: async () => new Set(),
+    },
+  )
+  assert.equal(result.status, 1, 'persistence failure does not change the verdict')
+  assert.equal(result.code, 'SCAN_OK')
+  assert.match(result.msg, /report not saved/)
+  assert.match(result.msg, /findings not synced/)
+  assert.ok(warnings.some(args => args[0] === '[security-scan] report save failed' && (args[1] as any)?.monitorId === 9))
+  assert.ok(warnings.some(args => args[0] === '[security-scan] finding sync failed'))
+})
+
+test('I1: successful persistence adds no note to the message', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const result = await checkSecurityScan(
+    { id: 9, workspaceId: 1, environmentId: 1, url: 'https://example.com' }, Date.now(), undefined,
+    { scan: async () => report(88), saveReport: async () => {}, syncFindings: async () => {}, loadTriaged: async () => new Set() },
+  )
+  assert.doesNotMatch(result.msg, /not saved|not synced/)
+  assert.equal(warn.mock.callCount(), 0)
+})

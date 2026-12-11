@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium, type Page} from 'playwright'
-import {base,user,workspace,cleanup,type Identity,type Scope} from './helpers/http'
+import {base,user,workspace,cleanup,request,data,prisma,type Identity,type Scope} from './helpers/http'
 
 const AUDIT_LINK = 'Audit & Security'
 const MODE_LABELS = ['Website audit', 'Security scan', 'Audit & security'] as const
@@ -29,6 +29,13 @@ async function waitForInViewport(page: Page, selector: string) {
     await page.waitForTimeout(100)
   }
   assert.fail(`${selector} is scrolled into view`)
+}
+
+async function assertSecurityActive(page: Page, where: string) {
+  const security = page.locator('aside nav a[data-testid="nav-security"]')
+  await waitForClass(page, 'aside nav a[data-testid="nav-security"]', 'sidebar-link-active')
+  assert.equal(await security.getAttribute('aria-current'), 'page', `Security carries aria-current on ${where}`)
+  assert.ok(!((await page.locator('aside nav a:has-text("Monitors")').getAttribute('class') || '').split(/\s+/).includes('sidebar-link-active')), `Monitors is not active on ${where}`)
 }
 
 async function modeNav(page: Page) {
@@ -72,29 +79,36 @@ test('audit and security share one navigation entry across desktop, mobile and d
       if (path === '/api/v1/site-audit/batch' || path === '/api/v1/security-scan/batch') batchPosts.push(request.url())
     })
 
-    // Desktop: the legacy pages are no longer standalone sidebar entries.
+    // Desktop: the legacy pages are no longer standalone sidebar entries; audit/security pages light up "Security" (I1).
     await page.goto(`${base}/site-audit`)
     for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
       assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `sidebar has no ${label} entry`)
     }
-    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
+    const securityNav = page.locator('aside nav a[data-testid="nav-security"]')
+    assert.equal(await securityNav.count(), 1, 'sidebar has one Security entry')
+    assert.equal((await securityNav.innerText()).trim(), 'Security')
+    assert.equal(await securityNav.getAttribute('href'), '/security-scan')
+    const sidebarOrder = (await page.locator('aside nav a').allInnerTexts()).map(text => text.trim())
+    assert.equal(sidebarOrder.indexOf('Security'), sidebarOrder.indexOf('Groups') + 1, 'Security sits right after the monitors group')
+    await assertSecurityActive(page, '/site-audit')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'no separate Security Scan nav link')
     await assertModeNav(page, 'Website audit')
     assert.ok((await page.locator('button[title="Ctrl/Cmd + Enter"]').innerText()).includes('Audit'), 'audit mode main CTA audits')
 
-    // /security-scan is loaded directly with Monitors lit up as the single entry.
+    // /security-scan is loaded directly with Security lit up as the single entry.
     await page.goto(`${base}/security-scan`)
     assert.equal(await page.locator('aside nav a').filter({hasText:AUDIT_LINK}).count(), 0, 'no Audit & Security entry on /security-scan')
-    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
+    await assertSecurityActive(page, '/security-scan')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'still no separate Security Scan nav link')
     await assertModeNav(page, 'Security scan')
 
-    // All old deep links still render and light up Monitors without starting a batch.
+    // All old deep links still render (Monitors or Security lit up) without starting a batch.
     batchPosts.length = 0
     for (const path of ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']) {
       const response = await page.goto(`${base}${path}`)
       assert.equal(response?.status(), 200, `${path} still renders`)
-      await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
+      if (path === '/site-audit' || path === '/security-scan') await assertSecurityActive(page, path)
+      else await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
       for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
         assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `no ${label} sidebar entry on ${path}`)
       }
@@ -120,6 +134,9 @@ test('audit and security share one navigation entry across desktop, mobile and d
       assert.equal(await page.locator('header a.mobile-nav-link').filter({hasText:label}).count(), 0, `mobile nav has no ${label} entry`)
     }
     assert.equal(await mobileMonitors.count(), 1, 'mobile nav has one Monitors entry')
+    const mobileSecurity = page.locator('header a.mobile-nav-link').filter({hasText:/^\s*Security\s*$/})
+    assert.equal(await mobileSecurity.count(), 1, 'mobile nav has one Security entry')
+    assert.equal(await mobileSecurity.getAttribute('href'), '/security-scan')
     assert.equal(await mobileMonitors.getAttribute('href'), '/monitors', 'mobile entry targets /monitors')
     await mobileMonitors.click()
     await page.waitForURL('**/monitors')
@@ -130,7 +147,7 @@ test('audit and security share one navigation entry across desktop, mobile and d
     scanPosts.length = 0
     await page.goto(`${base}/security-scan?urls=${encodeURIComponent('https://example.com')}`)
     await waitForValue(page, 'textarea[aria-label="URLs to scan"]', 'https://example.com')
-    await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
+    await assertSecurityActive(page, '/security-scan?urls=…')
     await assertModeNav(page, 'Security scan')
     await page.waitForTimeout(500)
     assert.deepEqual(scanPosts, [], 'direct load does not POST a security scan')
@@ -162,6 +179,80 @@ test('audit and security share one navigation entry across desktop, mobile and d
     await page.goto(`${base}/status-pages`)
     await page.getByRole('heading', {name:'Status Pages', exact:true}).first().waitFor()
     assert.equal(await page.locator('aside nav a').filter({hasText:'Status Pages'}).count(), 1, 'Status Pages nav entry remains')
+
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+    if (identity && scope) await cleanup([identity], [scope])
+  }
+})
+
+// I1：「看不到報告」——歷史下拉要翻完所有頁、排除沒開安全掃描的合併監控；監控列表的進階工具拆成三個連結。
+test('security scan history lists monitors beyond the first page and the monitors page links each tool separately', {timeout:120000}, async () => {
+  let identity: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    identity = await user('security-history-owner')
+    scope = await workspace(identity, 'Security history paging')
+    // 150 個一般監控先佔掉前面的 id，安全監控排在最後（舊版只拿第一頁 100 筆，會漏掉它）
+    await prisma.monitor.createMany({data:Array.from({length:150}, (_, i) => ({
+      name:`Filler ${String(i).padStart(3,'0')}`, type:'http', url:'https://filler.example/', active:false,
+      workspaceId:scope!.workspaceId, environmentId:scope!.environmentId, userId:identity!.id,
+    }))})
+    const auditOnly = (await data(await request('/api/v1/monitors', 'POST', identity, scope, {
+      name:'Audit only WSA', type:'website-security-audit', url:'https://audit-only.example/', active:false,
+      body:JSON.stringify({audit:{minScore:60}, security:{enabled:false}}),
+    }))).data
+    const wsa = (await data(await request('/api/v1/monitors', 'POST', identity, scope, {
+      name:'Late security monitor', type:'website-security-audit', url:'https://late.example/', active:false,
+      body:JSON.stringify({audit:{enabled:false}, security:{minScore:60}}),
+    }))).data
+    assert.ok(wsa.id > auditOnly.id)
+    const finding = (rule: string, severity: string) => ({key:rule, rule, title:rule, severity, category:'headers', detail:'', recommendation:'', location:{url:'https://late.example/'}, evidence:{}, cwe:[], refs:[], tags:[]})
+    const securityReport = (findings: any[], score: number, grade: string) => ({url:'https://late.example/', finalUrl:'https://late.example/', host:'late.example', profile:'passive', checkedAt:new Date().toISOString(), durationMs:100,
+      score, grade, riskLevel:'medium', findings, fingerprint:{status:200,title:null,server:null,technologies:[],finalUrl:'https://late.example/',redirects:0}, warnings:[], limits:{maxProbes:6,probesUsed:0,maxFindings:100}})
+    await prisma.visualCheckArtifact.create({data:{monitorId:wsa.id, viewportLabel:'security-report', checkedAt:new Date(Date.now() - 3600_000), status:1, metrics:securityReport([finding('headers.csp.missing','medium')], 74, 'C')}})
+    await prisma.visualCheckArtifact.create({data:{monitorId:wsa.id, viewportLabel:'security-report', checkedAt:new Date(), status:1, metrics:securityReport([], 92, 'A')}})
+
+    const context = await browser.newContext({viewport:{width:1280,height:900}})
+    await context.addInitScript('globalThis.__name = (fn) => fn')
+    await context.addCookies([...identity.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+      {name:'workspace_id',value:String(scope.workspaceId),url:base},
+      {name:'environment_id',value:String(scope.environmentId),url:base},
+    ])
+    await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+    const page = await context.newPage(), errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+
+    await page.goto(`${base}/security-scan`)
+    const picker = page.locator('select[aria-label="Security scan monitor"]')
+    await picker.waitFor()
+    for (let i = 0; i < 50 && !(await picker.locator(`option[value="${wsa.id}"]`).count()); i++) await page.waitForTimeout(100)
+    const optionValues = await picker.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))
+    assert.ok(optionValues.includes(String(wsa.id)), 'monitor beyond the first 100 is listed')
+    assert.ok(!optionValues.includes(String(auditOnly.id)), 'WSA monitor with security disabled is excluded')
+    await picker.selectOption(String(wsa.id))
+    const rows = page.locator('[data-testid="security-history-table"] tbody tr')
+    for (let i = 0; i < 50 && await rows.count() !== 2; i++) await page.waitForTimeout(100)
+    assert.equal(await rows.count(), 2, 'both stored reports appear in the history table')
+    await page.locator('.card').filter({has:page.locator('[data-testid="security-history-table"]')}).screenshot({path:'.data/validation-logs/security-history-paged.png'})
+
+    // 監控列表：進階工具是三個獨立連結
+    await page.goto(`${base}/monitors`)
+    const advanced = page.locator('section').filter({has:page.getByRole('heading', {name:'Advanced tools'})})
+    await advanced.waitFor()
+    const expected: Array<[string, string]> = [['Bulk website audit', '/site-audit'], ['Security scan', '/security-scan'], ['Two-site comparison', '/site-audit#site-compare']]
+    for (const [label, href] of expected) {
+      const link = advanced.getByRole('link', {name:label, exact:true})
+      assert.equal(await link.count(), 1, `advanced tools has ${label}`)
+      assert.equal(await link.getAttribute('href'), href, `${label} targets ${href}`)
+    }
+    assert.equal(await page.getByText('Bulk audit / Security / single Compare').count(), 0, 'the combined link is gone')
+    // 兩站比較的錨點真的存在
+    await advanced.getByRole('link', {name:'Two-site comparison', exact:true}).click()
+    await page.waitForURL('**/site-audit#site-compare')
+    await page.locator('#site-compare').waitFor({state:'visible'})
+    await waitForInViewport(page, '#site-compare')
 
     assert.deepEqual(errors, [])
   } finally {

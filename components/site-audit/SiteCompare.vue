@@ -188,7 +188,7 @@ function downloadCsv(): void {
 </script>
 
 <template>
-  <div class="card card-body mb-6 print-scope" data-testid="site-compare">
+  <div id="site-compare" class="card card-body mb-6 print-scope scroll-mt-24" data-testid="site-compare">
     <h2 class="section-title print-keep">{{ $t('Compare sites') }}</h2>
     <p class="text-sm text-toned mb-3">{{ $t('Compare up to 5 sites side by side. Mark your own site as the baseline to see where competitors are ahead.') }}</p>
 

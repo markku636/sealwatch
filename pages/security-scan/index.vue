@@ -249,9 +249,10 @@
       </div>
       <p v-if="historyLoading" class="text-sm text-secondary">{{ $t('Loading scan history…') }}</p>
       <p v-else-if="historyError" role="alert" class="text-sm text-red-400">{{ historyError }}</p>
-      <p v-else-if="!historyMonitors.length" class="text-sm text-secondary">
-        {{ $t('No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.') }}
-      </p>
+      <div v-else-if="!historyMonitors.length" class="text-sm text-secondary" data-testid="security-history-empty">
+        <p>{{ $t('No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.') }}</p>
+        <NuxtLink to="/monitors/add?type=website-security-audit" class="link inline-block mt-1">{{ $t('Create a Website Security audit monitor') }}</NuxtLink>
+      </div>
       <p v-else-if="!history.length" class="text-sm text-secondary">{{ $t('No reports recorded for this monitor yet.') }}</p>
       <template v-else>
         <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -283,7 +284,7 @@
           <p class="text-sm text-emerald-400">{{ $t('Resolved findings: {list}', { list: historyResolved.join(', ') || $t('none') }) }}</p>
         </template>
         <div class="overflow-x-auto mt-3">
-          <table class="table">
+          <table class="table" data-testid="security-history-table">
             <thead><tr><th>{{ $t('Time') }}</th><th>{{ $t('Score') }}</th><th>{{ $t('Grade') }}</th><th>{{ $t('Risk') }}</th><th>{{ $t('Findings') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in history" :key="row.id">
@@ -724,6 +725,7 @@ import type { SecurityTlsSummary } from '../../shared/types/security-scan'
 import { toSarif } from '#shared/security-gate'
 import { owaspFor, owaspSummary } from '#shared/owasp-top10'
 import { issueTrackerUrl, type IssueFinding } from '~/utils/finding-issue'
+import { loadSecurityHistoryMonitors, type MonitorListPage } from '~/utils/security-history-monitors'
 // 舊寫法用 useNuxtApp().$t，執行時不存在（規則切換／更新成功後的訊息會丟 TypeError）；改用 useI18n
 const { t } = (useI18n as any)()
 const { findingTitle, findingDetail, findingRecommendation } = useFindingText()
@@ -809,7 +811,7 @@ const authEnabled = ref(false)
 const authHeader = ref<'cookie' | 'authorization'>('cookie')
 const authSecret = ref('')
 const secretNames = ref<string[]>([])
-const { current: currentWorkspace, environment: currentEnvironment } = useWorkspace()
+const { current: currentWorkspace, environment: currentEnvironment, canEdit: canEditWorkspace } = useWorkspace()
 async function loadSecretNames(): Promise<void> {
   if (!currentWorkspace.value) return
   try {
@@ -938,13 +940,14 @@ async function loadHistory(): Promise<void> {
 }
 async function loadHistoryMonitors(): Promise<void> {
   try {
-    const response = await $fetch<{ data: any[] }>('/api/v1/monitors')
-    historyMonitors.value = (response.data || []).filter((monitor: any) => monitor.type === 'security-scan' || monitor.type === 'website-security-audit')
-      .map((monitor: any) => ({
-        id: Number(monitor.id), name: String(monitor.name),
-        active: monitor.active === true || monitor.active === 1,
-        interval: Number(monitor.interval) || 86400,
-      }))
+    // 依型別查詢並翻完所有頁（列表 API 預設只回 100 筆）；editor 另讀設定，排除沒開安全掃描的合併監控
+    historyMonitors.value = await loadSecurityHistoryMonitors({
+      fetchPage: query => $fetch<MonitorListPage>('/api/v1/monitors', { query }),
+      ...(canEditWorkspace.value ? {
+        fetchBody: async (id: number) => (await $fetch<{ data?: { body?: string | null } }>(`/api/v1/monitors/${id}`)).data?.body,
+      } : {}),
+    })
+    if (historyMonitorId.value && !historyMonitors.value.some(monitor => monitor.id === historyMonitorId.value)) historyMonitorId.value = null
     if (historyMonitors.value.length && !historyMonitorId.value) historyMonitorId.value = historyMonitors.value[0]!.id
     await loadHistory()
   } catch { historyMonitors.value = [] }

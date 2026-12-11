@@ -129,11 +129,19 @@ export async function checkSecurityScan(
         newSevere = diff ? [...diff.added, ...diff.escalated].filter(item => SEVERE.has(item.severity) && !ignoredRules.has(item.rule)) : []
       } catch { newSevere = [] /* 讀不到上一份就不判斷新發現 */ }
     }
+    // 保存／對帳失敗不影響判定，但不能無聲：記 log，並在心跳訊息尾端註明，否則畫面只會一直顯示「還沒有報告」
+    const persistNotes: string[] = []
     if (!monitor.includeTrialResponse && monitor.id && deps.saveReport) {
-      try { await deps.saveReport(monitor.id, report) } catch { /* 報告保存失敗不影響判定 */ }
+      try { await deps.saveReport(monitor.id, report) } catch (error) {
+        console.warn('[security-scan] report save failed', { monitorId: monitor.id, error })
+        persistNotes.push('report not saved')
+      }
     }
     if (scheduled && deps.syncFindings && monitor.workspaceId && monitor.environmentId) {
-      try { await deps.syncFindings({ id: monitor.id, workspaceId: monitor.workspaceId, environmentId: monitor.environmentId }, report) } catch { /* 生命週期對帳失敗不影響判定 */ }
+      try { await deps.syncFindings({ id: monitor.id, workspaceId: monitor.workspaceId, environmentId: monitor.environmentId }, report) } catch (error) {
+        console.warn('[security-scan] finding sync failed', { monitorId: monitor.id, error })
+        persistNotes.push('findings not synced')
+      }
     }
     const scoreOk = report.score >= config.minScore
     const gate = config.failOn ? evaluateGate(report.findings, { failOn: config.failOn, ignoreRules: config.ignoreRules, ignoreKeys: triagedKeys }) : null
@@ -147,7 +155,7 @@ export async function checkSecurityScan(
       // ping 在 security-scan 代表分數（0–100），不是毫秒。
       ping: report.score,
       code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : gate && !gate.passed ? 'SCAN_BLOCKING_FINDINGS' : 'SCAN_NEW_SEVERE',
-      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
+      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}${persistNotes.map(note => ` · ${note}`).join('')}`,
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'SCAN_ERROR', msg: String(error?.message || error).slice(0, 200) }

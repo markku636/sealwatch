@@ -4882,5 +4882,8 @@
   "Low budget": "Low budget",
   "Response time trend: {min}–{max} ms over the last {count} checks": "Response time trend: {min}–{max} ms over the last {count} checks",
   "Slower than usual": "Slower than usual",
-  "Fallback selector used": "Fallback selector used"
+  "Fallback selector used": "Fallback selector used",
+  "navSecurity": "Security",
+  "Two-site comparison": "Two-site comparison",
+  "Create a Website Security audit monitor": "Create a Website Security audit monitor"
 }

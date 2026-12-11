@@ -117,6 +117,16 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 - on-demand 掃描不會寫入歷史；點報告上的 **Schedule hourly** 會建立 `security-scan` monitor（每小時）。
   排程一律用被動檢查（背景沒有即得擁有權驗證），分數進心跳、低於 `minScore`（預設 60）發 DOWN 通知；
   最近 20 份去敏感報告可由 `GET /api/v1/monitors/{id}/security-reports` 取得，監控詳情頁也有面板與 JSON 下載。
+- 報告保留：排程報告（`security-report`／`audit-report`／`compare-report`）**不受** `keepDataPeriodDays` 清理，
+  只受每個監控「最多 20 份」的上限管；心跳與視覺比對截圖仍依保留天數清掉（`server/jobs/clear-old-data.ts`）。
+- 報告寫不進去（例如部署後 migration 沒跑）不影響判定，但 worker 會記 `[security-scan] report save failed`／
+  `[security-scan] finding sync failed`，心跳訊息尾端也會帶 `· report not saved`／`· findings not synced`。
+
+## 入口
+
+- 側欄「安全」→ `/security-scan`（即時掃描、批次、掃描歷史比較）；`/site-audit` 與 `/security-scan` 同屬「安全」。
+- 監控列表的「進階工具」有三個獨立連結：批次網站健檢（`/site-audit`）、安全掃描（`/security-scan`）、兩站比較（`/site-audit#site-compare`）。
+- 掃描歷史的監控下拉依型別查詢並翻完全部頁（不受列表 API 預設 100 筆限制）；editor 會排除沒開安全掃描的 Website Security audit 監控。
 
 ## API
 

@@ -137,7 +137,10 @@ const createMonitorLinks = computed(() => [
 const advancedToolLinks = computed(() => [
   { label: t('Bruno suites (multi-step)'), to: '/bruno-tests' },
   { label: t('Browser recorder & import'), to: '/browser-flows' },
-  { label: t('Bulk audit / Security / single Compare'), to: '/site-audit' },
+  // 原本一個連結塞三個概念；拆成三個各自指向的入口（兩站比較在 /site-audit 頁內的區塊，用錨點直達）
+  { label: t('Bulk website audit'), to: '/site-audit' },
+  { label: t('Security scan'), to: '/security-scan' },
+  { label: t('Two-site comparison'), to: '/site-audit#site-compare' },
 ])
 definePageMeta({
   middleware: ['auth']

@@ -16,6 +16,9 @@
         <NuxtLink :to="localePath('/monitors/groups')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Groups') }}</span>
         </NuxtLink>
+        <NuxtLink :to="localePath(SECURITY_NAV_PATH)" class="sidebar-link" :class="{ 'sidebar-link-active': securityActive }" :aria-current="securityActive ? 'page' : undefined" data-testid="nav-security"><UIcon name="i-heroicons-shield-check" class="w-4 h-4 shrink-0 opacity-70" />
+          <span>{{ $t('navSecurity') }}</span>
+        </NuxtLink>
         <NuxtLink :to="localePath('/maintenance')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-wrench-screwdriver" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Maintenance') }}</span>
         </NuxtLink>
@@ -194,6 +197,15 @@
               {{ $t('Groups') }}
             </NuxtLink>
             <NuxtLink
+              :to="localePath(SECURITY_NAV_PATH)"
+              class="mobile-nav-link"
+              :class="{ 'mobile-nav-link-active': securityActive }"
+              :aria-current="securityActive ? 'page' : undefined"
+              @click="mobileMenuOpen = false"
+            >
+              {{ $t('navSecurity') }}
+            </NuxtLink>
+            <NuxtLink
               :to="localePath('/maintenance')"
               class="mobile-nav-link"
               active-class="mobile-nav-link-active"
@@ -256,15 +268,25 @@ const route = useRoute()
 // 語系切換造成 re-render 時才會重算，避免 href 停留在切換前的預設語系。
 const localePath = useLocalePath()
 // @nuxtjs/i18n 在本專案未接管 htmlAttrs，自行反映目前語系（a11y／SEO）。
-const { locale: currentLocale, t } = (useI18n as any)()
+const { locale: currentLocale, locales: i18nLocales, t } = (useI18n as any)()
 useHead({ htmlAttrs: { lang: currentLocale } })
+// 去掉語系前綴（prefix_except_default：/zh-TW/monitors → /monitors），側欄亮起的判斷才不受語系影響。
+const localeCodes = computed<string[]>(() => (i18nLocales?.value || []).map((item: any) => typeof item === 'string' ? item : item.code))
+const basePath = computed(() => {
+  const first = route.path.split('/')[1] || ''
+  return localeCodes.value.includes(first) ? (route.path.slice(first.length + 1) || '/') : route.path
+})
 // Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
-const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan', '/monitoring-as-code']
+// /site-audit 與 /security-scan 改由側欄「安全」承接（兩頁共用同一組模式切換，安全掃描是其中一個模式）。
+const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/monitoring-as-code']
 const monitorsActive = computed(() => {
-  const path = route.path
+  const path = basePath.value
   if (path.startsWith('/monitors/groups')) return false
   return path.startsWith('/monitors') || legacyMonitorPaths.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
 })
+const SECURITY_NAV_PATH = '/security-scan'
+const securityPaths = ['/security', '/security-scan', '/site-audit']
+const securityActive = computed(() => securityPaths.some(prefix => basePath.value === prefix || basePath.value.startsWith(`${prefix}/`)))
 const mobileMenuOpen = ref(false)
 const { clear } = useUserSession()
 
