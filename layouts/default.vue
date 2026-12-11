@@ -284,7 +284,7 @@ const monitorsActive = computed(() => {
   if (path.startsWith('/monitors/groups')) return false
   return path.startsWith('/monitors') || legacyMonitorPaths.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
 })
-const SECURITY_NAV_PATH = '/security-scan'
+const SECURITY_NAV_PATH = '/security'
 const securityPaths = ['/security', '/security-scan', '/site-audit']
 const securityActive = computed(() => securityPaths.some(prefix => basePath.value === prefix || basePath.value.startsWith(`${prefix}/`)))
 const mobileMenuOpen = ref(false)

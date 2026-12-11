@@ -57,24 +57,39 @@
       <button type="button" class="stat-card w-full text-left cursor-pointer hover:ring-2 hover:ring-amber-500/50" :aria-pressed="statusFilter === 'stale'" @click="filterByStatus('stale')"><div class="stat-label">{{ $t('Stale') }}</div><div class="stat-value text-amber-500">{{stats.stale}}</div></button>
     </div>
 
-    <!-- TLS certificate expiry overview -->
-    <div v-if="expiringCerts.length" class="card card-body mb-6">
-      <div class="flex items-center justify-between gap-3 mb-2">
-        <h2 class="section-title !mb-0">{{ $t('dashCertificateExpiry') }}</h2>
-        <span class="flex items-center gap-3 text-sm text-secondary">{{ $t('{count} with certificate data', { count: expiringCerts.length }) }}<NuxtLink to="/monitors/certificates" class="link" data-testid="cert-view-all">{{ $t('View all') }}</NuxtLink></span>
+    <!-- TLS certificate expiry overview ＋ security status (side by side on wide screens) -->
+    <div v-if="expiringCerts.length || securityTotals?.monitors" class="grid gap-6 mb-6" :class="{ 'lg:grid-cols-2': expiringCerts.length && securityTotals?.monitors }">
+      <div v-if="expiringCerts.length" class="card card-body min-w-0">
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <h2 class="section-title !mb-0">{{ $t('dashCertificateExpiry') }}</h2>
+          <span class="flex items-center gap-3 text-sm text-secondary">{{ $t('{count} with certificate data', { count: expiringCerts.length }) }}<NuxtLink to="/monitors/certificates" class="link" data-testid="cert-view-all">{{ $t('View all') }}</NuxtLink></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead><tr><th>{{ $t('Monitor') }}</th><th>{{ $t('Host') }}</th><th>{{ $t('Days left') }}</th><th>{{ $t('Issuer') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="cert in expiringCerts.slice(0, 8)" :key="cert.id">
+                <td><NuxtLink :to="`/monitors/${cert.id}`" class="link">{{ cert.name }}</NuxtLink></td>
+                <td class="text-secondary text-sm">{{ cert.host || '—' }}</td>
+                <td><span class="badge" :class="cert.daysRemaining < 14 ? 'badge-danger' : cert.daysRemaining < 30 ? 'badge-warning' : 'badge-success'">{{ cert.daysRemaining }}d</span></td>
+                <td class="text-secondary text-sm max-w-xs truncate">{{ cert.issuer || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="table">
-          <thead><tr><th>{{ $t('Monitor') }}</th><th>{{ $t('Host') }}</th><th>{{ $t('Days left') }}</th><th>{{ $t('Issuer') }}</th></tr></thead>
-          <tbody>
-            <tr v-for="cert in expiringCerts.slice(0, 8)" :key="cert.id">
-              <td><NuxtLink :to="`/monitors/${cert.id}`" class="link">{{ cert.name }}</NuxtLink></td>
-              <td class="text-secondary text-sm">{{ cert.host || '—' }}</td>
-              <td><span class="badge" :class="cert.daysRemaining < 14 ? 'badge-danger' : cert.daysRemaining < 30 ? 'badge-warning' : 'badge-success'">{{ cert.daysRemaining }}d</span></td>
-              <td class="text-secondary text-sm max-w-xs truncate">{{ cert.issuer || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-if="securityTotals?.monitors" class="card card-body min-w-0" data-testid="dashboard-security-card">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <h2 class="section-title !mb-0">{{ $t('Security status') }}</h2>
+          <NuxtLink to="/security" class="link text-sm" data-testid="security-view-all">{{ $t('View all') }}</NuxtLink>
+        </div>
+        <SecurityScanGradeBar :totals="securityTotals" />
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm">
+          <NuxtLink to="/security?openHigh=1" class="link" :class="securityTotals.openHigh ? '!text-red-500' : ''" data-testid="dashboard-security-open-high">
+            {{ $t('{count} open high or above', { count: securityTotals.openHigh }) }}
+          </NuxtLink>
+          <span class="text-secondary">{{ $t('{count} new in the last 7 days', { count: securityTotals.newLast7d }) }}</span>
+        </div>
       </div>
     </div>
 
@@ -383,6 +398,7 @@
 
 <script setup lang="ts">
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
+import type { SecurityOverviewTotals } from '#shared/security-overview'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 const { t } = (useI18n as any)()
@@ -402,6 +418,7 @@ let socket:any=null
 
 // Quick add (UptimeRobot-style single URL flow)
 const toast = useToast()
+const securityTotals = ref<SecurityOverviewTotals | null>(null)
 const expiringCerts = ref<Array<{ id: number; name: string; host: string; daysRemaining: number; issuer: string; valid: boolean }>>([])
 const quickAddOpen = ref(false)
 const quickAddUrl = ref('')
@@ -468,6 +485,7 @@ const monitorsWithLiveData=computed(()=>monitors.value.map((m:any)=>{const beats
 onMounted(async()=>{
   try{const result=await $fetch<any>('/api/v1/groups');groups.value=Array.isArray(result)?result:(result?.data?.groups||[])}catch{groups.value=[]}
   try{const result=await $fetch<any>('/api/v1/monitors/certificates',{query:{limit:50}});expiringCerts.value=result?.data||[]}catch{expiringCerts.value=[]}
+  try{const result=await $fetch<{data:{totals:SecurityOverviewTotals}}>('/api/v1/monitors/summary',{query:{view:'security'}});securityTotals.value=result?.data?.totals||null}catch{securityTotals.value=null}
 })
 const filteredMonitors=computed(()=>monitorsWithLiveData.value)
 const {data:eventData,pending:eventsPending,error:eventsError,refresh:refreshEvents}=await useFetch<any>('/api/v1/monitors/events',{headers:useRequestHeaders(['cookie'])})

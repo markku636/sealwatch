@@ -124,7 +124,10 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 
 ## 入口
 
-- 側欄「安全」→ `/security-scan`（即時掃描、批次、掃描歷史比較）；`/site-audit` 與 `/security-scan` 同屬「安全」。
+- 側欄「安全」→ `/security` 安全總覽：所有開了安全掃描的監控的最新等級、未處理發現（依嚴重度）、最近 7 天新發現、上次掃描；
+  可依等級／風險／名稱排序、只看有未處理 high 以上的監控，每列連到監控詳情的 `#security`。資料來自 `GET /api/v1/monitors/summary?view=security`。
+  dashboard 有「安全狀態」卡（等級分佈＋未處理 high 以上數）。`/security`、`/security-scan`、`/site-audit` 都歸在側欄「安全」。
+- `/security-scan`（即時掃描、批次、掃描歷史比較）頁頂有「← 安全總覽」。
 - 監控列表的「進階工具」有三個獨立連結：批次網站健檢（`/site-audit`）、安全掃描（`/security-scan`）、兩站比較（`/site-audit#site-compare`）。
 - 掃描歷史的監控下拉依型別查詢並翻完全部頁（不受列表 API 預設 100 筆限制）；editor 會排除沒開安全掃描的 Website Security audit 監控。
 

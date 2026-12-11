@@ -1,5 +1,8 @@
 <template>
   <div class="page-container">
+    <NuxtLink to="/security" class="link inline-flex items-center gap-1 text-sm mb-2" data-testid="back-to-security-overview">
+      <UIcon name="i-heroicons-arrow-left" class="w-4 h-4" aria-hidden="true" />{{ $t('Security overview') }}
+    </NuxtLink>
     <div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ $t('Security scan') }}</h1>
