@@ -4757,6 +4757,7 @@
   "Website Security audit": "Website Security audit",
   "Website Security audit (scored)": "Website Security audit (scored)",
   "Website Security audit settings": "Website Security audit settings",
+  "Website & security audit": "Website & security audit",
   "audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part": "audit: minScore + checks; security: minScore, failOn, ignoreRules, alertOnNew, crawl; set enabled: false to skip a part",
   "{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings": "{url}, daily, website audit and security scan, alert below 60 points or on high-severity findings",
   "Advanced: configuration JSON": "Advanced: configuration JSON",

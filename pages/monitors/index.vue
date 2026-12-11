@@ -132,7 +132,8 @@ const { t } = (useI18n as any)()
 const createMonitorLinks = computed(() => [
   { label: t('Bruno request'), to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
   { label: t('Browser flow'), to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
-  { label: t('Website Security audit'), to: '/monitors/add?type=website-security-audit', icon: getMonitorTypeMeta('website-security-audit').icon },
+  // 網站健檢＋安全掃描是同一種監控（網站安全健檢），表單內兩個勾選決定跑哪一半
+  { label: t('Website & security audit'), to: '/monitors/add?type=website-security-audit', icon: getMonitorTypeMeta('website-security-audit').icon },
   { label: t('Compare two sites'), to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
 ])
 const advancedToolLinks = computed(() => [
@@ -142,6 +143,8 @@ const advancedToolLinks = computed(() => [
   { label: t('Bulk website audit'), to: '/site-audit' },
   { label: t('Security scan'), to: '/security-scan' },
   { label: t('Two-site comparison'), to: '/site-audit#site-compare' },
+  // 側欄「安全」移除後，安全總覽從這裡進
+  { label: t('Security overview'), to: '/security' },
 ])
 definePageMeta({
   middleware: ['auth']

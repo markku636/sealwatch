@@ -92,10 +92,9 @@ test('security overview lists grades, open high findings and stays inside the wo
       assert.equal((await page.getByTestId(`security-grade-count-${grade}`).getByTestId('security-grade-count').innerText()).trim(), count, `grade ${grade}`)
     }
     assert.equal((await page.getByTestId('security-overview-row').first().locator('a').first().getAttribute('href')), `/monitors/${foxtrot}#security`)
-    // 側欄「安全」指向總覽並亮起
-    const nav = page.locator('aside nav a[data-testid="nav-security"]')
-    assert.equal(await nav.getAttribute('href'), '/security')
-    assert.equal(await nav.getAttribute('aria-current'), 'page')
+    // 2026-12-11：側欄沒有「安全」；總覽歸在「監控」底下（亮「監控」）
+    assert.equal(await page.locator('aside nav a[data-testid="nav-security"]').count(), 0)
+    assert.equal(await page.locator('aside nav a[data-testid="nav-monitors"]').getAttribute('aria-current'), 'page')
     await page.screenshot({path:'.data/validation-logs/security-overview.png', fullPage:true})
 
     await page.getByTestId('security-open-high-only').check()
@@ -150,7 +149,8 @@ test('security overview lists grades, open high findings and stays inside the wo
     emptyPage.on('pageerror', error => errors.push(error.message))
     await emptyPage.goto(`${base}/security`)
     await emptyPage.getByTestId('security-overview-empty').waitFor()
-    assert.equal(await emptyPage.getByRole('link', {name:'Create a Website Security audit monitor'}).getAttribute('href'), '/monitors/add?type=website-security-audit')
+    assert.equal(await emptyPage.getByRole('link', {name:'Create a Website Security audit monitor'}).getAttribute('href'), '/monitors/add?type=security-scan')
+    assert.equal(await emptyPage.getByTestId('security-overview-empty').getByRole('link', {name:'Scan now'}).getAttribute('href'), '/security-scan')
     await emptyContext.close()
     await prisma.workspace.deleteMany({where:{id:emptyScope.workspaceId}}).catch(() => {})
 

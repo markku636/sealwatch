@@ -10,14 +10,11 @@
         <NuxtLink :to="localePath('/dashboard')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-squares-2x2" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Dashboard') }}</span>
         </NuxtLink>
-        <NuxtLink :to="localePath('/monitors')" class="sidebar-link" :class="{ 'sidebar-link-active': monitorsActive }"><UIcon name="i-heroicons-server" class="w-4 h-4 shrink-0 opacity-70" />
+        <NuxtLink :to="localePath('/monitors')" class="sidebar-link" :class="{ 'sidebar-link-active': monitorsActive }" :aria-current="monitorsActive ? 'page' : undefined" data-testid="nav-monitors"><UIcon name="i-heroicons-server" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('navMonitors') }}</span>
         </NuxtLink>
         <NuxtLink :to="localePath('/monitors/groups')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-folder" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Groups') }}</span>
-        </NuxtLink>
-        <NuxtLink :to="localePath(SECURITY_NAV_PATH)" class="sidebar-link" :class="{ 'sidebar-link-active': securityActive }" :aria-current="securityActive ? 'page' : undefined" data-testid="nav-security"><UIcon name="i-heroicons-shield-check" class="w-4 h-4 shrink-0 opacity-70" />
-          <span>{{ $t('navSecurity') }}</span>
         </NuxtLink>
         <NuxtLink :to="localePath('/maintenance')" class="sidebar-link" active-class="sidebar-link-active"><UIcon name="i-heroicons-wrench-screwdriver" class="w-4 h-4 shrink-0 opacity-70" />
           <span>{{ $t('Maintenance') }}</span>
@@ -184,6 +181,7 @@
               :to="localePath('/monitors')"
               class="mobile-nav-link"
               :class="{ 'mobile-nav-link-active': monitorsActive }"
+              :aria-current="monitorsActive ? 'page' : undefined"
               @click="mobileMenuOpen = false"
             >
               {{ $t('navMonitors') }}
@@ -195,15 +193,6 @@
               @click="mobileMenuOpen = false"
             >
               {{ $t('Groups') }}
-            </NuxtLink>
-            <NuxtLink
-              :to="localePath(SECURITY_NAV_PATH)"
-              class="mobile-nav-link"
-              :class="{ 'mobile-nav-link-active': securityActive }"
-              :aria-current="securityActive ? 'page' : undefined"
-              @click="mobileMenuOpen = false"
-            >
-              {{ $t('navSecurity') }}
             </NuxtLink>
             <NuxtLink
               :to="localePath('/maintenance')"
@@ -277,16 +266,14 @@ const basePath = computed(() => {
   return localeCodes.value.includes(first) ? (route.path.slice(first.length + 1) || '/') : route.path
 })
 // Legacy deep links still light up Monitors; /monitors/groups keeps its own entry.
-// /site-audit 與 /security-scan 改由側欄「安全」承接（兩頁共用同一組模式切換，安全掃描是其中一個模式）。
-const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/monitoring-as-code']
+// 2026-12-11：側欄不再有「安全」——安全檢查改在「新增監控」的類型切換建立（網站安全健檢），
+// 安全總覽、即時掃描、批次健檢都歸在「監控」底下（入口在監控列表的進階工具）。
+const legacyMonitorPaths = ['/bruno-tests', '/browser-flows', '/monitoring-as-code', '/security', '/security-scan', '/site-audit']
 const monitorsActive = computed(() => {
   const path = basePath.value
   if (path.startsWith('/monitors/groups')) return false
   return path.startsWith('/monitors') || legacyMonitorPaths.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
 })
-const SECURITY_NAV_PATH = '/security'
-const securityPaths = ['/security', '/security-scan', '/site-audit']
-const securityActive = computed(() => securityPaths.some(prefix => basePath.value === prefix || basePath.value.startsWith(`${prefix}/`)))
 const mobileMenuOpen = ref(false)
 const { clear } = useUserSession()
 

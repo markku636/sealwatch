@@ -255,7 +255,7 @@
       <p v-else-if="historyError" role="alert" class="text-sm text-red-400">{{ historyError }}</p>
       <div v-else-if="!historyMonitors.length" class="text-sm text-secondary" data-testid="security-history-empty">
         <p>{{ $t('No scheduled security-scan monitors yet. Run a scan above and use “Schedule” to start recording history.') }}</p>
-        <NuxtLink to="/monitors/add?type=website-security-audit" class="link inline-block mt-1">{{ $t('Create a Website Security audit monitor') }}</NuxtLink>
+        <NuxtLink to="/monitors/add?type=security-scan" class="link inline-block mt-1">{{ $t('Create a Website Security audit monitor') }}</NuxtLink>
       </div>
       <p v-else-if="!history.length" class="text-sm text-secondary">{{ $t('No reports recorded for this monitor yet.') }}</p>
       <template v-else>

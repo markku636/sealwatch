@@ -31,11 +31,11 @@ async function waitForInViewport(page: Page, selector: string) {
   assert.fail(`${selector} is scrolled into view`)
 }
 
-async function assertSecurityActive(page: Page, where: string) {
-  const security = page.locator('aside nav a[data-testid="nav-security"]')
-  await waitForClass(page, 'aside nav a[data-testid="nav-security"]', 'sidebar-link-active')
-  assert.equal(await security.getAttribute('aria-current'), 'page', `Security carries aria-current on ${where}`)
-  assert.ok(!((await page.locator('aside nav a:has-text("Monitors")').getAttribute('class') || '').split(/\s+/).includes('sidebar-link-active')), `Monitors is not active on ${where}`)
+// 2026-12-11：側欄「安全」移除；/security、/security-scan、/site-audit 都讓「監控」亮起
+async function assertMonitorsActive(page: Page, where: string) {
+  await waitForClass(page, 'aside nav a[data-testid="nav-monitors"]', 'sidebar-link-active')
+  assert.equal(await page.locator('aside nav a[data-testid="nav-monitors"]').getAttribute('aria-current'), 'page', `Monitors carries aria-current on ${where}`)
+  assert.equal(await page.locator('aside nav a[data-testid="nav-security"]').count(), 0, `no Security sidebar entry on ${where}`)
 }
 
 async function modeNav(page: Page) {
@@ -79,35 +79,33 @@ test('audit and security share one navigation entry across desktop, mobile and d
       if (path === '/api/v1/site-audit/batch' || path === '/api/v1/security-scan/batch') batchPosts.push(request.url())
     })
 
-    // Desktop: the legacy pages are no longer standalone sidebar entries; audit/security pages light up "Security" (I1).
+    // Desktop: the legacy pages are no longer standalone sidebar entries; there is no "Security" entry either —
+    // security checks are created from the monitor form, so audit/security pages light up "Monitors".
     await page.goto(`${base}/site-audit`)
     for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
       assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `sidebar has no ${label} entry`)
     }
-    const securityNav = page.locator('aside nav a[data-testid="nav-security"]')
-    assert.equal(await securityNav.count(), 1, 'sidebar has one Security entry')
-    assert.equal((await securityNav.innerText()).trim(), 'Security')
-    assert.equal(await securityNav.getAttribute('href'), '/security')
     const sidebarOrder = (await page.locator('aside nav a').allInnerTexts()).map(text => text.trim())
-    assert.equal(sidebarOrder.indexOf('Security'), sidebarOrder.indexOf('Groups') + 1, 'Security sits right after the monitors group')
-    await assertSecurityActive(page, '/site-audit')
+    assert.ok(!sidebarOrder.includes('Security'), `sidebar has no Security entry: ${sidebarOrder.join('|')}`)
+    assert.equal(sidebarOrder.indexOf('Maintenance'), sidebarOrder.indexOf('Groups') + 1, 'Maintenance follows the monitors group')
+    await assertMonitorsActive(page, '/site-audit')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'no separate Security Scan nav link')
     await assertModeNav(page, 'Website audit')
     assert.ok((await page.locator('button[title="Ctrl/Cmd + Enter"]').innerText()).includes('Audit'), 'audit mode main CTA audits')
 
-    // /security-scan is loaded directly with Security lit up as the single entry.
+    // /security-scan is loaded directly with Monitors lit up (no Security sidebar entry).
     await page.goto(`${base}/security-scan`)
     assert.equal(await page.locator('aside nav a').filter({hasText:AUDIT_LINK}).count(), 0, 'no Audit & Security entry on /security-scan')
-    await assertSecurityActive(page, '/security-scan')
+    await assertMonitorsActive(page, '/security-scan')
     assert.equal(await page.getByRole('link', {name:'Security Scan', exact:true}).count(), 0, 'still no separate Security Scan nav link')
     await assertModeNav(page, 'Security scan')
 
     // All old deep links still render (Monitors or Security lit up) without starting a batch.
     batchPosts.length = 0
-    for (const path of ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan']) {
+    for (const path of ['/bruno-tests', '/browser-flows', '/site-audit', '/security-scan', '/security']) {
       const response = await page.goto(`${base}${path}`)
       assert.equal(response?.status(), 200, `${path} still renders`)
-      if (path === '/site-audit' || path === '/security-scan') await assertSecurityActive(page, path)
+      if (path === '/site-audit' || path === '/security-scan' || path === '/security') await assertMonitorsActive(page, path)
       else await waitForClass(page, 'aside nav a:has-text("Monitors")', 'sidebar-link-active')
       for (const label of ['Bruno Tests', 'Browser Flows', AUDIT_LINK]) {
         assert.equal(await page.locator('aside nav a').filter({hasText:label}).count(), 0, `no ${label} sidebar entry on ${path}`)
@@ -135,8 +133,7 @@ test('audit and security share one navigation entry across desktop, mobile and d
     }
     assert.equal(await mobileMonitors.count(), 1, 'mobile nav has one Monitors entry')
     const mobileSecurity = page.locator('header a.mobile-nav-link').filter({hasText:/^\s*Security\s*$/})
-    assert.equal(await mobileSecurity.count(), 1, 'mobile nav has one Security entry')
-    assert.equal(await mobileSecurity.getAttribute('href'), '/security')
+    assert.equal(await mobileSecurity.count(), 0, 'mobile nav has no Security entry')
     assert.equal(await mobileMonitors.getAttribute('href'), '/monitors', 'mobile entry targets /monitors')
     await mobileMonitors.click()
     await page.waitForURL('**/monitors')
@@ -147,7 +144,7 @@ test('audit and security share one navigation entry across desktop, mobile and d
     scanPosts.length = 0
     await page.goto(`${base}/security-scan?urls=${encodeURIComponent('https://example.com')}`)
     await waitForValue(page, 'textarea[aria-label="URLs to scan"]', 'https://example.com')
-    await assertSecurityActive(page, '/security-scan?urls=…')
+    await assertMonitorsActive(page, '/security-scan?urls=…')
     await assertModeNav(page, 'Security scan')
     await page.waitForTimeout(500)
     assert.deepEqual(scanPosts, [], 'direct load does not POST a security scan')
@@ -241,7 +238,7 @@ test('security scan history lists monitors beyond the first page and the monitor
     await page.goto(`${base}/monitors`)
     const advanced = page.locator('section').filter({has:page.getByRole('heading', {name:'Advanced tools'})})
     await advanced.waitFor()
-    const expected: Array<[string, string]> = [['Bulk website audit', '/site-audit'], ['Security scan', '/security-scan'], ['Two-site comparison', '/site-audit#site-compare']]
+    const expected: Array<[string, string]> = [['Bulk website audit', '/site-audit'], ['Security scan', '/security-scan'], ['Two-site comparison', '/site-audit#site-compare'], ['Security overview', '/security']]
     for (const [label, href] of expected) {
       const link = advanced.getByRole('link', {name:label, exact:true})
       assert.equal(await link.count(), 1, `advanced tools has ${label}`)

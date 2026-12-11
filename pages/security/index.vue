@@ -13,7 +13,7 @@
     <div v-else-if="overview && !overview.totals.monitors" class="card card-body" data-testid="security-overview-empty">
       <p class="text-secondary">{{ $t('No security monitors yet. Create a Website Security audit monitor to start recording scans.') }}</p>
       <div class="flex flex-wrap gap-2 mt-3">
-        <NuxtLink to="/monitors/add?type=website-security-audit" class="btn btn-primary">{{ $t('Create a Website Security audit monitor') }}</NuxtLink>
+        <NuxtLink to="/monitors/add?type=security-scan" class="btn btn-primary" data-testid="security-overview-create">{{ $t('Create a Website Security audit monitor') }}</NuxtLink>
         <NuxtLink to="/security-scan" class="btn btn-secondary">{{ $t('Scan now') }}</NuxtLink>
       </div>
     </div>
