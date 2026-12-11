@@ -146,8 +146,14 @@
       </div>
 
       <!-- 分數型監控：報告與發現排在趨勢之前——這類監控一天跑一次，主要內容是報告本身 -->
-      <section v-if="showAuditReportsPanel || showSecurityReportsPanel" class="detail-section" data-testid="detail-section-reports">
+      <section v-if="showAuditReportsPanel || showSecurityReportsPanel || isBrunoSuite" class="detail-section" data-testid="detail-section-reports">
         <h2 class="detail-section-title">{{ $t('detailSectionReports') }}</h2>
+        <!-- Bruno 測試套件：每次檢查每個 collection 一份逐步報告 -->
+        <MonitorBrunoSuiteRuns
+          v-if="isBrunoSuite" ref="brunoRunsCard"
+          :monitor="monitor" :can-edit="canEdit" :checking-now="checkingNow" :last-check-at="lastHeartbeat?.time || null"
+          @check-now="checkNow" @resume="resumeMonitor"
+        />
         <MonitorDetailAuditReports
           v-if="showAuditReportsPanel"
           :monitor="monitor" :reports="auditReports" :loading="loadingAuditReports" :can-edit="canEdit" :checking-now="checkingNow" :last-check-at="lastHeartbeat?.time || null"
@@ -718,6 +724,8 @@ const phaseRows = computed(() => {
     pct: total > 0 ? Math.round(((summary.recent[phase] ?? 0) / total) * 1000) / 10 : 0,
   }))
 })
+const isBrunoSuite = computed(() => monitor.value?.type === 'bruno-suite')
+const brunoRunsCard = ref<{ load: () => Promise<void> } | null>(null)
 const isScoreMonitor = computed(() => ['website-security-audit', 'site-audit', 'security-scan', 'site-compare'].includes(monitor.value?.type || ''))
 // Website Security audit（合併類型）：設定裡哪一半啟用就顯示哪一半的報告
 const wsaConfig = computed<any>(() => {
@@ -998,6 +1006,8 @@ onMounted(async () => {
         heartbeats.value.unshift(newHeartbeat)
         // 組合監控：每次新的判斷後重讀子監控狀態
         if (monitor.value?.type === 'composite') void compositeCard.value?.load()
+        // Bruno 測試套件：心跳寫入時報告已經存好，重讀一次
+        if (isBrunoSuite.value) void brunoRunsCard.value?.load()
         
         // Remove animation flag after animation completes
         setTimeout(() => {

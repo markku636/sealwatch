@@ -129,6 +129,33 @@ test('bruno-suite monitor runs attached collections in order, reports per collec
   assert.ok(!JSON.stringify(outbox!.payload).includes('fixture-token'))
   flakyFails = false
 
+  // 詳情頁報告（GET audit-reports?kind=bruno）：viewer 可讀、依檢查分組、每個 collection 一份逐步報告、不含 secrets／回應內容
+  const reports = await data(await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno&limit=20`, 'GET', viewer, scope))
+  const byRun = new Map(reports.data.map((check: any) => [check.monitorRunId, check]))
+  const failedCheck: any = byRun.get(second.runId), passedCheck: any = byRun.get(first.runId)
+  assert.ok(failedCheck && passedCheck, JSON.stringify(reports.data.map((check: any) => check.key)))
+  assert.equal(reports.data[0].monitorRunId, second.runId, '最新的檢查排第一')
+  assert.equal(failedCheck.status, 'fail')
+  assert.equal(failedCheck.trial, false)
+  assert.deepEqual(failedCheck.collections.map((item: any) => [item.suiteId, item.name, item.report.status]), [[login, 'Login flow', 'pass'], [checkout, 'Checkout', 'fail']])
+  assert.deepEqual(passedCheck.collections.map((item: any) => item.report.steps.length), [2, 1])
+  assert.equal(failedCheck.collections[1].report.steps[0].httpStatus, 500)
+  assert.equal(failedCheck.collections[1].report.steps[0].name, 'Create order')
+  assert.ok(!JSON.stringify(reports).includes('fixture-token'), '不回擷取值或回應內容')
+  // 分頁：limit=1 → 下一頁從更早的檢查開始
+  const firstPage = await data(await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno&limit=1`, 'GET', owner, scope))
+  assert.equal(firstPage.data.length, 1)
+  assert.equal(firstPage.page.hasMore, true)
+  const nextPage = await data(await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno&limit=1&before=${firstPage.page.nextCursor}`, 'GET', owner, scope))
+  assert.notEqual(nextPage.data[0].key, firstPage.data[0].key)
+  // scope：別的 workspace 看不到；參數驗證
+  assert.equal((await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno`, 'GET', owner, other)).status, 404)
+  assert.equal((await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno&limit=21`, 'GET', owner, scope)).status, 400)
+  assert.equal((await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno&before=abc`, 'GET', owner, scope)).status, 400)
+  assert.equal((await request(`/api/v1/monitors/${monitorId}/audit-reports?before=1`, 'GET', owner, scope)).status, 400, 'before 只給 kind=bruno')
+  // collection 深層頁拿得到所屬監控（連回去用）
+  assert.deepEqual((await data(await request(`/api/v1/bruno/tests/${checkout}`, 'GET', viewer, scope))).data.monitor, { id: monitorId, name: 'Suite monitor' })
+
   // 編輯：移除一個 collection → 回到未掛載（不刪）；間隔不能改成 60
   assert.equal((await request(`/api/v1/monitors/${monitorId}`, 'PUT', owner, scope, { interval: 60 })).status, 400)
   await data(await request(`/api/v1/monitors/${monitorId}`, 'PUT', owner, scope, { body: body([checkout], 'stop') }))
@@ -152,6 +179,9 @@ test('bruno-suite monitor runs attached collections in order, reports per collec
   assert.equal(trialRun.monitorRunId, null)
   assert.equal(trialRun.trigger, 'monitor')
   assert.equal(await prisma.heartbeat.count({ where: { monitorId } }), beatsBeforeTrial)
+  const afterTrial = await data(await request(`/api/v1/monitors/${monitorId}/audit-reports?kind=bruno`, 'GET', owner, scope))
+  assert.equal(afterTrial.data[0].trial, true, '試跑沒有 monitor_run_id，自成一組')
+  assert.deepEqual(afterTrial.data[0].collections.map((item: any) => item.suiteId), [checkout])
 
   // 型別改掉 → 全部解除掛載
   const swap = await data(await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Swap', type: 'bruno-suite', active: false, body: body([spare]) }))

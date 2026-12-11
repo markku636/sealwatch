@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: ['auth'] })
 import BrunoRequestEditor from '../../components/monitor/BrunoRequestEditor.vue'
+import RunReport from '../../components/bruno/RunReport.vue'
 import { useWorkspace } from '../../composables/useWorkspace'
 import { reportSummaryText, compareReportSteps } from '../../server/services/bruno/test-report'
 
@@ -32,17 +33,11 @@ function statusClass(status: string | undefined): string {
 }
 
 const editingStep = ref<string | null>(null)
-const expandedSteps = ref<Set<number>>(new Set())
 const editingSource = ref<string | null>(null)
 const sourceDrafts = ref<Record<string, string>>({})
 const requestTrials = ref<Record<string, any>>({})
 const requestTrialErrors = ref<Record<string, string>>({})
 const requestTrialLoading = ref<string | null>(null)
-function toggleDetail(index: number) {
-  const next = new Set(expandedSteps.value)
-  if (next.has(index)) next.delete(index); else next.add(index)
-  expandedSteps.value = next
-}
 const drafts = ref<Record<string, Array<{ name: string; expression: string }>>>({})
 
 function ruleToExpression(rule: any) {
@@ -162,8 +157,6 @@ const previousRun = computed(() => {
 const baselineRun = computed(() => runs.value.find(run => String(run.id) === compareRunId.value) || previousRun.value)
 const comparison = computed(() => previousReport.value && report.value
   ? compareReportSteps(previousReport.value, report.value) : [])
-const maxElapsed = computed(() => Math.max(1, ...(report.value?.steps || []).map((step: any) => Number(step.elapsedMs) || 0)))
-function barWidth(ms: number) { return `${Math.max(2, Math.round((Number(ms) || 0) / maxElapsed.value * 100))}%` }
 function formatDelta(ms: number) { return ms === 0 ? '±0 ms' : `${ms > 0 ? '+' : '−'}${Math.abs(ms)} ms` }
 
 async function loadBaseline(idToLoad: string | number) {
@@ -307,6 +300,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
         <NuxtLink to="/bruno-tests" class="text-xs link">← {{ $t('Bruno Tests') }}</NuxtLink>
         <h1 class="text-2xl font-semibold">{{ suite?.name || $t('Bruno test') }}</h1>
         <p v-if="suite" class="text-sm text-secondary">{{ suite.collectionId }} · {{ $t('{count} steps', { count: suite.steps?.length }) }}</p>
+        <p v-if="suite?.monitor" class="text-sm text-secondary" data-testid="bruno-suite-owner">
+          {{ $t('Runs in monitor') }} <NuxtLink :to="`/monitors/${suite.monitor.id}`" class="link">{{ suite.monitor.name }}</NuxtLink>
+        </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-secondary" :disabled="!suite" @click="exportCollection">{{ $t('btExportCollection') }}</button>
@@ -464,59 +460,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
                 </table>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="table">
-                <thead><tr><th>#</th><th>{{ $t('Name') }}</th><th>{{ $t('Status') }}</th><th>HTTP</th><th>{{ $t('Elapsed') }}</th><th>{{ $t('Assertions') }}</th><th>{{ $t('Extracted') }}</th><th>{{ $t('Error') }}</th><th></th></tr></thead>
-                <tbody>
-                  <template v-for="step in report.steps" :key="step.stepIndex">
-                    <tr>
-                      <td>{{ step.stepIndex + 1 }}</td>
-                      <td>{{ step.name }} <span class="text-xs text-secondary">{{ step.method }}</span></td>
-                      <td><span class="font-semibold" :class="statusClass(step.status)">{{ step.status }}</span></td>
-                      <td>{{ step.httpStatus ?? '—' }}</td>
-                      <td>
-                        <div class="text-xs">{{ step.elapsedMs }} ms</div>
-                        <div class="w-16 h-1 rounded bg-[var(--bg-tertiary)]" role="img" :aria-label="$t('{ms} milliseconds', { ms: step.elapsedMs })">
-                          <div class="h-full rounded bg-[var(--uk-primary)]" :style="{ width: barWidth(step.elapsedMs) }"></div>
-                        </div>
-                      </td>
-                      <td class="text-xs">
-                        <button v-if="step.assertions?.rules?.length" class="link" @click="toggleDetail(step.stepIndex)">
-                          {{ $t('{passed} / {total} passed', { passed: step.assertions.rules.filter((rule: any) => rule.passed).length, total: step.assertions.rules.length }) }} · {{ expandedSteps.has(step.stepIndex) ? $t('hide') : $t('details') }}
-                        </button>
-                        <template v-else>—</template>
-                      </td>
-                      <td class="text-xs text-secondary">{{ step.extractedNames?.length ? step.extractedNames.join(', ') : '—' }}</td>
-                      <td class="text-xs">{{ step.errorCode || '—' }}</td>
-                      <td class="text-right">
-                        <button class="btn btn-secondary btn-sm" :disabled="busy || rerunningIndex !== null"
-                          :title="$t('Re-run step {index} alone (variables from earlier steps are empty)', { index: step.stepIndex + 1 })"
-                          @click="runStep(step.stepIndex)">
-                          {{ rerunningIndex === step.stepIndex ? $t('Running…') : $t('Re-run') }}
-                        </button>
-                      </td>
-                    </tr>
-                    <tr v-if="expandedSteps.has(step.stepIndex) && step.assertions?.rules?.length">
-                      <td colspan="9" class="bg-[var(--bg-secondary)]">
-                        <table class="table text-xs">
-                          <thead><tr><th>{{ $t('Rule') }}</th><th>{{ $t('Source') }}</th><th>{{ $t('Operator') }}</th><th>{{ $t('Actual') }}</th><th>{{ $t('Passed') }}</th><th>{{ $t('Reason') }}</th></tr></thead>
-                          <tbody>
-                            <tr v-for="rule in step.assertions.rules" :key="rule.ruleId">
-                              <td class="font-mono">{{ rule.ruleId }}</td>
-                              <td>{{ rule.source }}{{ rule.path ? ` ${rule.path}` : '' }}</td>
-                              <td>{{ rule.operator }}</td>
-                              <td class="font-mono">{{ rule.actual ?? '—' }}</td>
-                              <td>{{ rule.passed ? $t('yes') : $t('no') }}</td>
-                              <td>{{ rule.reason }}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </td>
-                    </tr>
-                  </template>
-                </tbody>
-              </table>
-            </div>
+            <RunReport :report="report" hide-summary show-rerun :rerun-disabled="busy" :rerunning-index="rerunningIndex" @rerun="runStep" />
           </div>
         </div>
       </section>
