@@ -61,10 +61,32 @@ source environment變更與監測寫入同一transaction。Monitor request配置
 - Bruno monitor 可用於單檔與 ZIP 匯出，以及 redacted manifest；字面值會轉成 secret placeholder。
 - 既有 `.bru` 原文只對互動式 editor+ session 可讀；API key 維持 write-only。
 
-## Bruno 整合測試（2026-11-28）
+## Bruno 測試套件監控（`bruno-suite`，2026-12-12 起）
 
-`Bruno Tests`（`/bruno-tests`）是**另一種執行模式**，不是 monitor：上傳多支 `.bru` 後順序執行、逐筆報告，
-不進排程、不算 availability、不發通知。它重用同一套 parser、HTTP 安全 guard 與 assertion 引擎。
+多步的 Bruno collection 改成**一種監控型別**「Bruno 測試套件（多步）」：新增在 `/monitors/add?type=bruno-suite`，
+編輯在監控表單，報告在監控內頁的「報告與發現」。計劃書：`docs/plans/20261212-0010-bruno-suite-as-monitor.md`。
+
+- 一個監控依序跑 1–5 個 collection（每個最多 20 步）；全部通過＝UP，任一失敗＝DOWN，發通知、算可用率，
+  維護時段、暫停、立即檢查、狀態頁都跟其他監控一樣。collection 之間失敗時可選「繼續跑完」（預設）或「停止後面的」。
+- 檢查間隔最少 300 秒；整次檢查預算 110 秒（每個 collection 再受自己的逾時限制），用完的 collection 記為逾時。
+- 心跳訊息只有 collection／步驟名稱與計數（例如 `1/2 collections failed · Checkout: step 3 "Create order" HTTP 500`），不含回應內容。
+- 每次檢查每個 collection 一份逐步報告，可在監控內頁切換最近的檢查並下載 JSON／CSV／HTML。
+- 一個 collection 只屬於一個監控；**刪除監控會連同底下的 collection 與報告一起刪**。要保留就先從監控移除（移除的 collection 會變成「未掛載」，可再加到別的監控）。
+- 匯入 collection 在監控表單的對話框內完成（.bru 檔、ZIP、貼上單一請求、匯入 JSON）；套件專屬 secrets 只能由 owner 在匯入時給，寫入後不可讀回。
+- `/bruno-tests` 與 `/bruno-tests/new` 轉到監控；`/bruno-tests/:id` 保留為 collection 的步驟編輯、單步重跑與報告頁（麵包屑回所屬監控），舊的報告連結（`?run=`）仍可開。
+- **升級時的自動轉換**：啟動時把還沒掛到監控的舊套件一次轉成 `bruno-suite` 監控——原本有排程的建成啟用的監控並沿用原間隔
+  （不足 300 秒拉到 300），手動的建成暫停的監控；監控擁有者是套件建立者，並掛上工作區的預設通知頻道。
+  ⚠️ 原本排程失敗不發通知，轉換後**預設通知頻道會開始收到 DOWN**。轉換只做一次（設定鍵 `bruno_suite_monitor_backfill`，記錄建立的監控 id）。
+- 套件不再有自己的排程：`PUT /api/v1/bruno/tests/:id` 帶 `scheduleIntervalSec` 會回 400，間隔改在監控上設定。
+- 備份會帶上 collection（請求裡的字面值全換成 `{{佔位變數}}`，不含 secrets 與報告），還原成暫停、沒有 collection 的監控，
+  collection 從備份檔重新匯入；監控即程式碼不支援這個型別（匯出略過，計畫／套用會回明確的錯誤）。
+- 單一請求的 `bruno` 型別不變：一個 `.bru` 就是一個監控，不跑 scripts／tests、不擷取變數。
+
+## Bruno 整合測試（2026-11-28；已併入上面的 `bruno-suite` 監控）
+
+下面是 collection 執行本身的規則，監控與 `/bruno-tests/:id` 的手動執行共用。
+
+多支 `.bru` 依序執行、逐筆報告；重用同一套 parser、HTTP 安全 guard 與 assertion 引擎。
 
 - **`vars:post-response` 在此模式下會被執行，但只支援宣告式白名單**：`res.status`、
   `res.responseTime`、`res.headers.<name>`、`res.body[.<JSON path>]`；其他 JS／函式形式會在
@@ -76,6 +98,5 @@ source environment變更與監測寫入同一transaction。Monitor request配置
 - 報告只保存 status／HTTP status／耗時／assertion 摘要／萃取變數**名稱**，不保存 response body；
   assertion actual 值對含 token／secret／password／authorization／cookie／key 的路徑一律省略。
 
-**選用排程（2026-11-28）**：suite 可設每 5／15／60 分鐘執行一次（預設手動）；API pod 每 30 秒輪詢到期 suite，
-以 DB `running` partial unique index 防止多 pod 重複執行，並與手動 run 共用容量限制（同一使用者同時 1 個、全站 2 個、每分鐘 10 個）。
-排程 run 仍不發通知、不算 availability；報告同樣只保存 redacted 摘要。
+~~選用排程（2026-11-28）~~：2026-12-12 移除（API pod 的輪詢排程器已刪），排程改由 `bruno-suite` 監控的 worker 負責。
+手動 run 仍有容量限制（同一使用者同時 1 個、全站 2 個、每分鐘 10 個）。

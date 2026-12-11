@@ -19,7 +19,6 @@ export const brunoTestUpdateSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   failFast: z.boolean().optional(),
   timeoutSec: z.number().int().min(30).max(180).optional(),
-  scheduleIntervalSec: z.number().int().refine(value => [0, 300, 900, 3600].includes(value), 'Unsupported schedule interval').optional(),
   stepSources: z.record(z.string().max(256), z.string().max(131072)).refine(value => Object.keys(value).length <= 20).optional(),
   stepExtract: z.record(z.string().max(256), z.array(z.object({
     name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).max(128),

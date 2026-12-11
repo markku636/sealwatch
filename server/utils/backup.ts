@@ -6,6 +6,8 @@ import { requireWorkspace } from './workspace'
 import { createMonitorSchema } from './monitor-input'
 import { toWebsiteSecurityAudit } from '../services/monitor/checkers/website-security-audit-checker'
 import { stopMonitorJob } from '../services/monitor/scheduler'
+import { redactBrunoSource } from '../services/bruno/redact'
+import { BRUNO_SUITE_TYPE, buildBrunoSuiteBody, parseBrunoSuiteConfig } from '../../shared/bruno-suite-monitor'
 
 function safeURL(value: string | null) {
   if (!value) return value
@@ -17,6 +19,43 @@ function sealedUrl(monitor: any): string | null {
   try { return hydrateMonitor(monitor).url ?? null } catch { return null }
 }
 
+/**
+ * bruno-suite 監控的 collection（計劃書 20261212-0010 P3、§7 Q4）：跟單一 .bru 監控下載同一套去敏感——
+ * 請求裡的字面值（網址、標頭、body、認證、斷言值）都換成 {{佔位變數}}，不含套件 secrets 與執行報告。
+ * 每個 collection 的形狀就是匯入對話框「匯入 JSON」吃的 {name, collectionId, files}，還原後可以直接貼回去。
+ */
+async function brunoSuiteCollections(monitors: any[]) {
+  const ids = monitors.filter(m => m.type === BRUNO_SUITE_TYPE).map(m => m.id)
+  if (!ids.length) return new Map<number, any>()
+  const suites = await prisma.brunoTestSuite.findMany({ where: { monitorId: { in: ids } }, orderBy: [{ monitorId: 'asc' }, { position: 'asc' }, { id: 'asc' }],
+    select: { monitorId: true, name: true, collectionId: true, definition: true } })
+  const byMonitor = new Map<number, any[]>()
+  for (const suite of suites) {
+    const definition: any = suite.definition || {}
+    const secretNames: string[] = []
+    const files = (Array.isArray(definition.steps) ? definition.steps : []).map((step: any, index: number) => {
+      const content = typeof step.source === 'string' ? redactBrunoSource(step.source, (_value, field) => {
+        let name = `step_${index + 1}_${field}`, suffix = 2
+        while (secretNames.includes(name)) name = `step_${index + 1}_${field}_${suffix++}`
+        secretNames.push(name)
+        return `{{${name}}}`
+      }) : null
+      return { path: String(step.path || `step-${index + 1}.bru`), content: content ?? '' }
+    })
+    const list = byMonitor.get(suite.monitorId!) || []
+    list.push({ name: suite.name, collectionId: suite.collectionId, failFast: definition.failFast !== false, timeoutSec: Number(definition.timeoutSec) || 180,
+      placeholders: secretNames, files })
+    byMonitor.set(suite.monitorId!, list)
+  }
+  return byMonitor
+}
+function brunoSuiteOnFailure(monitor: any): 'continue' | 'stop' {
+  let body: unknown = null
+  try { body = hydrateMonitor(monitor).body ?? null } catch { body = null }
+  const parsed = parseBrunoSuiteConfig(body, { allowEmpty: true })
+  return parsed.ok ? parsed.config.onFailure : 'continue'
+}
+
 export const exportBackup = defineEventHandler(async event => {
   const scope = await requireWorkspace(event, 'owner'), where = { workspaceId: scope.workspaceId }
   const [monitors, tags, notifications, proxies, dockerHosts, statusPages, maintenances] = await Promise.all([
@@ -26,11 +65,13 @@ export const exportBackup = defineEventHandler(async event => {
     prisma.statusPage.findMany({ where, include: { groups: { include: { monitors: true } } }, take: 100 }),
     prisma.maintenance.findMany({ where, include: { monitors: true, statusPages: true }, take: 500 }),
   ])
+  const collections = await brunoSuiteCollections(monitors)
   return { version: '1.1', exportedAt: new Date().toISOString(), redacted: true,
-    notice: 'Secrets, headers, bodies and URL query values are omitted. Restores create paused monitors; configure secrets before activation.', data: {
+    notice: 'Secrets, headers, bodies and URL query values are omitted. Bruno suite collections are included with every request value replaced by a {{placeholder}}. Restores create paused monitors; configure secrets before activation.', data: {
       monitors: monitors.map(m => ({ id: m.id, name: m.name, type: m.type, description: m.description, url: safeURL(sealedUrl(m)), hostname: m.hostname,
         port: m.port, interval: m.interval, timeout: m.timeout, retryInterval: m.retryInterval, maxretries: m.maxretries, method: m.method,
-        assertions: m.assertions, visualConfig: m.visualConfig, jsonPath: m.jsonPath, expectedValue: m.expectedValue, keyword: m.keyword, acceptedStatuscodes: m.acceptedStatuscodes, active: false, ignoreTls: m.ignoreTls, upsideDown: m.upsideDown, tagIds: m.tags.map(x => x.tagId), notificationIds: m.monitorNotifications.map(x => x.notificationId) })),
+        assertions: m.assertions, visualConfig: m.visualConfig, jsonPath: m.jsonPath, expectedValue: m.expectedValue, keyword: m.keyword, acceptedStatuscodes: m.acceptedStatuscodes, active: false, ignoreTls: m.ignoreTls, upsideDown: m.upsideDown, tagIds: m.tags.map(x => x.tagId), notificationIds: m.monitorNotifications.map(x => x.notificationId),
+        ...(m.type === BRUNO_SUITE_TYPE ? { brunoSuite: { onFailure: brunoSuiteOnFailure(m), collections: collections.get(m.id) || [] } } : {}) })),
       tags: tags.map(t => ({ id: t.id, name: t.name, color: t.color })),
       notifications: notifications.map(n => ({ id: n.id, name: n.name, type: n.type, active: false, isDefault: n.isDefault, config: {} })),
       proxies: proxies.map(p => ({ id: p.id, protocol: p.protocol, host: '', port: p.port, active: false, auth: false })),
@@ -76,7 +117,11 @@ export const importBackup = defineEventHandler(async event => {
     if (options.importMonitors) {
       results.monitors = { imported: 0, skipped: 0 }
       for (const row of data.monitors || []) {
-        const input = createMonitorSchema.safeParse({ ...row, active: false, tags: undefined, notifications: undefined, proxyId: undefined, parent: undefined, remoteBrowserId: undefined })
+        // bruno-suite：還原成暫停、沒有 collection 的監控（collection 要從備份裡的 brunoSuite.collections 重新匯入，佔位變數補值後才能跑）
+        const brunoSuite = row.type === BRUNO_SUITE_TYPE ? (row.brunoSuite && typeof row.brunoSuite === 'object' ? row.brunoSuite as any : {}) : null
+        if (brunoSuite) { results.brunoCollections ||= { imported: 0, skipped: 0 }; results.brunoCollections.skipped += Array.isArray(brunoSuite.collections) ? Math.min(brunoSuite.collections.length, 5) : 0 }
+        const input = createMonitorSchema.safeParse({ ...row, brunoSuite: undefined, active: false, tags: undefined, notifications: undefined, proxyId: undefined, parent: undefined, remoteBrowserId: undefined,
+          ...(brunoSuite ? { body: buildBrunoSuiteBody({ suiteIds: [], onFailure: brunoSuite.onFailure === 'stop' ? 'stop' : 'continue' }) } : {}) })
         if (!input.success) throw createError({ statusCode: 400, message: 'Invalid monitor configuration in backup' })
         const { tags, notifications, clearSecrets, ...fields } = toWebsiteSecurityAudit(input.data)
         const id=await reserveMonitorId(tx)
@@ -106,5 +151,7 @@ export const importBackup = defineEventHandler(async event => {
     if (options.importMaintenances) await create('maintenances','maintenance',data.maintenances, r => ({ title: text(r.title), description: text(r.description), strategy: 'manual', active: false }))
   }, { timeout: 120000, maxWait: 10000 })
   monitorIds.forEach(stopMonitorJob)
-  return { ok: true, results, notice: 'Resources restored paused. Reconfigure omitted credentials before activation.' }
+  return { ok: true, results, notice: results.brunoCollections?.skipped
+    ? 'Resources restored paused. Reconfigure omitted credentials before activation. Bruno suite monitors were restored without collections: import each collection from the backup file in the monitor form, then fill in its placeholders.'
+    : 'Resources restored paused. Reconfigure omitted credentials before activation.' }
 })

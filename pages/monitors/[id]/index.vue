@@ -509,7 +509,8 @@
       <Transition name="scale">
       <div class="card card-body max-w-md w-full mx-4">
         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{{ $t('Delete Monitor') }}</h3>
-        <p class="text-gray-400 mb-6">{{ $t('Are you sure you want to delete "{name}"? This action cannot be undone.', { name: monitor?.name }) }}</p>
+        <p class="text-gray-400" :class="isBrunoSuite ? 'mb-2' : 'mb-6'">{{ $t('Are you sure you want to delete "{name}"? This action cannot be undone.', { name: monitor?.name }) }}</p>
+        <p v-if="isBrunoSuite" class="text-sm text-amber-600 dark:text-amber-400 mb-6" data-testid="bruno-suite-delete-hint">{{ $t('Its Bruno collections and their reports are deleted too. To keep a collection, remove it from this monitor first.') }}</p>
         <div class="flex justify-end gap-3">
           <button @click="showDeleteConfirm = false" class="btn btn-secondary">{{ $t('Cancel') }}</button>
           <button @click="confirmDelete" :disabled="deleting" class="btn btn-danger">

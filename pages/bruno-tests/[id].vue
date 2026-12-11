@@ -227,10 +227,7 @@ function exportCollection(): void {
     files: (suite.value.steps || []).map((step: any) => ({
       path: step.path, content: sourceDrafts.value[step.path] ?? step.source ?? '',
     })),
-    settings: {
-      failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec,
-      scheduleIntervalSec: suite.value.scheduleIntervalSec || 0,
-    },
+    settings: { failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec },
     extract: drafts.value,
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -247,7 +244,7 @@ async function deleteSuite(): Promise<void> {
   try {
     await $fetch(`/api/v1/bruno/tests/${id.value}`, { method: 'DELETE' })
     toast.add({ title: t('Test suite deleted'), color: 'success' })
-    await navigateTo('/bruno-tests')
+    await navigateTo(suite.value?.monitor ? `/monitors/${suite.value.monitor.id}` : '/monitors?type=bruno-suite')
   } catch (e: any) {
     error.value = e.data?.message || t('Delete failed')
     confirmDelete.value = false
@@ -279,8 +276,7 @@ async function saveSettings() {
   try {
     const stepExtract = collectExtract()
     await $fetch(`/api/v1/bruno/tests/${id.value}`, { method: 'PUT', body: {
-      name: suite.value.name, failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec,
-      scheduleIntervalSec: Number(suite.value.scheduleIntervalSec || 0), stepExtract,
+      name: suite.value.name, failFast: suite.value.failFast, timeoutSec: suite.value.timeoutSec, stepExtract,
     } })
     toast.add({ title: t('Settings saved'), color: 'success' })
   } catch (e: any) { error.value = e.data?.message || t('Save failed') }
@@ -297,12 +293,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
   <div class="space-y-6">
     <div class="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--bg-primary)]/95 px-2 py-3 backdrop-blur">
       <div>
-        <NuxtLink to="/bruno-tests" class="text-xs link">← {{ $t('Bruno Tests') }}</NuxtLink>
+        <!-- 麵包屑回所屬的 bruno-suite 監控；未掛載時回監控列表（計劃書 20261212-0010 P3） -->
+        <NuxtLink v-if="suite" :to="suite.monitor ? `/monitors/${suite.monitor.id}` : '/monitors?type=bruno-suite'" class="text-xs link" data-testid="bruno-suite-owner">← {{ suite.monitor?.name || $t('Monitors') }}</NuxtLink>
+        <span v-else class="text-xs text-secondary">&nbsp;</span>
         <h1 class="text-2xl font-semibold">{{ suite?.name || $t('Bruno test') }}</h1>
         <p v-if="suite" class="text-sm text-secondary">{{ suite.collectionId }} · {{ $t('{count} steps', { count: suite.steps?.length }) }}</p>
-        <p v-if="suite?.monitor" class="text-sm text-secondary" data-testid="bruno-suite-owner">
-          {{ $t('Runs in monitor') }} <NuxtLink :to="`/monitors/${suite.monitor.id}`" class="link">{{ suite.monitor.name }}</NuxtLink>
-        </p>
+        <p v-if="suite && !suite.monitor" class="text-xs text-amber-600 dark:text-amber-400" data-testid="bruno-suite-unattached">{{ $t('This collection is not attached to a monitor, so it only runs when you press Run test. Add it to a Bruno suite monitor to schedule it.') }}</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-secondary" :disabled="!suite" @click="exportCollection">{{ $t('btExportCollection') }}</button>
@@ -321,16 +317,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
           <label class="text-sm">{{ $t('Name') }}<input v-model="suite.name" class="input-field mt-1" /></label>
           <label class="flex items-center gap-2 text-sm"><input v-model="suite.failFast" type="checkbox" /> {{ $t('btStopFirst') }}</label>
           <label class="text-sm">{{ $t('Total timeout (s)') }}<input v-model.number="suite.timeoutSec" type="number" min="30" max="180" class="input-field mt-1" /></label>
-          <label class="text-sm">{{ $t('Schedule') }}
-            <CommonAppNativeSelect v-model.number="suite.scheduleIntervalSec" class="input-field mt-1">
-              <option :value="0">{{ $t('Off (manual only)') }}</option>
-              <option :value="300">{{ $t('Every 5 minutes') }}</option>
-              <option :value="900">{{ $t('Every 15 minutes') }}</option>
-              <option :value="3600">{{ $t('Every hour') }}</option>
-            </CommonAppNativeSelect>
-          </label>
         </div>
-        <p v-if="suite.nextRunAt" class="text-xs text-secondary">{{ $t('Next scheduled run: {time}', { time: new Date(suite.nextRunAt).toLocaleString() }) }}</p>
+        <p class="text-xs text-secondary">{{ $t('The check interval is set on the monitor that runs this collection.') }}</p>
         <button class="btn btn-secondary btn-sm" @click="saveSettings">{{ $t('btSaveSettings') }}</button>
         </div>
       </details>

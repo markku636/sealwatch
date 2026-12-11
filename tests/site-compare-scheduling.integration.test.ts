@@ -34,8 +34,8 @@ async function until(condition: () => Promise<boolean> | boolean, timeout = 5000
   return false
 }
 
-// A minimal, valid Bruno collection used only to prove the existing suite
-// scheduler contract (scheduleIntervalSec) still works after R7.
+// A minimal, valid Bruno collection used only to prove the suite API no longer
+// accepts its own schedule (plan 20261212-0010 P3: the bruno-suite monitor schedules it).
 const brunoManifest = {
   collectionId: 'r7-site-compare-suite',
   name: 'R7 Bruno schedule probe',
@@ -136,16 +136,12 @@ test('site-compare is schedulable: R5 DTO, lease allowlist, R4 checker, Bruno su
     assert.ok(Array.isArray(summary.differentCheckIds))
     assert.deepEqual(summary.diffCheckIds, summary.differentCheckIds)
 
-    // 4. Existing Bruno suite scheduler is unaffected: scheduleIntervalSec can
-    //    still be set/cleared on a real suite. (R7 touches no Bruno code.)
+    // 4. Bruno suites no longer have their own scheduler (plan 20261212-0010 P3): the bruno-suite
+    //    monitor schedules them, so the suite API rejects scheduleIntervalSec.
     const preview = await data(await request('/api/v1/bruno/tests/preview', 'POST', identity, scope, brunoManifest))
     assert.equal(preview.ok, true, JSON.stringify(preview.issues))
     const suite = await data(await request('/api/v1/bruno/tests', 'POST', identity, scope, { ...brunoManifest, digest: preview.digest }))
-    const scheduled = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', identity, scope, { scheduleIntervalSec: 300 }))
-    assert.equal(scheduled.data.scheduleIntervalSec, 300, 'Bruno scheduleIntervalSec still settable')
-    assert.ok(scheduled.data.nextRunAt, 'Bruno schedule still sets nextRunAt')
-    // Disable so the background suite scheduler never executes the dummy URL.
-    await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', identity, scope, { scheduleIntervalSec: 0 }))
+    assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', identity, scope, { scheduleIntervalSec: 300 })).status, 400)
 
     // 5. Detail page of the new monitor renders without uncaught page errors.
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })

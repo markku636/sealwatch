@@ -159,8 +159,7 @@ export function suiteDTO(row: any) {
     id: row.id, workspaceId: row.workspaceId, environmentId: row.environmentId,
     collectionId: row.collectionId, name: row.name,
     steps: definition?.steps?.length || 0, failFast: !!definition?.failFast, timeoutSec: definition?.timeoutSec || 180,
-    secretNames: definition?.secretNames || [], scheduleIntervalSec: row.scheduleIntervalSec ?? null,
-    nextRunAt: row.nextRunAt || null, monitorId: row.monitorId ?? null, position: row.position ?? 0,
+    secretNames: definition?.secretNames || [], monitorId: row.monitorId ?? null, position: row.position ?? 0,
     createdAt: row.createdAt, updatedAt: row.updatedAt,
   }
 }

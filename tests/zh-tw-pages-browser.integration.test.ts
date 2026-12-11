@@ -54,7 +54,10 @@ test('pages touched by the overnight work render in Traditional Chinese', {timeo
     // 下午批次翻譯的頁面：標題與說明不再是英文
     await visit('/security-scan', 'security-scan', ['安全掃描', '掃描模式', '漏洞資料庫'], ['Scan profile', 'Vulnerability database', 'Run scan'])
     await visit('/browser-flows', 'browser-flows', ['瀏覽器流程'], ['Synthetic browser checks'])
-    await visit('/bruno-tests', 'bruno-tests', ['Bruno'], ['Upload a Bruno collection'])
+    // P3：/bruno-tests 轉到監控列表的 Bruno 測試套件篩選（保留語系前綴）；新增表單的套件區塊是繁中
+    await visit('/bruno-tests', 'bruno-tests', ['監控'], ['Upload a Bruno collection'])
+    assert.match(page.url(), /\/zh-TW\/monitors\?type=bruno-suite$/)
+    await visit('/monitors/add?type=bruno-suite', 'add-bruno-suite', ['Bruno 測試套件（多步）', '匯入 collection', '用範例 collection 試試'], ['Import collection', 'Add existing collection', 'When a collection fails'])
     await visit('/maintenance', 'maintenance', ['維護時段'], ['Maintenance windows', 'Manage planned downtime'])
     await visit('/reports', 'reports', ['各監控的可用率'], ['Uptime, downtime and check counts'])
     await visit('/monitoring-as-code', 'monitoring-as-code', ['匯入', '監控即程式碼'], ['Import & export monitors', 'What this page does'])

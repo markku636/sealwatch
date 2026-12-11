@@ -9,6 +9,8 @@ import {PushWatchdog} from './push-watchdog'
 import {HistoryMaintenance} from '../uptime/background'
 import {cleanupRuntime} from './cleanup'
 import {migrateLegacyAuditMonitors} from './legacy-audit-types'
+import {runBrunoSuiteBackfill} from '../bruno/suite-monitor-backfill'
+import {prisma as apiPrisma} from '../../utils/prisma'
 import {evaluateLatencyAnomalies} from './anomaly-alerts'
 import {runtimeOptions,workerInstanceId} from './runtime-config'
 // Pod/node identity shown on Settings → Nodes; HOSTNAME is the Pod name in Kubernetes, NODE_NAME comes from the downward API.
@@ -26,6 +28,8 @@ export function initializeRuntime(){
     const options=runtimeOptions();await securityReady();if(runtimeState.draining)return
     // 合併前建立的 site-audit／security-scan 監控轉成 website-security-audit（加密欄位只能在這裡轉；失敗不擋啟動，舊型別仍可執行）
     try{const converted=await migrateLegacyAuditMonitors(prisma);if(converted)console.info(`[Runtime] Converted ${converted} legacy audit/scan monitors to Website Security audit`)}catch(error){console.error('[Runtime] Legacy audit monitor conversion failed',error)}
+    // 舊的 Bruno 測試套件轉成 bruno-suite 監控（一次性、單一交易、失敗整批回滾只記 log，不擋啟動；計劃書 20261212-0010 §5.3）
+    await runBrunoSuiteBackfill(apiPrisma as any)
     await prisma.$executeRaw`INSERT INTO worker_instances(instance_id,role,started_at,last_seen,draining,concurrency,inflight,metrics) VALUES(${workerInstanceId}::uuid,${options.role},clock_timestamp(),clock_timestamp(),false,${options.role==='api'?0:options.concurrency},0,${JSON.stringify(identity)}::jsonb) ON CONFLICT(instance_id) DO UPDATE SET last_seen=clock_timestamp(),draining=false`
     if(runtimeState.draining)return
     if(options.role!=='api'){

@@ -138,7 +138,6 @@ const createMonitorLinks = computed(() => [
   { label: t('Compare two sites'), to: '/monitors/add?type=site-compare', icon: getMonitorTypeMeta('site-compare').icon },
 ])
 const advancedToolLinks = computed(() => [
-  { label: t('Bruno suites (multi-step)'), to: '/bruno-tests' },
   { label: t('Browser recorder & import'), to: '/browser-flows' },
   // 原本一個連結塞三個概念；拆成三個各自指向的入口（兩站比較在 /site-audit 頁內的區塊，用錨點直達）
   { label: t('Bulk website audit'), to: '/site-audit' },
@@ -151,7 +150,9 @@ definePageMeta({
   middleware: ['auth']
 })
 
-const {search,status,type,monitors,pending,error,page,summary,filteredTotal,pageNumber,pageCount,pageSize,next,back,first,canBack,refresh}=useMonitorPage()
+// /monitors?type=bruno-suite（舊的 /bruno-tests 轉址過來）直接帶型別篩選
+function initialTypeFilter(){const value=String(useRoute().query.type||'');return MONITOR_FILTER_TYPES.some(option=>option.value===value)?value:undefined}
+const {search,status,type,monitors,pending,error,page,summary,filteredTotal,pageNumber,pageCount,pageSize,next,back,first,canBack,refresh}=useMonitorPage({type:initialTypeFilter()})
 const {canEdit}=useWorkspace()
 const toast=useToast()
 const selected=ref<Set<number>>(new Set())

@@ -109,29 +109,32 @@ test('a suite step request can be edited afterwards and stays runnable', { timeo
   assert.ok(after.data.steps[0].source.includes('/list'))
 })
 
-test('a suite can opt into a bounded schedule and reject unsupported intervals', { timeout: 40000 }, async () => {
+// 計劃書 20261212-0010 P3：套件不再有自己的排程，排程由 bruno-suite 監控決定；帶 scheduleIntervalSec 一律 400
+test('a suite rejects its own schedule; the bruno-suite monitor schedules it', { timeout: 40000 }, async () => {
   const body = manifest('Scheduled flow')
   const prepared = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))
   const suite = await data(await request('/api/v1/bruno/tests', 'POST', owner, scope, { ...body, digest: prepared.digest }))
-  const invalid = await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 60 })
-  assert.equal(invalid.status, 400)
-  const updated = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 }))
-  assert.equal(updated.data.scheduleIntervalSec, 300)
-  assert.ok(updated.data.nextRunAt)
-  const off = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 0 }))
-  assert.equal(off.data.scheduleIntervalSec, null)
-  assert.equal(off.data.nextRunAt, null)
+  assert.equal(suite.data.scheduleIntervalSec, undefined, 'DTO 不再有排程欄位')
+  assert.equal(suite.data.nextRunAt, undefined)
+  for (const scheduleIntervalSec of [60, 300, 0]) {
+    const rejected = await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec })
+    assert.equal(rejected.status, 400)
+    assert.match((await rejected.json()).message, /scheduled by their bruno-suite monitor/)
+  }
+  const renamed = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { name: 'Scheduled flow renamed', failFast: false }))
+  assert.equal(renamed.data.name, 'Scheduled flow renamed')
+  assert.equal(renamed.data.failFast, false)
 })
 
-// 計劃書 20261212-0010 P1：掛到 bruno-suite 監控的 collection 由監控排程，不再接受新的套件排程；手動執行照舊
-test('a suite attached to a bruno-suite monitor rejects its own schedule but still runs manually', { timeout: 40000 }, async () => {
+// 計劃書 20261212-0010 P1／P3：掛到 bruno-suite 監控的 collection 由監控排程；手動執行照舊
+test('a suite attached to a bruno-suite monitor still runs manually', { timeout: 40000 }, async () => {
   const body = manifest('Attached flow')
   const prepared = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))
   const suite = await data(await request('/api/v1/bruno/tests', 'POST', owner, scope, { ...body, digest: prepared.digest }))
   const monitor = await data(await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Attached monitor', type: 'bruno-suite', active: false,
     body: JSON.stringify({ version: 1, suiteIds: [suite.data.id] }) }))
-  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 409)
-  const kept = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 0, name: 'Attached flow renamed' }))
+  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 400)
+  const kept = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { name: 'Attached flow renamed' }))
   assert.equal(kept.data.monitorId, monitor.data.id)
   const run = await data(await request(`/api/v1/bruno/tests/${suite.data.id}/run`, 'POST', owner, scope))
   assert.equal(run.data.status, 'pass')

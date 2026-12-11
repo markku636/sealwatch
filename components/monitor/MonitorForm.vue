@@ -14,7 +14,7 @@
           <label class="input-label">{{ $t('Monitor Type') }} <span class="text-red-400">*</span></label>
           <MonitorTypeSelect v-model="form.type" :disabled="loading" />
           <p v-if="!RUNTIME_SUPPORTED.includes(form.type)" role="status" class="text-sm mt-2">{{ $t('This checker is stored for compatibility but is not scheduled by the bounded PostgreSQL worker yet. HTTP, keyword and JSON query checks are supported.') }}</p>
-          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">{{ $t('Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored.') }} <NuxtLink to="/bruno-tests" class="text-green-400 hover:underline">{{ $t('Need multi-step collections & reports? Use Bruno suites') }}</NuxtLink></p>
+          <p v-if="form.type === 'bruno'" role="status" class="text-sm mt-2">{{ $t('Bruno request (single .bru). This request is scheduled by the bounded worker; scripts and tests are ignored.') }} <button type="button" class="text-green-600 dark:text-green-400 hover:underline" data-testid="switch-to-bruno-suite" @click="form.type = 'bruno-suite'">{{ $t('Need multi-step collections & reports? Use Bruno suites') }}</button></p>
           <p v-if="form.type === 'visual-diff'" role="status" class="text-sm mt-2">{{ $t('The first check creates a baseline and shows UP; afterwards each viewport is compared against layout rules and screenshot differences. When a baseline becomes stale, accept the new baseline on the monitor detail page.') }}</p>
           <p v-if="form.type === 'push'" role="status" class="text-sm mt-2">{{ $t('A missed-heartbeat alert is raised after twice the check interval (at least 60 seconds) without a push.') }}</p>
         </div>

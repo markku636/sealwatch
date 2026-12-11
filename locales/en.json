@@ -4994,7 +4994,6 @@
   "Package advisories matched by package name; of little use for passive website scans.": "Package advisories matched by package name; of little use for passive website scans.",
   "Recommended sources are selected by default. If sources were saved in Settings › Vulnerability database, that choice is used.": "Recommended sources are selected by default. If sources were saved in Settings › Vulnerability database, that choice is used.",
   "Select at least one source. Recommended sources are selected until you save your own choice; enterprise mode leaves out sources whose commercial-use terms are unverified.": "Select at least one source. Recommended sources are selected until you save your own choice; enterprise mode leaves out sources whose commercial-use terms are unverified.",
-  "Runs in monitor": "Runs in monitor",
   "Collection reports": "Collection reports",
   "No collection report yet": "No collection report yet",
   "Trial": "Trial",
@@ -5010,5 +5009,8 @@
   "Import and add": "Import and add",
   "{name} is now number {position}": "{name} is now number {position}",
   "Collection imported": "Collection imported",
-  "{name} · {count} steps. Save the monitor to attach it.": "{name} · {count} steps. Save the monitor to attach it."
+  "{name} · {count} steps. Save the monitor to attach it.": "{name} · {count} steps. Save the monitor to attach it.",
+  "This collection is not attached to a monitor, so it only runs when you press Run test. Add it to a Bruno suite monitor to schedule it.": "This collection is not attached to a monitor, so it only runs when you press Run test. Add it to a Bruno suite monitor to schedule it.",
+  "The check interval is set on the monitor that runs this collection.": "The check interval is set on the monitor that runs this collection.",
+  "Its Bruno collections and their reports are deleted too. To keep a collection, remove it from this monitor first.": "Its Bruno collections and their reports are deleted too. To keep a collection, remove it from this monitor first."
 }

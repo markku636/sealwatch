@@ -15,6 +15,7 @@
 - TCP 連接埠、DNS、WebSocket、gRPC 健康檢查（`grpc.health.v1`）
 - Browser flow：宣告式步驟（goto／click／fill／waitFor／assert…），worker 以 Playwright headless Chromium 執行
 - Bruno：匯入 `.bru` 與 Bruno 風格編輯器，JavaScript scripts／tests 不執行，見 [Bruno 相容矩陣](docs/BRUNO_COMPATIBILITY.md)
+- Bruno 測試套件（多步）：一個監控依序跑多個 collection、步驟間可擷取變數，失敗發通知、每次檢查留逐步報告（舊的 `/bruno-tests` 已併入監控）
 - 其他：ELK／Elasticsearch、Visual diff、網站比較（[docs/SITE_COMPARE.md](docs/SITE_COMPARE.md)）、Composite（組合多個監控）
 - 舊型別（Ping、Docker、資料庫、MQTT、Kafka、RabbitMQ 等）可保存但不排程，表單會標示 unsupported
 

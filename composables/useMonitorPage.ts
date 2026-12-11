@@ -2,8 +2,9 @@
 // 群組、類型、狀態、搜尋都在伺服器端篩選（不是只篩目前這一頁）；每頁筆數可選並記在瀏覽器。
 export const MONITOR_PAGE_SIZES = [12, 24, 48, 96, 200] as const
 const PAGE_SIZE_KEY = 'sealwatch.monitorPageSize'
-export function useMonitorPage(){
- const search=ref(''),status=ref('all'),type=ref('all'),group=ref(''),cursor=ref<string|null>(null),previous=ref<(string|null)[]>([]),querySearch=ref(''),sequence=ref(0)
+/** initial.type：網址帶的型別篩選（如 /monitors?type=bruno-suite）；在第一次請求前就設好，避免先送一次未篩選的請求 */
+export function useMonitorPage(initial:{type?:string}={}){
+ const search=ref(''),status=ref('all'),type=ref(initial.type||'all'),group=ref(''),cursor=ref<string|null>(null),previous=ref<(string|null)[]>([]),querySearch=ref(''),sequence=ref(0)
  const pageSize=ref<number>(24)
  if(import.meta.client){try{const saved=Number(localStorage.getItem(PAGE_SIZE_KEY));if((MONITOR_PAGE_SIZES as readonly number[]).includes(saved))pageSize.value=saved}catch{/* 不能用 storage 就用預設 */}}
  let debounce:ReturnType<typeof setTimeout>|undefined

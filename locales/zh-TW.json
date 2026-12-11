@@ -5036,7 +5036,6 @@
   "Package advisories matched by package name; of little use for passive website scans.": "套件公告，以套件名稱比對；對被動網站掃描幫助不大。",
   "Recommended sources are selected by default. If sources were saved in Settings › Vulnerability database, that choice is used.": "預設勾選建議的來源；若已在「設定 › 漏洞資料庫」儲存過來源，會沿用該設定。",
   "Select at least one source. Recommended sources are selected until you save your own choice; enterprise mode leaves out sources whose commercial-use terms are unverified.": "請至少選擇一個來源。儲存自己的選擇前會先勾選建議的來源；企業模式不勾授權條款尚未確認的來源。",
-  "Runs in monitor": "所屬監控",
   "Collection reports": "Collection 報告",
   "No collection report yet": "還沒有 collection 報告",
   "Trial": "試跑",
@@ -5052,5 +5051,8 @@
   "Import and add": "匯入並加入",
   "{name} is now number {position}": "{name} 移到第 {position} 個",
   "Collection imported": "已匯入 collection",
-  "{name} · {count} steps. Save the monitor to attach it.": "{name} · {count} 個步驟。儲存監控後才會掛上。"
+  "{name} · {count} steps. Save the monitor to attach it.": "{name} · {count} 個步驟。儲存監控後才會掛上。",
+  "This collection is not attached to a monitor, so it only runs when you press Run test. Add it to a Bruno suite monitor to schedule it.": "這個 collection 沒有掛在任何監控，只有按「執行測試」時才會跑。加到 Bruno 測試套件監控後才會排程執行。",
+  "The check interval is set on the monitor that runs this collection.": "檢查間隔在執行這個 collection 的監控上設定。",
+  "Its Bruno collections and their reports are deleted too. To keep a collection, remove it from this monitor first.": "底下的 Bruno collection 與報告會一起刪除。要保留某個 collection，請先從這個監控移除。"
 }

@@ -11,9 +11,20 @@ import { initialMonitorSchedule, databaseNow } from '../utils/monitor-mutation'
 export const DECLARATIVE_VERSION = '1.0'
 const EXPORT_LIMIT = 500
 
+/**
+ * 監控即程式碼不支援的型別：bruno-suite 的內容是另外存的 Bruno collection（步驟原文、套件 secrets），
+ * 文件裡只有 collection id 沒辦法重建，所以匯出時略過、計畫／套用時明確拒絕（計劃書 20261212-0010 P3）。
+ */
+export const UNSUPPORTED_DECLARATIVE_TYPES: Record<string, string> = {
+  'bruno-suite': 'bruno-suite monitors are not supported in monitoring as code: their Bruno collections are stored outside the document. Create and edit them in the monitor form.',
+}
+
 const declarativeMonitorSchema = z.object({
   name: z.string().min(1).max(200),
-  type: z.string().min(1).max(50),
+  type: z.string().min(1).max(50).superRefine((value, context) => {
+    const reason = UNSUPPORTED_DECLARATIVE_TYPES[value]
+    if (reason) context.addIssue({ code: 'custom', message: reason })
+  }),
   url: z.string().max(8192).optional(),
   hostname: z.string().max(255).optional(),
   port: z.number().int().min(1).max(65535).optional(),
@@ -69,7 +80,8 @@ const BODY_TYPES = new Set(['browser-flow', 'site-audit', 'website-security-audi
 
 export async function exportDeclarative(scope: { workspaceId: number; environmentId: number }, db: any): Promise<DeclarativeDocument> {
   const rows = await db.monitor.findMany({
-    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId },
+    // 不支援的型別不匯出（否則匯出再套用會被拒）；它們在計畫預覽裡列為「未宣告」，套用永遠不刪
+    where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId, type: { notIn: Object.keys(UNSUPPORTED_DECLARATIVE_TYPES) } },
     orderBy: { id: 'asc' }, take: EXPORT_LIMIT,
     select: {
       name: true, type: true, url: true, hostname: true, port: true, interval: true, timeout: true,
@@ -120,8 +132,11 @@ export async function applyDeclarative(
   await db.$transaction(async (tx: any) => {
     const existingRows = await tx.monitor.findMany({
       where: { workspaceId: scope.workspaceId, environmentId: scope.environmentId, name: { in: names } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, type: true },
     })
+    // 同名的既有監控是不支援的型別（例如 bruno-suite）：不能被文件改寫
+    const locked = existingRows.find((row: any) => UNSUPPORTED_DECLARATIVE_TYPES[row.type])
+    if (locked) throw new Error(`Monitor ${locked.name} is a ${locked.type} monitor and cannot be managed as code; rename it in the document or edit it in the monitor form`)
     const byName = new Map(existingRows.map((row: any) => [row.name, row.id]))
     for (const monitor of desired.monitors) {
       if (!BODY_TYPES.has(monitor.type) && monitor.body !== undefined) throw new Error(`body is not declarative for ${monitor.type}`)

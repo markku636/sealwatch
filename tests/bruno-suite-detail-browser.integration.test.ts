@@ -110,12 +110,13 @@ test('bruno-suite monitor detail shows per-collection step reports with history 
     assert.ok(overflow <= 1, `手機寬度不應橫向捲動（${overflow}px）`)
     await page.screenshot({ path: '.data/validation-logs/bruno-suite-detail-mobile.png', fullPage: true })
 
-    // collection 深層頁顯示所屬監控
+    // collection 深層頁：麵包屑回所屬監控
     await page.setViewportSize({ width: 1280, height: 1000 })
     await page.goto(`${base}/bruno-tests/${checkout}`)
     const owner = page.getByTestId('bruno-suite-owner')
     await owner.waitFor()
-    assert.equal(await owner.getByRole('link').getAttribute('href'), `/monitors/${monitorId}`)
+    assert.equal(await owner.getAttribute('href'), `/monitors/${monitorId}`, '麵包屑回所屬監控')
+    assert.match(await owner.innerText(), /Detail suite/)
     await page.getByTestId('bruno-run-report').waitFor()
     assert.deepEqual(errors, [])
   } finally {

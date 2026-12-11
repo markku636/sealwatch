@@ -15,6 +15,7 @@ Source: https://github.com/markku636/sealwatch
 - TCP port, DNS, WebSocket, gRPC health check (`grpc.health.v1`)
 - Browser flow: declarative steps (goto / click / fill / waitFor / assert…) run by the worker in headless Chromium via Playwright
 - Bruno: `.bru` import and a Bruno-style editor; JavaScript scripts/tests are not executed, see the [Bruno compatibility matrix](docs/BRUNO_COMPATIBILITY.md)
+- Bruno suite (multi-step): one monitor runs several collections in order with variable extraction between steps, alerts on failure and keeps a step-by-step report per check (the former `/bruno-tests` page now lives under Monitors)
 - Others: ELK / Elasticsearch, visual diff, site comparison ([docs/SITE_COMPARE.md](docs/SITE_COMPARE.md)), composite (combine monitors)
 - Legacy types (Ping, Docker, databases, MQTT, Kafka, RabbitMQ, etc.) can be stored but are not scheduled; the form marks them as unsupported
 

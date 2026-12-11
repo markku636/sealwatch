@@ -95,13 +95,13 @@ test('bruno-suite monitor runs attached collections in order, reports per collec
   // 編輯頁拿得到 body（只有 id，沒有 secrets）
   const editor = await data(await request(`/api/v1/monitors/${monitorId}`, 'GET', owner, scope))
   assert.deepEqual(JSON.parse(editor.data.body).suiteIds, [login, checkout])
-  // 已掛載的 collection：未掛載清單看不到、舊排程拒絕
+  // 已掛載的 collection：未掛載清單看不到；套件排程一律拒絕
   const unattached = await data(await request('/api/v1/bruno/tests?unattached=1', 'GET', owner, scope))
   assert.deepEqual(unattached.data.map((row: any) => row.id), [spare])
   const all = await data(await request('/api/v1/bruno/tests', 'GET', viewer, scope))
   assert.equal(all.data.find((row: any) => row.id === login).monitorId, monitorId)
-  assert.equal((await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 409)
-  await data(await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { scheduleIntervalSec: 0, failFast: true }))
+  assert.equal((await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 400, '套件沒有自己的排程（P3）')
+  await data(await request(`/api/v1/bruno/tests/${login}`, 'PUT', owner, scope, { failFast: true }))
 
   // 第一次檢查：全部通過＝UP，一筆心跳、兩筆 run 對回這次心跳（新建時排程可能已經領走 → 409 也行）
   assert.ok([200, 409].includes((await request(`/api/v1/monitors/${monitorId}/check-now`, 'POST', owner, scope)).status))
@@ -155,6 +155,36 @@ test('bruno-suite monitor runs attached collections in order, reports per collec
   assert.equal((await request(`/api/v1/monitors/${monitorId}/audit-reports?before=1`, 'GET', owner, scope)).status, 400, 'before 只給 kind=bruno')
   // collection 深層頁拿得到所屬監控（連回去用）
   assert.deepEqual((await data(await request(`/api/v1/bruno/tests/${checkout}`, 'GET', viewer, scope))).data.monitor, { id: monitorId, name: 'Suite monitor' })
+
+  // 備份（計劃書 P3、§7 Q4）：bruno-suite 帶上 collection，請求字面值換成佔位變數；還原成暫停、沒有 collection 的監控
+  const backup = await data(await request('/api/v1/backup/export', 'GET', owner, scope))
+  const exported = backup.data.monitors.find((row: any) => row.id === monitorId)
+  assert.equal(exported.brunoSuite.onFailure, 'continue')
+  assert.deepEqual(exported.brunoSuite.collections.map((item: any) => [item.name, item.files.map((file: any) => file.path)]), [['Login flow', ['login.bru', 'list.bru']], ['Checkout', ['order.bru']]])
+  const loginFile = exported.brunoSuite.collections[0].files[0]
+  assert.ok(!loginFile.content.includes(origin), '網址換成佔位變數')
+  assert.match(loginFile.content, /\{\{step_1_url\}\}/)
+  assert.ok(exported.brunoSuite.collections[0].placeholders.includes('step_1_url'))
+  assert.ok(!JSON.stringify(backup).includes('fixture-token'))
+  const restored = await data(await request('/api/v1/backup/import', 'POST', owner, scope, { data: { version: '1.1', data: { monitors: [{ ...exported, name: 'Restored suite', tagIds: [], notificationIds: [] }] } }, options: {} }))
+  assert.deepEqual(restored.results.brunoCollections, { imported: 0, skipped: 2 })
+  assert.match(restored.notice, /restored without collections/)
+  const restoredRow = await prisma.monitor.findFirstOrThrow({ where: { workspaceId: scope.workspaceId, name: 'Restored suite' } })
+  assert.equal(restoredRow.type, 'bruno-suite')
+  assert.equal(restoredRow.active, false)
+  assert.equal(await prisma.brunoTestSuite.count({ where: { monitorId: restoredRow.id } }), 0)
+  assert.deepEqual(JSON.parse((await data(await request(`/api/v1/monitors/${restoredRow.id}`, 'GET', owner, scope))).data.body), { version: 1, suiteIds: [], onFailure: 'continue' })
+
+  // 監控即程式碼：此型別不匯出；計畫／套用回明確的不支援訊息；同名的既有 bruno-suite 監控不能被文件改寫
+  const declared = await data(await request('/api/v1/monitoring/export', 'GET', owner, scope))
+  assert.ok(!declared.data.monitors.some((row: any) => row.type === 'bruno-suite'))
+  const planned = await request('/api/v1/monitoring/plan', 'POST', owner, scope, { version: '1.0', monitors: [{ name: 'As code suite', type: 'bruno-suite', interval: 900 }] })
+  assert.equal(planned.status, 400)
+  assert.match((await planned.json()).message, /bruno-suite monitors are not supported in monitoring as code/)
+  const overwrite = await request('/api/v1/monitoring/apply', 'POST', owner, scope, { document: { version: '1.0', monitors: [{ name: 'Suite monitor', type: 'push' }] } })
+  assert.equal(overwrite.status, 400)
+  assert.match((await overwrite.json()).message, /cannot be managed as code/)
+  assert.equal((await prisma.monitor.findUniqueOrThrow({ where: { id: monitorId } })).type, 'bruno-suite')
 
   // 編輯：移除一個 collection → 回到未掛載（不刪）；間隔不能改成 60
   assert.equal((await request(`/api/v1/monitors/${monitorId}`, 'PUT', owner, scope, { interval: 60 })).status, 400)

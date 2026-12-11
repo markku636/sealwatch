@@ -57,13 +57,15 @@ test('advanced monitor form: query whitelist, startUrl serialization, edit resto
     await page.waitForFunction(expected => (document.querySelector('input[placeholder="https://example.com"]') as HTMLInputElement)?.value === expected, startUrl)
     assert.equal(await urlInput.inputValue(), startUrl)
 
-    // 4. Bruno copy points at the multi-step Bruno suites page.
+    // 4. Bruno copy switches the form to the multi-step Bruno suite type (P3: /bruno-tests is no longer a separate page).
     await page.goto(`${base}/monitors/add?type=bruno`)
     await typeSelect.waitFor()
     await page.waitForFunction(() => (document.querySelector('select.app-select') as HTMLSelectElement)?.value === 'bruno')
-    const suitesLink = page.getByRole('link', {name:/Bruno suites/})
-    await suitesLink.waitFor()
-    assert.equal(await suitesLink.getAttribute('href'), '/bruno-tests')
+    const suitesButton = page.getByRole('button', {name:/Bruno suites/})
+    await suitesButton.waitFor()
+    await suitesButton.click()
+    await page.getByTestId('bruno-suite-settings').waitFor()
+    assert.equal(await page.getByLabel('Monitor type').inputValue(), 'bruno-suite')
 
     assert.deepEqual(errors, [])
   } finally {
