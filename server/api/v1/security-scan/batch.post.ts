@@ -7,6 +7,7 @@ import { runBatchSecurityScan, MAX_BATCH_URLS } from '../../../services/security
 import { runSecurityScan } from '../../../services/security-scan/scan'
 import { loadWorkspaceRules } from '../../../services/security-scan/rules'
 import { prisma } from '../../../utils/prisma'
+import { loadTlsExpiryDays } from '../../../utils/tls-expiry-settings'
 import { SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
 import { evaluateBatchGate } from '../../../../shared/security-gate'
 
@@ -44,7 +45,8 @@ export default defineEventHandler(async event => {
   try {
     // P7-S3：批次掃描也比對工作區弱點資料庫
     const rules = await loadWorkspaceRules(scope.workspaceId, prisma as any)
-    const result = await runBatchSecurityScan(parsed.data.urls, (input, deps) => runSecurityScan(input, { ...deps, rules }))
+    const tlsExpiryDays = await loadTlsExpiryDays(prisma as any)
+    const result = await runBatchSecurityScan(parsed.data.urls, (input, deps) => runSecurityScan(input, { ...deps, rules, tlsExpiryDays }))
     const { failOn, failOnError } = parsed.data
     return { ok: true, data: failOn ? { ...result, gate: evaluateBatchGate(result.results, failOn, failOnError ?? true) } : result }
   } finally {

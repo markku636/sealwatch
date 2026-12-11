@@ -253,9 +253,9 @@ test('I4：COOP／CORP 缺少只報 info（不扣分）；X-XSS-Protection 開�
   assert.equal(scoreFindings(withoutNew).score, bare.score)
 })
 
-test('I4：憑證到期分級——≤7 天 critical、≤14 high、≤30 medium、其餘不報', async () => {
+test('I4／I6：憑證到期分級（預設門檻 7／14／21）——≤7 天 critical、≤14 high、≤21 medium、其餘不報', async () => {
   const tlsInfo = (daysRemaining: number) => ({ valid: true, daysRemaining, issuer: 'Test CA', subjectAltName: ['example.com'] }) as unknown as AuditFetchResult['tlsInfo']
-  const expectations: Array<[number, string | undefined]> = [[3, 'critical'], [7, 'critical'], [8, 'high'], [14, 'high'], [15, 'medium'], [30, 'medium'], [31, undefined]]
+  const expectations: Array<[number, string | undefined]> = [[3, 'critical'], [7, 'critical'], [8, 'high'], [14, 'high'], [15, 'medium'], [21, 'medium'], [22, undefined], [30, undefined]]
   for (const [days, severity] of expectations) {
     const report = await scanHeaders(secureHeaders, { tlsInfo: tlsInfo(days) })
     assert.equal(report.findings.find(f => f.rule === 'tls.cert.expiring')?.severity, severity, `${days} 天`)

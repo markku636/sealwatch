@@ -57,7 +57,7 @@ export async function checkWebsiteSecurityAudit(
   startTime: number,
   signal?: AbortSignal,
   deps: WebsiteSecurityAuditDeps = {},
-): Promise<CheckResult> {
+): Promise<CheckResult & { tlsInfo?: unknown }> {
   let config: WebsiteSecurityAuditConfig
   try { config = websiteSecurityAuditConfigSchema.parse(parseBody(monitor.body)) }
   catch { return { status: 0, ping: Date.now() - startTime, code: 'CONFIG_ERROR', msg: 'Invalid Website Security audit configuration' } }
@@ -79,10 +79,13 @@ export async function checkWebsiteSecurityAudit(
   const failed = parts.find(part => part.result.status !== 1)
   // ping 存兩邊較低的分數（0–100，與原本兩個類型一致）；任一邊沒拿到分數就記 0
   const scores = parts.map(part => NO_SCORE.test(String(part.result.code || '')) ? 0 : Number(part.result.ping) || 0)
+  // I6：安全掃描拿到的伺服器憑證往上傳，completeMonitorRun 會寫進 monitors.tls_info（憑證總覽、到期通知）
+  const tlsInfo = (parts.find(part => part.kind === 'security')?.result as { tlsInfo?: unknown } | undefined)?.tlsInfo
   return {
     status: up ? 1 : 0,
     ping: scores.length ? Math.min(...scores) : 0,
     code: up ? 'WSA_OK' : String(failed?.result.code || 'WSA_FAILED'),
     msg: parts.map(part => part.result.msg).filter(Boolean).join(' | ').slice(0, 1000),
+    ...(tlsInfo ? { tlsInfo } : {}),
   }
 }

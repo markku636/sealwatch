@@ -266,6 +266,7 @@ watch([outboxStatus, outboxWorkspace], () => { void fetchOutbox() })
   <div>
     <h3 class="font-semibold text-lg">{{ $t('TLS certificate expiry notifications') }}</h3>
     <p class="text-sm text-secondary mt-1">{{ $t('Global notification days before expiry') }}</p>
+    <p class="text-sm text-secondary mt-1" data-testid="tls-expiry-shared-note">{{ $t('The same days rate expiring certificates in security scans (first: critical, second: high, last: medium) and set the expiring-soon window on the certificate overview.') }}</p>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <button v-for="day in tlsExpiryDays" :key="day" class="btn btn-secondary" @click="removeTlsExpiryDay(day)">{{ $t('{day} days ×', { day }) }}</button>

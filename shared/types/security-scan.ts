@@ -52,6 +52,19 @@ export interface SecurityTlsSummary {
   hstsMaxAge: number | null
 }
 
+/** I6：伺服器憑證的公開資訊（https 目標才有）；排程掃描用它更新監控的憑證快取，讓 WSA 監控出現在憑證總覽。 */
+export interface SecurityCertificateInfo {
+  valid: boolean
+  issuer: string
+  subject: string
+  validFrom: string | null
+  validTo: string
+  daysRemaining: number
+  fingerprint: string
+  serialNumber: string
+  subjectAltName: string[]
+}
+
 /** S5：攻擊面摘要（只用已抓到的頁面與憑證，不多送請求）。 */
 export type SurfaceUse = 'script' | 'style' | 'frame' | 'form' | 'link' | 'media' | 'csp'
 
@@ -81,6 +94,8 @@ export interface SecurityScanReport {
   fingerprint: SecurityScanFingerprint
   /** 只在 https 目標完成 TLS 探測時存在。 */
   tls?: SecurityTlsSummary
+  /** I6：https 目標拿到憑證時存在（舊報告沒有）。 */
+  certificate?: SecurityCertificateInfo
   warnings: string[]
   limits: { maxProbes: number; probesUsed: number; maxFindings: number }
   /** P7-S1：同網域爬蟲摘要（只在要求爬蟲時存在）。findings 為 null 表示起始頁（其發現已在全部清單）。 */

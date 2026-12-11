@@ -11,6 +11,7 @@ import { prisma } from '../../utils/prisma'
 import { SECURITY_SCAN_PROFILES, SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../shared/types/security-scan'
 import { evaluateGate, toSarif } from '../../../shared/security-gate'
 import { decryptSecret } from '../../utils/variables'
+import { loadTlsExpiryDays } from '../../utils/tls-expiry-settings'
 
 const categorySchema = z.object(Object.fromEntries(
   SECURITY_SCAN_CATEGORIES.map(id => [id, z.boolean().optional()]),
@@ -75,6 +76,8 @@ export default defineEventHandler(async event => {
     const report = await runSecurityScan({ ...scanRequest, ...(authInput ? { auth: authInput } : {}) }, {
       verifyOwnership: input => verifyOwnershipFor(input, scope.workspaceId),
       rules,
+      // I6：憑證到期分級與到期通知、憑證總覽用同一組門檻
+      tlsExpiryDays: await loadTlsExpiryDays(prisma as any),
       // S6：只在 active_light 才會用到（引擎自己判斷）；最多 50 個啟用中的模板
       templates: scanRequest.profile === 'active_light'
         ? (await prisma.securityTemplate.findMany({ where: { workspaceId: scope.workspaceId, active: true }, orderBy: { id: 'asc' }, take: 50, select: { compiled: true } })).map(row => row.compiled as any)

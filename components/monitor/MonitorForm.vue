@@ -1300,8 +1300,8 @@
         <span class="text-gray-700 dark:text-gray-300">{{ $t('Upside Down Mode (alert when UP)') }}</span>
       </label>
 
-      <!-- Certificate Expiry Notification (for HTTP monitors) -->
-      <label v-if="showHttpSettings && !form.ignoreTls" class="flex items-center gap-2 cursor-pointer mt-3">
+      <!-- Certificate Expiry Notification（HTTP 類；I6：Website Security audit 的安全掃描也會記錄憑證） -->
+      <label v-if="(showHttpSettings || isWsa) && !form.ignoreTls" class="flex items-center gap-2 cursor-pointer mt-3" data-testid="expiry-notification">
         <input 
           v-model="form.expiryNotification" 
           type="checkbox" 
@@ -2369,7 +2369,7 @@ const handleSubmit = async (trial=false) => {
   data.tags=[...form.selectedTags]
 
   // Certificate expiry notification
-  if (showHttpSettings.value && !form.ignoreTls) {
+  if ((showHttpSettings.value || isWsa.value) && !form.ignoreTls) {
     data.expiryNotification = form.expiryNotification
   }
 

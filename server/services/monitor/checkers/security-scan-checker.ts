@@ -6,12 +6,13 @@ import { loadWorkspaceRules } from '../../security-scan/rules'
 import { Prisma } from '@prisma/client'
 import type { CheckResult } from '../checker'
 import { runSecurityScan } from '../../security-scan/scan'
-import type { SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
+import type { SecurityCertificateInfo, SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
 import { SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
 import { evaluateGate } from '../../../../shared/security-gate'
 import { diffFindings } from '../../../../utils/report-diff'
 import { workerPrisma } from '../../../utils/worker-prisma'
 import { loadTriagedKeys, stateKey, syncFindingStates } from '../../security-scan/finding-lifecycle'
+import { loadTlsExpiryDays } from '../../../utils/tls-expiry-settings'
 
 const categorySchema = z.object(Object.fromEntries(
   SECURITY_SCAN_CATEGORIES.map(id => [id, z.boolean().optional()]),
@@ -33,7 +34,7 @@ export const securityScanConfigSchema = z.object({
 }).strict()
 
 export interface SecurityScanCheckDeps {
-  scan: (input: { url: string; categories?: Record<string, boolean | undefined>; crawl?: { maxPages: number } }, options?: { rules?: SecurityRule[] }) => Promise<SecurityScanReport>
+  scan: (input: { url: string; categories?: Record<string, boolean | undefined>; crawl?: { maxPages: number } }, options?: { rules?: SecurityRule[]; tlsExpiryDays?: number[] }) => Promise<SecurityScanReport>
   saveReport?: (monitorId: number, report: SecurityScanReport) => Promise<void>
   /** 上一份已保存的報告（比對新發現用）；沒有就 null。 */
   loadPrevious?: (monitorId: number) => Promise<Pick<SecurityScanReport, 'findings'> | null>
@@ -41,6 +42,13 @@ export interface SecurityScanCheckDeps {
   loadTriaged?: (monitorId: number) => Promise<Set<string>>
   /** S2：報告與發現生命週期對帳。 */
   syncFindings?: (monitor: { id: number; workspaceId: number; environmentId: number }, report: SecurityScanReport) => Promise<unknown>
+  /** I6：憑證到期門檻（監控自己的 tlsExpiryDays 優先，否則全域設定）；沒注入就用預設。 */
+  loadExpiryDays?: (monitor: { tlsExpiryDays?: unknown }) => Promise<number[]>
+}
+
+/** I6：排程掃描把伺服器憑證交給 completeMonitorRun，經既有的 projectTLSCache 寫進 monitors.tls_info（也觸發既有的到期通知）。 */
+export interface SecurityScanCheckResult extends CheckResult {
+  tlsInfo?: SecurityCertificateInfo
 }
 
 const URL_PATTERN = /https?:\/\/[^\s)）"'，,]+/gi
@@ -100,8 +108,9 @@ export async function checkSecurityScan(
     scan: (input, options) => runSecurityScan(input, options || {}), saveReport: defaultSaveReport, loadPrevious: defaultLoadPrevious,
     loadTriaged: monitorId => loadTriagedKeys(workerPrisma, monitorId),
     syncFindings: (monitor, report) => syncFindingStates(workerPrisma, monitor, report),
+    loadExpiryDays: monitor => loadTlsExpiryDays(workerPrisma as any, monitor.tlsExpiryDays),
   },
-): Promise<CheckResult> {
+): Promise<SecurityScanCheckResult> {
   let config: z.infer<typeof securityScanConfigSchema>
   try { config = securityScanConfigSchema.parse(typeof monitor.body === 'string' ? JSON.parse(monitor.body) : monitor.body || {}) }
   catch { return { status: 0, ping: Date.now() - startTime, code: 'CONFIG_ERROR', msg: 'Invalid security-scan configuration' } }
@@ -112,7 +121,9 @@ export async function checkSecurityScan(
   try {
     // P7-S3：讀全部啟用規則（舊版只取前 100 筆）
     const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
-    const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}), ...(config.crawl ? { crawl: config.crawl } : {}) }, { rules })
+    let tlsExpiryDays: number[] | undefined
+    if (deps.loadExpiryDays) { try { tlsExpiryDays = await deps.loadExpiryDays(monitor) } catch { /* 讀不到就用預設門檻 */ } }
+    const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}), ...(config.crawl ? { crawl: config.crawl } : {}) }, { rules, ...(tlsExpiryDays ? { tlsExpiryDays } : {}) })
     if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
     const scheduled = !monitor.includeTrialResponse && !!monitor.id
     let triaged = new Set<string>()
@@ -147,6 +158,7 @@ export async function checkSecurityScan(
       // ping 在 security-scan 代表分數（0–100），不是毫秒。
       ping: report.score,
       code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : gate && !gate.passed ? 'SCAN_BLOCKING_FINDINGS' : 'SCAN_NEW_SEVERE',
+      ...(scheduled && report.certificate ? { tlsInfo: report.certificate } : {}),
       msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
     }
   } catch (error: any) {
