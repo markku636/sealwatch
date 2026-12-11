@@ -4946,5 +4946,8 @@
   "Could not load the security overview.": "無法載入安全總覽。",
   "Security status": "安全狀態",
   "{count} open high or above": "{count} 個未處理的高風險以上發現",
-  "{count} new in the last 7 days": "最近 7 天新增 {count} 個"
+  "{count} new in the last 7 days": "最近 7 天新增 {count} 個",
+  "Score: {value}/100": "分數：{value}/100",
+  "No findings in this report.": "這份報告沒有發現任何問題。",
+  "Open history in Security scan": "在安全掃描頁看歷史"
 }

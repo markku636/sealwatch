@@ -216,7 +216,7 @@
       </div>
     </div>
 
-    <div class="card card-body mb-6">
+    <div id="scan-history" class="card card-body mb-6 scroll-mt-24">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h2 class="section-title !mb-0">{{ $t('Scan history') }}</h2>
@@ -951,6 +951,9 @@ async function loadHistoryMonitors(): Promise<void> {
       } : {}),
     })
     if (historyMonitorId.value && !historyMonitors.value.some(monitor => monitor.id === historyMonitorId.value)) historyMonitorId.value = null
+    // 從監控詳情「在安全掃描頁開啟歷史」帶 ?monitorId= 過來：第一次載入時預選那個監控
+    const requested = Number(route.query.monitorId)
+    if (!historyMonitorId.value && Number.isSafeInteger(requested) && historyMonitors.value.some(monitor => monitor.id === requested)) historyMonitorId.value = requested
     if (historyMonitors.value.length && !historyMonitorId.value) historyMonitorId.value = historyMonitors.value[0]!.id
     await loadHistory()
   } catch { historyMonitors.value = [] }

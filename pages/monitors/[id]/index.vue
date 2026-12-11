@@ -178,8 +178,29 @@
         </template>
       </div>
 
+      <!-- Website Security audit：兩半各自最新一份報告的分數（心跳記的是兩者較低分，分開看才知道是哪邊拉低）。
+           放在報告清單之前：先看總分，再看逐份報告。 -->
+      <div v-if="wsaConfig" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4" data-testid="wsa-summary">
+        <div v-for="part in wsaParts" :key="part.kind" class="stat-card" :data-testid="`wsa-summary-${part.kind}`">
+          <div class="flex items-center justify-between gap-2">
+            <div class="stat-label text-sm text-gray-600 dark:text-gray-400">{{ $t(part.label) }}</div>
+            <span v-if="part.report?.grade" class="badge" :class="gradeClass(part.report.grade)">{{ part.report.grade }}</span>
+          </div>
+          <div v-if="part.enabled === false" class="text-sm text-secondary mt-2">{{ $t('Not included in this monitor') }}</div>
+          <template v-else-if="part.report">
+            <div class="stat-value text-2xl font-bold mt-1" :class="part.minScore === null ? '' : (part.report.score ?? 0) >= part.minScore ? 'text-emerald-400' : 'text-red-400'">
+              <span class="tabular-nums">{{ part.report.score }}</span><span class="text-lg">/100</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              <template v-if="part.minScore !== null">{{ $t('Minimum {score}', { score: part.minScore }) }} · </template><template v-if="part.report.riskLevel">{{ $t(riskLabelKey(part.report.riskLevel)) }} · </template>{{ formatDateTime(part.report.checkedAt || part.report.createdAt) }}
+            </div>
+          </template>
+          <div v-else class="text-sm text-secondary mt-2">{{ $t('No reports yet.') }}</div>
+        </div>
+      </div>
+
       <!-- Site audit：最近 20 次去敏感健檢報告 -->
-      <div v-if="showAuditReports" class="section-card space-y-3">
+      <div v-if="showAuditReportsPanel" class="section-card space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h3 class="section-title">{{ $t('Website audit reports') }}</h3>
           <div class="flex gap-3 whitespace-nowrap">
@@ -243,9 +264,12 @@
       </div>
 
       <!-- Security scan：最近 20 次去敏感弱點報告 -->
-      <div v-if="showSecurityReports" class="section-card space-y-3">
+      <div v-if="showSecurityReportsPanel" id="security" class="section-card space-y-3 scroll-mt-24" data-testid="security-reports-panel">
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
+            <NuxtLink :to="`/security-scan?monitorId=${monitorId}#scan-history`" class="text-sm link" data-testid="security-open-history">{{ $t('Open history in Security scan') }}</NuxtLink>
+          </div>
           <div class="flex gap-3 whitespace-nowrap">
             <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? $t('Running…') : $t('Run scan now') }}</button>
             <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
@@ -263,7 +287,7 @@
                 {{ securityDelta(index)! >= 0 ? '▲' : '▼' }} {{ Math.abs(securityDelta(index)!) }}
               </span>
               <span class="badge ml-2" :class="gradeClass(item.grade)">{{ item.grade }}</span>
-              <span class="badge badge-danger ml-2">{{ item.riskLevel }}</span>
+              <span v-if="item.riskLevel" class="badge ml-2" :class="severityBadgeClass(item.riskLevel)">{{ $t(riskLabelKey(item.riskLevel)) }}</span>
               <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
             </div>
             <button class="text-sm underline" @click="downloadSecurityReport(item)">{{ $t('Download JSON') }}</button>
@@ -273,24 +297,26 @@
             <template v-if="diffIsEmpty(securityChanges(index))">{{ $t('No finding changed since the previous report.') }}</template>
             <template v-else>
               <p v-if="securityChanges(index)!.added.length" class="text-red-500">
-                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ findingTitle(f) }}</span>
+                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ $t(riskLabelKey(f.severity)) }}] {{ findingTitle(f) }}</span>
               </p>
               <p v-if="securityChanges(index)!.escalated.length" class="text-red-500">
-                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ f.from }} → {{ f.severity }})</span>
+                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ $t(riskLabelKey(f.from)) }} → {{ $t(riskLabelKey(f.severity)) }})</span>
               </p>
               <p v-if="securityChanges(index)!.fixed.length" class="text-emerald-500">
-                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ f.severity }}] {{ findingTitle(f) }}</span>
+                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ $t(riskLabelKey(f.severity)) }}] {{ findingTitle(f) }}</span>
               </p>
               <p v-if="securityChanges(index)!.reduced.length" class="text-emerald-500">
-                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ f.from }} → {{ f.severity }})</span>
+                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ $t(riskLabelKey(f.from)) }} → {{ $t(riskLabelKey(f.severity)) }})</span>
               </p>
             </template>
           </div>
-          <details class="mt-2">
+          <!-- 最新一份直接列出發現（嚴重度、位置、可展開的修正建議）；較舊的只留分數＋差異，發現收合 -->
+          <MonitorSecurityReportFindings v-if="index === 0" :report="item.report" />
+          <details v-else class="mt-2">
             <summary class="cursor-pointer text-secondary">{{ $t('Findings ({count})', { count: item.report?.findings?.length || 0 }) }}</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="finding in item.report?.findings || []" :key="finding.key" class="flex flex-wrap gap-2">
-                <span class="badge badge-danger">{{ finding.severity }}</span>
+                <span class="badge" :class="severityBadgeClass(finding.severity)">{{ $t(riskLabelKey(finding.severity)) }}</span>
                 <span class="font-medium">{{ findingTitle(finding) }}</span>
                 <span class="text-secondary">{{ findingDetail(finding) }}</span>
               </li>
@@ -392,27 +418,6 @@
           </table>
         </div>
         <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
-      </div>
-
-      <!-- Website Security audit：兩半各自最新一份報告的分數（心跳記的是兩者較低分，分開看才知道是哪邊拉低） -->
-      <div v-if="wsaConfig" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4" data-testid="wsa-summary">
-        <div v-for="part in wsaParts" :key="part.kind" class="stat-card" :data-testid="`wsa-summary-${part.kind}`">
-          <div class="flex items-center justify-between gap-2">
-            <div class="stat-label text-sm text-gray-600 dark:text-gray-400">{{ $t(part.label) }}</div>
-            <span v-if="part.report?.grade" class="badge" :class="gradeClass(part.report.grade)">{{ part.report.grade }}</span>
-          </div>
-          <div v-if="!part.enabled" class="text-sm text-secondary mt-2">{{ $t('Not included in this monitor') }}</div>
-          <template v-else-if="part.report">
-            <div class="stat-value text-2xl font-bold mt-1" :class="(part.report.score ?? 0) >= part.minScore ? 'text-emerald-400' : 'text-red-400'">
-              <span class="tabular-nums">{{ part.report.score }}</span><span class="text-lg">/100</span>
-            </div>
-            <div class="text-xs text-gray-500 mt-1">
-              {{ $t('Minimum {score}', { score: part.minScore }) }}<template v-if="part.report.riskLevel"> · {{ part.report.riskLevel }}</template>
-              · {{ formatDateTime(part.report.checkedAt || part.report.createdAt) }}
-            </div>
-          </template>
-          <div v-else class="text-sm text-secondary mt-2">{{ $t('No reports yet.') }}</div>
-        </div>
       </div>
 
       <!-- Statistics Grid -->
@@ -845,6 +850,7 @@
 
 <script setup lang="ts">
 import { localizeAuditSummary } from '~/utils/audit-summary'
+import { riskLabelKey, severityBadgeClass } from '~/utils/security-overview-ui'
 import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
@@ -994,14 +1000,24 @@ const wsaConfig = computed<any>(() => {
   if (monitor.value?.type !== 'website-security-audit') return null
   try { return JSON.parse(monitor.value.body || '{}') || {} } catch { return {} }
 })
+// viewer（與 API key）拿到的 DTO 沒有 body：不知道哪一半有開，不能當成兩半都啟用。
+// 這時兩種報告都去讀（面板照樣要載入），再以「有沒有報告」推斷；門檻也不知道，不顯示、不依門檻上色。
+const wsaConfigKnown = computed(() => monitor.value?.type !== 'website-security-audit' || typeof monitor.value?.body === 'string')
 const showAuditReports = computed(() => monitor.value?.type === 'site-audit' || (!!wsaConfig.value && wsaConfig.value.audit?.enabled !== false))
 const showSecurityReports = computed(() => monitor.value?.type === 'security-scan' || (!!wsaConfig.value && wsaConfig.value.security?.enabled !== false))
+// 設定未知時，沒有報告的那一半不顯示空面板（多半就是沒開）
+const showAuditReportsPanel = computed(() => showAuditReports.value && (wsaConfigKnown.value || loadingAuditReports.value || auditReports.value.length > 0))
+const showSecurityReportsPanel = computed(() => showSecurityReports.value && (wsaConfigKnown.value || loadingSecurityReports.value || securityReports.value.length > 0))
 const wsaParts = computed(() => {
   const config = wsaConfig.value || {}
-  return [
-    { kind: 'audit', label: 'Website audit', enabled: config.audit?.enabled !== false, minScore: Number(config.audit?.minScore ?? 60), report: auditReports.value[0] || null },
-    { kind: 'security', label: 'Security scan', enabled: config.security?.enabled !== false, minScore: Number(config.security?.minScore ?? 60), report: securityReports.value[0] || null },
-  ]
+  const known = wsaConfigKnown.value
+  const part = (kind: 'audit' | 'security', label: string, reports: any[]) => ({
+    kind, label, report: reports[0] || null,
+    // null＝不知道（viewer）：有報告就當有開，沒有就顯示「尚無報告」而不是「未包含」
+    enabled: known ? config[kind]?.enabled !== false : (reports.length ? true : null),
+    minScore: known ? Number(config[kind]?.minScore ?? 60) : null,
+  })
+  return [part('audit', 'Website audit', auditReports.value), part('security', 'Security scan', securityReports.value)]
 })
 /** 「立即健檢／立即掃描」的試跑設定：合併類型只跑其中一半 */
 function partTrialBody(kind: 'audit' | 'security') {

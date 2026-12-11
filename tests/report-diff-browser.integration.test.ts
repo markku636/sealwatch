@@ -57,9 +57,9 @@ test('monitor report history shows what changed since the previous report', {tim
     const securityDiff = page.getByTestId('security-report-diff').first()
     await securityDiff.waitFor()
     const securityText = await securityDiff.innerText()
-    assert.match(securityText, /1 new: \[high\] Old jQuery/)
-    assert.match(securityText, /More severe: Cookie not Secure \(high → critical\)/)
-    assert.match(securityText, /1 fixed: \[medium\] HSTS missing/)
+    assert.match(securityText, /1 new: \[High\] Old jQuery/)
+    assert.match(securityText, /More severe: Cookie not Secure \(High → Critical\)/)
+    assert.match(securityText, /1 fixed: \[Medium\] HSTS missing/)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

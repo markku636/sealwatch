@@ -8,6 +8,7 @@ import { reportFreshness, freshnessSortValue } from '~/utils/report-freshness'
 import { errorBudgetMinutes, errorBudgetTone } from '~/utils/report-sort'
 import { parseReportColumns, serializeReportColumns, toggleReportColumn, normalizeReportColumns, REPORT_COLUMNS, type ReportColumn } from '~/utils/report-columns'
 import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
+import { pingUnit } from '#shared/monitor-score'
 const selectedColumns = ref<ReportColumn[]>([])
 const visibleColumns = computed(() => REPORT_COLUMNS.filter(key =>
   selectedColumns.value.includes(key) && (key !== 'compare' && key !== 'pingDelta' || comparePeriod.value !== 'none')))
@@ -25,7 +26,7 @@ const columnDefs = [
   {key:'compare', label:'Change', csv:'Change', sort:'uptimeDelta'},
 ] as ReadonlyArray<{key: ReportColumn; label: string; csv: string; sort?: ReportSortKey}>
 function columnMeta(key:ReportColumn) { return columnDefs.find(def => def.key === key)! }
-function pingSuffix(row:any) { return ['website-security-audit','site-audit','security-scan'].includes(row.type) ? '/100' : 'ms' }
+function pingSuffix(row:any) { return pingUnit(row.type) }
 function cellText(row:any, key:ReportColumn) {
   if (key === 'name') return row.name
   if (key === 'group') return row.groupName || t('Ungrouped')

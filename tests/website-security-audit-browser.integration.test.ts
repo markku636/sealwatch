@@ -98,3 +98,105 @@ test('Website Security audit: legacy types convert (API and stored rows), form e
     await cleanup(identity ? [identity] : [], scope ? [scope] : [])
   }
 })
+
+// I3：監控詳情直接列出最新一份報告的發現；分數卡在報告之前；#security 錨點；列表顯示分數而非 ms；viewer 不假設兩半都開
+test('Website Security audit detail lists the latest findings inline and the list shows a score', {timeout:150000}, async () => {
+  let owner: Identity | undefined, viewer: Identity | undefined, scope: Scope | undefined
+  const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']})
+  try {
+    owner = await user('wsa-findings'); viewer = await user('wsa-findings-viewer'); scope = await workspace(owner, 'WSA findings')
+    await data(await request(`/api/v1/workspaces/${scope.workspaceId}/members`, 'POST', owner, scope, {username:viewer.username, role:'viewer'}))
+    const id = (await data(await request('/api/v1/monitors', 'POST', owner, scope, {
+      name:'Findings site', type:'website-security-audit', url:'https://findings.example/', active:false,
+      body:JSON.stringify({audit:{enabled:false}, security:{minScore:60}}),
+    }))).data.id as number
+    const finding = (rule: string, severity: string, extra: Record<string, unknown> = {}) => ({key:`${rule}|https://findings.example/|`, rule, severity, category:'headers',
+      title:`標題 ${rule}`, detail:`說明 ${rule}`, recommendation:`中文建議 ${rule}`, location:{url:'https://findings.example/login'}, evidence:{}, cwe:['CWE-693'], refs:['https://owasp.org/x', 'javascript:alert(1)'], tags:[], ...extra})
+    const report = (findings: any[], score: number, grade: string) => ({url:'https://findings.example/', finalUrl:'https://findings.example/', host:'findings.example', profile:'passive', checkedAt:new Date().toISOString(), durationMs:100,
+      score, grade, riskLevel:'critical', findings, fingerprint:{status:200,title:null,server:null,technologies:[],finalUrl:'https://findings.example/',redirects:0}, warnings:[], limits:{maxProbes:6,probesUsed:0,maxFindings:100}})
+    await prisma.visualCheckArtifact.createMany({data:[
+      {monitorId:id, viewportLabel:'security-report', checkedAt:new Date(Date.now() - 3600_000), status:1, metrics:report([finding('headers.csp.missing','medium')], 80, 'B')},
+      // 最新一份：報告原順序 medium、critical、high —— 畫面要依嚴重度排成 critical、high、medium
+      {monitorId:id, viewportLabel:'security-report', checkedAt:new Date(), status:0, metrics:report([finding('headers.csp.missing','medium'), finding('tls.protocol.legacy','critical'), finding('cookies.attributes','high')], 42, 'D')},
+    ]})
+    const now = new Date()
+    await prisma.monitorState.create({data:{monitorId:id, workspaceId:scope.workspaceId, environmentId:scope.environmentId, status:0, ping:42, checkCode:'SCAN_LOW', checkedAt:now, statusChangedAt:now}})
+
+    const login = async (who: Identity) => {
+      const context = await browser.newContext({viewport:{width:1280,height:1000}})
+      await context.addInitScript('globalThis.__name = (fn) => fn')
+      await context.addCookies([...who.cookie.split('; ').map(part => { const i = part.indexOf('='); return {name:part.slice(0,i),value:part.slice(i+1),url:base} }),
+        {name:'workspace_id',value:String(scope!.workspaceId),url:base}, {name:'environment_id',value:String(scope!.environmentId),url:base}])
+      await context.route('**/*', route => ['localhost','127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+      return context
+    }
+    const errors: string[] = []
+    const context = await login(owner)
+    const page = await context.newPage()
+    page.on('pageerror', error => errors.push(error.message))
+
+    await page.goto(`${base}/monitors/${id}#security`)
+    const panel = page.getByTestId('security-reports-panel')
+    await panel.waitFor()
+    const rows = panel.getByTestId('security-finding')
+    for (let i = 0; i < 50 && await rows.count() !== 3; i++) await page.waitForTimeout(100)
+    assert.equal(await rows.count(), 3, 'only the latest report is expanded inline')
+    assert.deepEqual(await rows.evaluateAll(items => items.map(item => item.getAttribute('data-severity'))), ['critical', 'high', 'medium'])
+    // 英文介面：內建規則換成英文標題；中文原文不出現在面板
+    assert.equal((await rows.first().getByTestId('security-finding-title').innerText()).trim(), 'Server still accepts legacy TLS (1.0/1.1)')
+    const recommendation = rows.first().getByTestId('security-finding-recommendation')
+    assert.equal(await recommendation.isVisible(), false, 'recommendation is collapsed by default')
+    await rows.first().locator('summary').click()
+    await recommendation.waitFor({state:'visible'})
+    assert.match(await recommendation.innerText(), /minimum TLS version to 1\.2/)
+    assert.equal(await rows.first().locator('a[href^="javascript:"]').count(), 0, 'non-http references are not linked')
+    assert.equal(await rows.first().locator('a[href="https://cwe.mitre.org/data/definitions/693.html"]').count(), 1)
+    const panelText = await panel.innerText()
+    assert.ok(!/[一-鿿]/.test(panelText), `no Chinese left in the English security panel: ${panelText.match(/.{0,20}[一-鿿].{0,20}/)?.[0]}`)
+    // 嚴重度篩選
+    await panel.getByTestId('security-findings-severity').selectOption('high')
+    for (let i = 0; i < 50 && await rows.count() !== 1; i++) await page.waitForTimeout(100)
+    assert.equal(await rows.count(), 1)
+    // 分數卡在報告面板之前；#security 錨點捲得到
+    const summaryBox = await page.getByTestId('wsa-summary').boundingBox(), panelBox = await panel.boundingBox()
+    assert.ok(summaryBox && panelBox && summaryBox.y < panelBox.y, 'score cards sit above the report panel')
+    assert.equal(await page.locator('#security').count(), 1)
+    await page.locator('#security').evaluate(element => element.scrollIntoView())
+    assert.equal(await panel.getByTestId('security-open-history').getAttribute('href'), `/security-scan?monitorId=${id}#scan-history`)
+    assert.match(await page.getByTestId('wsa-summary-audit').innerText(), /Not included in this monitor/, 'editor sees the disabled half')
+    await page.screenshot({path:'.data/validation-logs/wsa-findings-inline.png', fullPage:false})
+
+    // 安全掃描頁讀 ?monitorId= 預選
+    await page.goto(`${base}/security-scan?monitorId=${id}#scan-history`)
+    const picker = page.locator('select[aria-label="Security scan monitor"]')
+    await picker.waitFor()
+    for (let i = 0; i < 50 && await picker.inputValue() !== String(id); i++) await page.waitForTimeout(100)
+    assert.equal(await picker.inputValue(), String(id))
+
+    // 列表：分數型監控顯示「Score: 42/100」而不是毫秒
+    await page.goto(`${base}/monitors`)
+    const ping = page.locator(`a[href="/monitors/${id}"]`).getByTestId('monitor-list-ping')
+    await ping.waitFor()
+    assert.equal((await ping.innerText()).trim(), 'Score: 42/100')
+    assert.equal(await ping.getAttribute('data-ping-kind'), 'score')
+
+    // viewer：DTO 沒有 body，不假設兩半都開——沒有健檢報告就不顯示「未包含」也不顯示空的健檢面板
+    const viewerContext = await login(viewer)
+    const viewerPage = await viewerContext.newPage()
+    viewerPage.on('pageerror', error => errors.push(error.message))
+    await viewerPage.goto(`${base}/monitors/${id}`)
+    await viewerPage.getByTestId('security-reports-panel').waitFor()
+    await viewerPage.getByTestId('security-finding').first().waitFor()
+    assert.match(await viewerPage.getByTestId('wsa-summary-security').innerText(), /42\/100/)
+    assert.doesNotMatch(await viewerPage.getByTestId('wsa-summary-security').innerText(), /Minimum/, 'threshold is unknown to viewers')
+    assert.match(await viewerPage.getByTestId('wsa-summary-audit').innerText(), /No reports yet/)
+    assert.equal(await viewerPage.getByRole('heading', {name:'Website audit reports'}).count(), 0, 'no empty audit panel for viewers')
+    await viewerContext.close()
+
+    assert.deepEqual(errors, [])
+    await context.close()
+  } finally {
+    await browser.close()
+    await cleanup([owner, viewer].filter(Boolean) as Identity[], scope ? [scope] : [])
+  }
+})

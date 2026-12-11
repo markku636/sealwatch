@@ -185,8 +185,8 @@
           <span v-else-if="monitor.hostname" class="ml-2">{{ monitor.hostname }}{{ monitor.port ? `:${monitor.port}` : '' }}</span>
         </div>
         <div class="flex items-center justify-between text-xs text-tertiary mb-2">
-          <span v-if="getLatestPing(monitor)">{{ ['website-security-audit','site-audit','security-scan'].includes(monitor.type) ? $t('Score') : $t('Response') }}: {{ getLatestPing(monitor) }}{{ ['website-security-audit','site-audit','security-scan'].includes(monitor.type) ? '/100' : 'ms' }}</span>
-          <span v-else>{{ ['website-security-audit','site-audit','security-scan'].includes(monitor.type) ? $t('Score') : $t('Response') }}: —</span>
+          <span v-if="getLatestPing(monitor)">{{ isScoreMonitorType(monitor.type) ? $t('Score') : $t('Response') }}: {{ getLatestPing(monitor) }}{{ pingUnit(monitor.type) }}</span>
+          <span v-else>{{ isScoreMonitorType(monitor.type) ? $t('Score') : $t('Response') }}: —</span>
           <span :title="$t('Recent uptime (24h, or 30d when there is no 24h data)')">{{ uptimeLabel(monitor.id) }}</span>
         </div>
         <div v-if="canEdit" class="mt-3 flex items-center gap-2" @click.prevent>
@@ -255,7 +255,7 @@
               {{ monitor.url || monitor.hostname || '-' }}
             </td>
             <td class="text-secondary">
-              <div>{{ getLatestPing(monitor) ? `${getLatestPing(monitor)}${['website-security-audit','site-audit','security-scan'].includes(monitor.type) ? '/100' : 'ms'}` : '-' }}</div>
+              <div>{{ getLatestPing(monitor) ? `${getLatestPing(monitor)}${pingUnit(monitor.type)}` : '-' }}</div>
               <div class="text-xs">{{ uptimeLabel(monitor.id) }}</div>
             </td>
             <td>
@@ -399,6 +399,8 @@
 <script setup lang="ts">
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
 import type { SecurityOverviewTotals } from '#shared/security-overview'
+import { isScoreMonitorType } from '#shared/monitor-types'
+import { pingUnit } from '#shared/monitor-score'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 const { canEdit } = useWorkspace()
 const { t } = (useI18n as any)()

@@ -112,7 +112,7 @@
           </template>
           <div class="mt-1 ml-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
             <span :class="uptimeTone(uptimeValue(monitor))">{{ $t('24h: {value}', { value: uptimeLabel(monitor.id) }) }}</span>
-            <span v-if="latestPing(monitor)">{{ $t('Response: {value}ms', { value: latestPing(monitor) }) }}</span>
+            <span v-if="pingLabel(monitor)" :data-ping-kind="pingLabel(monitor)!.kind" data-testid="monitor-list-ping">{{ $t(pingLabel(monitor)!.key, pingLabel(monitor)!.params) }}</span>
             <span :title="monitor.heartbeats?.[0]?.time ? String(monitor.heartbeats[0].time) : ''">{{ $t('Last check: {value}', { value: lastCheck(monitor) }) }}</span>
             <span v-if="checkCode(monitor)" class="text-red-400"><CommonCheckCode :code="checkCode(monitor)" :show-description="false" /></span>
           </div>
@@ -125,6 +125,7 @@
 <script setup lang="ts">
 import { relativeAge, uptimeTone } from '~/utils/monitor-list-density'
 import { MONITOR_FILTER_TYPES, getMonitorTypeMeta } from '~/utils/monitor-type-meta'
+import { pingLabel } from '#shared/monitor-score'
 
 const { t } = (useI18n as any)()
 

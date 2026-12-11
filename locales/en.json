@@ -4904,5 +4904,8 @@
   "Could not load the security overview.": "Could not load the security overview.",
   "Security status": "Security status",
   "{count} open high or above": "{count} open high or above",
-  "{count} new in the last 7 days": "{count} new in the last 7 days"
+  "{count} new in the last 7 days": "{count} new in the last 7 days",
+  "Score: {value}/100": "Score: {value}/100",
+  "No findings in this report.": "No findings in this report.",
+  "Open history in Security scan": "Open history in Security scan"
 }
