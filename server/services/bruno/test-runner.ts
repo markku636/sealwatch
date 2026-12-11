@@ -2,7 +2,7 @@ import { prisma } from '../../utils/prisma'
 import { decryptSecret } from '../../utils/variables'
 import { parseBrunoManifest } from './parser'
 import { evaluateAssertions } from '../../utils/assertions'
-import { resolveVariables } from '../../utils/variables'
+import { resolveVariables, resolveBodyVariables } from '../../utils/variables'
 import { executeHttpRequest, HttpCheckError } from '../monitor/checkers/http-request'
 import { extractTestVariables } from './test-variables'
 import { unsealTestSecrets, type TestDefinition } from './test-definition'
@@ -27,7 +27,7 @@ function acceptedStatus(status: number, input: unknown) {
 function resolveStepConfig(input: any, values: Record<string, string>) {
   const config = { ...input }
   for (const key of ['url', 'body', 'basicAuthUser', 'basicAuthPass']) {
-    if (typeof config[key] === 'string') config[key] = resolveVariables(config[key], values)
+    if (typeof config[key] === 'string') config[key] = key === 'body' ? resolveBodyVariables(config[key], values) : resolveVariables(config[key], values)
   }
   if (config.headers && typeof config.headers === 'object') {
     config.headers = Object.fromEntries(Object.entries(config.headers).map(([name, value]) =>

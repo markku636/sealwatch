@@ -35,3 +35,23 @@ export function resolveVariables(template: string, variables: Record<string, str
     return variables[name]!
   })
 }
+
+/**
+ * body 專用：先照一般樣板解析；若因「落單的 {{ 或 }}」失敗而內容其實是 JSON（巢狀物件的結尾本來就是 `}}`），
+ * 改成只對 JSON 裡的字串值做變數替換。
+ * 2026-12-12：網站安全健檢等 JSON 設定型監控（`{"audit":{...},"security":{...}}`）排程檢查因此一律 CONFIG_ERROR、
+ * 永遠沒有報告；HTTP 監控送巢狀 JSON 請求內容也會中同一個問題。
+ */
+export function resolveBodyVariables(body: string, variables: Record<string, string>): string {
+  try { return resolveVariables(body, variables) }
+  catch (error) {
+    let parsed: unknown
+    try { parsed = JSON.parse(body) } catch { throw error }
+    if (parsed === null || typeof parsed !== 'object') throw error
+    const walk = (value: unknown): unknown => typeof value === 'string' ? resolveVariables(value, variables)
+      : Array.isArray(value) ? value.map(walk)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]))
+      : value
+    return JSON.stringify(walk(parsed))
+  }
+}

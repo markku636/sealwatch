@@ -1,6 +1,6 @@
 import { hydrateMonitor } from './monitor-secrets'
 import { workerPrisma } from './worker-prisma'
-import { decryptSecret, resolveVariables } from './variables'
+import { decryptSecret, resolveVariables, resolveBodyVariables } from './variables'
 
 const resolvedConfig=Symbol('resolved monitor config')
 /** Resolve only explicitly configured variables; never fall back to process.env. */
@@ -21,7 +21,7 @@ export async function resolveMonitorConfig(monitor:any,signal?:AbortSignal,db=wo
   }
   const result={...monitor}
   for(const key of ['url','body','basicAuthUser','basicAuthPass','oauthTokenUrl','oauthClientId','oauthClientSecret','oauthScopes','oauthAudience']){
-    if(typeof result[key]==='string')result[key]=resolveVariables(result[key],values)
+    if(typeof result[key]==='string')result[key]=key==='body'?resolveBodyVariables(result[key],values):resolveVariables(result[key],values)
   }
   let headers=result.headers||{}
   if(typeof headers==='string'){try{headers=JSON.parse(headers)}catch{throw new Error('CONFIG_ERROR')}}
