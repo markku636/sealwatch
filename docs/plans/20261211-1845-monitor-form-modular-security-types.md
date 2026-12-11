@@ -110,3 +110,41 @@ components/monitor/form/types/
 - 舊測試 `website-security-audit-browser` 原本用 `page.locator('select').first()` 取下拉，實際取到頁首工作區下拉（工作區名稱剛好含「Website Security audit」才通過）；改用 `monitor-type-select`。
 - 新整合測試第 7 步驗工具頁的 `schedule-in-form`，所以該檔放在 P2 的 commit。/site-audit 的逐列按鈕要先跑批次健檢才出現，只有 unit 斷言（原始碼含 testid、payload 用 `buildWsaBody`），沒有瀏覽器驗證。
 - P3–P6 未做（照計劃）。
+
+### P3–P6（2026-12-11，Sonnet；worktree `uptime-form-p3-20261211`，分支 `iterate/monitor-form-p3-20261211`，從 `b09d3c8` 開出）
+
+| 批次 | commit | `MonitorForm.vue` 行數 | 內容 |
+| --- | --- | --- | --- |
+| 起點 | `b09d3c8` | 2296 | — |
+| P3 HTTP 群 | `ba4d7de` | 1918 | `HttpSection.vue`（http／keyword／json-query／elk：方法、keyword、TLS、proxy、狀態碼、headers、body、驗證、JSON Query） |
+| P4 | `85dd196` | 1638 | `BrunoSection`、`BrowserFlowSection`、`VisualDiffSection`、`SiteCompareSection`、`CompositeSection`；新增 `monitor-form-sections-browser` 整合測試 |
+| P5 網路群 | `a78864f` | 1297 | `TcpSection`、`PingSection`、`DnsSection`、`WebsocketSection`、`GrpcSection`、`GrpcKeywordSection`、`SnmpSection`、`RadiusSection` |
+| P6 服務群＋型別集合 | `d15b322` | 1049 | `DockerSection`、`MqttSection`、`KafkaSection`、`GamedigSection`、`DatabaseSection`（五種資料庫共用）；`MONITOR_FORM_TRAITS` 取代外殼寫死的集合 |
+
+驗證（每批 `npm test`、`npm run typecheck`、`nuxi build`、整合測試）：
+
+| 項目 | 結果 |
+| --- | --- |
+| `npm test` | P3–P5 681/681；P6 682/682（新增 `monitor-form-types` 的型別特性比對 1 個） |
+| `npm run typecheck` | 每批 0 錯 |
+| `nuxi build` | 每批成功 |
+| P3 整合 | `monitor-advanced-form`、`assertion-browser`、`assertion-flow`、`form-labels-a11y`、`monitor-create-feedback-browser`、`dropdown-consistency-browser`、`zh-tw-pages-browser`、`website-security-audit-browser`、`monitor-form-security-types-browser` 共 11/11；`monitor-secrets` 4/4（只打 API，沒有走表單） |
+| P4 整合 | `bruno-create`、`bruno-browser`、`bruno-editor-browser`、`composite-monitor-browser`、`site-compare-browser`、`site-compare-lead-form`、`browser-flow-recorder`、`browser-flow-fallback`、`monitor-advanced-form`、`website-security-audit-browser`、`monitor-create-feedback-browser` 共 21/21；新測試 `monitor-form-sections-browser` 1/1 |
+| P5 整合 | `tcp-monitor`、`websocket-monitor`、`grpc-monitor`、`dns-monitor`、`form-labels-a11y`、`monitor-create-feedback-browser`、`dropdown-consistency-browser`、`monitor-advanced-form`、`assertion-browser`、`zh-tw-pages-browser`、`monitor-form-sections-browser` 共 11/11 |
+| P6 整合 | 上述全部＋`website-security-audit-browser`、`monitor-form-security-types-browser`、`security-exposure-scheduled`、`security-overview`、`audit-security-navigation`、`zh-tw-tour`、`certificate-overview`、`monitor-list-density-browser`、`resource-browser`：30 個檔案一次跑會撞「too many clients already」（Postgres 連線數），其中 7 個因此失敗；單獨重跑那幾個檔案（含 `monitor-form-sections-browser`）9/9 全綠，其餘 42 個本來就綠 |
+| `data-testid`／`aria-label`／`$t` 鍵／`id`／`for` | 以 `MonitorForm.vue`＋`form/**` 的聯集在 P3 前與 P6 後比對：無缺漏、無新增（唯一差異是 `v-for` 的表達式文字，不是屬性） |
+
+設計重點與和計劃的差異：
+- **欄位型區塊**：P1 的區塊介面 `modelValue`＝`form.body` 只夠 WSA 用。其他型別的欄位散在外殼的 `form`，所以區塊多吃一個 `form` prop，用 `composables/useMonitorFormFields.ts`（Proxy：讀＝讀 props、寫＝`emit('update:field', key, value)`）讓 template 仍可寫 `v-model="f.method"`，外殼的 `setFormField` 負責寫回。區塊不直接改 props；headers、visual 的 viewport／selector 列表一律換成新陣列再寫回。
+- **共用內容**：試跑結果（`trialLoading`／`trialError`／`trialResult`）、環境 ID、既有監控資料用 `provide(MONITOR_FORM_CONTEXT_KEY)`／`inject` 傳給區塊（Bruno、tcp、dns、websocket、grpc、composite、site-compare 用得到）；試跑按鈕呼叫 `context.runTrial()`。
+- **介面擴充**：`MonitorFormSectionApi` 多了選用的 `sync()`（Bruno UI 模式序列化回 .bru，失敗要 throw，外殼把訊息放進 `trialError`）與 `insertVariable(token)`（環境變數對話框插入 token，Bruno 要求改成 expose）。外殼送出順序：validate → sync → 組共用欄位 → 進階 JSON（WSA／舊型別）→ `serialize(data)` → 共用 URL 類欄位 → 通知／標籤…→ 清空的加密欄位。
+- **加密欄位**：`secretFieldNames` 與 `configuredFields` 沒搬，仍在外殼；編輯時「空字串／undefined 的加密欄位不回傳」的清理步驟在所有區塊 `serialize` 之後執行，所以行為不變。HTTP 群的 URL 類共用序列化（url、method、keyword、headers、驗證、proxy…）也留在外殼，因為 browser-flow、WSA、visual-diff、websocket 等非 HTTP 型別同樣會送這些欄位（維持原行為）。
+- **KeepAlive 試過又放棄**：想用 `<KeepAlive>` 保留兩站比較／組合監控切換型別時的區塊內狀態，production build 在切換型別時丟 `ctx.deactivate is not a function`（`bruno-create`、`composite-monitor-browser` 失敗）。改成這兩個型別的狀態（`compareUrlB`、`compareMinScore`、`compareMode`、`compareLeadMargin`、`compositeChildren`、`compositeRule`、`compositeMin`）留在外殼的 `form`，編輯時的還原也在外殼，區塊只是視圖，切換型別再切回來仍保留。
+- **browser-flow／兩站比較的進階 JSON**：移進各自區塊（`validate` 解析、`serialize` 組 `startUrl`／strict schema body；兩站比較仍丟掉多餘鍵）；外殼的進階 JSON 只剩 WSA 與舊 site-audit／security-scan。
+- **沒有專屬區塊的型別**：tailscale-ping、rabbitmq、steam、push 在外殼只有 hostname／port 等共用欄位，沒有型別專屬區塊，所以不在 `registry.ts`（計劃書 P5 提到 tailscale-ping，實際沒有要搬的內容）。
+- **型別集合**：`showUrlField`、`showHostnameField`、`showPortField`、`showHttpSettings`、`supportsConditions`、`supportsLatencyAnomaly`、`bodyUrlTypes`、`advancedConfigTypes` 全部改讀 `shared/monitor-form-types.ts` 的 `MONITOR_FORM_TRAITS`（含舊型別 site-audit／security-scan）；`tests/monitor-form-types.test.ts` 把拆分前的清單原樣列出做比對。`showDatabaseSettings` 隨資料庫區塊移除。
+- **HTTP 群 remote browsers**：`useRemoteBrowsers()` 的抓取從外殼 `onMounted` 移到 `HttpSection`（區塊掛載時才抓；預設型別是 http，實際上與原本同時發生）。
+- **斷言編輯器與試跑**：HTTP 群的 `MonitorAssertionEditor`、「Test request and assertions」、憑證到期通知仍在外殼（以 `httpSettings` 特性判斷），沒有搬進 `HttpSection`。
+- **新增測試** `tests/monitor-form-sections-browser.integration.test.ts`：沒有其他整合測試走表單的型別（visual-diff、browser-flow、snmp、radius、grpc-keyword、grpc、websocket、dns、tcp、ping、docker、mqtt、kafka、gamedig、postgres／redis）逐一填表、攔截 `POST /api/v1/monitors`，核對 payload；visual-diff 重複 viewport 標籤與 browser-flow 壞掉的 JSON 會被擋下且不送請求。
+- **沒有瀏覽器驗證的部分**：編輯既有監控時的加密欄位行為（空白保留、`Clear configured`）只靠 `monitor-secrets`（API）與程式碼比對，沒有走表單；visual-diff／其他新區塊的「編輯既有監控還原」沒有整合測試（`bruno-editor-browser`、`site-compare-lead-form`、`composite-monitor-browser` 涵蓋 Bruno、兩站比較、組合監控的還原）。
+- 測試環境：整合測試一次放 30 個檔案會用光 Postgres 連線；之後建議分批（≤10 個檔案）。
