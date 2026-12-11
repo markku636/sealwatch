@@ -459,3 +459,56 @@ monitor 列有 lease、`config_version`、加密欄位等初始化邏輯（`rese
 - `GET /api/v1/nodes/runtime` 的佇列統計 SQL 本來就只列 5 種型別（既有漂移），沒有加。
 - 備份還原／monitoring-as-code 建出的 `bruno-suite` 不會建立掛載（checker 會回 CONFIG_ERROR）——P3。
 - 未在 lab／正式部署驗證；migration 由部署腳本套用。
+
+## P2 驗證紀錄（2026-12-12，Opus 實作；worktree `uptime-bruno-p2-20261212`，分支 `iterate/bruno-suite-p2-20261212`，commit `1b80572`）
+
+| 項目 | 結果 |
+| --- | --- |
+| `npm test` | 711／711 通過 |
+| `npm run typecheck` | 0 錯 |
+| `npx nuxi build` | 通過 |
+| 整合（獨立測試資料庫） | bruno 相關 10 檔 32 例全過；`monitor-detail-layout-browser`、`monitor-form-sections-browser`、`mcp`、`scheduler`、`zh-tw-pages-browser`、`audit-security-navigation`、`rest-contract`、`form-labels-a11y`、`dropdown-consistency-browser`、`monitoring-as-code-secrets` 42 例全過 |
+| 新增整合 | `bruno-suite-form-browser` 第二例（對話框「匯入 JSON」匯入兩個 collection、存檔前未掛載、逾時總和提示、拖曳排序、把手方向鍵排序＋焦點跟隨、手機寬度無橫向捲動、建立、編輯頁還原、移除一個再存→回未掛載）；`bruno-suite-detail-browser`（空狀態、區塊在「報告與發現」且排在趨勢前、兩次檢查的歷史切換、失敗的 collection 預設展開逐步結果、JSON／CSV／HTML 下載 200 且不含回應值、深層頁連回監控）；`bruno-suite-monitor` 加報告端點（viewer 可讀、依 `monitor_run_id` 分組與順序、分頁游標、跨 workspace 404、參數 400、試跑自成一組、不含擷取值） |
+| 截圖 | `.data/validation-logs/bruno-suite-{form,detail}-{desktop,mobile}.png`（已逐張看過；手機版修過 collection 標題列重疊、表單列名稱被截短） |
+
+### 與計劃不同處
+
+1. **報告端點不是新路由**：多一支路由會讓 Nitro typed routes 觸發 TS2589（實測：加 `bruno-runs.get.ts` 後 `useAppearanceSettings.ts`／`aliyun-sms.ts` 報錯，移走即恢復；repo 內已有三處同樣的註記）。改成 `GET /api/v1/monitors/:id/audit-reports?kind=bruno&limit=1–20&before=<cursor>`，邏輯在 `server/services/bruno/monitor-runs.ts`；openapi 記在 audit-reports。
+2. **試跑分組**：暫停時「立即檢查」的 run 沒有 `monitor_run_id`，以「相鄰、collection 不重複、5 分鐘內」併成一組，標「試跑」。
+3. **「心跳可點到對應報告」沒做**：心跳 API（`heartbeatSummary`）不回 `run_id`，要改公開 API 形狀，留待後續。
+4. 表單內「用範例 collection 試試」放在空狀態（§7 Q6），呼叫既有 preview＋建立。
+5. 「編輯步驟」仍開新分頁到 `/bruno-tests/:id`（Q7 抽屜式未做）。
+
+## P3 驗證紀錄（2026-12-12，同上 worktree，commit `ed4b7b9`）
+
+| 項目 | 結果 |
+| --- | --- |
+| `npm test` | 711／711 通過 |
+| `npm run typecheck` | 0 錯 |
+| `npx nuxi build` | 通過 |
+| 整合 | 三批 26 檔：bruno 10 檔 32 例全過；共用 10 檔 50 例 49 過、1 個 scale 例照慣例略過；`monitoring-as-code-secrets／stepper`、`workspace`（備份）、`site-compare-scheduling`、`monitor-advanced-form`、`zh-tw-tour` 15 例 14 過、`zh-tw-tour` 照慣例略過（需 `ZH_TOUR=1`） |
+| 新增整合 | `bruno-suite-backfill`：中途失敗整批回滾（無新監控、無設定鍵、舊排程欄位不變、只記 log）；正常回填（有排程→啟用＋原間隔、手動→暫停 900 秒、60 秒拉到 300、建立者不在 workspace→owner、預設通知頻道、`next_check_at` 已排、body 鏡像、設定鍵記監控 id、舊排程欄位 NULL、已掛載的不動）；再跑 `already-done` 且移除後的 collection 不再自動建監控；三個並行呼叫只有一個 `done` |
+| 修改整合 | `bruno-tests`（排程案例改成 `scheduleIntervalSec` 一律 400）、`bruno-suite-monitor`（排程 400；備份帶 collection 且字面值換佔位變數、還原成暫停無 collection；監控即程式碼匯出略過、plan 400、apply 不能改寫同名 bruno-suite 監控）、`site-compare-scheduling`、`monitor-advanced-form`（單一 bruno 說明改成按鈕切到套件型別）、`zh-tw-pages-browser`（`/bruno-tests`→`/zh-TW/monitors?type=bruno-suite`、新增表單套件區塊繁中）、`bruno-suite-detail-browser`（麵包屑回監控） |
+| 資料庫 | 未對 lab／正式 `uptime_kuma` 下任何 SQL；schema 不變（`schedule_interval_sec`／`next_run_at` 保留，P4 才刪） |
+
+### 回填邏輯（`server/services/bruno/suite-monitor-backfill.ts`，`runtime.ts` 啟動時呼叫）
+
+- 對象：`monitor_id IS NULL` 的套件；只跑一次（設定鍵 `bruno_suite_monitor_backfill` 存在就跳過，內容記建立的 `{suiteId, monitorId, active, interval}` 與略過的套件）。
+- 對照：`schedule_interval_sec > 0` → 啟用、間隔＝原值（< 300 拉到 300）；否則暫停、900 秒。逾時 110、重試 0；擁有者＝`created_by`（不在 workspace 改第一個 owner，都沒有就略過並記在設定鍵）；掛上 workspace 的預設且啟用的通知頻道。
+- 冪等與併發：單一交易內 `pg_try_advisory_xact_lock(1420261212, 1)`，拿不到鎖回 `locked`。
+- 失敗：交易整批回滾、不寫設定鍵（下次啟動重試）、`console.error` 一行，不丟出、不影響啟動。用 API 的 `prisma`（不是 2 秒 statement timeout 的 `workerPrisma`），交易上限 120 秒。
+
+### 與計劃不同處
+
+1. **備份**：計劃寫「備份包含（跟現有 bruno 型別的 body 同等級處理）」，但現有備份對所有型別都**不含 body**。折衷：每個 bruno-suite 監控帶 `brunoSuite: { onFailure, collections: [{ name, collectionId, failFast, timeoutSec, placeholders, files }] }`，`files` 經 `redactBrunoSource`（與單一 .bru 下載同一套）把字面值換成 `{{step_N_*}}`，不含套件 secrets 與報告；還原時建立暫停、沒有 collection 的監控，結果回 `brunoCollections.skipped` 與提示，collection 用表單的「匯入 JSON」從備份檔貼回去後補佔位值。若要「還原即可執行」需要帶原文，請使用者決定。
+2. **監控即程式碼**：除了計畫／套用回 400，匯出也略過此型別（否則匯出再套用會被自己的驗證擋），並擋下「文件用同名改寫既有 bruno-suite 監控」。
+3. `/monitors` 原本不讀網址的 `?type=`；加了 `useMonitorPage({ type })` 初值，讓轉址過來就帶篩選（在第一次請求前設定）。
+4. `PUT /api/v1/bruno/tests/:id` 帶 `scheduleIntervalSec`（含 0）一律 400 並說明改到監控設定；P1 的 409 規則移除。
+5. 單一 `bruno` 型別說明原本連到 `/bruno-tests`，改成在表單內切換到 `bruno-suite` 型別的按鈕。
+6. 刪除 bruno-suite 監控的確認視窗多一句「底下的 collection 與報告會一起刪」（風險表 Q2 對策）。
+
+### 沒做／留給後續
+
+- P4：刪 `schedule_interval_sec`、`next_run_at` 欄位與不再使用的 `bt*` 排程字串（另行告知使用者）。
+- 心跳點到對應報告（見 P2 第 3 點）；`/bruno-tests/:id` 改成表單內抽屜（Q7）。
+- 未在 lab／正式部署驗證回填；部署後看啟動 log 的 `[Runtime] Converted N Bruno test suite(s)…` 一行與設定鍵內容。
