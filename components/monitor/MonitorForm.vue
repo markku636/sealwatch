@@ -1,5 +1,5 @@
 <template>
-  <form @submit.prevent="handleSubmit()" class="space-y-6">
+  <form ref="formRef" @submit.prevent="handleSubmit()" class="space-y-6">
     <p v-if="currentWorkspace?.role === 'viewer'" role="status" class="text-muted">{{ $t('This workspace is read-only.') }}</p>
     <div v-if="initialData?.id" class="section-card space-y-2">
       <p>{{ $t('Request values are write-only. Leave blank fields to keep their current values; enter a complete replacement to update them.') }}</p>
@@ -26,12 +26,18 @@
         <div class="form-group md:col-span-2">
           <label class="input-label">{{ $t('Friendly Name') }} <span class="text-red-400">*</span></label>
           <input 
+            ref="nameInput"
             v-model="form.name" 
             type="text" 
             class="input-field" 
+            :class="nameError ? '!border-red-500' : ''"
             :placeholder="$t('My Monitor')"
             :disabled="loading"
+            :aria-invalid="nameError ? 'true' : undefined"
+            aria-describedby="monitor-name-error"
+            data-testid="monitor-name"
           />
+          <p v-if="nameError" id="monitor-name-error" role="alert" data-form-error class="text-sm text-red-500 mt-1" data-testid="monitor-name-error">{{ nameError }}</p>
         </div>
 
         <!-- URL for HTTP monitors -->
@@ -223,7 +229,7 @@
         <label class="block text-sm">{{ $t('Configuration') }}
           <textarea v-model="form.body" rows="8" class="input-field mt-1 font-mono text-xs" :disabled="loading" :aria-label="$t('Checker JSON configuration')"></textarea>
         </label>
-        <p v-if="advancedConfigError" role="alert" class="text-sm text-red-400">{{ advancedConfigError }}</p>
+        <p v-if="advancedConfigError" role="alert" data-form-error class="text-sm text-red-400">{{ advancedConfigError }}</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-secondary btn-sm" @click="loadAdvancedExample">{{ $t('Load example') }}</button>
           <span class="text-xs text-secondary">{{ advancedExamples[form.type] || '' }}</span>
@@ -295,14 +301,14 @@
           <input v-model.number="compositeMin" type="number" min="1" :max="Math.max(1, compositeChildren.length)" class="input-field" aria-label="N" :disabled="loading" data-testid="composite-min" />
         </div>
       </div>
-      <p v-if="compositeError" role="alert" class="text-sm text-red-400">{{ compositeError }}</p>
+      <p v-if="compositeError" role="alert" data-form-error class="text-sm text-red-400">{{ compositeError }}</p>
     </div>
 
     <!-- Visual diff（網頁跑版） -->
     <div v-if="showVisualSettings" class="section-card space-y-4">
       <h2 class="section-title">{{ $t('Visual diff settings') }}</h2>
       <p class="text-sm text-secondary">{{ $t('Each viewport builds its own baseline and comparison; the first check only creates a baseline. Changing settings invalidates old baselines; accept the new baseline on the monitor detail page.') }}</p>
-      <p v-if="visualConfigError" role="alert" class="text-sm text-red-400">{{ visualConfigError }}</p>
+      <p v-if="visualConfigError" role="alert" data-form-error class="text-sm text-red-400">{{ visualConfigError }}</p>
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
@@ -2098,8 +2104,27 @@ const clusterNodes = computed(() => {
   return nodesData.value
 })
 
+// 2026-12-11：送出被擋下時（名稱空白、JSON 錯誤…）錯誤訊息可能畫在畫面外，使用者只看到「按了沒反應」。
+// 擋下就捲到第一個錯誤並聚焦對應欄位。
+const formRef = ref<HTMLFormElement | null>(null)
+const nameInput = ref<HTMLInputElement | null>(null)
+const nameError = ref('')
+watch(() => form.name, (value) => { if (nameError.value && value.trim()) nameError.value = '' })
+async function revealFormError(): Promise<void> {
+  await nextTick()
+  const alert = formRef.value?.querySelector<HTMLElement>('[data-form-error]')
+  if (!alert) return
+  alert.scrollIntoView({ block: 'center' })
+  const field = alert.parentElement?.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
+  field?.focus({ preventScroll: true })
+}
+
 const handleSubmit = async (trial=false) => {
   if (!canEdit.value || !assertionsValid.value) return
+  if (!trial) {
+    nameError.value = form.name.trim() ? '' : t('Please enter a name')
+    if (nameError.value) { await revealFormError(); return }
+  }
   // UI-mode edits only live in the child component until serialized back to .bru.
   if (form.type === 'bruno' && brunoEditor.value?.sync) {
     try { await brunoEditor.value.sync() }
@@ -2124,7 +2149,7 @@ const handleSubmit = async (trial=false) => {
   // WebSocket：body 是連上後要送的文字（空白＝只做握手）。body 是加密欄位：編輯時空白＝保留原值（下方 secretFieldNames 會刪掉空字串），要清除用「Clear configured body」
   if (form.type === 'websocket') data.body = form.body
   if (form.type === 'composite') {
-    if (compositeError.value) return // 錯誤已顯示在組合監控區塊
+    if (compositeError.value) { await revealFormError(); return } // 錯誤已顯示在組合監控區塊
     data.body = compositeBody.value
   }
   if (showAdvancedConfig.value) {
@@ -2154,6 +2179,7 @@ const handleSubmit = async (trial=false) => {
       advancedConfigError.value = ''
     } catch (error: any) {
       advancedConfigError.value = t('Invalid JSON config: {error}', { error: error?.message || String(error) })
+      await revealFormError()
       return
     }
   }
@@ -2352,10 +2378,12 @@ const handleSubmit = async (trial=false) => {
     // 基本的客戶端檢查；完整驗證由 createMonitorSchema 在 server 端做。
     if (!viewports.length || viewports.some((v) => !v.label || !v.width || !v.height) || new Set(viewports.map((v) => v.label)).size !== viewports.length) {
       visualConfigError.value = t('Add at least one viewport; labels must be unique and width/height must not be empty.')
+      await revealFormError()
       return
     }
     if (candidate.diffThreshold < 0 || candidate.diffThreshold > 1) {
       visualConfigError.value = t('Diff threshold must be between 0 and 1.')
+      await revealFormError()
       return
     }
     visualConfigError.value = ''

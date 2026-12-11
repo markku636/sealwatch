@@ -1,4 +1,17 @@
 ﻿@import "tailwindcss";
+/* 2026-12-11：通知（toast）的定位 class 從來沒被產生（main.css 沒有 @import "@nuxt/ui"，見 AppSelect.vue），
+   toaster 的 <ol> 沒有 bottom-4／寬度，排在整頁最底下、畫面外 —— 「建立監控失敗」之類的 toast 使用者看不到，
+   按了像沒反應。這裡只列出 toaster 主題（.nuxt/ui/toaster.ts，預設 bottom-right）的定位 class。
+   刻意不用 @source 掃 .nuxt/ui：那會把整個目錄的 Nuxt UI class 一起產生（改變全站元件外觀）；
+   也刻意不收 animate-[toast-*]：沒有 @nuxt/ui 的 @keyframes，reka 會一直等 animationend，關閉的 toast 永遠不卸載
+   （同樣原因，掃整個目錄時下拉選單的 animate-[scale-out] 讓選單關不掉）。 */
+@source inline("fixed flex flex-col w-[calc(100%-2rem)] sm:w-96 z-[100] data-[expanded=true]:h-(--height) focus:outline-none right-4 bottom-4 pointer-events-auto absolute inset-x-0 bottom-0 z-(--index) transform-(--transform) data-[expanded=false]:data-[front=false]:h-(--front-height) data-[expanded=false]:data-[front=false]:*:opacity-0 data-[front=false]:*:transition-opacity data-[front=false]:*:duration-100 data-[swipe=move]:transition-none transition-[transform,translate,height] duration-200 ease-out data-[swipe=move]:translate-x-(--reka-toast-swipe-move-x) data-[swipe=end]:translate-x-(--reka-toast-swipe-end-x) data-[swipe=cancel]:translate-x-0");
+/* toast 本體的 bg-default／ring-default 同樣沒被產生（透明、底下的按鈕透出來）：只對通知區補上本站語意色 */
+[role="region"] > ol[data-slot="viewport"] > li[data-slot="base"] {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border-color), 0 10px 15px -3px var(--shadow-color);
+}
 /* App 以 useColorMode() 在 <html> 加 .dark 切換深色；Tailwind v4 預設 dark: 只跟
    @media (prefers-color-scheme: dark)，兩者不同步會造成「App 深色 / OS 淺色」時深字配深底。
    依 Nuxt Color Mode + Tailwind v4 官方建議改用 class-based variant。 */
