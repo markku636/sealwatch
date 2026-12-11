@@ -19,6 +19,7 @@ import type { AuditFetchResult, AuditFetcher } from '../site-audit/audit'
 import { defaultAuditFetcher, createAuditFetcher } from '../site-audit/audit'
 import { defaultTlsProber, type TlsProber } from './tls-probe'
 import { gradeTls } from './tls-grade'
+import { defaultHttpUpgradeProber, evaluateHttpUpgrade, httpUpgradeProbeUrl, type HttpUpgradeProber } from './http-upgrade'
 import { mixedContentFindings } from './mixed-content'
 import { cveIdsOf, isKnownExploited, kevSeverity, knownExploitedCves, MAX_SCAN_RULES } from './rules'
 import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
@@ -50,6 +51,8 @@ export interface SecurityScanDeps {
   verifyOwnership?: (input: SecurityScanInput) => Promise<boolean>
   /** TLS 版本探測；可注入以便測試，不注入時用釘 IP 的 handshake。 */
   tlsProber?: TlsProber
+  /** I4：對 http:// 的升級探測；可注入以便測試。有注入 fetcher 但沒注入它時不送這個請求（測試不碰真網路）。 */
+  httpUpgradeProber?: HttpUpgradeProber
   now?: Date
   /** 由 workspace 規則庫注入；每條規則都附來源，報告會一併呈現。 */
   rules?: SecurityRule[]
@@ -156,6 +159,15 @@ function fingerprintFrom(page: AuditFetchResult, inputUrl: string): { fingerprin
   }
 }
 
+function parseHsts(value: string): { maxAge: number; includeSubDomains: boolean; preload: boolean } {
+  const directives = value.split(';').map(part => part.trim().toLowerCase())
+  return {
+    maxAge: Number(/max-age\s*=\s*"?(\d+)/i.exec(value)?.[1] ?? 0),
+    includeSubDomains: directives.includes('includesubdomains'),
+    preload: directives.includes('preload'),
+  }
+}
+
 function headerFindings(headers: Record<string, string>, isHttps: boolean, url: string): FindingInput[] {
   const lower = Object.fromEntries(Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]))
   const out: FindingInput[] = []
@@ -181,14 +193,51 @@ function headerFindings(headers: Record<string, string>, isHttps: boolean, url: 
   missing('permissions-policy', 'Permissions-Policy', 'info', 'headers.permissions.missing',
     '用 Permissions-Policy 關閉用不到的瀏覽器功能（camera、geolocation 等）。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy'])
 
+  // I4：跨來源隔離標頭（只有 info，不扣分）
+  missing('cross-origin-opener-policy', 'Cross-Origin-Opener-Policy', 'info', 'headers.coop.missing',
+    '需要隔離瀏覽情境（防 Spectre 類側信道、避免被 window.opener 操控）時，設定 Cross-Origin-Opener-Policy: same-origin。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy'])
+  missing('cross-origin-resource-policy', 'Cross-Origin-Resource-Policy', 'info', 'headers.corp.missing',
+    '不打算讓其他網站嵌入的資源，設定 Cross-Origin-Resource-Policy: same-origin（或 same-site）。', ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Resource-Policy'])
+  // X-XSS-Protection: 0 是現行建議值（明確關閉有漏洞的舊式過濾器），只有開著才算過時
+  const xssProtection = lower['x-xss-protection']
+  if (xssProtection !== undefined && xssProtection.trim() !== '0') out.push({
+    rule: 'headers.xss_protection.legacy', category: 'headers', severity: 'info',
+    title: '使用已廢棄的 X-XSS-Protection', detail: `目前值為「${clip(xssProtection, 80)}」；現代瀏覽器已移除這個過濾器，舊瀏覽器上的 XSS Auditor 反而可能被利用。`,
+    recommendation: '改設 X-XSS-Protection: 0（或移除），並用 Content-Security-Policy 防範 XSS。',
+    location: { url }, evidence: { header: 'x-xss-protection', value: clip(xssProtection, 80) }, cwe: ['CWE-693'],
+    refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection'], tags: ['passive', 'header'],
+  })
+  // CORS：只看這次回應本來就帶的標頭，不送 Origin 探測（所以抓不到「反射任意 Origin」）
+  const acao = lower['access-control-allow-origin']?.trim().toLowerCase()
+  if (acao && (acao === '*' || acao === 'null') && lower['access-control-allow-credentials']?.trim().toLowerCase() === 'true') out.push({
+    rule: 'headers.cors.permissive', category: 'headers', severity: 'medium',
+    title: 'CORS 設定過寬', detail: `Access-Control-Allow-Origin: ${acao} 同時允許帶憑證（Access-Control-Allow-Credentials: true）；${acao === 'null' ? '任何沙盒 iframe 或本機檔案都能以 null origin 讀取帶登入狀態的回應' : '雖然瀏覽器會拒絕「* 加憑證」，但這代表伺服器端的 origin 檢查沒有正確設定，改成反射 Origin 時就會變成可被任意網站讀取'}。`,
+    recommendation: '把 Access-Control-Allow-Origin 限制為明確的信任網站清單；需要帶憑證時不要用 * 或 null。',
+    location: { url }, evidence: { allowOrigin: acao, allowCredentials: true }, cwe: ['CWE-942'],
+    refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS', 'https://owasp.org/www-community/attacks/CORS_OriginHeaderScrutiny'], tags: ['passive', 'header', 'cors'],
+  })
+
   const hsts = lower['strict-transport-security']
   if (isHttps && hsts) {
-    const maxAge = Number(/max-age\s*=\s*(\d+)/i.exec(hsts)?.[1] ?? 0)
+    const { maxAge, includeSubDomains, preload } = parseHsts(hsts)
     if (maxAge < 15552000) out.push({
       rule: 'headers.hsts.short', category: 'headers', severity: 'low',
       title: 'HSTS max-age 過短', detail: `目前 max-age=${maxAge} 秒，建議至少 180 天。`,
       recommendation: '將 max-age 提升至 15552000（180 天）以上，並確認 subdomains 設定符合需求。',
       location: { url }, evidence: { maxAge }, cwe: ['CWE-319'], refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security'], tags: ['passive', 'header'],
+    })
+    if (!includeSubDomains) out.push({
+      rule: 'headers.hsts.no_subdomains', category: 'headers', severity: 'low',
+      title: 'HSTS 沒有涵蓋子網域', detail: 'Strict-Transport-Security 沒有 includeSubDomains；子網域仍可被降級成 HTTP，並可能藉此竊取或覆寫上層網域的 cookie。',
+      recommendation: '確認所有子網域都支援 HTTPS 後，在 HSTS 加上 includeSubDomains。',
+      location: { url }, evidence: { includeSubDomains: false }, cwe: ['CWE-319'], refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security'], tags: ['passive', 'header'],
+    })
+    const preloadGaps = [maxAge < 31536000 ? 'max-age 至少 31536000（1 年）' : '', includeSubDomains ? '' : 'includeSubDomains', preload ? '' : 'preload'].filter(Boolean)
+    if (preloadGaps.length) out.push({
+      rule: 'headers.hsts.not_preload_ready', category: 'headers', severity: 'info',
+      title: 'HSTS 尚未符合 preload 清單條件', detail: `要加入瀏覽器的 HSTS preload 清單還需要：${preloadGaps.join('、')}。`,
+      recommendation: '想讓首次造訪也受 HSTS 保護時，滿足上述條件後到 hstspreload.org 提交；不打算加入可忽略。',
+      location: { url }, evidence: { maxAge, includeSubDomains, preload }, cwe: ['CWE-319'], refs: ['https://hstspreload.org/'], tags: ['passive', 'header'],
     })
   }
   // CSP 品質（參考 Google CSP Evaluator）：nonce／hash、strict-dynamic 的瀏覽器行為都納入，避免誤報
@@ -240,7 +289,8 @@ function tlsFindings(page: AuditFetchResult, target: URL, url: string): FindingI
   const out: FindingInput[] = []
   const host = normalizedHost(target)
   const expired = !tls.valid || tls.daysRemaining < 0
-  const severity: SecurityScanSeverity = expired ? 'critical' : tls.daysRemaining < 14 ? 'high' : tls.daysRemaining < 30 ? 'medium' : 'info'
+  // I4：≤7 天 critical、≤14 天 high、≤30 天 medium（對齊憑證到期通知的 7／14／21 天節奏）
+  const severity: SecurityScanSeverity = expired ? 'critical' : tls.daysRemaining <= 7 ? 'critical' : tls.daysRemaining <= 14 ? 'high' : tls.daysRemaining <= 30 ? 'medium' : 'info'
   if (expired || severity !== 'info') out.push({
     rule: expired ? 'tls.cert.expired' : 'tls.cert.expiring', category: 'tls', severity,
     title: expired ? 'TLS 憑證無效或已過期' : 'TLS 憑證即將過期',
@@ -276,6 +326,44 @@ function redirectFindings(page: AuditFetchResult, target: URL, url: string): Fin
     recommendation: '縮短重新導向鏈，降低延遲與維護成本。',
     location: { url }, evidence: { hops: chain.length }, cwe: [],
     refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections'], tags: ['passive', 'redirect'],
+  })
+  return out
+}
+
+/** I4：目標是 https 時，另探一次同 host 的 http://（不跟轉址）；連不上只記 warning，不產生 finding。 */
+async function httpUpgradeFindings(
+  target: URL, deps: SecurityScanDeps, lookupFn: typeof lookup, warnings: string[],
+): Promise<FindingInput[]> {
+  const probeUrl = httpUpgradeProbeUrl(target)
+  const prober = deps.httpUpgradeProber ?? (deps.fetcher ? undefined : defaultHttpUpgradeProber)
+  if (!probeUrl || !prober) return []
+  let probe: Awaited<ReturnType<HttpUpgradeProber>>
+  try {
+    await assertPublicDestination(probeUrl, lookupFn)
+    probe = await prober(probeUrl.href)
+  } catch (error) {
+    warnings.push(`HTTP_UPGRADE_PROBE_FAILED: ${error instanceof HttpCheckError ? error.code : 'ERROR'}`)
+    return []
+  }
+  const verdict = evaluateHttpUpgrade(probe, probeUrl)
+  if (verdict.inconclusive) { warnings.push(`HTTP_UPGRADE_PROBE_FAILED: HTTP ${probe.status}`); return [] }
+  if (verdict.upgraded) return []
+  const evidence = { httpUrl: probeUrl.href, status: probe.status, location: clip(probe.location, 300) }
+  const out: FindingInput[] = [{
+    rule: 'redirect.http_not_upgraded', category: 'redirect', severity: 'low',
+    title: 'HTTP 沒有轉址到 HTTPS',
+    detail: `${probeUrl.href} 回 HTTP ${probe.status}${probe.location ? `（Location: ${clip(probe.location, 200)}）` : ''}，沒有以 301／302／307／308 導向同一站的 https。`,
+    recommendation: '讓 80 埠永久（301／308）轉址到對應的 https:// 網址，並在 HTTPS 回應加上 HSTS。',
+    location: { url: probeUrl.href }, evidence, cwe: ['CWE-319'],
+    refs: ['https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security#http_to_https_redirects', 'https://owasp.org/www-community/vulnerabilities/Insecure_Transport'], tags: ['passive', 'redirect'],
+  }]
+  if (verdict.servedInClear) out.push({
+    rule: 'redirect.http_served_in_clear', category: 'redirect', severity: 'medium',
+    title: 'HTTP 版本直接以明文提供內容',
+    detail: `${probeUrl.href} 回 HTTP ${probe.status}，內容與 cookie 可在未加密的連線上被竊聽或竄改。`,
+    recommendation: '關閉 80 埠的內容服務，改為轉址到 https://，並啟用 HSTS。',
+    location: { url: probeUrl.href }, evidence, cwe: ['CWE-319'],
+    refs: ['https://owasp.org/www-community/vulnerabilities/Insecure_Transport'], tags: ['passive', 'redirect'],
   })
   return out
 }
@@ -521,6 +609,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   }
   if (enabled('tls')) findings.push(...passwordFormFindings(page, target.href))
   if (enabled('redirect')) findings.push(...redirectFindings(page, target, target.href))
+  if (enabled('redirect') && page.status > 0) findings.push(...await httpUpgradeFindings(target, deps, lookupFn, warnings))
   if (enabled('vulnerabilities') && deps.rules?.length) findings.push(...ruleFindings(page, deps.rules, target.href))
 
   if (enabled('dns')) {

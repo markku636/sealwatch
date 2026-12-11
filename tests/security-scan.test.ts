@@ -201,3 +201,69 @@ test('scoreFindings 依嚴重度扣分並給風險等級', () => {
   assert.equal(risky.grade, 'D')
   assert.equal(risky.riskLevel, 'critical')
 })
+
+const quietDeps = { lookupFn: fakeLookup, resolveTxtFn: noTxt, resolveMxFn: withMx, tlsProber: noLegacyTls }
+async function scanHeaders(headers: Record<string, string>, extra: Partial<AuditFetchResult> = {}) {
+  return runSecurityScan({ url: 'https://example.com/' }, { ...quietDeps, fetcher: async () => page({ headers, ...extra }) })
+}
+
+test('I4：HSTS 細項——沒有 includeSubDomains 報 low；符合 preload 條件時兩條都不報', async () => {
+  const noSub = await scanHeaders({ ...secureHeaders, 'strict-transport-security': 'max-age=63072000' })
+  assert.equal(noSub.findings.find(f => f.rule === 'headers.hsts.no_subdomains')?.severity, 'low')
+  const preloadGap = noSub.findings.find(f => f.rule === 'headers.hsts.not_preload_ready')
+  assert.equal(preloadGap?.severity, 'info')
+  assert.match(preloadGap!.detail, /includeSubDomains/)
+  assert.match(preloadGap!.detail, /preload/)
+
+  const ready = await scanHeaders({ ...secureHeaders, 'strict-transport-security': 'max-age=63072000; includeSubDomains; preload' })
+  assert.ok(!ready.findings.some(f => f.rule.startsWith('headers.hsts.')))
+
+  const shortAge = await scanHeaders({ ...secureHeaders, 'strict-transport-security': 'max-age=20000000; includeSubDomains; preload' })
+  assert.match(shortAge.findings.find(f => f.rule === 'headers.hsts.not_preload_ready')!.detail, /max-age/)
+  assert.ok(!shortAge.findings.some(f => f.rule === 'headers.hsts.no_subdomains'))
+
+  const noHsts = await scanHeaders(Object.fromEntries(Object.entries(secureHeaders).filter(([name]) => name !== 'strict-transport-security')))
+  assert.ok(!noHsts.findings.some(f => f.rule.startsWith('headers.hsts.')), '沒有 HSTS 時不另報細項（既有的缺標頭規則負責）')
+})
+
+test('I4：CORS——* 或 null 搭配 credentials 才報 medium；單獨 * 不報', async () => {
+  const star = await scanHeaders({ ...secureHeaders, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Credentials': 'true' })
+  assert.equal(star.findings.find(f => f.rule === 'headers.cors.permissive')?.severity, 'medium')
+  const nullOrigin = await scanHeaders({ ...secureHeaders, 'access-control-allow-origin': 'null', 'access-control-allow-credentials': 'TRUE' })
+  assert.ok(nullOrigin.findings.some(f => f.rule === 'headers.cors.permissive'))
+  const publicApi = await scanHeaders({ ...secureHeaders, 'access-control-allow-origin': '*' })
+  assert.ok(!publicApi.findings.some(f => f.rule === 'headers.cors.permissive'))
+  const specific = await scanHeaders({ ...secureHeaders, 'access-control-allow-origin': 'https://app.example.com', 'access-control-allow-credentials': 'true' })
+  assert.ok(!specific.findings.some(f => f.rule === 'headers.cors.permissive'))
+})
+
+test('I4：COOP／CORP 缺少只報 info（不扣分）；X-XSS-Protection 開著報 info、設 0 不報', async () => {
+  const bare = await scanHeaders(secureHeaders)
+  for (const rule of ['headers.coop.missing', 'headers.corp.missing']) assert.equal(bare.findings.find(f => f.rule === rule)?.severity, 'info')
+  const present = await scanHeaders({ ...secureHeaders, 'cross-origin-opener-policy': 'same-origin', 'cross-origin-resource-policy': 'same-origin' })
+  assert.ok(!present.findings.some(f => f.rule === 'headers.coop.missing' || f.rule === 'headers.corp.missing'))
+
+  const legacy = await scanHeaders({ ...secureHeaders, 'x-xss-protection': '1; mode=block' })
+  assert.equal(legacy.findings.find(f => f.rule === 'headers.xss_protection.legacy')?.severity, 'info')
+  const disabled = await scanHeaders({ ...secureHeaders, 'x-xss-protection': '0' })
+  assert.ok(!disabled.findings.some(f => f.rule === 'headers.xss_protection.legacy'))
+
+  // 新增的 info 規則不影響分數：加上這三條前後的分數相同
+  const withoutNew = bare.findings.filter(f => !['headers.coop.missing', 'headers.corp.missing', 'headers.hsts.not_preload_ready'].includes(f.rule))
+  assert.equal(scoreFindings(withoutNew).score, bare.score)
+})
+
+test('I4：憑證到期分級——≤7 天 critical、≤14 high、≤30 medium、其餘不報', async () => {
+  const tlsInfo = (daysRemaining: number) => ({ valid: true, daysRemaining, issuer: 'Test CA', subjectAltName: ['example.com'] }) as unknown as AuditFetchResult['tlsInfo']
+  const expectations: Array<[number, string | undefined]> = [[3, 'critical'], [7, 'critical'], [8, 'high'], [14, 'high'], [15, 'medium'], [30, 'medium'], [31, undefined]]
+  for (const [days, severity] of expectations) {
+    const report = await scanHeaders(secureHeaders, { tlsInfo: tlsInfo(days) })
+    assert.equal(report.findings.find(f => f.rule === 'tls.cert.expiring')?.severity, severity, `${days} 天`)
+  }
+})
+
+test('I4：有注入 fetcher 卻沒注入 httpUpgradeProber 時，不送 http:// 探測', async () => {
+  const report = await scanHeaders(secureHeaders)
+  assert.ok(!report.findings.some(f => f.rule.startsWith('redirect.http_')))
+  assert.ok(!report.warnings.some(w => w.startsWith('HTTP_UPGRADE_PROBE_FAILED')))
+})
