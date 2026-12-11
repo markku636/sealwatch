@@ -79,6 +79,60 @@ export const MONITOR_FORM_TYPES: readonly MonitorFormTypeEntry[] = [
   { id: 'push', group: 'other', label: 'Push', defaultInterval: MINUTE },
 ]
 
+/**
+ * 各型別在表單外殼的共用行為（P6：原本散在 MonitorForm.vue 的型別集合 showUrlField、showHostnameField、showPortField…）。
+ * 含已合併的舊型別 site-audit／security-scan（編輯 DB 裡殘留的舊資料時仍會走到）；沒列到的型別全部是 false。
+ */
+export interface MonitorFormTraits {
+  /** 外殼顯示 URL 欄，送出時帶 url／method／keyword／headers／驗證等 URL 類欄位 */
+  urlField?: boolean
+  hostnameField?: boolean
+  portField?: boolean
+  /** 外殼顯示斷言編輯器與「Test request and assertions」，並有憑證到期通知（HTTP 群） */
+  httpSettings?: boolean
+  /** 編輯時 URL 存在 body JSON 裡，要還原到 URL 欄 */
+  bodyUrl?: boolean
+  /** 外殼畫進階設定 JSON（網站安全健檢與舊型別；browser-flow／兩站比較的在各自區塊內） */
+  advancedConfig?: boolean
+  /** 顯示「Monitor Conditions 沒有執行」的說明 */
+  conditions?: boolean
+  /** 不支援「同時段異常慢」告警（分數型、push、組合監控） */
+  noLatencyAnomaly?: boolean
+}
+
+export const MONITOR_FORM_TRAITS: Readonly<Record<string, MonitorFormTraits>> = {
+  http: { urlField: true, httpSettings: true },
+  keyword: { urlField: true, httpSettings: true },
+  'json-query': { urlField: true, httpSettings: true },
+  elk: { urlField: true, httpSettings: true },
+  'visual-diff': { urlField: true, bodyUrl: true, conditions: true },
+  'browser-flow': { urlField: true, bodyUrl: true },
+  [WSA_TYPE]: { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'site-audit': { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'security-scan': { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'site-compare': { urlField: true, noLatencyAnomaly: true },
+  composite: { noLatencyAnomaly: true },
+  push: { noLatencyAnomaly: true },
+  websocket: { urlField: true },
+  tcp: { hostnameField: true, portField: true, conditions: true },
+  ping: { hostnameField: true },
+  dns: { hostnameField: true, conditions: true },
+  grpc: { hostnameField: true, portField: true },
+  'grpc-keyword': { conditions: true },
+  snmp: { conditions: true },
+  radius: { hostnameField: true, portField: true },
+  'tailscale-ping': { hostnameField: true },
+  mqtt: { hostnameField: true, portField: true, conditions: true },
+  kafka: { hostnameField: true, portField: true },
+  rabbitmq: { hostnameField: true, portField: true },
+  steam: { hostnameField: true, portField: true },
+  gamedig: { hostnameField: true, portField: true },
+}
+
+export function monitorFormTraits(type: string | null | undefined): MonitorFormTraits {
+  return MONITOR_FORM_TRAITS[String(type)] ?? {}
+}
+
 export function monitorFormTypeEntry(type: string | null | undefined): MonitorFormTypeEntry | undefined {
   return MONITOR_FORM_TYPES.find(entry => entry.id === type)
 }
@@ -222,6 +276,8 @@ export function monitorFormLinkFor(alias: WsaTypeAlias, url: string): string {
 /** 每個型別區塊都吃同一組 props；modelValue 是外殼的 form.body（JSON 字串） */
 export interface MonitorFormSectionProps {
   modelValue: string
+  /** 欄位型區塊（HTTP 群等）用：外殼的 form；寫入一律 emit('update:field', key, value) */
+  form?: Record<string, any>
   loading?: boolean
   mode?: 'create' | 'edit'
   configuredFields?: string[]
@@ -234,6 +290,23 @@ export interface MonitorFormSectionProps {
 export interface MonitorFormSectionApi {
   validate(): string | null
   serialize(data: Record<string, unknown>): void
+  /** 選用：送出前要先把區塊內的編輯序列化回 form（Bruno UI 模式 → .bru）；失敗要 throw */
+  sync?(): Promise<void>
+  /** 選用：「環境變數」對話框插入 token（Bruno 編輯器最後聚焦的欄位）；區塊沒有就回到 URL 欄 */
+  insertVariable?(token: string): void
+}
+
+/** 外殼 provide、區塊 inject 的共用內容（試跑結果、環境 ID、既有監控資料） */
+export const MONITOR_FORM_CONTEXT_KEY = 'monitorFormContext'
+export interface MonitorFormContext {
+  /** 編輯時的既有監控（新增時是 undefined）；只用來還原區塊自己的狀態，不要改它 */
+  initialData?: any
+  environmentId?: number
+  trialLoading: boolean
+  trialError: string
+  trialResult: any
+  /** 觸發外殼的「試跑」（handleSubmit(true)） */
+  runTrial(): void
 }
 
 /** 數字欄位：四捨五入後夾在 [min, max]，不是數字就用 fallback */

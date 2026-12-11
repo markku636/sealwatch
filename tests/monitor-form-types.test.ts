@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 // 純資料＋純函式：表單型別登錄表、WSA 別名與 buildWsaBody（計劃書 20261211-1845）
 import {
   CREATE_TYPE_QUERY_VALUES, MONITOR_FORM_GROUPS, MONITOR_FORM_TYPES, WSA_TYPE, buildWsaBody, defaultIntervalForType,
-  monitorFormLinkFor, prefillUrlFromQuery, resolveCreateTypeQuery, wsaInitialBody, wsaModeFromAlias, wsaPartsFromBody,
+  monitorFormLinkFor, monitorFormTraits, prefillUrlFromQuery, resolveCreateTypeQuery, wsaInitialBody, wsaModeFromAlias, wsaPartsFromBody,
 } from '../shared/monitor-form-types'
 import { CREATABLE_MONITOR_TYPES, LEGACY_MONITOR_TYPES } from '../shared/monitor-types'
 import { websiteSecurityAuditConfigSchema } from '../server/services/monitor/checkers/website-security-audit-checker'
@@ -131,4 +131,26 @@ test('工具頁與表單不再各自組 WSA body', () => {
   assert.match(readFileSync('components/monitor/form/types/WebsiteSecurityAuditSection.vue', 'utf8'), /buildWsaBody\(/)
   // utils/ 不 import shared/ 的值（nuxi build 會解析失敗）
   assert.doesNotMatch(readFileSync('utils/monitor-type-meta.ts', 'utf8'), /from '(#shared|\.\.\/shared)\/monitor-form-types'/)
+})
+
+// P6：外殼原本寫死的型別集合改讀登錄表；這裡把拆分前的清單原樣列出，確保每個型別的行為沒變
+test('型別特性：與拆分前 MonitorForm.vue 寫死的集合完全一致', () => {
+  const every = [...new Set([...MONITOR_FORM_TYPES.map(entry => entry.id), ...LEGACY_MONITOR_TYPES, 'group', 'unknown-type'])]
+  const expected = {
+    urlField: ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit', 'websocket'],
+    hostnameField: ['tcp', 'ping', 'dns', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius', 'tailscale-ping'],
+    portField: ['tcp', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius'],
+    httpSettings: ['http', 'keyword', 'json-query', 'elk'],
+    conditions: ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'],
+    bodyUrl: ['browser-flow', 'site-audit', 'security-scan', 'website-security-audit', 'visual-diff'],
+    advancedConfig: ['site-audit', 'security-scan', 'website-security-audit'],
+  } as const
+  for (const type of every) {
+    const traits = monitorFormTraits(type)
+    for (const [key, list] of Object.entries(expected)) {
+      assert.equal(traits[key as keyof typeof traits] === true, (list as readonly string[]).includes(type), `${type}.${key}`)
+    }
+    // 延遲異常告警：除了分數型、push、組合監控以外都支援（含沒列到的型別）
+    assert.equal(traits.noLatencyAnomaly !== true, !['website-security-audit', 'site-audit', 'security-scan', 'site-compare', 'push', 'composite'].includes(type), `${type}.latencyAnomaly`)
+  }
 })
