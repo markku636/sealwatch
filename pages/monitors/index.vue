@@ -131,6 +131,7 @@ const { t } = (useI18n as any)()
 
 const createMonitorLinks = computed(() => [
   { label: t('Bruno request'), to: '/monitors/add?type=bruno', icon: getMonitorTypeMeta('bruno').icon },
+  { label: t('Bruno suite (multi-step)'), to: '/monitors/add?type=bruno-suite', icon: getMonitorTypeMeta('bruno-suite').icon },
   { label: t('Browser flow'), to: '/monitors/add?type=browser-flow', icon: getMonitorTypeMeta('browser-flow').icon },
   // 網站健檢＋安全掃描是同一種監控（網站安全健檢），表單內兩個勾選決定跑哪一半
   { label: t('Website & security audit'), to: '/monitors/add?type=website-security-audit', icon: getMonitorTypeMeta('website-security-audit').icon },
