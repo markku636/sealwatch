@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="page-container max-w-6xl">
     <!-- Loading -->
     <div v-if="loading" class="flex items-center justify-center min-h-[400px]">
@@ -7,116 +7,69 @@
 
     <Transition name="slide-fade">
     <div v-if="monitor && !loading">
-      <!-- Header -->
-      <div class="mb-6">
-        <NuxtLink :to="backTarget" class="link inline-flex items-center mb-3 group">
-          <UIcon name="i-heroicons-arrow-left" class="w-4 h-4 mr-1 transition-transform group-hover:-translate-x-1" />
-          {{ backTarget.startsWith('/reports') ? $t('Back to report') : $t('Back to Dashboard') }}
-        </NuxtLink>
-        
-        <!-- 標題一整列、操作按鈕在下一列：按鈕有 7 個，放同一列時長名稱會被擠成好幾行、還會和按鈕重疊 -->
-        <div class="flex flex-col gap-4">
-          <div class="min-w-0">
-            <div class="flex items-center gap-3 flex-wrap">
-              <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words [overflow-wrap:anywhere]" data-testid="monitor-title">{{ monitor.name }}</h1>
-              <span class="text-gray-500 text-sm">#{{ monitor.id }}</span>
-              <span 
-                :class="[statusBadgeClass, latestStatus === 1 ? 'status-up' : latestStatus === 0 ? 'status-down' : '']" 
-                class="badge text-sm px-3 py-1"
-              >
-                {{ statusText }}
-              </span>
-            </div>
-            <p v-if="monitor.description" class="text-gray-600 dark:text-gray-400 mt-1">{{ monitor.description }}</p>
-            <div class="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400">
-              <span class="font-medium text-gray-700 dark:text-gray-300">{{ $t(getMonitorTypeMeta(monitor.type).label) }}</span>
-              <span v-if="target" aria-hidden="true">·</span>
-              <a v-if="target?.href" :href="target.href" target="_blank" rel="noopener noreferrer" class="link truncate max-w-md">
-                {{ target.text }}
-              </a>
-              <span v-else-if="target" class="font-mono truncate max-w-md" data-testid="monitor-target">{{ target.text }}</span>
-            </div>
-            <div v-if="monitor.groupId || monitor.bruno" class="flex items-center gap-2 mt-2 text-sm flex-wrap">
-              <NuxtLink v-if="monitor.groupId" to="/monitors/groups" class="origin-chip" :title="$t('Group: {path}', { path: pathOf(monitor.groupId) })">
-                <UIcon name="i-heroicons-folder" class="w-4 h-4" />{{ pathOf(monitor.groupId) || $t('Group') }}
-              </NuxtLink>
-              <span v-if="monitor.bruno" class="origin-chip" :title="$t('Imported from Bruno collection {id}', { id: monitor.bruno.collectionId })">
-                <UIcon name="i-heroicons-arrow-path-rounded-square" class="w-4 h-4" />{{ $t('Bruno · {path}', { path: monitor.bruno.path }) }}
-              </span>
-              <span v-if="monitor.bruno?.ignoredBlocks?.length" class="origin-chip warning" role="note">
-                <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />{{ $t('Not executed: {blocks}', { blocks: monitor.bruno.ignoredBlocks.join(', ') }) }}
-              </span>
-            </div>
-          </div>
-          
-          <!-- Actions -->
-          <div v-if="canEdit" class="flex items-center gap-2 flex-wrap">
-            <button @click="openInvestigation" :disabled="loadingInvestigation" class="btn btn-secondary">
-              <UIcon name="i-heroicons-magnifying-glass-circle" class="w-4 h-4 mr-1" />
-              {{ loadingInvestigation ? $t('Loading…') : $t('Investigate') }}
-            </button>
-            <button @click="checkNow" :disabled="checkingNow" class="btn btn-secondary">
-              <UIcon name="i-heroicons-arrow-path" class="w-4 h-4 mr-1" />
-              {{ checkingNow ? $t('Queuing…') : $t('Check now') }}
-            </button>
-            <button v-if="monitor.active" @click="pauseMonitor" class="btn btn-secondary">
-              <UIcon name="i-heroicons-pause" class="w-4 h-4 mr-1" />
-              {{ $t('Pause') }}
-            </button>
-            <button v-else @click="resumeMonitor" class="btn btn-primary">
-              <UIcon name="i-heroicons-play" class="w-4 h-4 mr-1" />
-              {{ $t('Resume') }}
-            </button>
-            <NuxtLink :to="`/monitors/${monitorId}/edit`" class="btn btn-secondary">
-              <UIcon name="i-heroicons-pencil" class="w-4 h-4 mr-1" />
-              {{ $t('Edit') }}
-            </NuxtLink>
-            <button @click="cloneMonitor" class="btn btn-secondary" :disabled="cloning">
-              <UIcon name="i-heroicons-document-duplicate" class="w-4 h-4 mr-1" />
-              {{ cloning ? $t('Cloning...') : $t('Clone') }}
-            </button>
-            <button v-if="canManage && ['http', 'keyword', 'json-query'].includes(monitor.type)" class="btn btn-secondary" :disabled="exportingBruno" :title="$t('Download this monitor as a Bruno request')" @click="exportToBruno">
-              <UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4 mr-1" />
-              {{ $t('Export .bru') }}
-            </button>
-            <a :href="`/api/v1/monitors/${monitorId}/export-heartbeats`" class="btn btn-secondary" download>
-              <UIcon name="i-heroicons-arrow-down-tray" class="w-4 h-4 mr-1" />
-              {{ $t('Export CSV') }}
-            </a>
-            <!-- Badge Generator -->
-            <button @click="showBadgeGenerator = true" class="btn btn-secondary">
-              <UIcon name="i-heroicons-rectangle-stack" class="w-4 h-4 mr-1" />
-              {{ $t('Badge') }}
-            </button>
-            <button @click="showDeleteConfirm = true" class="btn btn-danger">
-              <UIcon name="i-heroicons-trash" class="w-4 h-4 mr-1" />
-              {{ $t('Delete') }}
-            </button>
-          </div>
+      <!-- 頁首：名稱、狀態、型別、目標、檢查間隔；常用操作一列，其餘收進「更多」 -->
+      <MonitorDetailHeader
+        :monitor="monitor" :back-target="backTarget" :status-text="statusText" :status-badge-class="`${statusBadgeClass} ${latestStatus === 1 ? 'status-up' : latestStatus === 0 ? 'status-down' : ''}`" :target="target"
+        :group-id="monitor.groupId || null" :group-path="monitor.groupId ? pathOf(monitor.groupId) : ''"
+        :can-edit="canEdit" :can-manage="canManage" :checking-now="checkingNow" :cloning="cloning" :exporting-bruno="exportingBruno" :loading-investigation="loadingInvestigation"
+        @check-now="checkNow" @pause="pauseMonitor" @resume="resumeMonitor" @investigate="openInvestigation"
+        @clone="cloneMonitor" @export-bruno="exportToBruno" @badge="showBadgeGenerator = true" @delete="showDeleteConfirm = true"
+      />
+
+      <!-- 摘要卡：目前狀態＋關鍵數字一排。網站安全健檢顯示兩半各自的分數與等級（心跳記的是較低分），不顯示 ms。
+           .text-5xl 是既有測試讀大字狀態的掛鉤；字級由 .status-hero 依寬度縮小 -->
+      <div class="detail-summary mb-8" :class="{ 'detail-summary--wsa': wsaConfig }" :style="{ '--metric-count': String(summaryMetricCount) }" :data-testid="wsaConfig ? 'wsa-summary' : 'detail-summary'">
+        <div class="stat-card !text-left !p-4 detail-summary-status flex flex-col" data-testid="detail-summary-status">
+          <span class="text-sm font-medium text-gray-600 dark:text-gray-400">{{ $t('Current status') }}</span>
+          <div class="status-hero text-5xl font-bold mt-1" :class="statusColorClass">{{ statusText }}</div>
+          <p class="mt-auto pt-1 text-xs text-gray-500 dark:text-gray-400">
+            <template v-if="lastHeartbeat">{{ $t('Last check: {time}', { time: formatDateTime(lastHeartbeat.time) }) }}</template>
+            <template v-else-if="!initialHistoryLoading">{{ monitor.active ? $t('detailNoChecksYet') : $t('detailPausedHint') }}</template>
+          </p>
         </div>
+        <template v-if="wsaConfig">
+          <MonitorDetailSummaryCard v-for="part in wsaParts" :key="part.kind" :label="$t(part.label)" :data-testid="`wsa-summary-${part.kind}`"
+            :tone="part.report && part.minScore !== null ? ((part.report.score ?? 0) >= part.minScore ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400') : undefined">
+            <template #badge><span v-if="part.report?.grade" class="badge" :class="gradeClass(part.report.grade)" :title="$t('Grade')">{{ part.report.grade }}</span></template>
+            <span v-if="part.enabled === false" class="text-base font-normal text-gray-500 dark:text-gray-400">{{ $t('Not included in this monitor') }}</span>
+            <template v-else-if="part.report"><span>{{ part.report.score }}</span><span class="text-base font-semibold text-gray-500 dark:text-gray-400">/100</span></template>
+            <template v-else><span class="text-gray-400 dark:text-gray-500">—</span></template>
+            <template v-if="part.enabled !== false" #hint>
+              <template v-if="part.report">
+                <span :title="formatDateTime(part.report.checkedAt || part.report.createdAt)"><template v-if="part.minScore !== null">{{ $t('Minimum {score}', { score: part.minScore }) }} · </template><template v-if="part.report.riskLevel">{{ $t(riskLabelKey(part.report.riskLevel)) }} · </template></span><a :href="`#${part.kind}`" class="link">{{ $t('detailViewReport') }}</a>
+              </template>
+              <template v-else>{{ $t('No reports yet.') }}</template>
+            </template>
+          </MonitorDetailSummaryCard>
+        </template>
+        <template v-else>
+          <MonitorDetailSummaryCard :label="isScoreMonitor ? $t('Audit score') : $t('Response Time')" :hint="$t('detailLatestCheck')" :tone="lastPing === null ? 'text-gray-400 dark:text-gray-500' : undefined">
+            <span :key="lastPing ?? 'none'">{{ lastPing === null ? '—' : animatedPing }}</span><span v-if="lastPing !== null" class="text-base font-semibold text-gray-500 dark:text-gray-400">{{ isScoreMonitor ? '/100' : ' ms' }}</span>
+          </MonitorDetailSummaryCard>
+          <MonitorDetailSummaryCard :label="isScoreMonitor ? $t('Avg score') : $t('Avg Response')" :hint="$t('24-hour')" :tone="avgPing === null ? 'text-gray-400 dark:text-gray-500' : undefined">
+            <span>{{ avgPing ?? '—' }}</span><span v-if="avgPing !== null" class="text-base font-semibold text-gray-500 dark:text-gray-400">{{ isScoreMonitor ? '/100' : ' ms' }}</span>
+          </MonitorDetailSummaryCard>
+        </template>
+        <MonitorDetailSummaryCard :label="$t('Uptime')" :hint="$t('24-hour')" :tone="uptime24hColor">
+          <span>{{ uptime24h === 'N/A' ? '—' : uptime24h }}</span><span v-if="uptime24h !== 'N/A'" class="text-base font-semibold">%</span>
+        </MonitorDetailSummaryCard>
+        <MonitorDetailSummaryCard :label="$t('Uptime')" :hint="$t('30-day')" :tone="uptime30dColor">
+          <span>{{ uptime30d === 'N/A' ? '—' : uptime30d }}</span><span v-if="uptime30d !== 'N/A'" class="text-base font-semibold">%</span>
+        </MonitorDetailSummaryCard>
+        <MonitorDetailSummaryCard v-if="certSummary" :label="$t('detailCertificate')" :tone="certDaysTone(certSummary.days)" data-testid="detail-summary-cert"
+          :hint="certSummary.validTo ? $t('detailCertExpires', { date: formatDate(certSummary.validTo) }) : ''">
+          <span>{{ certSummary.days }}</span><span class="text-base font-semibold"> {{ $t('detailDaysUnit') }}</span>
+        </MonitorDetailSummaryCard>
       </div>
 
-      <!-- Tags -->
-      <Transition name="fade">
-      <div v-if="monitor.tags?.length" class="flex flex-wrap gap-2 mb-6">
-        <span 
-          v-for="mt in monitor.tags" 
-          :key="mt.tag?.id || mt.id" 
-          class="px-2 py-1 rounded text-xs font-medium text-white transition-transform hover:scale-105"
-          :style="{ backgroundColor: mt.tag?.color || mt.color }"
-        >
-          {{ mt.tag?.name || mt.name }}
-        </span>
-      </div>
-      </Transition>
-
+      <!-- 型別專屬的最新結果：斷言、組合監控子項、視覺比對／瀏覽器流程／兩站比較、Push 網址 -->
       <div v-if="lastHeartbeat?.assertionResults" class="section-card"><MonitorAssertionResults :result="lastHeartbeat.assertionResults" /></div>
 
       <!-- P3-D8 組合監控：子監控即時狀態 -->
-      <MonitorCompositeChildren v-if="monitor?.type === 'composite'" ref="compositeCard" :monitor-id="monitorId" />
+      <MonitorCompositeChildren v-if="monitor?.type === 'composite'" ref="compositeCard" :monitor-id="monitorId" class="mb-6" />
 
       <!-- Visual diff / browser-flow / site-compare 證據（site-compare 用精簡兩站比較） -->
-      <div v-if="showVisualPanel" class="section-card space-y-4">
+      <div v-if="showVisualPanel" class="section-card space-y-4 !mb-6">
         <div class="flex items-center justify-between">
           <h3 class="section-title">{{ monitor.type === 'site-compare' ? $t('Site comparison (latest run)') : monitor.type === 'browser-flow' ? $t('Browser flow failure evidence (latest run)') : $t('Layout check (latest run per viewport)') }}</h3>
           <button class="text-sm underline" :disabled="loadingVisual" @click="loadVisualArtifacts">{{ $t('Refresh') }}</button>
@@ -178,345 +131,11 @@
         </template>
       </div>
 
-      <!-- Website Security audit：兩半各自最新一份報告的分數（心跳記的是兩者較低分，分開看才知道是哪邊拉低）。
-           放在報告清單之前：先看總分，再看逐份報告。 -->
-      <div v-if="wsaConfig" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4" data-testid="wsa-summary">
-        <div v-for="part in wsaParts" :key="part.kind" class="stat-card" :data-testid="`wsa-summary-${part.kind}`">
-          <div class="flex items-center justify-between gap-2">
-            <div class="stat-label text-sm text-gray-600 dark:text-gray-400">{{ $t(part.label) }}</div>
-            <span v-if="part.report?.grade" class="badge" :class="gradeClass(part.report.grade)">{{ part.report.grade }}</span>
-          </div>
-          <div v-if="part.enabled === false" class="text-sm text-secondary mt-2">{{ $t('Not included in this monitor') }}</div>
-          <template v-else-if="part.report">
-            <div class="stat-value text-2xl font-bold mt-1" :class="part.minScore === null ? '' : (part.report.score ?? 0) >= part.minScore ? 'text-emerald-400' : 'text-red-400'">
-              <span class="tabular-nums">{{ part.report.score }}</span><span class="text-lg">/100</span>
-            </div>
-            <div class="text-xs text-gray-500 mt-1">
-              <template v-if="part.minScore !== null">{{ $t('Minimum {score}', { score: part.minScore }) }} · </template><template v-if="part.report.riskLevel">{{ $t(riskLabelKey(part.report.riskLevel)) }} · </template>{{ formatDateTime(part.report.checkedAt || part.report.createdAt) }}
-            </div>
-          </template>
-          <div v-else class="text-sm text-secondary mt-2">{{ $t('No reports yet.') }}</div>
-        </div>
-      </div>
-
-      <!-- Site audit：最近 20 次去敏感健檢報告 -->
-      <div v-if="showAuditReportsPanel" class="section-card space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h3 class="section-title">{{ $t('Website audit reports') }}</h3>
-          <div class="flex gap-3 whitespace-nowrap">
-            <button class="text-sm underline" :disabled="runningAudit" @click="runAuditNow">{{ runningAudit ? $t('Running…') : $t('Run audit now') }}</button>
-            <button class="text-sm underline" :disabled="loadingAuditReports" @click="loadAuditReports">{{ $t('Refresh') }}</button>
-          </div>
-        </div>
-        <p v-if="auditTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: auditTrial }) }}</p>
-        <p v-if="loadingAuditReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
-        <p v-else-if="!auditReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
-        <div v-for="(item, index) in auditReports" :key="item.id" class="border rounded-lg p-3 text-sm">
-          <div class="flex flex-wrap items-center gap-3 justify-between">
-            <div>
-              <span class="font-semibold">{{ item.score }}/100</span>
-              <span v-if="auditDelta(index) !== null" class="ml-1 text-xs" :class="auditDelta(index)! >= 0 ? 'text-emerald-400' : 'text-red-400'">
-                {{ auditDelta(index)! >= 0 ? '▲' : '▼' }} {{ Math.abs(auditDelta(index)!) }}
-              </span>
-              <span class="badge ml-2" :class="gradeClass(item.grade)">{{ item.grade }}</span>
-              <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
-            </div>
-            <button class="text-sm underline" @click="downloadAuditReport(item)">{{ $t('Download JSON') }}</button>
-          </div>
-          <!-- 與上一份比較（P8-C9） -->
-          <div v-if="auditChanges(index)" class="mt-2 text-xs report-diff" data-testid="audit-report-diff">
-            <template v-if="diffIsEmpty(auditChanges(index))">{{ $t('No check changed since the previous report.') }}</template>
-            <template v-else>
-              <p v-if="auditChanges(index)!.regressed.length" class="text-red-500">
-                ▼ {{ $t('Got worse') }}: <span v-for="(change, i) in auditChanges(index)!.regressed" :key="change.id">{{ i ? $t(', ') : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
-              </p>
-              <p v-if="auditChanges(index)!.improved.length" class="text-emerald-500">
-                ▲ {{ $t('Improved') }}: <span v-for="(change, i) in auditChanges(index)!.improved" :key="change.id">{{ i ? $t(', ') : '' }}{{ change.label }} ({{ change.from }} → {{ change.to }})</span>
-              </p>
-            </template>
-          </div>
-          <!-- 分類問題清單與上一份比較：新出現／已解決的問題、分類分數升降 -->
-          <div v-if="insightChanges(index) && !diffIsEmpty(insightChanges(index))" class="mt-2 text-xs report-diff" data-testid="audit-insight-diff">
-            <p v-if="insightChanges(index)!.scores.length">
-              {{ $t('Category scores') }}:
-              <span v-for="(change, i) in insightChanges(index)!.scores" :key="change.category" :class="change.to >= change.from ? 'text-emerald-500' : 'text-red-500'">{{ i ? $t(', ') : '' }}{{ $t(insightCategoryLabel(change.category)) }} {{ change.from }} → {{ change.to }}</span>
-            </p>
-            <p v-if="insightChanges(index)!.added.length" class="text-red-500">
-              ▼ {{ $t('New issues') }}: <span v-for="(issue, i) in insightChanges(index)!.added" :key="issue.id">{{ i ? $t(', ') : '' }}{{ $t(issue.title) }}</span>
-            </p>
-            <p v-if="insightChanges(index)!.resolved.length" class="text-emerald-500">
-              ▲ {{ $t('Resolved') }}: <span v-for="(issue, i) in insightChanges(index)!.resolved" :key="issue.id">{{ i ? $t(', ') : '' }}{{ $t(issue.title) }}</span>
-            </p>
-          </div>
-          <!-- 最新一份展開分類分數＋問題清單；較舊的只放分數卡 -->
-          <SiteAuditInsights v-if="item.report?.insights" :insights="item.report.insights" :compact="index > 0" class="mt-3" />
-          <details class="mt-2">
-            <summary class="cursor-pointer text-secondary">{{ $t('Checks ({count})', { count: item.report?.checks?.length || 0 }) }}</summary>
-            <ul class="mt-2 space-y-1">
-              <li v-for="check in item.report?.checks || []" :key="check.id" class="flex flex-wrap gap-2">
-                <span class="font-medium">{{ $t(check.label) }}</span>
-                <span class="text-tertiary">{{ auditStatusLabel(check.status) }}</span>
-                <span class="text-secondary">{{ localizeAuditSummary(check.summary, t) }}</span>
-              </li>
-            </ul>
-          </details>
-        </div>
-      </div>
-
-      <!-- Security scan：最近 20 次去敏感弱點報告 -->
-      <div v-if="showSecurityReportsPanel" id="security" class="section-card space-y-3 scroll-mt-24" data-testid="security-reports-panel">
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h3 class="section-title">{{ $t('Security scan reports') }}</h3>
-            <NuxtLink :to="`/security-scan?monitorId=${monitorId}#scan-history`" class="text-sm link" data-testid="security-open-history">{{ $t('Open history in Security scan') }}</NuxtLink>
-          </div>
-          <div class="flex gap-3 whitespace-nowrap">
-            <button class="text-sm underline" :disabled="runningSecurityScan" @click="runSecurityNow">{{ runningSecurityScan ? $t('Running…') : $t('Run scan now') }}</button>
-            <button class="text-sm underline" :disabled="loadingSecurityReports" @click="loadSecurityReports">{{ $t('Refresh') }}</button>
-          </div>
-        </div>
-        <p v-if="securityTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: securityTrial }) }}</p>
-        <p v-if="securityOwnershipNotice" role="status" class="text-sm text-amber-500" data-testid="security-ownership-notice">{{ securityOwnershipNotice }}</p>
-        <MonitorSecurityFindingLifecycle :monitor-id="monitorId" :can-edit="canEdit" :refresh-key="String(securityReports[0]?.id || '')" />
-        <p v-if="loadingSecurityReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
-        <p v-else-if="!securityReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
-        <div v-for="(item, index) in securityReports" :key="item.id" class="border rounded-lg p-3 text-sm">
-          <div class="flex flex-wrap items-center gap-3 justify-between">
-            <div>
-              <span class="font-semibold">{{ item.score }}/100</span>
-              <span v-if="securityDelta(index) !== null" class="ml-1 text-xs" :class="securityDelta(index)! >= 0 ? 'text-emerald-400' : 'text-red-400'">
-                {{ securityDelta(index)! >= 0 ? '▲' : '▼' }} {{ Math.abs(securityDelta(index)!) }}
-              </span>
-              <span class="badge ml-2" :class="gradeClass(item.grade)">{{ item.grade }}</span>
-              <span v-if="item.riskLevel" class="badge ml-2" :class="severityBadgeClass(item.riskLevel)">{{ $t(riskLabelKey(item.riskLevel)) }}</span>
-              <span class="text-secondary ml-2">{{ formatDateTime(item.checkedAt) }}</span>
-            </div>
-            <button class="text-sm underline" @click="downloadSecurityReport(item)">{{ $t('Download JSON') }}</button>
-          </div>
-          <!-- 與上一份比較（P8-C9）：新出現、已修好、嚴重度變化 -->
-          <div v-if="securityChanges(index)" class="mt-2 text-xs report-diff" data-testid="security-report-diff">
-            <template v-if="diffIsEmpty(securityChanges(index))">{{ $t('No finding changed since the previous report.') }}</template>
-            <template v-else>
-              <p v-if="securityChanges(index)!.added.length" class="text-red-500">
-                ＋ {{ $t('{count} new', { count: securityChanges(index)!.added.length }) }}: <span v-for="(f, i) in securityChanges(index)!.added" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ $t(riskLabelKey(f.severity)) }}] {{ findingTitle(f) }}</span>
-              </p>
-              <p v-if="securityChanges(index)!.escalated.length" class="text-red-500">
-                ▲ {{ $t('More severe') }}: <span v-for="(f, i) in securityChanges(index)!.escalated" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ $t(riskLabelKey(f.from)) }} → {{ $t(riskLabelKey(f.severity)) }})</span>
-              </p>
-              <p v-if="securityChanges(index)!.fixed.length" class="text-emerald-500">
-                ✓ {{ $t('{count} fixed', { count: securityChanges(index)!.fixed.length }) }}: <span v-for="(f, i) in securityChanges(index)!.fixed" :key="f.rule + i">{{ i ? $t(', ') : '' }}[{{ $t(riskLabelKey(f.severity)) }}] {{ findingTitle(f) }}</span>
-              </p>
-              <p v-if="securityChanges(index)!.reduced.length" class="text-emerald-500">
-                ▼ {{ $t('Less severe') }}: <span v-for="(f, i) in securityChanges(index)!.reduced" :key="f.rule + i">{{ i ? $t(', ') : '' }}{{ findingTitle(f) }} ({{ $t(riskLabelKey(f.from)) }} → {{ $t(riskLabelKey(f.severity)) }})</span>
-              </p>
-            </template>
-          </div>
-          <!-- 最新一份直接列出發現（嚴重度、位置、可展開的修正建議）；較舊的只留分數＋差異，發現收合 -->
-          <MonitorSecurityReportFindings v-if="index === 0" :report="item.report" />
-          <details v-else class="mt-2">
-            <summary class="cursor-pointer text-secondary">{{ $t('Findings ({count})', { count: item.report?.findings?.length || 0 }) }}</summary>
-            <ul class="mt-2 space-y-1">
-              <li v-for="finding in item.report?.findings || []" :key="finding.key" class="flex flex-wrap gap-2">
-                <span class="badge" :class="severityBadgeClass(finding.severity)">{{ $t(riskLabelKey(finding.severity)) }}</span>
-                <span class="font-medium">{{ findingTitle(finding) }}</span>
-                <span class="text-secondary">{{ findingDetail(finding) }}</span>
-              </li>
-            </ul>
-          </details>
-        </div>
-      </div>
-
-      <!-- Status & Heartbeat Bar -->
-      <div class="card card-body mb-6 card-interactive">
-        <div class="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div class="flex-1">
-            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Heartbeat History') }}</h3>
-            <div class="flex items-center gap-0.5">
-              <button
-                v-for="(beat, i) in displayHeartbeats"
-                :key="beat ? `beat-${beat.id}` : `empty-${i}`"
-                type="button"
-                class="heartbeat-bar h-8 w-1.5 rounded-full cursor-pointer"
-                :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', beat && selectedBeatId === String(beat.id) ? 'ring-2 ring-blue-400' : '', !beat ? 'cursor-default' : '']"
-                :style="{ animationDelay: `${i * 20}ms` }"
-                :data-beat-id="beat ? String(beat.id) : undefined"
-                :disabled="!beat"
-                :aria-hidden="!beat ? 'true' : undefined"
-                :aria-pressed="beat ? selectedBeatId === String(beat.id) : undefined"
-                :tabindex="beat && focusBeatId === String(beat.id) ? 0 : -1"
-                @keydown="onBeatKeydown($event, i)"
-                @focus="beat && (focusBeatId = String(beat.id))"
-                :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : $t('No data')"
-                :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || $t('Beat')} ${beat.time}` : $t('No data')"
-                @click="inspectBeat(beat)"
-              ></button>
-            </div>
-            <p class="text-xs text-gray-500 mt-2">{{ $t('Check every {seconds} seconds', { seconds: monitor.interval }) }}</p>
-            <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" :aria-label="$t('Heartbeat inspector')">
-              <div class="flex flex-wrap items-center gap-2">
-                <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
-                <span class="text-secondary">{{ $t('{time} (UTC)', { time: inspected.timeUtc }) }}</span>
-                <span class="text-secondary">{{ inspected.ping }}</span>
-              </div>
-              <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: <CommonCheckCode :code="inspected.checkCode" /></div>
-              <div class="flex items-center gap-2">
-                <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
-                <button type="button" class="btn btn-secondary text-xs" @click="closeInspectorAndFocus">{{ $t('Close') }}</button>
-                <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
-              </div>
-            </div>
-            <p v-if="initialHistoryLoading" class="mt-3 text-xs text-secondary">{{ $t('Loading…') }}</p>
-            <div v-else-if="!initialHistoryError" class="mt-3 flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Heartbeat window summary')">
-              <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
-              <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
-              <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
-              <span class="text-secondary">{{ $t('Uptime') }}: {{ heartbeatWindow.uptimePct === null ? '—' : `${heartbeatWindow.uptimePct}%` }}</span>
-              <span class="text-secondary">{{ $t('Coverage') }}: {{ heartbeatCoverage.pct === null ? '—' : `${heartbeatCoverage.pct}% (${heartbeatCoverage.observed}/${heartbeatCoverage.total})` }}</span>
-              <span v-if="heartbeatWindow.empty" class="badge badge-secondary">{{ $t('Unknown') }}: {{ heartbeatWindow.empty }}</span>
-              <span class="text-secondary">{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
-              <span class="text-secondary">{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
-              <span v-if="heartbeatWindow.windowStart" class="text-secondary">{{ $t('{start} → {end} (UTC)', { start: heartbeatWindow.windowStart, end: heartbeatWindow.windowEnd }) }}</span>
-              <span class="text-secondary" :title="monitor?.interval ? `${$t('Configured interval')}: ${monitor.interval}s` : ''">{{ $t('Observed interval') }}: {{ cadence.intervalSec }}s</span>
-              <span class="text-secondary">{{ $t('Last check age') }}: {{ cadence.ageText }}</span>
-              <span v-if="cadence.delayed" class="badge badge-danger">{{ $t('Delayed checks') }}</span>
-            </div>
-          </div>
-          <div class="text-center lg:text-right">
-            <div 
-              class="text-5xl font-bold transition-all duration-300" 
-              :class="[statusColorClass, latestStatus === 1 ? 'glow-green' : latestStatus === 0 ? 'glow-red' : '']"
-            >
-              {{ statusText }}
-            </div>
-            <p v-if="lastHeartbeat" class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              {{ $t('Last check: {time}', { time: formatDateTime(lastHeartbeat.time) }) }}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Outage episodes -->
-      <div class="card card-body mb-6" :aria-label="$t('Outage episodes')">
-        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
-        <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
-          <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
-          <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
-          <span v-if="outageSummary.recent.some(episode => episode.ongoing)" class="badge badge-warning">{{ $t('Ongoing') }}</span>
-        </div>
-        <p v-if="initialHistoryLoading" class="text-xs text-secondary mt-2">{{ $t('Loading…') }}</p>
-        <div v-else-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
-          <table class="table">
-            <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
-            <tbody>
-              <tr v-for="(episode, i) in outageSummary.recent" :key="i">
-                <td class="text-secondary">{{ episode.start || '—' }}</td>
-                <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
-                <td class="text-red-400">{{ episode.checks }}</td>
-                <td class="text-secondary"><CommonCheckCode :code="episode.checkCode" :show-description="false" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
-      </div>
-
-      <!-- Statistics Grid -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ wsaConfig ? $t('Overall score') : isScoreMonitor ? $t('Audit score') : $t('Response Time') }}</div>
-          <div class="stat-value text-2xl font-bold text-emerald-400" :key="lastPing">
-            <span class="tabular-nums">{{ lastPing === null ? $t('N/A') : animatedPing }}</span><span v-if="lastPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          </div>
-          <div class="text-xs text-gray-500 mt-1">{{ $t('Current') }}</div>
-        </div>
-        <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ isScoreMonitor ? $t('Avg score') : $t('Avg Response') }}</div>
-          <div class="stat-value text-2xl font-bold text-blue-400">
-            <span class="tabular-nums">{{ avgPing ?? $t('N/A') }}</span><span v-if="avgPing !== null" class="text-lg">{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          </div>
-          <div class="text-xs text-gray-500 mt-1">{{ $t('24-hour') }}</div>
-        </div>
-        <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ $t('Uptime') }}</div>
-          <div class="stat-value text-2xl font-bold" :class="uptime24hColor">
-            <span class="tabular-nums">{{ uptime24h }}</span><span v-if="uptime24h !== 'N/A'" class="text-lg">%</span>
-          </div>
-          <div class="text-xs text-gray-500 mt-1">{{ $t('24-hour') }}</div>
-        </div>
-        <div class="stat-card card-interactive">
-          <div class="stat-label text-sm text-gray-600 dark:text-gray-400 mb-1">{{ $t('Uptime') }}</div>
-          <div class="stat-value text-2xl font-bold" :class="uptime30dColor">
-            <span class="tabular-nums">{{ uptime30d }}</span><span v-if="uptime30d !== 'N/A'" class="text-lg">%</span>
-          </div>
-          <div class="text-xs text-gray-500 mt-1">{{ $t('30-day') }}</div>
-        </div>
-      </div>
-
-      <!-- 90-day availability heatmap -->
-      <div class="card card-body mb-6 overflow-x-auto">
-        <p v-if="uptimeLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
-        <p v-else-if="uptimeError" role="alert" class="text-sm text-red-400">
-          {{ uptimeError }} <button type="button" class="link ml-2" @click="loadUptime()">{{ $t('Retry') }}</button>
-        </p>
-        <MonitorUptimeHistory v-else :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
-      </div>
-
-      <!-- Selected day heartbeats (UTC) -->
-      <div v-if="selectedDay" class="card card-body mb-6">
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <div>
-            <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ $t('{time} (UTC)', { time: selectedDay }) }}</h3>
-            <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
-          </div>
-          <button type="button" class="btn btn-secondary" :aria-label="$t('Close day details')" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
-        </div>
-        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" :aria-label="$t('Day heartbeat summary')">
-          <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
-          <span class="badge badge-danger">{{ $t('Down') }}: {{ daySummary.down }}</span>
-          <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ daySummary.maintenance }}</span>
-          <span class="text-secondary">{{ $t('Uptime') }}: {{ daySummary.uptimePct ?? '—' }}%</span>
-          <span class="text-secondary">{{ $t('Longest outage') }}: {{ daySummary.longestDownStreak }}</span>
-        </div>
-        <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3">
-          <CommonAppNativeSelect v-model="dayFilter" :aria-label="$t('Filter day heartbeats')" class="select-field w-36">
-            <option value="all">{{ $t('All statuses') }}</option><option value="down">{{ $t('Down') }}</option>
-            <option value="up">{{ $t('Up') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option>
-          </CommonAppNativeSelect>
-          <input v-model="dayQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search day heartbeats')" :placeholder="$t('Search message or code')">
-          <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
-        </div>
-        <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
-        <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">
-          {{ dayError }}
-          <button v-if="selectedDay" type="button" class="link ml-2" @click="onDaySelected({date:selectedDay})">{{ $t('Retry') }}</button>
-        </p>
-        <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
-        <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">
-          {{ $t('No events match these filters') }}
-          <button type="button" class="link ml-2" @click="resetDayFilters()">{{ $t('Reset filters') }}</button>
-        </p>
-        <div v-else class="overflow-x-auto">
-          <table class="table" :aria-label="$t('Day heartbeats')">
-            <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
-            <tbody>
-              <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
-                <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
-                <td><span class="badge" :class="getStatusBadgeClass(beat.status)">{{ getStatusText(beat.status) }}</span></td>
-                <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
-                <td class="text-secondary">{{ beat.msg || '—' }}</td>
-                <td class="text-secondary"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       <!-- Push endpoint -->
       <div v-if="monitor?.type === 'push'" class="card card-body mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Push URL') }}</h3>
+            <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ $t('Push URL') }}</h3>
             <p class="text-sm text-gray-500 mt-1">{{ $t('Send GET or POST requests here to record a heartbeat. Treat this URL as a secret.') }}</p>
           </div>
           <button v-if="canEdit" class="btn btn-secondary" @click="copyPushUrl">{{ $t('Copy URL') }}</button>
@@ -526,248 +145,355 @@
         <p v-else-if="pushUrlError" role="alert" class="text-sm text-red-400 mt-3">{{ pushUrlError }}</p>
       </div>
 
-      <!-- Response Time Chart -->
-      <div class="card card-body mb-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }} ({{ chartPeriodLabel }})</h3>
-          <div class="rt-periods" role="group" :aria-label="$t('Chart period')">
-            <button v-for="p in chartPeriods" :key="p.value" type="button" class="rt-period" :aria-pressed="chartPeriod===p.value" :class="{ 'rt-period-active': chartPeriod===p.value }" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
+      <!-- 分數型監控：報告與發現排在趨勢之前——這類監控一天跑一次，主要內容是報告本身 -->
+      <section v-if="showAuditReportsPanel || showSecurityReportsPanel" class="detail-section" data-testid="detail-section-reports">
+        <h2 class="detail-section-title">{{ $t('detailSectionReports') }}</h2>
+        <MonitorDetailAuditReports
+          v-if="showAuditReportsPanel"
+          :monitor="monitor" :reports="auditReports" :loading="loadingAuditReports" :can-edit="canEdit" :checking-now="checkingNow" :last-check-at="lastHeartbeat?.time || null"
+          @refresh="loadAuditReports" @check-now="checkNow" @resume="resumeMonitor"
+        />
+        <MonitorDetailSecurityReports
+          v-if="showSecurityReportsPanel"
+          :monitor="monitor" :reports="securityReports" :loading="loadingSecurityReports" :can-edit="canEdit" :checking-now="checkingNow" :last-check-at="lastHeartbeat?.time || null"
+          :compact-empty="showAuditReportsPanel && !loadingAuditReports && !auditReports.length"
+          @refresh="loadSecurityReports" @check-now="checkNow" @resume="resumeMonitor"
+        />
+      </section>
+
+      <!-- 狀態與趨勢：最近 50 次檢查＋回應時間（分數型是分數）圖 -->
+      <section class="detail-section" data-testid="detail-section-trend">
+        <h2 class="detail-section-title">{{ $t('detailSectionTrend') }}</h2>
+        <div class="space-y-4">
+        <!-- 最近 50 次檢查：條狀圖撐滿卡片寬；目前狀態大字已移到上方摘要卡 -->
+        <div class="card card-body">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
+            <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ $t('Heartbeat History') }}</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $t('Check every {seconds} seconds', { seconds: monitor.interval }) }}</p>
+          </div>
+          <div class="flex items-center gap-0.5">
+            <button
+              v-for="(beat, i) in displayHeartbeats"
+              :key="beat ? `beat-${beat.id}` : `empty-${i}`"
+              type="button"
+              class="heartbeat-bar h-8 flex-1 min-w-[3px] max-w-[20px] rounded-full cursor-pointer"
+              :class="[getHeartbeatClass(beat), i === displayHeartbeats.length - 1 && beat?.status === 1 ? 'pulse' : '', beat && selectedBeatId === String(beat.id) ? 'ring-2 ring-blue-400' : '', !beat ? 'cursor-default' : '']"
+              :style="{ animationDelay: `${i * 20}ms` }"
+              :data-beat-id="beat ? String(beat.id) : undefined"
+              :disabled="!beat"
+              :aria-hidden="!beat ? 'true' : undefined"
+              :aria-pressed="beat ? selectedBeatId === String(beat.id) : undefined"
+              :tabindex="beat && focusBeatId === String(beat.id) ? 0 : -1"
+              @keydown="onBeatKeydown($event, i)"
+              @focus="beat && (focusBeatId = String(beat.id))"
+              :title="beat ? `${formatDateTime(beat.time)} - ${isScoreMonitor ? `${beat.ping || 0}/100` : `${beat.ping || 0}ms`}` : $t('No data')"
+              :aria-label="beat ? `${describeHeartbeat(beat, isScoreMonitor)?.statusLabel || $t('Beat')} ${beat.time}` : $t('No data')"
+              @click="inspectBeat(beat)"
+            ></button>
+          </div>
+          <div v-if="inspected" class="mt-3 rounded-lg border border-current/15 p-2 text-xs space-y-1" :aria-label="$t('Heartbeat inspector')">
+            <div class="flex flex-wrap items-center gap-2">
+              <span :class="inspected.tone" class="font-medium">{{ inspected.statusLabel }}</span>
+              <span class="text-secondary">{{ $t('{time} (UTC)', { time: inspected.timeUtc }) }}</span>
+              <span class="text-secondary">{{ inspected.ping }}</span>
+            </div>
+            <div class="text-secondary">{{ inspected.msg }} · {{ $t('Check code') }}: <CommonCheckCode :code="inspected.checkCode" /></div>
+            <div class="flex items-center gap-2">
+              <button v-if="heartbeatEventQuery(inspectedBeat)" class="btn btn-secondary text-xs" @click="showBeatInEvents">{{ $t('Show in important events') }}</button>
+              <button type="button" class="btn btn-secondary text-xs" @click="closeInspectorAndFocus">{{ $t('Close') }}</button>
+              <span v-if="inspected.hasAssertions" class="text-secondary">{{ $t('Assertions recorded') }}</span>
+            </div>
+          </div>
+          <p v-if="initialHistoryLoading" class="mt-3 text-xs text-secondary">{{ $t('Loading…') }}</p>
+          <div v-else-if="!initialHistoryError" class="mt-3 space-y-2 text-xs" :aria-label="$t('Heartbeat window summary')">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge badge-success">{{ $t('Up') }}: {{ heartbeatWindow.up }}</span>
+              <span class="badge badge-danger">{{ $t('Down') }}: {{ heartbeatWindow.down }}</span>
+              <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ heartbeatWindow.maintenance }}</span>
+              <span v-if="heartbeatWindow.empty" class="badge badge-secondary">{{ $t('Unknown') }}: {{ heartbeatWindow.empty }}</span>
+              <span v-if="cadence.delayed" class="badge badge-danger">{{ $t('Delayed checks') }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-secondary">
+              <span>{{ $t('Uptime') }}: {{ heartbeatWindow.uptimePct === null ? '—' : `${heartbeatWindow.uptimePct}%` }}</span>
+              <span>{{ $t('Coverage') }}: {{ heartbeatCoverage.pct === null ? '—' : `${heartbeatCoverage.pct}% (${heartbeatCoverage.observed}/${heartbeatCoverage.total})` }}</span>
+              <span>{{ $t('Current up streak') }}: {{ heartbeatWindow.currentUpStreak }}</span>
+              <span>{{ $t('Longest outage') }}: {{ heartbeatWindow.longestDownStreak }}</span>
+              <span :title="monitor?.interval ? `${$t('Configured interval')}: ${monitor.interval}s` : ''">{{ $t('Observed interval') }}: {{ cadence.intervalSec }}s</span>
+              <span>{{ $t('Last check age') }}: {{ cadence.ageText }}</span>
+              <span v-if="heartbeatWindow.windowStart">{{ $t('{start} → {end} (UTC)', { start: heartbeatWindow.windowStart, end: heartbeatWindow.windowEnd }) }}</span>
+            </div>
           </div>
         </div>
-        <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
-        <p v-else-if="chartError" role="alert" class="text-sm text-red-400">
-          {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
-        </p>
-        <MonitorResponseTimeChart v-else-if="chartPoints" :points="pingSeries" :period="chartPeriod" :score="isScoreMonitor" :p95="latencyStats.p95" />
-        <div v-else class="h-48 flex items-center justify-center text-sm text-secondary">
-          {{ $t('No response data in this period.') }}
-        </div>
-        <div v-if="chartPoints" class="rt-stats flex flex-wrap gap-2 mt-3 text-xs" :aria-label="$t('Response time distribution')">
-          <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          <span class="text-secondary">{{ $t('Max') }}: {{ latencyStats.max ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
-          <span class="text-secondary">{{ $t('Slow') }}: {{ latencyStats.slow }}</span>
-          <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
-          <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
-        </div>
-        <p v-if="latencyBaseline && !isScoreMonitor" class="mt-3 text-sm" data-testid="latency-baseline" :data-status="latencyBaseline.status"
-          :title="$t('Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).')">
-          <span class="font-medium">{{ $t('Latency vs usual') }}:</span>
-          <span v-if="latencyBaseline.status === 'insufficient'" class="text-secondary">{{ $t('Not enough data yet') }}</span>
-          <span v-else-if="latencyBaseline.status === 'elevated'" class="text-amber-500">{{ $t('Higher than usual ({ratio}× · {recent} ms vs {usual} ms)', { ratio: latencyBaseline.ratio, recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
-          <span v-else class="text-emerald-500">{{ $t('Normal ({recent} ms vs {usual} ms)', { recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
-          <span class="ml-2 text-xs text-secondary" data-testid="latency-anomaly-state">· {{ monitor?.latencyAnomalyAlert ? $t('Alerts on') : $t('Alerts off') }}</span>
-        </p>
-        <div v-if="requestPhases && requestPhases.recent.samples > 0 && !isScoreMonitor" class="mt-3" data-testid="request-phases" :data-changed="requestPhases.changed?.phase || ''">
-          <p class="text-sm font-medium" :title="$t('Median of each phase over the last 24 hours, compared with the previous 6 days (healthy checks only).')">{{ $t('Request timing (24h median)') }}</p>
-          <div class="mt-1 flex h-3 w-full overflow-hidden rounded bg-gray-100 dark:bg-gray-800" role="img" :aria-label="phaseRows.map(row => `${row.label} ${row.recent ?? '—'} ms`).join(', ')">
-            <div v-for="row in phaseRows" v-show="row.pct > 0" :key="row.phase" :class="row.color" :style="{ width: `${row.pct}%` }" :title="`${row.label} ${row.recent} ms`" />
+
+        <!-- Response Time Chart -->
+        <div class="card card-body">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ isScoreMonitor ? $t('Audit score') : $t('Response Time') }} ({{ chartPeriodLabel }})</h3>
+            <div class="rt-periods" role="group" :aria-label="$t('Chart period')">
+              <button v-for="p in chartPeriods" :key="p.value" type="button" class="rt-period" :aria-pressed="chartPeriod===p.value" :class="{ 'rt-period-active': chartPeriod===p.value }" @click="selectChartPeriod(p.value)">{{ p.label }}</button>
+            </div>
           </div>
-          <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <li v-for="row in phaseRows" :key="row.phase" :data-phase="row.phase" :class="requestPhases.changed?.phase === row.phase ? 'font-medium text-amber-500' : 'text-secondary'">
-              <span class="mr-1 inline-block h-2 w-2 rounded-sm" :class="row.color" aria-hidden="true" />{{ row.label }} {{ row.recent ?? '—' }}<template v-if="row.recent !== null"> ms</template>
-              <span v-if="row.usual !== null" class="opacity-75"> ({{ $t('usual {ms} ms', { ms: row.usual }) }})</span>
-            </li>
-          </ul>
-          <p v-if="requestPhases.changed" class="mt-1 text-xs text-amber-500" data-testid="request-phase-hint">
-            {{ $t('{phase} is {ratio}× slower than usual (+{delta} ms).', { phase: phaseLabel(requestPhases.changed.phase), ratio: requestPhases.changed.ratio, delta: requestPhases.changed.deltaMs }) }}
-            {{ $t(PHASE_HINTS[requestPhases.changed.phase]) }}
+          <p v-if="chartLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+          <p v-else-if="chartError" role="alert" class="text-sm text-red-400">
+            {{ chartError }} <button type="button" class="link ml-2" @click="loadPingSeries()">{{ $t('Retry') }}</button>
           </p>
-        </div>
-        <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
-          <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
-          <div class="overflow-x-auto mt-2">
-            <table class="table" :aria-label="$t('Response data table')">
-              <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="(point, i) in pagedPingSeries" :key="i">
-                  <td class="text-secondary">{{ point.time }}</td>
-                  <td>
-                    <span :class="point.down === 0 ? 'text-green-500' : point.down >= point.count ? 'text-red-400' : 'text-amber-500'">
-                      {{ point.down === 0 ? $t('Up') : point.down >= point.count ? $t('Down') : $t('Some downtime') }}
-                    </span>
-                  </td>
-                  <td>{{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</td>
-                  <td class="text-secondary">{{ point.count }}</td>
-                  <td class="text-secondary">{{ point.down }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <MonitorResponseTimeChart v-else-if="chartPoints" :points="pingSeries" :period="chartPeriod" :score="isScoreMonitor" :p95="latencyStats.p95" />
+          <div v-else class="h-24 flex items-center justify-center text-sm text-secondary">
+            {{ $t('No response data in this period.') }}
           </div>
-          <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" :aria-label="$t('Response data pagination')">
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" :aria-label="$t('Previous page')" @click="setResponsePage(responsePage - 1)">{{ $t('Previous page') }}</button>
-            <span class="text-secondary">{{ $t('responsePageIndicator', { current: responsePage, total: responsePageCount }) }} · {{ pingSeries.length }} {{ $t('Checks') }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" :aria-label="$t('Next page')" @click="setResponsePage(responsePage + 1)">{{ $t('Next page') }}</button>
+          <div v-if="chartPoints" class="rt-stats flex flex-wrap gap-2 mt-3 text-xs" :aria-label="$t('Response time distribution')">
+            <span class="text-secondary">{{ $t('p50') }}: {{ latencyStats.p50 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="text-yellow-500">{{ $t('p95') }}: {{ latencyStats.p95 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="text-orange-500">{{ $t('p99') }}: {{ latencyStats.p99 ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="text-secondary">{{ $t('Max') }}: {{ latencyStats.max ?? '—' }}{{ isScoreMonitor ? '/100' : 'ms' }}</span>
+            <span class="text-secondary">{{ $t('Slow') }}: {{ latencyStats.slow }}</span>
+            <span class="text-red-400">{{ $t('Down') }}: {{ latencyStats.downBuckets }}</span>
+            <span class="text-secondary">{{ $t('Checks') }}: {{ latencyStats.totalChecks }}</span>
           </div>
-        </details>
-      </div>
-
-      <!-- TLS Certificate Info (for HTTPS monitors) -->
-      <div v-if="showTlsInfo" class="card card-body mb-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('TLS/SSL Certificate') }}</h3>
-          <button @click="refreshCertInfo" class="btn btn-secondary btn-sm" :disabled="loadingCert">
-            <UIcon name="i-heroicons-arrow-path" class="w-4 h-4" :class="{ 'animate-spin': loadingCert }" />
-          </button>
-        </div>
-        
-        <div v-if="loadingCert" class="flex items-center justify-center py-8">
-          <div class="spinner w-6 h-6"></div>
-        </div>
-        
-        <div v-else-if="certInfo && certInfo.hasCertificate" class="space-y-4">
-          <!-- Certificate Status -->
-          <div class="flex items-center gap-3">
-            <div class="p-3 rounded-lg" :class="certStatusClass">
-              <UIcon :name="certStatusIcon" class="w-8 h-8" />
+          <p v-if="latencyBaseline && !isScoreMonitor" class="mt-3 text-sm" data-testid="latency-baseline" :data-status="latencyBaseline.status"
+            :title="$t('Last hour median compared with the same UTC hours over the past 7 days (healthy checks only).')">
+            <span class="font-medium">{{ $t('Latency vs usual') }}:</span>
+            <span v-if="latencyBaseline.status === 'insufficient'" class="text-secondary">{{ $t('Not enough data yet') }}</span>
+            <span v-else-if="latencyBaseline.status === 'elevated'" class="text-amber-500">{{ $t('Higher than usual ({ratio}× · {recent} ms vs {usual} ms)', { ratio: latencyBaseline.ratio, recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
+            <span v-else class="text-emerald-500">{{ $t('Normal ({recent} ms vs {usual} ms)', { recent: Math.round(latencyBaseline.recent.median), usual: Math.round(latencyBaseline.baseline.median) }) }}</span>
+            <span class="ml-2 text-xs text-secondary" data-testid="latency-anomaly-state">· {{ monitor?.latencyAnomalyAlert ? $t('Alerts on') : $t('Alerts off') }}</span>
+          </p>
+          <div v-if="requestPhases && requestPhases.recent.samples > 0 && !isScoreMonitor" class="mt-3" data-testid="request-phases" :data-changed="requestPhases.changed?.phase || ''">
+            <p class="text-sm font-medium" :title="$t('Median of each phase over the last 24 hours, compared with the previous 6 days (healthy checks only).')">{{ $t('Request timing (24h median)') }}</p>
+            <div class="mt-1 flex h-3 w-full overflow-hidden rounded bg-gray-100 dark:bg-gray-800" role="img" :aria-label="phaseRows.map(row => `${row.label} ${row.recent ?? '—'} ms`).join(', ')">
+              <div v-for="row in phaseRows" v-show="row.pct > 0" :key="row.phase" :class="row.color" :style="{ width: `${row.pct}%` }" :title="`${row.label} ${row.recent} ms`" />
             </div>
-            <div>
-              <div class="font-medium text-gray-900 dark:text-gray-100">
-                {{ certInfo.certificate.valid ? $t('Valid Certificate') : $t('Invalid Certificate') }}
+            <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <li v-for="row in phaseRows" :key="row.phase" :data-phase="row.phase" :class="requestPhases.changed?.phase === row.phase ? 'font-medium text-amber-500' : 'text-secondary'">
+                <span class="mr-1 inline-block h-2 w-2 rounded-sm" :class="row.color" aria-hidden="true" />{{ row.label }} {{ row.recent ?? '—' }}<template v-if="row.recent !== null"> ms</template>
+                <span v-if="row.usual !== null" class="opacity-75"> ({{ $t('usual {ms} ms', { ms: row.usual }) }})</span>
+              </li>
+            </ul>
+            <p v-if="requestPhases.changed" class="mt-1 text-xs text-amber-500" data-testid="request-phase-hint">
+              {{ $t('{phase} is {ratio}× slower than usual (+{delta} ms).', { phase: phaseLabel(requestPhases.changed.phase), ratio: requestPhases.changed.ratio, delta: requestPhases.changed.deltaMs }) }}
+              {{ $t(PHASE_HINTS[requestPhases.changed.phase]) }}
+            </p>
+          </div>
+          <details v-if="chartPoints" class="mt-3" :aria-label="$t('Response details')">
+            <summary class="cursor-pointer text-xs text-secondary">{{ $t('Response details') }}</summary>
+            <div class="overflow-x-auto mt-2">
+              <table class="table" :aria-label="$t('Response data table')">
+                <thead><tr><th>{{ $t('Time (UTC)') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Response') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Down') }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="(point, i) in pagedPingSeries" :key="i">
+                    <td class="text-secondary">{{ point.time }}</td>
+                    <td>
+                      <span :class="point.down === 0 ? 'text-green-500' : point.down >= point.count ? 'text-red-400' : 'text-amber-500'">
+                        {{ point.down === 0 ? $t('Up') : point.down >= point.count ? $t('Down') : $t('Some downtime') }}
+                      </span>
+                    </td>
+                    <td>{{ point.ping }}{{ isScoreMonitor ? '/100' : 'ms' }}</td>
+                    <td class="text-secondary">{{ point.count }}</td>
+                    <td class="text-secondary">{{ point.down }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="responsePageCount > 1" class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs" :aria-label="$t('Response data pagination')">
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage <= 1" :aria-label="$t('Previous page')" @click="setResponsePage(responsePage - 1)">{{ $t('Previous page') }}</button>
+              <span class="text-secondary">{{ $t('responsePageIndicator', { current: responsePage, total: responsePageCount }) }} · {{ pingSeries.length }} {{ $t('Checks') }}</span>
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="responsePage >= responsePageCount" :aria-label="$t('Next page')" @click="setResponsePage(responsePage + 1)">{{ $t('Next page') }}</button>
+            </div>
+          </details>
+        </div>
+        </div>
+      </section>
+
+      <!-- 可用性歷史：熱圖＋點選某天的心跳明細 -->
+      <section class="detail-section" data-testid="detail-section-availability">
+        <h2 class="detail-section-title">{{ $t('detailSectionAvailability') }}</h2>
+        <div class="space-y-4">
+          <div class="card card-body overflow-x-auto">
+            <p v-if="uptimeLoading" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
+            <p v-else-if="uptimeError" role="alert" class="text-sm text-red-400">
+              {{ uptimeError }} <button type="button" class="link ml-2" @click="loadUptime()">{{ $t('Retry') }}</button>
+            </p>
+            <MonitorUptimeHistory v-else :data="historyData" :default-range="90" :selected-date="selectedDay" @day-selected="onDaySelected" />
+          </div>
+          <!-- Selected day heartbeats (UTC) -->
+          <div v-if="selectedDay" class="card card-body">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 class="font-semibold">{{ $t('View heartbeats') }} · {{ $t('{time} (UTC)', { time: selectedDay }) }}</h3>
+                <p v-if="dayBeats.length" class="text-xs text-secondary mt-1">{{ $t('Showing latest 200 only') }}</p>
               </div>
-              <div class="text-sm" :class="certDaysClass">
-                {{ certDaysMessage }}
+              <button type="button" class="btn btn-secondary" :aria-label="$t('Close day details')" @click="closeDayAndFocus">{{ $t('Close day details') }}</button>
+            </div>
+            <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3 text-xs" :aria-label="$t('Day heartbeat summary')">
+              <span class="badge badge-success">{{ $t('Up') }}: {{ daySummary.up }}</span>
+              <span class="badge badge-danger">{{ $t('Down') }}: {{ daySummary.down }}</span>
+              <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ daySummary.maintenance }}</span>
+              <span class="text-secondary">{{ $t('Uptime') }}: {{ daySummary.uptimePct ?? '—' }}%</span>
+              <span class="text-secondary">{{ $t('Longest outage') }}: {{ daySummary.longestDownStreak }}</span>
+            </div>
+            <div v-if="dayBeats.length" class="flex flex-wrap items-center gap-2 mb-3">
+              <CommonAppNativeSelect v-model="dayFilter" :aria-label="$t('Filter day heartbeats')" class="select-field w-36">
+                <option value="all">{{ $t('All statuses') }}</option><option value="down">{{ $t('Down') }}</option>
+                <option value="up">{{ $t('Up') }}</option><option value="maintenance">{{ $t('Maintenance') }}</option>
+              </CommonAppNativeSelect>
+              <input v-model="dayQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search day heartbeats')" :placeholder="$t('Search message or code')">
+              <span class="text-xs text-secondary">{{ visibleDayBeats.length }} / {{ dayBeats.length }}</span>
+            </div>
+            <p v-if="dayLoading" class="text-secondary text-sm">{{ $t('Loading…') }}</p>
+            <p v-else-if="dayError" role="alert" class="text-red-400 text-sm">
+              {{ dayError }}
+              <button v-if="selectedDay" type="button" class="link ml-2" @click="onDaySelected({date:selectedDay})">{{ $t('Retry') }}</button>
+            </p>
+            <p v-else-if="!dayBeats.length" class="text-secondary text-sm">{{ $t('No heartbeats that day') }}</p>
+            <p v-else-if="!visibleDayBeats.length" class="text-secondary text-sm">
+              {{ $t('No events match these filters') }}
+              <button type="button" class="link ml-2" @click="resetDayFilters()">{{ $t('Reset filters') }}</button>
+            </p>
+            <div v-else class="overflow-x-auto">
+              <table class="table" :aria-label="$t('Day heartbeats')">
+                <thead><tr><th>UTC</th><th>{{ $t('Status') }}</th><th>{{ $t('Ping') }}</th><th>{{ $t('Message') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="beat in visibleDayBeats" :key="String(beat.id)">
+                    <td class="text-secondary">{{ String(beat.time).slice(11, 19) }}</td>
+                    <td><span class="badge" :class="getStatusBadgeClass(beat.status)">{{ getStatusText(beat.status) }}</span></td>
+                    <td class="text-secondary">{{ beat.ping ?? '—' }}</td>
+                    <td class="text-secondary">{{ beat.msg || '—' }}</td>
+                    <td class="text-secondary"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 最近事件：停機事件＋重要事件表 -->
+      <section class="detail-section" data-testid="detail-section-events">
+        <h2 class="detail-section-title">{{ $t('detailSectionEvents') }}</h2>
+        <div class="flex flex-col gap-4">
+          <!-- Outage episodes -->
+          <div class="card card-body" :aria-label="$t('Outage episodes')">
+            <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{{ $t('Outage episodes') }}</h3>
+            <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="badge badge-danger">{{ $t('Episodes') }}: {{ outageSummary.count }}</span>
+              <span class="text-secondary">{{ $t('Longest') }}: {{ formatDuration(outageSummary.longestMs) }}</span>
+              <span class="text-secondary">MTTR: {{ formatDuration(outageSummary.mttrMs) }}</span>
+              <span v-if="outageSummary.recent.some(episode => episode.ongoing)" class="badge badge-warning">{{ $t('Ongoing') }}</span>
+            </div>
+            <p v-if="initialHistoryLoading" class="text-xs text-secondary mt-2">{{ $t('Loading…') }}</p>
+            <div v-else-if="outageSummary.recent.length" class="overflow-x-auto mt-3">
+              <table class="table">
+                <thead><tr><th>{{ $t('Start (UTC)') }}</th><th>{{ $t('Duration') }}</th><th>{{ $t('Checks') }}</th><th>{{ $t('Check code') }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="(episode, i) in outageSummary.recent" :key="i">
+                    <td class="text-secondary">{{ episode.start || '—' }}</td>
+                    <td>{{ formatDuration(episode.durationMs) }}<span v-if="episode.ongoing" class="badge badge-warning ml-2">{{ $t('Ongoing') }}</span></td>
+                    <td class="text-red-400">{{ episode.checks }}</td>
+                    <td class="text-secondary"><CommonCheckCode :code="episode.checkCode" :show-description="false" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-else-if="!initialHistoryError" class="text-xs text-secondary mt-2">{{ $t('No outage episodes') }}</p>
+          </div>
+          <p v-if="initialHistoryError" role="alert" class="text-sm text-red-400">
+            {{ initialHistoryError }} <button type="button" class="link ml-2" @click="loadInitialHeartbeats()">{{ $t('Retry') }}</button>
+          </p>
+          <button v-if="historyCursor" class="btn btn-secondary self-start" :disabled="loadingHistory" @click="loadMoreHistory">{{ $t('Load older heartbeats') }}</button>
+          <p v-if="historyError" role="alert" class="text-sm text-red-400">
+            {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
+          </p>
+          <!-- Important Events Table -->
+          <div class="card">
+            <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
+              <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Event summary')">
+                <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
+                <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
+                <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
+              </div>
+              <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2">
+                <CommonAppNativeSelect v-model="eventFilter" :aria-label="$t('Filter events by status')" class="select-field w-40">
+                  <option value="all">{{ $t('All statuses') }}</option>
+                  <option value="down">{{ $t('Down') }}</option>
+                  <option value="maintenance">{{ $t('Maintenance') }}</option>
+                  <option value="up">{{ $t('Up') }}</option>
+                </CommonAppNativeSelect>
+                <input v-model="eventQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search events')" :placeholder="$t('Search message or code')">
+                <span class="text-sm text-gray-400">{{ filteredHeartbeats.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
               </div>
             </div>
-          </div>
-
-          <!-- Certificate Details -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-700">
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Subject') }}</div>
-              <div class="text-sm text-gray-700 dark:text-gray-300 font-mono break-all">{{ certInfo.certificate.subject }}</div>
+            <div class="overflow-x-auto">
+              <table class="table" :aria-label="$t('Important events table')">
+                <thead>
+                  <tr>
+                    <th>{{ $t('Status') }}</th>
+                    <th>{{ $t('DateTime') }}</th>
+                    <th>{{ $t('Response') }}</th>
+                    <th>{{ $t('Message') }}</th>
+                    <th>{{ $t('Check code') }}</th>
+                    <th>{{ $t('Trace') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(beat, index) in paginatedHeartbeats" :key="index" class="hover:bg-gray-100 dark:hover:bg-gray-700/50">
+                    <td>
+                      <span :class="getStatusBadgeClass(beat.status)" class="badge">
+                        {{ getStatusText(beat.status) }}
+                      </span>
+                    </td>
+                    <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
+                    <td class="text-gray-600 dark:text-gray-400" :title="timingTitle(beat.timing)" :data-testid="beat.timing ? 'event-timing' : undefined">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
+                    <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
+                    <td class="text-gray-600 dark:text-gray-400"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
+                    <td class="text-gray-600 dark:text-gray-400" data-testid="event-trace">
+                      <a v-if="beat.traceUrl" :href="String(beat.traceUrl)" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-green-400 hover:underline" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</a>
+                      <code v-else-if="beat.traceId" class="font-mono text-xs" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</code>
+                      <span v-else>-</span>
+                    </td>
+                  </tr>
+                  <tr v-if="initialHistoryLoading"><td colspan="6" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
+                  <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
+                    <td colspan="6" class="text-center text-gray-500 py-8">
+                      <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
+                      <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
+                      <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Issuer') }}</div>
-              <div class="text-sm text-gray-700 dark:text-gray-300 font-mono break-all">{{ certInfo.certificate.issuer }}</div>
-            </div>
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Valid From') }}</div>
-              <div class="text-sm text-gray-700 dark:text-gray-300">{{ formatDate(certInfo.certificate.validFrom) }}</div>
-            </div>
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Valid To') }}</div>
-              <div class="text-sm text-gray-700 dark:text-gray-300">{{ formatDate(certInfo.certificate.validTo) }}</div>
-            </div>
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Days Remaining') }}</div>
-              <div class="text-sm font-bold" :class="certDaysClass">{{ $t('{count} days', { count: certInfo.certificate.daysRemaining }) }}</div>
-            </div>
-            <div>
-              <div class="text-xs text-gray-500 uppercase mb-1">{{ $t('Fingerprint') }}</div>
-              <div class="text-sm text-gray-700 dark:text-gray-300 font-mono truncate">{{ certInfo.certificate.fingerprint }}</div>
-            </div>
-          </div>
-
-          <!-- Subject Alt Names -->
-          <div v-if="certInfo.certificate.subjectAltName?.length" class="pt-4 border-t border-gray-700">
-            <div class="text-xs text-gray-500 uppercase mb-2">{{ $t('Subject Alternative Names') }}</div>
-            <div class="flex flex-wrap gap-2">
-              <span 
-                v-for="(san, idx) in certInfo.certificate.subjectAltName" 
-                :key="idx"
-                class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs text-gray-700 dark:text-gray-300 font-mono"
+            
+            <!-- Pagination -->
+            <div v-if="totalPages > 1" class="flex items-center justify-center gap-4 p-4 border-t border-gray-700">
+              <button 
+                @click="currentPage--" 
+                :disabled="currentPage <= 1"
+                class="btn btn-secondary btn-sm"
               >
-                {{ san }}
-              </span>
+                {{ $t('Previous') }}
+              </button>
+              <span class="text-sm text-gray-400">{{ $t('Page {current} of {total}', { current: currentPage, total: totalPages }) }}</span>
+              <button 
+                @click="currentPage++" 
+                :disabled="currentPage >= totalPages"
+                class="btn btn-secondary btn-sm"
+              >
+                {{ $t('Next') }}
+              </button>
             </div>
           </div>
         </div>
-        
-        <div v-else class="text-center py-8 text-gray-500">
-          <UIcon name="i-heroicons-shield-exclamation" class="w-8 h-8 mx-auto mb-2" />
-          <p>{{ certInfo?.message ? $t(certInfo.message) : $t('Unable to retrieve certificate information') }}</p>
-        </div>
-      </div>
+      </section>
 
-      <p v-if="initialHistoryError" role="alert" class="text-sm text-red-400 mb-4">
-        {{ initialHistoryError }} <button type="button" class="link ml-2" @click="loadInitialHeartbeats()">{{ $t('Retry') }}</button>
-      </p>
-      <button v-if="historyCursor" class="btn btn-secondary mb-4" :disabled="loadingHistory" @click="loadMoreHistory">{{ $t('Load older heartbeats') }}</button>
-      <p v-if="historyError" role="alert" class="text-sm text-red-400 mb-4">
-        {{ historyError }} <button type="button" class="link ml-2" @click="loadMoreHistory()">{{ $t('Retry') }}</button>
-      </p>
-      <!-- Important Events Table -->
-      <div class="card mb-6">
-        <div class="p-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-3">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Important Events') }}</h3>
-          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2 text-xs" :aria-label="$t('Event summary')">
-            <span class="badge badge-danger">{{ $t('Down') }}: {{ eventSummary.downCount }}</span>
-            <span class="badge badge-warning">{{ $t('Maintenance') }}: {{ eventSummary.maintenanceCount }}</span>
-            <span v-if="eventSummary.lastDownAt" class="text-secondary">{{ $t('Last down (UTC)') }}: {{ eventSummary.lastDownAt }}</span>
-          </div>
-          <div v-if="!initialHistoryLoading && !initialHistoryError" class="flex flex-wrap items-center gap-2">
-            <CommonAppNativeSelect v-model="eventFilter" :aria-label="$t('Filter events by status')" class="select-field w-40">
-              <option value="all">{{ $t('All statuses') }}</option>
-              <option value="down">{{ $t('Down') }}</option>
-              <option value="maintenance">{{ $t('Maintenance') }}</option>
-              <option value="up">{{ $t('Up') }}</option>
-            </CommonAppNativeSelect>
-            <input v-model="eventQuery" type="search" class="input-field max-w-xs" :aria-label="$t('Search events')" :placeholder="$t('Search message or code')">
-            <span class="text-sm text-gray-400">{{ filteredHeartbeats.length }} / {{ importantHeartbeats.length }} {{ $t('events') }}</span>
-          </div>
+      <!-- 設定摘要＋TLS 憑證 -->
+      <section class="detail-section" data-testid="detail-section-settings">
+        <h2 class="detail-section-title">{{ $t('detailSectionSettings') }}</h2>
+        <div class="grid gap-4" :class="showTlsInfo ? 'lg:grid-cols-2' : ''">
+          <MonitorDetailSettings :monitor="monitor" :can-edit="canEdit" />
+          <MonitorDetailCertificate v-if="showTlsInfo" :info="certInfo" :loading="loadingCert" @refresh="refreshCertInfo" />
         </div>
-        <div class="overflow-x-auto">
-          <table class="table" :aria-label="$t('Important events table')">
-            <thead>
-              <tr>
-                <th>{{ $t('Status') }}</th>
-                <th>{{ $t('DateTime') }}</th>
-                <th>{{ $t('Response') }}</th>
-                <th>{{ $t('Message') }}</th>
-                <th>{{ $t('Check code') }}</th>
-                <th>{{ $t('Trace') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(beat, index) in paginatedHeartbeats" :key="index" class="hover:bg-gray-100 dark:hover:bg-gray-700/50">
-                <td>
-                  <span :class="getStatusBadgeClass(beat.status)" class="badge">
-                    {{ getStatusText(beat.status) }}
-                  </span>
-                </td>
-                <td class="text-gray-600 dark:text-gray-400">{{ formatDateTime(beat.time) }}</td>
-                <td class="text-gray-600 dark:text-gray-400" :title="timingTitle(beat.timing)" :data-testid="beat.timing ? 'event-timing' : undefined">{{ beat.ping ? `${beat.ping}ms` : '-' }}</td>
-                <td class="text-gray-600 dark:text-gray-400 max-w-xs truncate">{{ beat.msg || '-' }}</td>
-                <td class="text-gray-600 dark:text-gray-400"><CommonCheckCode :code="beat.checkCode" :show-description="false" /></td>
-                <td class="text-gray-600 dark:text-gray-400" data-testid="event-trace">
-                  <a v-if="beat.traceUrl" :href="String(beat.traceUrl)" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-green-400 hover:underline" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</a>
-                  <code v-else-if="beat.traceId" class="font-mono text-xs" :title="String(beat.traceId)">{{ String(beat.traceId).slice(0, 8) }}…</code>
-                  <span v-else>-</span>
-                </td>
-              </tr>
-              <tr v-if="initialHistoryLoading"><td colspan="6" class="text-center text-gray-500 py-8">{{ $t('Loading…') }}</td></tr>
-              <tr v-else-if="!filteredHeartbeats.length && !initialHistoryError">
-                <td colspan="6" class="text-center text-gray-500 py-8">
-                  <UIcon name="i-heroicons-check-circle" class="w-8 h-8 mx-auto mb-2 text-emerald-500" />
-                  <p>{{ eventFilter !== 'all' || eventQuery.trim() ? $t('No events match these filters') : $t('No important events') }}</p>
-                  <button v-if="eventFilter !== 'all' || eventQuery.trim()" type="button" class="link mt-2" @click="resetEventFilters()">{{ $t('Reset filters') }}</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        
-        <!-- Pagination -->
-        <div v-if="totalPages > 1" class="flex items-center justify-center gap-4 p-4 border-t border-gray-700">
-          <button 
-            @click="currentPage--" 
-            :disabled="currentPage <= 1"
-            class="btn btn-secondary btn-sm"
-          >
-            {{ $t('Previous') }}
-          </button>
-          <span class="text-sm text-gray-400">{{ $t('Page {current} of {total}', { current: currentPage, total: totalPages }) }}</span>
-          <button 
-            @click="currentPage++" 
-            :disabled="currentPage >= totalPages"
-            class="btn btn-secondary btn-sm"
-          >
-            {{ $t('Next') }}
-          </button>
-        </div>
-      </div>
+      </section>
     </div>
     </Transition>
 
@@ -850,10 +576,8 @@
 </template>
 
 <script setup lang="ts">
-import { localizeAuditSummary } from '~/utils/audit-summary'
-import { riskLabelKey, severityBadgeClass } from '~/utils/security-overview-ui'
-import { getMonitorTypeMeta } from '~/utils/monitor-type-meta'
-import { diffAuditChecks, diffFindings, diffInsights, diffIsEmpty } from '~/utils/report-diff'
+import { riskLabelKey, gradeBadgeClass } from '~/utils/security-overview-ui'
+import { certDaysTone } from '~/utils/monitor-detail'
 import { filterHeartbeatEvents, summarizeHeartbeatEvents, type HeartbeatEventFilter } from '~/utils/heartbeat-events'
 import { summarizeHeartbeatWindow } from '~/utils/heartbeat-window-summary'
 import { summarizeLatency } from '~/utils/latency-percentiles'
@@ -876,7 +600,6 @@ const backTarget = computed(() => {
 const router = useRouter()
 const toast = useToast()
 const { t } = (useI18n as any)()
-const { findingTitle, findingDetail } = useFindingText()
 // 心跳的請求時間分段 → 滑鼠提示（例：DNS 3 ms · Connect 12 ms · TLS 25 ms · TTFB 80 ms · Download 4 ms）
 function timingTitle(timing: any): string | undefined {
   if (!timing) return undefined
@@ -1020,48 +743,10 @@ const wsaParts = computed(() => {
   })
   return [part('audit', 'Website audit', auditReports.value), part('security', 'Security scan', securityReports.value)]
 })
-/** 「立即健檢／立即掃描」的試跑設定：合併類型只跑其中一半 */
-function partTrialBody(kind: 'audit' | 'security') {
-  let config: any = {}
-  try { config = JSON.parse(monitor.value?.body || '{}') || {} } catch { config = {} }
-  const url = config.url || monitor.value?.url
-  if (monitor.value?.type !== 'website-security-audit') return { ...monitor.value, url, type: kind === 'audit' ? 'site-audit' : 'security-scan' }
-  const other = kind === 'audit' ? 'security' : 'audit'
-  const body = { ...(url ? { url } : {}), [kind]: { ...(config[kind] || {}), enabled: true }, [other]: { enabled: false } }
-  return { ...monitor.value, url, type: 'website-security-audit', body: JSON.stringify(body) }
-}
 const securityReports = ref<any[]>([])
-// I5：最新一份排程報告略過路徑探測的原因（擁有權未驗證／驗證已到期）
-const securityOwnershipNotice = computed(() => {
-  const warnings: unknown[] = Array.isArray(securityReports.value[0]?.report?.warnings) ? securityReports.value[0].report.warnings : []
-  const has = (code: string) => warnings.some(warning => typeof warning === 'string' && warning.startsWith(code))
-  if (has('OWNERSHIP_EXPIRED')) return t('Ownership verification expired: path probes are skipped until you get a new verification code on the security scan page.')
-  if (has('OWNERSHIP_UNVERIFIED')) return t('Ownership not verified: path probes were skipped and this run used a passive scan.')
-  return ''
-})
 const loadingSecurityReports = ref(false)
-const runningSecurityScan = ref(false)
-const securityTrial = ref('')
 const auditReports = ref<any[]>([])
 const loadingAuditReports = ref(false)
-const runningAudit = ref(false)
-const auditTrial = ref('')
-async function runAuditNow() {
-  if (!monitor.value || runningAudit.value) return
-  runningAudit.value = true
-  auditTrial.value = ''
-  try {
-    const res = await $fetch<any>('/api/v1/monitors/test', {
-      method: 'POST',
-      body: partTrialBody('audit'),
-    })
-    auditTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} (${t('score')} ${res.data?.ping ?? '—'})`
-  } catch (error: any) {
-    auditTrial.value = error?.data?.message || error?.message || t('Audit failed.')
-  } finally {
-    runningAudit.value = false
-  }
-}
 async function loadAuditReports() {
   if (!showAuditReports.value) return
   loadingAuditReports.value = true
@@ -1074,50 +759,7 @@ async function loadAuditReports() {
     loadingAuditReports.value = false
   }
 }
-function auditChanges(index: number) {
-  return diffAuditChecks(auditReports.value[index]?.report, auditReports.value[index + 1]?.report)
-}
-function insightChanges(index: number) {
-  return diffInsights(auditReports.value[index]?.report, auditReports.value[index + 1]?.report)
-}
-const insightCategoryLabel = (category: string) => ({ performance: 'Performance', seo: 'SEO', security: 'Security', bestPractices: 'Best practices' } as Record<string, string>)[category] || category
-function securityChanges(index: number) {
-  return diffFindings(securityReports.value[index]?.report, securityReports.value[index + 1]?.report)
-}
-function auditDelta(index: number): number | null {
-  const current = auditReports.value[index], previous = auditReports.value[index + 1]
-  if (!current || !previous || typeof current.score !== 'number' || typeof previous.score !== 'number') return null
-  return current.score - previous.score
-}
-function gradeClass(grade: string | null): string {
-  return grade === 'A' ? 'badge-success' : grade === 'B' ? 'badge-info' : grade === 'C' ? 'badge-warning' : 'badge-danger'
-}
-function downloadAuditReport(item: any) {
-  const blob = new Blob([JSON.stringify(item.report ?? item, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `audit-${monitorId.value}-${item.id}.json`
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
-async function runSecurityNow() {
-  if (!monitor.value || runningSecurityScan.value) return
-  runningSecurityScan.value = true
-  securityTrial.value = ''
-  try {
-    const res = await $fetch<any>('/api/v1/monitors/test', {
-      method: 'POST',
-      body: partTrialBody('security'),
-    })
-    securityTrial.value = `${res.data?.msg || 'done'} · ${res.data?.code || ''} · ${res.data?.detail || ''}`
-    void loadSecurityReports()
-  } catch (error: any) {
-    securityTrial.value = error?.data?.message || error?.message || t('Scan failed.')
-  } finally {
-    runningSecurityScan.value = false
-  }
-}
+const gradeClass = (grade: string | null): string => gradeBadgeClass(grade)
 async function loadSecurityReports() {
   if (!showSecurityReports.value) return
   loadingSecurityReports.value = true
@@ -1129,20 +771,6 @@ async function loadSecurityReports() {
   } finally {
     loadingSecurityReports.value = false
   }
-}
-function securityDelta(index: number): number | null {
-  const current = securityReports.value[index], previous = securityReports.value[index + 1]
-  if (!current || !previous || typeof current.score !== 'number' || typeof previous.score !== 'number') return null
-  return current.score - previous.score
-}
-function downloadSecurityReport(item: any) {
-  const blob = new Blob([JSON.stringify(item.report ?? item, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `security-${monitorId.value}-${item.id}.json`
-  anchor.click()
-  URL.revokeObjectURL(url)
 }
 const latestVisualByViewport = computed(() => {
   const seen = new Set<string>()
@@ -1213,43 +841,14 @@ const showTlsInfo = computed(() => {
   return monitor.value?.tlsConfigured
 })
 
-// Cert status classes
-const certStatusClass = computed(() => {
-  if (!certInfo.value?.certificate) return 'bg-gray-700'
-  const days = certInfo.value.certificate.daysRemaining
-  if (days < 0) return 'bg-red-600/20 text-red-400'
-  if (days <= 7) return 'bg-red-600/20 text-red-400'
-  if (days <= 14) return 'bg-orange-600/20 text-orange-400'
-  if (days <= 30) return 'bg-yellow-600/20 text-yellow-400'
-  return 'bg-emerald-600/20 text-emerald-400'
-})
 
-const certStatusIcon = computed(() => {
-  if (!certInfo.value?.certificate) return 'i-heroicons-shield-exclamation'
-  const days = certInfo.value.certificate.daysRemaining
-  if (days < 0 || !certInfo.value.certificate.valid) return 'i-heroicons-x-circle'
-  if (days <= 14) return 'i-heroicons-exclamation-triangle'
-  return 'i-heroicons-shield-check'
+// 摘要卡的憑證到期：只有真的取得憑證才顯示
+const certSummary = computed(() => {
+  const cert = certInfo.value?.hasCertificate ? certInfo.value.certificate : null
+  return cert && typeof cert.daysRemaining === 'number' ? { days: cert.daysRemaining as number, validTo: cert.validTo as string | null } : null
 })
-
-const certDaysClass = computed(() => {
-  if (!certInfo.value?.certificate) return 'text-gray-400'
-  const days = certInfo.value.certificate.daysRemaining
-  if (days < 0) return 'text-red-400'
-  if (days <= 7) return 'text-red-400'
-  if (days <= 14) return 'text-orange-400'
-  if (days <= 30) return 'text-yellow-400'
-  return 'text-emerald-400'
-})
-
-const certDaysMessage = computed(() => {
-  if (!certInfo.value?.certificate) return t('Unknown')
-  const days = certInfo.value.certificate.daysRemaining
-  if (days < 0) return t('Expired {days} days ago', { days: Math.abs(days) })
-  if (days === 0) return t('Expires today!')
-  if (days === 1) return t('Expires tomorrow')
-  return t('Expires in {days} days', { days })
-})
+// 摘要列除了「目前狀態」之外的卡數（桌面版一排排開用）
+const summaryMetricCount = computed(() => 4 + (certSummary.value ? 1 : 0))
 
 const refreshCertInfo = async () => {
   if (!showTlsInfo.value) return
@@ -1487,14 +1086,14 @@ const statusBadgeClass = computed(() => {
 })
 
 const statusColorClass = computed(() => {
-  if (!monitor.value?.active) return 'text-gray-400'
-  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'text-gray-400'
-  if (!lastHeartbeat.value) return 'text-yellow-400'
+  if (!monitor.value?.active) return 'text-gray-500 dark:text-gray-400'
+  if (initialHistoryStarted.value && !lastHeartbeat.value && (initialHistoryLoading.value || initialHistoryError.value)) return 'text-gray-500 dark:text-gray-400'
+  if (!lastHeartbeat.value) return 'text-amber-600 dark:text-yellow-400'
   switch (lastHeartbeat.value.status) {
-    case 1: return 'text-emerald-400'
-    case 0: return 'text-red-400'
-    case 3: return 'text-blue-400'
-    default: return 'text-gray-400'
+    case 1: return 'text-emerald-600 dark:text-emerald-400'
+    case 0: return 'text-red-600 dark:text-red-400'
+    case 3: return 'text-blue-600 dark:text-blue-400'
+    default: return 'text-gray-500 dark:text-gray-400'
   }
 })
 
@@ -1511,18 +1110,18 @@ const uptime24h=computed(()=>uptimeData.value?.['24h']?.uptime?.toFixed(2)??'N/A
 const uptime30d=computed(()=>uptimeData.value?.['30d']?.uptime?.toFixed(2)??'N/A')
 const uptime24hColor = computed(() => {
   const val = parseFloat(uptime24h.value)
-  if(!Number.isFinite(val))return 'text-gray-400'
-  if (val >= 99) return 'text-emerald-400'
-  if (val >= 95) return 'text-yellow-400'
-  return 'text-red-400'
+  if (!Number.isFinite(val)) return 'text-gray-400 dark:text-gray-500'
+  if (val >= 99) return 'text-emerald-600 dark:text-emerald-400'
+  if (val >= 95) return 'text-amber-600 dark:text-yellow-400'
+  return 'text-red-600 dark:text-red-400'
 })
 
 const uptime30dColor = computed(() => {
   const val = parseFloat(uptime30d.value)
-  if(!Number.isFinite(val))return 'text-gray-400'
-  if (val >= 99) return 'text-emerald-400'
-  if (val >= 95) return 'text-yellow-400'
-  return 'text-red-400'
+  if (!Number.isFinite(val)) return 'text-gray-400 dark:text-gray-500'
+  if (val >= 99) return 'text-emerald-600 dark:text-emerald-400'
+  if (val >= 95) return 'text-amber-600 dark:text-yellow-400'
+  return 'text-red-600 dark:text-red-400'
 })
 
 const cadenceNow = ref<number|null>(null)
@@ -1604,9 +1203,6 @@ const chartHeartbeats = computed(() => {
 })
 
 const latencyStats = computed(() => summarizeLatency(pingSeries.value))
-function auditStatusLabel(status: string): string {
-  return ({ pass: t('PASS'), warn: t('WARN'), fail: t('FAIL'), skip: t('N/A') } as Record<string, string>)[status] || status
-}
 const chartPeriods = [
   { value: '24h', label: '24h' },
   { value: '7d', label: '7d' },
@@ -1857,6 +1453,20 @@ const confirmDelete = async () => {
 .rt-period-active:hover { color: var(--uk-on-primary, #fff); }
 /* 回應時間分布：小藥丸，跟圖表同一套邊框色 */
 .rt-stats > span { padding: 0.15rem 0.6rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-tertiary); font-variant-numeric: tabular-nums; }
-.origin-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); }
-.origin-chip.warning { border-color: rgba(245, 159, 11, 0.5); background: rgba(245, 159, 11, 0.1); color: var(--text-primary); }
+/* 摘要列：手機上狀態卡獨佔一列、其餘兩欄；桌面一排（狀態卡較寬） */
+.detail-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.detail-summary-status { grid-column: span 2; }
+@media (min-width: 1024px) {
+  .detail-summary { grid-template-columns: minmax(0, 1.4fr) repeat(var(--metric-count, 4), minmax(0, 1fr)); gap: 1rem; }
+  .detail-summary-status { grid-column: auto; }
+  /* 網站安全健檢：兩張分數卡要放得下等級、門檻與連結，比可用率卡寬 */
+  .detail-summary--wsa { grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1.5fr)) repeat(2, minmax(0, 0.9fr)); }
+}
+/* 大字狀態：保留 .text-5xl（既有測試的掛鉤），實際字級依寬度，MAINTENANCE 也放得下 */
+/* 字級跟著卡片寬度（container query），PENDING／MAINTENANCE 在窄卡也不會被拆字 */
+.detail-summary-status { container-type: inline-size; }
+.status-hero { font-size: clamp(1.25rem, 13cqi, 2.25rem); line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; }
+/* 區塊：小標題＋一致的間距 */
+.detail-section { margin-bottom: 2rem; }
+.detail-section-title { margin-bottom: 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary); }
 </style>
