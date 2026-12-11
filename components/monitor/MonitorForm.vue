@@ -111,176 +111,6 @@
     <!-- 進階設定 JSON（網站安全健檢、舊 site-audit／security-scan；browser-flow 與兩站比較的在各自區塊內） -->
     <AdvancedConfigJson v-if="showAdvancedConfig" v-model="form.body" v-model:error="advancedConfigError" :type="form.type" :loading="loading" />
 
-    <!-- Database Settings -->
-    <div v-if="showDatabaseSettings" class="section-card">
-      <h2 class="section-title">{{ $t('Database Settings') }}</h2>
-      
-      <div class="grid gap-4">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Connection String') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.databaseConnectionString" 
-            type="text" 
-            class="input-field" 
-            :placeholder="databasePlaceholder"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Query (optional)') }}</label>
-          <textarea 
-            v-model="form.databaseQuery" 
-            class="input-field" 
-            rows="3" 
-            placeholder="SELECT 1"
-            :disabled="loading"
-          ></textarea>
-          <p class="text-xs text-gray-500 mt-1">{{ $t('Optional query to execute for health check') }}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Docker Settings -->
-    <div v-if="form.type === 'docker'" class="section-card">
-      <h2 class="section-title">{{ $t('Docker Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Container Name/ID') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.dockerContainer" 
-            type="text" 
-            class="input-field" 
-            placeholder="my-container"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Docker Host') }}</label>
-          <input 
-            v-model="form.dockerHost" 
-            type="text" 
-            class="input-field" 
-            placeholder="/var/run/docker.sock"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Connection Type') }}</label>
-          <CommonAppNativeSelect v-model="form.dockerDaemon" class="select-field" :disabled="loading">
-            <option value="socket">{{ $t('Socket') }}</option>
-            <option value="tcp">TCP</option>
-            <option value="tls">TCP + TLS</option>
-          </CommonAppNativeSelect>
-        </div>
-      </div>
-    </div>
-
-    <!-- MQTT Settings -->
-    <div v-if="form.type === 'mqtt'" class="section-card">
-      <h2 class="section-title">{{ $t('MQTT Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Topic') }}</label>
-          <input 
-            v-model="form.mqttTopic" 
-            type="text" 
-            class="input-field" 
-            placeholder="my/topic"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Username') }}</label>
-          <input 
-            v-model="form.mqttUsername" 
-            type="text" 
-            class="input-field"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Password') }}</label>
-          <input 
-            v-model="form.mqttPassword" 
-            type="password" 
-            class="input-field"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Success Message') }}</label>
-          <input 
-            v-model="form.mqttSuccessMessage" 
-            type="text" 
-            class="input-field" 
-            :placeholder="$t('Expected message content')"
-            :disabled="loading"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- Kafka Settings -->
-    <div v-if="form.type === 'kafka'" class="section-card">
-      <h2 class="section-title">{{ $t('Kafka Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Topic') }}</label>
-          <input 
-            v-model="form.kafkaTopic" 
-            type="text" 
-            class="input-field" 
-            placeholder="my-topic"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('SASL Mechanism') }}</label>
-          <CommonAppNativeSelect v-model="form.kafkaSaslMechanism" class="select-field" :disabled="loading">
-            <option value="">{{ $t('None') }}</option>
-            <option value="plain">PLAIN</option>
-            <option value="scram-sha-256">SCRAM-SHA-256</option>
-            <option value="scram-sha-512">SCRAM-SHA-512</option>
-          </CommonAppNativeSelect>
-        </div>
-
-        <template v-if="form.kafkaSaslMechanism">
-          <div class="form-group">
-            <label class="input-label">{{ $t('Username') }}</label>
-            <input v-model="form.kafkaUsername" type="text" class="input-field" :disabled="loading" />
-          </div>
-          <div class="form-group">
-            <label class="input-label">{{ $t('Password') }}</label>
-            <input v-model="form.kafkaPassword" type="password" class="input-field" :disabled="loading" />
-          </div>
-        </template>
-      </div>
-    </div>
-
-    <!-- Game Server Settings -->
-    <div v-if="form.type === 'gamedig'" class="section-card">
-      <h2 class="section-title">{{ $t('Game Server Settings') }}</h2>
-      
-      <div class="form-group">
-        <label class="input-label">{{ $t('Game') }} <span class="text-red-400">*</span></label>
-        <CommonAppNativeSelect v-model="form.game" class="select-field" :disabled="loading">
-          <option v-for="game in gameTypes" :key="game.value" :value="game.value">
-            {{ game.label }}
-          </option>
-        </CommonAppNativeSelect>
-      </div>
-    </div>
-
     <div v-if="showHttpSettings" class="section-card space-y-4">
       <MonitorAssertionEditor v-model="assertions" :disabled="loading || !canEdit" @validity="assertionsValid=$event" />
       <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !assertionsValid" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test request and assertions') }}</button>
@@ -585,7 +415,7 @@
 import type { AssertionSet } from '../../shared/types/assertions'
 import { CREATABLE_MONITOR_TYPES, RUNTIME_SUPPORTED_MONITOR_TYPES } from '#shared/monitor-types'
 import { parseCompositeConfig } from '#shared/composite-monitor'
-import { MONITOR_FORM_CONTEXT_KEY, defaultIntervalForType, prefillUrlFromQuery, wsaInitialBody, type MonitorFormContext, type MonitorFormSectionApi, type WsaParts } from '#shared/monitor-form-types'
+import { MONITOR_FORM_CONTEXT_KEY, defaultIntervalForType, monitorFormTraits, prefillUrlFromQuery, wsaInitialBody, type MonitorFormContext, type MonitorFormSectionApi, type WsaParts } from '#shared/monitor-form-types'
 import EnvironmentVariablesDialog from './EnvironmentVariablesDialog.vue'
 import MonitorTypeSelect from './form/MonitorTypeSelect.vue'
 import AdvancedConfigJson from './form/types/AdvancedConfigJson.vue'
@@ -598,7 +428,6 @@ const { canEdit, current: currentWorkspace, environment: currentEnvironment } = 
 // 型別清單的唯一來源：shared/monitor-types.ts（P4 型別註冊表）
 const creatableTypes = CREATABLE_MONITOR_TYPES
 const RUNTIME_SUPPORTED: readonly string[] = RUNTIME_SUPPORTED_MONITOR_TYPES
-const bodyUrlTypes = ['browser-flow','site-audit','security-scan','website-security-audit','visual-diff'] as const
 interface Props {
   initialData?: any
   loading?: boolean
@@ -889,7 +718,7 @@ function fillAuditExample(): void {
 // DTO hides `url`). Restore it into the visible field, but never overwrite a
 // value the user has already entered. Body content may be sensitive: parse it
 // locally, never log it or send it anywhere except the existing editor path.
-if (props.initialData && bodyUrlTypes.includes(form.type as typeof bodyUrlTypes[number])) {
+if (props.initialData && monitorFormTraits(form.type).bodyUrl) {
   try {
     let body: any = props.initialData.body
     if (typeof body === 'string') body = JSON.parse(body)
@@ -933,62 +762,19 @@ if (props.initialData && form.type === 'composite') {
 
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
-const gameTypes = [
-  { value: 'minecraft', label: 'Minecraft' },
-  { value: 'csgo', label: 'CS:GO / CS2' },
-  { value: 'tf2', label: 'Team Fortress 2' },
-  { value: 'arkse', label: 'ARK: Survival Evolved' },
-  { value: 'rust', label: 'Rust' },
-  { value: 'valheim', label: 'Valheim' },
-  { value: 'terraria', label: 'Terraria' },
-  { value: 'garrysmod', label: "Garry's Mod" },
-  { value: 'dayz', label: 'DayZ' },
-  { value: '7d2d', label: '7 Days to Die' },
-]
-
 // Computed properties for conditional fields
-const showUrlField = computed(() => 
-  ['http', 'keyword', 'json-query', 'elk', 'visual-diff', 'browser-flow', 'site-audit', 'site-compare', 'security-scan', 'website-security-audit', 'websocket'].includes(form.type)
-)
-
-const showHostnameField = computed(() => 
-  ['tcp', 'ping', 'dns', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius', 'tailscale-ping'].includes(form.type)
-)
-
-const showPortField = computed(() => 
-  ['tcp', 'grpc', 'mqtt', 'kafka', 'rabbitmq', 'steam', 'gamedig', 'radius'].includes(form.type)
-)
-
-const showHttpSettings = computed(() => 
-  ['http', 'keyword', 'json-query', 'elk'].includes(form.type)
-)
-
-const showDatabaseSettings = computed(() => 
-  ['mongodb', 'mysql', 'postgres', 'sqlserver', 'redis'].includes(form.type)
-)
-
+const traits = computed(() => monitorFormTraits(form.type))
+const showUrlField = computed(() => traits.value.urlField === true)
+const showHostnameField = computed(() => traits.value.hostnameField === true)
+const showPortField = computed(() => traits.value.portField === true)
+const showHttpSettings = computed(() => traits.value.httpSettings === true)
 // Monitor types that support conditions
-const supportsConditions = computed(() => 
-  ['grpc-keyword', 'tcp', 'dns', 'mqtt', 'snmp', 'visual-diff'].includes(form.type)
-)
-
+const supportsConditions = computed(() => traits.value.conditions === true)
 // D9：延遲異常告警只對 ping 是毫秒的類型有意義（分數型、push、組合監控不適用）
-const supportsLatencyAnomaly = computed(() => !['website-security-audit', 'site-audit', 'security-scan', 'site-compare', 'push', 'composite'].includes(form.type))
+const supportsLatencyAnomaly = computed(() => traits.value.noLatencyAnomaly !== true)
 // browser-flow 與 site-compare 的進階 JSON 已移進各自的區塊（BrowserFlowSection／SiteCompareSection）
-const advancedConfigTypes = ['site-audit', 'security-scan', 'website-security-audit'] as const
-const showAdvancedConfig = computed(() => advancedConfigTypes.includes(form.type as typeof advancedConfigTypes[number]))
+const showAdvancedConfig = computed(() => traits.value.advancedConfig === true)
 const advancedConfigError = ref('')
-
-const databasePlaceholder = computed(() => {
-  switch (form.type) {
-    case 'mongodb': return 'mongodb://user:pass@localhost:27017/db'
-    case 'mysql': return 'mysql://user:pass@localhost:3306/db'
-    case 'postgres': return 'postgresql://user:pass@localhost:5432/db'
-    case 'sqlserver': return 'Server=localhost;Database=db;User Id=user;Password=pass;'
-    case 'redis': return 'redis://user:pass@localhost:6379'
-    default: return ''
-  }
-})
 
 // Notification selection methods
 const isNotificationSelected = (id: number) => {
@@ -1173,40 +959,6 @@ const handleSubmit = async (trial=false) => {
   // Port-based monitors
   if (showPortField.value) {
     data.port = form.port
-  }
-
-  // Database monitors
-  if (showDatabaseSettings.value) {
-    data.databaseConnectionString = form.databaseConnectionString
-    data.databaseQuery = form.databaseQuery || undefined
-  }
-
-  // Docker specific
-  if (form.type === 'docker') {
-    data.dockerContainer = form.dockerContainer
-    data.dockerHost = form.dockerHost
-    data.dockerDaemon = form.dockerDaemon
-  }
-
-  // MQTT specific
-  if (form.type === 'mqtt') {
-    data.mqttTopic = form.mqttTopic || undefined
-    data.mqttUsername = form.mqttUsername || undefined
-    data.mqttPassword = form.mqttPassword || undefined
-    data.mqttSuccessMessage = form.mqttSuccessMessage || undefined
-  }
-
-  // Kafka specific
-  if (form.type === 'kafka') {
-    data.kafkaTopic = form.kafkaTopic || undefined
-    data.kafkaSaslMechanism = form.kafkaSaslMechanism || undefined
-    data.kafkaUsername = form.kafkaUsername || undefined
-    data.kafkaPassword = form.kafkaPassword || undefined
-  }
-
-  // Game server specific
-  if (form.type === 'gamedig') {
-    data.game = form.game
   }
 
   data.notifications=Object.keys(form.notificationIDList).filter(id=>form.notificationIDList[Number(id)]).map(Number)

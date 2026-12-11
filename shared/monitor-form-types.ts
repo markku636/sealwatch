@@ -79,6 +79,60 @@ export const MONITOR_FORM_TYPES: readonly MonitorFormTypeEntry[] = [
   { id: 'push', group: 'other', label: 'Push', defaultInterval: MINUTE },
 ]
 
+/**
+ * 各型別在表單外殼的共用行為（P6：原本散在 MonitorForm.vue 的型別集合 showUrlField、showHostnameField、showPortField…）。
+ * 含已合併的舊型別 site-audit／security-scan（編輯 DB 裡殘留的舊資料時仍會走到）；沒列到的型別全部是 false。
+ */
+export interface MonitorFormTraits {
+  /** 外殼顯示 URL 欄，送出時帶 url／method／keyword／headers／驗證等 URL 類欄位 */
+  urlField?: boolean
+  hostnameField?: boolean
+  portField?: boolean
+  /** 外殼顯示斷言編輯器與「Test request and assertions」，並有憑證到期通知（HTTP 群） */
+  httpSettings?: boolean
+  /** 編輯時 URL 存在 body JSON 裡，要還原到 URL 欄 */
+  bodyUrl?: boolean
+  /** 外殼畫進階設定 JSON（網站安全健檢與舊型別；browser-flow／兩站比較的在各自區塊內） */
+  advancedConfig?: boolean
+  /** 顯示「Monitor Conditions 沒有執行」的說明 */
+  conditions?: boolean
+  /** 不支援「同時段異常慢」告警（分數型、push、組合監控） */
+  noLatencyAnomaly?: boolean
+}
+
+export const MONITOR_FORM_TRAITS: Readonly<Record<string, MonitorFormTraits>> = {
+  http: { urlField: true, httpSettings: true },
+  keyword: { urlField: true, httpSettings: true },
+  'json-query': { urlField: true, httpSettings: true },
+  elk: { urlField: true, httpSettings: true },
+  'visual-diff': { urlField: true, bodyUrl: true, conditions: true },
+  'browser-flow': { urlField: true, bodyUrl: true },
+  [WSA_TYPE]: { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'site-audit': { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'security-scan': { urlField: true, bodyUrl: true, advancedConfig: true, noLatencyAnomaly: true },
+  'site-compare': { urlField: true, noLatencyAnomaly: true },
+  composite: { noLatencyAnomaly: true },
+  push: { noLatencyAnomaly: true },
+  websocket: { urlField: true },
+  tcp: { hostnameField: true, portField: true, conditions: true },
+  ping: { hostnameField: true },
+  dns: { hostnameField: true, conditions: true },
+  grpc: { hostnameField: true, portField: true },
+  'grpc-keyword': { conditions: true },
+  snmp: { conditions: true },
+  radius: { hostnameField: true, portField: true },
+  'tailscale-ping': { hostnameField: true },
+  mqtt: { hostnameField: true, portField: true, conditions: true },
+  kafka: { hostnameField: true, portField: true },
+  rabbitmq: { hostnameField: true, portField: true },
+  steam: { hostnameField: true, portField: true },
+  gamedig: { hostnameField: true, portField: true },
+}
+
+export function monitorFormTraits(type: string | null | undefined): MonitorFormTraits {
+  return MONITOR_FORM_TRAITS[String(type)] ?? {}
+}
+
 export function monitorFormTypeEntry(type: string | null | undefined): MonitorFormTypeEntry | undefined {
   return MONITOR_FORM_TYPES.find(entry => entry.id === type)
 }

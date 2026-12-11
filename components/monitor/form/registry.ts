@@ -6,9 +6,14 @@ import BrowserFlowSection from './types/BrowserFlowSection.vue'
 import BrunoSection from './types/BrunoSection.vue'
 import CompositeSection from './types/CompositeSection.vue'
 import HttpSection from './types/HttpSection.vue'
+import DatabaseSection from './types/DatabaseSection.vue'
+import DockerSection from './types/DockerSection.vue'
 import DnsSection from './types/DnsSection.vue'
+import GamedigSection from './types/GamedigSection.vue'
 import GrpcKeywordSection from './types/GrpcKeywordSection.vue'
 import GrpcSection from './types/GrpcSection.vue'
+import KafkaSection from './types/KafkaSection.vue'
+import MqttSection from './types/MqttSection.vue'
 import PingSection from './types/PingSection.vue'
 import RadiusSection from './types/RadiusSection.vue'
 import SnmpSection from './types/SnmpSection.vue'
@@ -41,6 +46,16 @@ export const MONITOR_FORM_SECTIONS: Readonly<Record<string, object>> = {
   'grpc-keyword': GrpcKeywordSection,
   snmp: SnmpSection,
   radius: RadiusSection,
+  // 服務群（rabbitmq／steam／push／tailscale-ping 沒有專屬欄位）
+  docker: DockerSection,
+  mqtt: MqttSection,
+  kafka: KafkaSection,
+  gamedig: GamedigSection,
+  mongodb: DatabaseSection,
+  mysql: DatabaseSection,
+  postgres: DatabaseSection,
+  sqlserver: DatabaseSection,
+  redis: DatabaseSection,
   // 已合併的舊型別：DB 若還有（正常會在啟動時轉成 WSA），編輯時整份 body 就是健檢設定
   'site-audit': SiteAuditSection,
 }
