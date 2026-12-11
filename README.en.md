@@ -1,92 +1,130 @@
-# SealWatch Nuxt
+# SealWatch
 
 > 繁體中文版本：**[README.md](README.md)**
 
-A modern monitoring system built on **Nuxt.js 4**, inspired by [Uptime Kuma](https://github.com/louislam/uptime-kuma).
+A service monitoring platform built with Nuxt 4, Prisma and PostgreSQL. It provides monitors, notifications, public status pages, a REST API and a read-only MCP endpoint.
 
-![Nuxt](https://img.shields.io/badge/Nuxt-4.x-00DC82?style=flat-square&logo=nuxt.js)
-![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vue.js)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql)
-![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748?style=flat-square&logo=prisma)
-![Docker](https://img.shields.io/badge/Dockerfile-provided-2496ED?style=flat-square&logo=docker)
+Source: https://github.com/markku636/sealwatch
 
----
+## Features
 
-## ✨ Features
+### Monitor types
 
-- **73 locales** with lazy-loaded messages, `fallbackLocale=en`, header + mobile switcher,
-  locale-in-route (`prefix_except_default`), language picker on the login page, `html lang`, and a
-  coverage auditor (`scripts/check-i18n.mjs`); zh-TW has 0 missing keys.
-- HTTP(s), keyword, JSON/JSON-Schema assertions, Push with missed-report detection, response-time
-  assertions, dry-run; monitoring-as-code; Bruno `.bru` import + Bruno-style editor; browser flows.
-- **Workspace + environment** multi-tenant isolation, URL-routed (`?ws=&env=`), API-key permissions,
-  encrypted non-readable secrets.
-- **AI inspection via MCP**: read-only `POST /api/v1/mcp`, API key or session.
-- **Security**: Website audit, security scan + vulnerability DB (CISA KEV / OSV / NVD / GitHub
-  Advisory / OWASP / EUVD / CIRCL + FIRST EPSS), SSRF-strict, ownership verification.
-- **Reports**: SLA, error budget, compare period, CSV, 25-per-page pagination, URL-preserved columns;
-  response-time percentiles/outliers; 24h response detail with pagination (`?rpage=`).
-- **Status pages**: public, email double-opt-in/unsubscribe + webhook subscribers, durable outbox,
-  auto incident on down, password protection, SEO.
-- **PostgreSQL + Prisma 6**, multi API/worker, PostgreSQL lease/fencing, Kubernetes multi-node.
-- REST `/api/v1` + **OpenAPI `/api-docs`**, `gk_` global API key.
-- 2FA, responsive, dark/light, `app-select`/`app-native-select`, no hardcoded nav strings.
+- HTTP(s), HTTP keyword, JSON query; status / header / body / JSON / response-time assertions with dry-run
+- Push (reported externally; turns DOWN when a report is overdue)
+- TCP port, DNS, WebSocket, gRPC health check (`grpc.health.v1`)
+- Browser flow: declarative steps (goto / click / fill / waitFor / assert…) run by the worker in headless Chromium via Playwright
+- Bruno: `.bru` import and a Bruno-style editor; JavaScript scripts/tests are not executed, see the [Bruno compatibility matrix](docs/BRUNO_COMPATIBILITY.md)
+- Others: ELK / Elasticsearch, visual diff, site comparison ([docs/SITE_COMPARE.md](docs/SITE_COMPARE.md)), composite (combine monitors)
+- Legacy types (Ping, Docker, databases, MQTT, Kafka, RabbitMQ, etc.) can be stored but are not scheduled; the form marks them as unsupported
 
-> Some legacy monitor types (TCP/Ping/DNS/Docker/etc.) may be stored but are **unsupported** in the
-> distributed worker. HTTP proxy / NTLM / mTLS are not supported. See README.md for the full,
-> authoritative feature matrix and operational notes.
+### Security checks
 
-## 🆚 vs. Uptime Kuma — what it doesn't have / pain points
+- Website Security audit monitor: runs a site audit and a passive security scan against the same URL and records a 0–100 score; legacy `site-audit` / `security-scan` monitors are converted automatically
+- Site audit (`POST /api/v1/site-audit`): HTTP status and redirects, TLS, DNS, security headers, page metadata, mixed content
+- Security scan (`/security-scan`): headers, cookies, TLS, SPF / DMARC, technology fingerprints; active probes require ownership verification via DNS TXT or a well-known file, see [docs/SECURITY_SCAN.md](docs/SECURITY_SCAN.md)
+- Vulnerability database settings: `/settings/vulnerability-db`
+- Private network ranges and metadata addresses are rejected as check targets by default
 
-SealWatch is an independent Nuxt rewrite inspired by Uptime Kuma, **not a drop-in replacement**.
-The table lists capabilities **not in stock Uptime Kuma** and the pain points they address.
-(Unsupported legacy types and unsupported proxy/auth transports are marked; a checkmark is not a
-claim of full parity.)
+### Notifications
 
-| Area | Stock Uptime Kuma | SealWatch (more complete) | Pain point solved |
-| --- | --- | --- | --- |
-| 🤖 **AI inspection MCP** | no | read-only Streamable HTTP MCP `/api/v1/mcp`; API key/session; monitors, heartbeats, events, notifications, status pages; `.mcp.json`; [docs/MCP.md](docs/MCP.md) | query monitoring data from any AI agent without hand-written API |
-| 🏢 **Multi-tenant workspace / environment** | single instance | `workspace` + `environment` isolation; **URL routing** `?ws=&env=`; shareable links; API-key perms | one instance for many teams/environments, isolated |
-| 🗄️ **DB & deploy** | mainly SQLite | **PostgreSQL + Prisma 6**, multi API/worker, **lease/fencing**, Kubernetes multi-node | SQLite single-node can't do HA / many workers |
-| 🔐 **Encrypted secrets** | partial | request/environment **secrets encrypted, non-readable**; keys not returned in clear; no `enc:v1:` leak | secrets captured by screenshots / API responses |
-| ✅ **Declarative assertions + JSON Schema** | basic keyword | status/header/body/JSON/response-time + **bounded JSON Schema subset** (`jsonSchema`/`schemaValid`, `$ref` rejected) + dry-run | API shape changed and you didn't notice |
-| 🛡️ **Website audit** | no | `POST /api/v1/site-audit`: HTTP/redirect, TLS, DNS, 6 security headers, metadata, same-site links/mixed content, keyword, status; 0–100/A–F; SSRF-strict; schedulable `site-audit` monitor | only knowing "up", not security posture |
-| 🛡️ **Vulnerability / CVE scan** | no | `/security-scan` + `/settings/vulnerability-db`: headers, cookies, TLS, SPF/DMARC, fingerprinting, **CISA KEV / OSV / NVD / GitHub Advisory / OWASP / EUVD / CIRCL + FIRST EPSS**, security rules + auto-update, **SSRF-strict, DNS/well-known ownership verification**, OCSF-style findings, JSON | not knowing a site has a known CVE / missing headers |
-| 🤖 **Synthetic browser flows** | basic | `/browser-flows` declarative steps (goto/click/fill/waitFor/assertVisible/assertText/assertValue), Playwright headless, **per-step timing + failure screenshot + trace**, no arbitrary JS, schedulable | page loads but login flow silently breaks |
-| 🧪 **Bruno `.bru` + Bruno-style editor** | no | `.bru` preview / **atomic paused import** / Bruno-style UI (10 tabs, Raw, Bulk Edit, `{{var}}` autocomplete, Send panel, in-page envs); JS **kept but never executed**; see [BRUNO_COMPATIBILITY](docs/BRUNO_COMPATIBILITY.md) | migrating an existing Bruno collection |
-| 🧪 **Bruno multi-API test suite** | no | whitelisted cross-step extraction (`res.body.token`…), step report, **JSON/CSV**; not in availability/notifications | multiple interdependent API requests to verify |
-| 📜 **Monitoring as code** | no | `/monitoring-as-code` export declarative JSON (**secrets stripped**), diff preview, **atomic apply**; browser-flow/site-audit bodies preserved | version-control / review monitor config |
-| 📊 **Reports + SLA** | basic | `/reports`: 24h/7d/30d/1y uptime/downtime/checks, SLA, **error budget**, **compare**, groups, filters, sort, **CSV**, **25/page + pagination**, URL-preserved columns; **Response Time 24h + pagination** (`?rpage=`); **percentiles/outliers** | customer/SLO reports |
-| 📈 **Investigation pack** | no | "Investigate" bundles heartbeats/TLS/audit/flow trace/notifications, **downloadable JSON**; **auto incident on down** + status page | gathering evidence for postmortems |
-| 📣 **Advanced status pages** | basic | public + **email double-opt-in/unsubscribe** + **webhook subscribers** + **durable outbox** + notification log + `impact` + password + SEO | customers self-subscribe to incidents |
-| 🌐 **Multilingual** | many locales, uneven | **73 locales**, `fallbackLocale=en`, lazy-loaded, header/mobile switcher, **`prefix_except_default`**, **login-page picker**, `html lang`, `scripts/check-i18n.mjs`, zh-TW 0 missing | non-English users see half-translated UI |
-| 🔌 **API v1 + OpenAPI** | mostly Socket.IO | REST **`/api/v1`** + **OpenAPI `/api-docs`** + `gk_` API key + MCP | integrating from other systems |
+- Webhook, Discord, Slack, Telegram, LINE and email, delivered through an outbox with a delivery log
+- Email only uses the operator-configured SMTP relay (`SMTP_*` environment variables); without it, deliveries are marked `UNSUPPORTED_PROVIDER`
+- Optional response-time threshold alerts
 
-## 📸 Screenshots
+### Status pages and reports
 
-> Captured on a public demo instance (`uptime.226network.com`); no real secrets.
+- Public status pages with incidents, maintenance and optional password protection
+- Subscriptions: email (double opt-in, unsubscribe) and webhook subscribers
+- Optional automatic incidents when a monitor goes DOWN (`autoIncidentOnDown` in Settings › General)
+- Reports (`/reports`): 24h / 7d / 30d / 1y uptime and SLA with CSV export; heartbeat CSV export on the monitor detail page
+
+### API, MCP and more
+
+- REST `/api/v1` with Swagger UI at `/api-docs`; API keys and global keys (`gk_`)
+- Read-only MCP at `POST /api/v1/mcp`, authenticated by API key or session; `.mcp.json` in the repo root is a connection example (requires `SEALWATCH_API_KEY`), see [docs/MCP.md](docs/MCP.md)
+- Monitoring as code (`/monitoring-as-code`): export JSON (secrets excluded), preview the diff, apply
+- Workspace / environment isolation; request and environment secrets are stored encrypted and never returned in plain text
+- 2FA, revocable login sessions, maintenance windows, tags
+- 73 locales in `locales/` (falls back to `en`), dark / light theme
+
+## Screenshots
 
 | | |
 | --- | --- |
-| **Login (language picker)**<br>![login](docs/screenshots/login.png) | **Dashboard**<br>![dashboard](docs/screenshots/dashboard.png) |
-| **Monitors**<br>![monitors](docs/screenshots/monitors.png) | **Monitor detail + Response Time 24h pagination**<br>![monitor-detail](docs/screenshots/monitor-detail.png) |
-| **Reports + SLA + CSV**<br>![reports](docs/screenshots/reports.png) | **Vulnerability DB**<br>![vulnerability-db](docs/screenshots/vulnerability-db.png) |
-| **Security scan**<br>![security-scan](docs/screenshots/security-scan.png) | **Browser flows**<br>![browser-flows](docs/screenshots/browser-flows.png) |
-| **Monitoring as code**<br>![monitoring-as-code](docs/screenshots/monitoring-as-code.png) | **Status pages**<br>![status-pages](docs/screenshots/status-pages.png) |
-| **MCP settings**<br>![mcp](docs/screenshots/mcp.png) | |
+| ![dashboard](docs/screenshots/dashboard.png) | ![monitor-detail](docs/screenshots/monitor-detail.png) |
+| ![reports](docs/screenshots/reports.png) | ![security-scan](docs/screenshots/security-scan.png) |
+| ![browser-flows](docs/screenshots/browser-flows.png) | ![status-pages](docs/screenshots/status-pages.png) |
 
-## 🚀 Quick start
+## Getting started
 
-See [README.md](README.md#-快速開始) for full instructions (requirements, local dev, Docker/Kubernetes,
-scripts, API, env vars). In short:
+### Requirements
+
+- Node.js 22.18 or later (`package.json` engines; the Dockerfile uses Node 24)
+- PostgreSQL (docker compose uses 16)
+- npm
+
+### Install and run
 
 ```bash
-# PostgreSQL + pnpm/npm
-npm install
-npm run dev
+npm ci
+cp .env.example .env   # set DATABASE_URL, NUXT_SESSION_PASSWORD, APP_ENCRYPTION_KEY
+node --env-file=.env scripts/migrate.mjs
+npm run dev            # http://localhost:32400
 ```
 
-## 🙏 Credits
+On first use, create the admin account at `/setup`.
 
-Inspired by [Uptime Kuma](https://github.com/louislam/uptime-kuma) (Uptime Kuma by Louis Lam).
-SealWatch is an independent re-implementation; see LICENSE for details.
+### Build and test
+
+```bash
+npm run build          # build
+npm run preview        # preview the build
+npm run start:worker   # worker only (APP_ROLE=worker)
+npm test               # unit tests
+npm run typecheck      # type check
+```
+
+## Deployment
+
+### Docker Compose (single host)
+
+```bash
+docker compose -f docker-compose.single.yml up -d --build
+```
+
+Set `POSTGRES_PASSWORD`, `DATABASE_URL`, `NUXT_SESSION_PASSWORD` and `APP_ENCRYPTION_KEY` first. Compose runs the migration before starting the app, which listens on http://localhost:32401. `docker-compose.yml` points to the same single-host setup.
+
+### Kubernetes
+
+API and worker run as separate deployments sharing an external PostgreSQL. Manifests are in `deploy/k8s/` (kustomize base / overlays) and the Helm chart is in `deploy/helm/uptime-api/`. See [deploy/README.md](deploy/README.md), [docs/KUBERNETES_DEPLOYMENT.md](docs/KUBERNETES_DEPLOYMENT.md) and [docs/CLUSTER_RUNTIME.md](docs/CLUSTER_RUNTIME.md).
+
+## Environment variables
+
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `NUXT_SESSION_PASSWORD` | Session secret, required in production, at least 32 characters |
+| `APP_ENCRYPTION_KEY` | 64 hex characters used to encrypt secrets; keep a backup |
+| `NUXT_PUBLIC_APP_URL` | Public URL |
+| `APP_ALLOWED_ORIGINS` | Additional allowed origins, comma-separated |
+| `APP_ROLE` | `api` / `worker` / `all` (default `all`) |
+| `WORKER_CONCURRENCY` / `WORKER_PER_ORIGIN` | Worker concurrency limits (default 32 / 8) |
+| `HEARTBEAT_RETENTION_ENABLED` | Delete old heartbeats (default `false`) |
+| `TRUST_PROXY_HEADERS` | Trust forwarded IP headers from a reverse proxy |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_FROM` / `SMTP_USER` / `SMTP_PASS` | SMTP relay for email notifications |
+
+See [.env.example](.env.example) for the full list and defaults.
+
+## API documentation
+
+- Swagger UI: `/api-docs`
+- OpenAPI JSON: `/api/swagger-json`
+- REST guide: [docs/REST_API.md](docs/REST_API.md)
+- Health checks: `/api/health/live`, `/api/health/ready`
+- Prometheus metrics: `/api/v1/metrics`, `/api/metrics`
+- Testing: [docs/TESTING.md](docs/TESTING.md)
+
+## Credits
+
+Based on the design of [Uptime Kuma](https://github.com/louislam/uptime-kuma) by Louis Lam, reimplemented in Nuxt.
