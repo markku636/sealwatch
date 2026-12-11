@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {certificateRow, filterCertificates, certificateTone, certificateCounts, commonNameOf} from '../shared/certificate-overview'
+import {certificateExpiryWindow} from '../server/utils/tls-expiry-settings'
 
 const now = new Date('2026-12-07T00:00:00Z')
 const day = 86_400_000
@@ -24,14 +25,20 @@ test('certificate rows recompute days from validTo and flag stale or self-signed
   assert.equal(commonNameOf('O=Org'), '')
 })
 
-test('filters, sorting, counts and tone', () => {
-  const rows = [row(1, 'B', tls(90)), row(2, 'A', tls(5)), row(3, 'C', tls(-3)), row(4, 'D', tls(30)), row(5, 'E', tls(5))]
-  assert.deepEqual(filterCertificates(rows, 'all').map(r => r.id), [3, 2, 5, 4, 1])
-  assert.deepEqual(filterCertificates(rows, 'soon').map(r => r.id), [2, 5, 4])
-  assert.deepEqual(filterCertificates(rows, 'expired').map(r => r.id), [3])
-  assert.deepEqual(certificateCounts(rows), {all:5, soon:3, expired:1})
-  assert.equal(certificateTone({expired:true, daysRemaining:100}), 'danger')
-  assert.equal(certificateTone({expired:false, daysRemaining:13}), 'danger')
-  assert.equal(certificateTone({expired:false, daysRemaining:30}), 'warning')
-  assert.equal(certificateTone({expired:false, daysRemaining:31}), 'success')
+test('filters, sorting, counts and tone (window from the TLS expiry setting)', () => {
+  const rows = [row(1, 'B', tls(90)), row(2, 'A', tls(5)), row(3, 'C', tls(-3)), row(4, 'D', tls(30)), row(5, 'E', tls(5)), row(6, 'F', tls(21))]
+  const wide = certificateExpiryWindow([7, 14, 30]), standard = certificateExpiryWindow()
+  assert.deepEqual(filterCertificates(rows, 'all', standard).map(r => r.id), [3, 2, 5, 6, 4, 1])
+  assert.deepEqual(filterCertificates(rows, 'soon', wide).map(r => r.id), [2, 5, 6, 4])
+  assert.deepEqual(filterCertificates(rows, 'soon', standard).map(r => r.id), [2, 5, 6], 'default thresholds 7/14/21: 21 days is the soon window')
+  assert.deepEqual(filterCertificates(rows, 'expired', standard).map(r => r.id), [3])
+  assert.deepEqual(certificateCounts(rows, wide), {all:6, soon:4, expired:1})
+  assert.deepEqual(certificateCounts(rows, standard), {all:6, soon:3, expired:1})
+  assert.equal(certificateTone({expired:true, daysRemaining:100}, standard), 'danger')
+  assert.equal(certificateTone({expired:false, daysRemaining:14}, standard), 'danger')
+  assert.equal(certificateTone({expired:false, daysRemaining:15}, standard), 'warning')
+  assert.equal(certificateTone({expired:false, daysRemaining:21}, standard), 'warning')
+  assert.equal(certificateTone({expired:false, daysRemaining:22}, standard), 'success')
+  assert.equal(certificateTone({expired:false, daysRemaining:30}, wide), 'warning')
+  assert.equal(certificateTone({expired:false, daysRemaining:31}, wide), 'success')
 })

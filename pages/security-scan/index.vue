@@ -126,7 +126,7 @@
           {{ busy ? $t('Scanning…') : $t('Run scan') }}
           <span class="text-xs opacity-70 ml-1">⌘/Ctrl + Enter</span>
         </button>
-        <template v-if="report && profile === 'passive'">
+        <template v-if="report && (profile === 'passive' || verifiedActive)">
           <label class="flex items-center gap-1 text-sm text-toned">{{ $t('Schedule') }}
             <CommonAppNativeSelect :model-value="scheduleInterval" :aria-label="$t('Schedule interval')" class="input-field w-auto text-sm" @change="changeScheduleInterval">
               <option :value="0">{{ $t('Off (manual only)') }}</option>
@@ -139,6 +139,7 @@
           <button type="button" class="btn btn-secondary" :disabled="!canSchedule" @click="schedule">
             {{ scheduling ? $t('Scheduling…') : $t('Schedule') }}
           </button>
+          <span v-if="verifiedActive" class="basis-full text-xs text-tertiary" data-testid="schedule-exposure-note">{{ $t('Scheduled runs re-check ownership with the saved verification code and probe these paths at most once every 24 hours.') }}</span>
         </template>
       </div>
     </div>
@@ -845,7 +846,11 @@ const urlError = computed(() => {
 })
 const urlValid = computed(() => !!url.value.trim() && !urlError.value)
 const canRun = computed(() => urlValid.value && !busy.value)
-const canSchedule = computed(() => urlValid.value && profile.value === 'passive' && !scheduling.value)
+// I5：Active light 且這次確實以驗證過的身分掃描（報告 profile 也是 active_light、同一個 host）時也能排程，並預設帶上路徑探測
+const hostOfUrl = (value: string) => { try { return new URL(value).hostname.toLowerCase() } catch { return '' } }
+const verifiedActive = computed(() => profile.value === 'active_light' && report.value?.profile === 'active_light'
+  && !!hostOfUrl(url.value.trim()) && hostOfUrl(report.value.url) === hostOfUrl(url.value.trim()))
+const canSchedule = computed(() => urlValid.value && (profile.value === 'passive' || verifiedActive.value) && !scheduling.value)
 const clampedMinScore = computed(() => Math.max(0, Math.min(100, Number(minScore.value) || 60)))
 // 範例：使用者的 eSIM 網站（被動掃描，不需驗證擁有權）
 function useSampleTarget(): void { url.value = 'https://esim.226network.com/' }
@@ -1399,6 +1404,8 @@ function formatEvidence(evidence: Record<string, unknown>): string {
 }
 const warningHints = computed<Record<string, string>>(() => ({
   OWNERSHIP_UNVERIFIED: t('Ownership was not verified, so the scan ran in passive mode and no probes were sent.'),
+  OWNERSHIP_EXPIRED: t('The ownership verification is older than 90 days, so path probes were skipped. Get a new verification code to resume them.'),
+  EXPOSURE_CARRIED: t('Path probes run at most once every 24 hours; this report reuses the last probe results.'),
   EXPOSURE_SKIPPED: t('Passive mode never sends probe requests; verify ownership to unlock active light.'),
   FETCH_FAILED: t('The target could not be fetched; only the available DNS/TLS metadata is included.'),
   TLS_PROBE_FAILED: t('TLS version probing failed; certificate findings still use data from the page fetch.'),
@@ -1639,7 +1646,7 @@ function intervalLabel(seconds: number): string {
 }
 
 async function schedule(): Promise<void> {
-  if (!urlValid.value || scheduling.value || profile.value !== 'passive') return
+  if (!urlValid.value || scheduling.value || (profile.value !== 'passive' && !verifiedActive.value)) return
   scheduling.value = true
   error.value = ''
   try {
@@ -1652,6 +1659,8 @@ async function schedule(): Promise<void> {
         categories: Object.fromEntries(categories.map(category => [category.id, enabled.value[category.id] !== false])),
         // 有勾爬蟲就一起排程（排程上限 10 頁）
         ...(crawlEnabled.value ? { crawl: { maxPages: Math.min(10, Math.max(2, Number(crawlPages.value) || 10)) } } : {}),
+        // I5：已驗證擁有權的 Active light 掃描排程時，預設開啟路徑探測（每 24 小時最多一次）
+        ...(verifiedActive.value ? { exposure: { enabled: true, maxProbes: Math.min(6, Math.max(0, Math.round(Number(maxProbes.value) || 0))) } } : {}),
       },
     }
     let name = url.value.trim()

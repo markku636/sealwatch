@@ -4,9 +4,7 @@
 import { hydrateResource } from '../../utils/resource-secrets'
 import { prisma } from '../../utils/prisma'
 import { sendNotification } from '../notification/sender'
-
-// Default notification days before expiry
-const DEFAULT_NOTIFY_DAYS = [7, 14, 21]
+import { loadTlsExpiryDays } from '../../utils/tls-expiry-settings'
 
 interface TLSInfo {
   valid: boolean
@@ -43,21 +41,8 @@ export async function checkCertExpiryNotifications(
     return
   }
 
-  // Get notification days setting (from settings or use default)
-  let notifyDays = DEFAULT_NOTIFY_DAYS
-  try {
-    const setting = await prisma.setting.findFirst({
-      where: { key: 'tlsExpiryNotifyDays' }
-    })
-    if (setting && setting.value) {
-      const parsed = JSON.parse(setting.value)
-      if (Array.isArray(parsed)) {
-        notifyDays = parsed
-      }
-    }
-  } catch {
-    // Use default if setting not found or invalid
-  }
+  // I6：門檻唯一來源是 tls-expiry-settings（監控自己的 tlsExpiryDays 優先，否則全域設定，再否則預設）
+  const notifyDays = await loadTlsExpiryDays(prisma, monitor.tlsExpiryDays)
 
   // Get notifications for this monitor
   const monitorNotifications = await prisma.monitorNotification.findMany({

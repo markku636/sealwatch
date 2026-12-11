@@ -405,7 +405,7 @@ export function buildMcpTools(scope: WorkspaceScope, adminSession: boolean): Mcp
     },
     {
       name: 'list_certificates',
-      description: '列出 HTTPS 檢查看到的 TLS 憑證，最快到期的在前（剩餘天數以到期日即時計算）。問「哪些憑證快到期／已過期」時用；filter=soon 為 30 天內、expired 為已過期。不含指紋等原始資料。',
+      description: '列出 HTTPS 檢查看到的 TLS 憑證，最快到期的在前（剩餘天數以到期日即時計算）。問「哪些憑證快到期／已過期」時用；filter=soon 為 TLS 到期門檻設定的最大天數以內（預設 21 天，回應的 window.soonDays）、expired 為已過期；有安全掃描報告的監控附 tlsGrade。不含指紋等原始資料。',
       schema: z.object({ filter: z.enum(['all', 'soon', 'expired']).default('all'), limit: boundedLimit(100, 25) }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       run: async (args) => certificateOverview(scope, args.filter, args.limit),

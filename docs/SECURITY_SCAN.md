@@ -12,7 +12,22 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 （`website-security-audit`）。設定是 `{ url?, audit: {...}, security: {...} }`，`security` 收原本的
 `minScore`、`categories`、`failOn`、`ignoreRules`、`alertOnNew`、`crawl`；任一半可設 `enabled: false`。
 兩半都達標才 UP，心跳記較低的分數；兩份報告分別保存在監控詳情頁的「Website audit reports」與「Security scan reports」。
-排程永遠是被動掃描（`active_light` 需要人在場完成擁有權驗證）。舊的 `security-scan` 監控在啟動時自動轉換，行為不變。
+排程預設是被動掃描。舊的 `security-scan` 監控在啟動時自動轉換，行為不變。
+
+**排程的敏感路徑探測（選填，預設關）**：在監控的安全掃描設定勾選「檢查敏感路徑是否公開」（`security.exposure: { enabled: true, maxProbes?: 0–6 }`，
+預設 6）。每次排程時：
+
+1. 距離上次探測（最新一份有 `limits.probedAt` 的報告）不到 24 小時 → 不送探測，沿用上次的 exposure 發現（報告 `warnings` 記
+   `EXPOSURE_CARRIED`），避免發現在兩次探測之間被當成「已解決」。
+2. 否則用 **已儲存** 的驗證碼（`Setting securityScan.verifyTokens`，同 workspace＋host 最新的一組；不收任何使用者輸入）確認擁有權：
+   沒有驗證碼或已超過 90 天 → 不送任何請求，記 `OWNERSHIP_UNVERIFIED`／`OWNERSHIP_EXPIRED`；否則先查 DNS TXT，不符再讀一次驗證檔（GET）。
+3. 驗證通過才以 `active_light` 掃描，只跑 exposure 的 HEAD 探測（固定清單、不看內容、`strictPrivate` 守衛），**不跑偵測模板**；
+   報告記 `limits.probedAt`。驗證不通過時維持被動，心跳訊息加註 `ownership not verified, path probes skipped`
+   （到期為 `ownership verification expired, …`），監控詳情頁的報告面板也會提示。
+
+在 `/security-scan` 以 Active light 掃描且驗證通過後按「排程」，建立的監控會預設開啟這個選項（探測數沿用頁面上的上限）。
+排程掃描拿到的伺服器憑證會寫進監控的憑證快取（`monitors.tls_info`，與 HTTP 監控同一條寫入路徑），所以 Website Security audit
+監控也會出現在 `/monitors/certificates`（附最新報告的 TLS 等級），勾選「憑證到期通知」時沿用 HTTP 監控的到期通知。
 
 ## 兩種掃描層級
 
@@ -40,7 +55,7 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 | --- | --- | --- |
 | `headers` | 缺少 CSP／X-Frame-Options（有 CSP `frame-ancestors` 就不報）／X-Content-Type-Options／Referrer-Policy／Permissions-Policy、HSTS max-age 過短；HSTS 細項（`headers.hsts.no_subdomains` low：沒有 `includeSubDomains`；`headers.hsts.not_preload_ready` info：不符 preload 條件）；`headers.cors.permissive` medium（`Access-Control-Allow-Origin` 為 `*` 或 `null` 且 `Allow-Credentials: true`，只看既有回應、不送 Origin 探測，所以抓不到「反射任意 Origin」）；`headers.coop.missing`／`headers.corp.missing` info；`headers.xss_protection.legacy` info（值不是 `0` 才報）；CSP 品質（參考 Google CSP Evaluator：`unsafe-inline`〔有 nonce／hash 不報〕、`unsafe-eval`、過寬來源、JSONP 跳板主機、`object-src`、`base-uri`、只有 Report-Only）；跨網域 `<script>` 缺 Subresource Integrity | info–medium |
 | `cookies` | 工作階段 cookie 缺少 Secure／HttpOnly／SameSite | medium–high |
-| `tls` | 憑證過期／即將過期（≤7 天 critical、≤14 天 high、≤30 天 medium）、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding）；`tls.cert.sha1_signature` high（伺服器憑證以 SHA-1／MD5 簽章，從 DER 讀簽章 OID） | high–critical |
+| `tls` | 憑證過期（critical）／即將過期（依「TLS 憑證到期通知」的門檻天數分級：≤ 第一個 critical、≤ 第二個 high、≤ 最大的 medium；預設 7／14／21 天，與到期通知、憑證總覽同一組設定）、SAN 不含該 host、仍接受 TLS 1.0／1.1（只做 handshake，釘 IP 避免 rebinding）；`tls.cert.sha1_signature` high（伺服器憑證以 SHA-1／MD5 簽章，從 DER 讀簽章 OID） | high–critical |
 | `dns` | 有 MX 但未發布 SPF／DMARC（沒有 MX 的網站不誤報）、SPF `+all`／沒有 all／多筆 SPF、DMARC `p=none`；有 MX 但沒有 MTA-STS（`_mta-sts` TXT，RFC 8461）或 TLS-RPT（`_smtp._tls` TXT，RFC 8460）；CAA（沿父網域往上查，RFC 8659） | info–high |
 | `fingerprint` | `Server`／`X-Powered-By` 等版本揭露、舊版 jQuery（CVE-2020-11022／11023） | info–high |
 | `redirect` | HTTPS 降級至 HTTP、過長的重新導向鏈；`redirect.http_not_upgraded` low（同 host 的 `http://` 沒有以 301／302／307／308 轉到 https）；`redirect.http_served_in_clear` medium（`http://` 直接回 2xx 明文） | info–high |
@@ -59,7 +74,7 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 | 首頁 GET（最多跟 2 跳轉址） | 1–3 | 既有 |
 | `http://` 升級探測 | **1** | 目標是 https 且為預設埠時才送；GET、`redirect: manual`（不跟轉址）、`strictPrivate` 守衛、逾時 3 秒、不帶登入標頭；連不上或回 5xx 只在報告 `warnings` 記 `HTTP_UPGRADE_PROBE_FAILED`，不產生 finding；`categories.redirect` 關閉時不送 |
 | 同網域爬蟲 | 0（預設）；開啟時最多 `maxPages` | 見下節 |
-| 敏感路徑 HEAD 探測 | 0（passive）；active_light 最多 6 | 見上文 |
+| 敏感路徑 HEAD 探測 | 0（passive）；active_light 最多 6；排程開啟路徑探測時每 24 小時最多 6（`maxProbes`） | 見上文；排程驗證擁有權時另有 0–1 個驗證檔 GET（只在有未過期的已存驗證碼、且 DNS TXT 不符時） |
 
 TLS 另有數個只做 handshake 的探測（不是 HTTP 請求）。
 

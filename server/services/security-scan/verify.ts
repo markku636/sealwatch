@@ -29,23 +29,35 @@ export interface TokenStore {
   write(entries: VerifyTokenEntry[]): Promise<void>
 }
 
-export const prismaTokenStore: TokenStore = {
-  async read() {
-    const row = await prisma.setting.findUnique({ where: { key: STORE_KEY }, select: { value: true } })
-    if (!row?.value) return []
-    try {
-      const parsed: unknown = JSON.parse(row.value)
-      return Array.isArray(parsed) ? parsed.filter(isEntry).slice(0, 200) : []
-    } catch { return [] }
-  },
-  async write(entries) {
-    await prisma.setting.upsert({
-      where: { key: STORE_KEY },
-      update: { value: JSON.stringify(entries.slice(-200)), type: 'string' },
-      create: { key: STORE_KEY, value: JSON.stringify(entries.slice(-200)), type: 'string' },
-    })
-  },
+interface SettingDb {
+  setting: {
+    findUnique: (args: any) => Promise<{ value: string | null } | null>
+    upsert: (args: any) => Promise<unknown>
+  }
 }
+
+/** token 存在 Setting 表；API 用主連線，排程 worker 傳 workerPrisma（I5）。 */
+export function settingTokenStore(db: SettingDb): TokenStore {
+  return {
+    async read() {
+      const row = await db.setting.findUnique({ where: { key: STORE_KEY }, select: { value: true } })
+      if (!row?.value) return []
+      try {
+        const parsed: unknown = JSON.parse(row.value)
+        return Array.isArray(parsed) ? parsed.filter(isEntry).slice(0, 200) : []
+      } catch { return [] }
+    },
+    async write(entries) {
+      await db.setting.upsert({
+        where: { key: STORE_KEY },
+        update: { value: JSON.stringify(entries.slice(-200)), type: 'string' },
+        create: { key: STORE_KEY, value: JSON.stringify(entries.slice(-200)), type: 'string' },
+      })
+    },
+  }
+}
+
+export const prismaTokenStore: TokenStore = settingTokenStore(prisma)
 
 function isEntry(value: unknown): value is VerifyTokenEntry {
   if (!value || typeof value !== 'object') return false
@@ -128,4 +140,31 @@ export async function verifyOwnershipFor(
     const response = await fetcher(new URL(VERIFY_WELL_KNOWN, input.url).href, 'GET')
     return response.status === 200 && response.body.trim() === entry.token
   } catch { return false }
+}
+
+/** I5：排程掃描用「已儲存」的 token 驗證擁有權的結果。 */
+export type StoredOwnershipStatus = 'verified' | 'unverified' | 'expired' | 'no-token'
+
+/**
+ * I5：排程（沒有人在場）時的擁有權驗證 —— 只用 Setting 裡同 workspace＋host 最新的 token，不收任何使用者輸入。
+ * - 沒有 token → `no-token`；最新的 token 超過 90 天 → `expired`（都不送任何請求）
+ * - 否則先查 DNS TXT，不符再讀 well-known 檔（一次 GET，走 site-audit 的 strictPrivate fetcher）；都不符 → `unverified`
+ */
+export async function verifyStoredOwnership(
+  workspaceId: number, inputUrl: string, deps: VerifyDeps = {},
+): Promise<StoredOwnershipStatus> {
+  const store = deps.store || prismaTokenStore
+  const now = (deps.now || Date.now)()
+  let host: string
+  try { host = normalizedHostname(inputUrl) } catch { return 'unverified' }
+  const entries = (await store.read())
+    .filter(entry => entry.workspaceId === workspaceId && entry.host === host)
+    .sort((a, b) => b.createdAt - a.createdAt)
+  const latest = entries[0]
+  if (!latest) return 'no-token'
+  if (now - latest.createdAt >= VERIFY_TTL_MS) return 'expired'
+  for (const method of ['dns-txt', 'well-known'] as const) {
+    if (await verifyOwnershipFor({ url: inputUrl, verify: { method, token: latest.token } }, workspaceId, { ...deps, store, now: () => now })) return 'verified'
+  }
+  return 'unverified'
 }

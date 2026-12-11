@@ -22,8 +22,9 @@ import { gradeTls } from './tls-grade'
 import { defaultHttpUpgradeProber, evaluateHttpUpgrade, httpUpgradeProbeUrl, type HttpUpgradeProber } from './http-upgrade'
 import { mixedContentFindings } from './mixed-content'
 import { cveIdsOf, isKnownExploited, kevSeverity, knownExploitedCves, MAX_SCAN_RULES } from './rules'
-import type { SecurityTlsSummary } from '../../../shared/types/security-scan'
+import type { SecurityCertificateInfo, SecurityTlsSummary } from '../../../shared/types/security-scan'
 import { dnsFindings } from './dns'
+import { certificateExpirySeverity } from '../../utils/tls-expiry-settings'
 import { crawlSameSite, CRAWL_DEFAULT_PAGES, CRAWL_MAX_PAGES } from './crawl'
 import { HttpCheckError, isForbiddenAddress } from '../monitor/checkers/http-request'
 
@@ -58,6 +59,8 @@ export interface SecurityScanDeps {
   rules?: SecurityRule[]
   /** 爬蟲總時間上限（毫秒）；測試用，預設 30 秒。 */
   crawlDeadlineMs?: number
+  /** I6：憑證到期門檻（tls-expiry-settings 的設定值）；不給就用預設。 */
+  tlsExpiryDays?: number[]
 }
 
 type FindingInput = Omit<SecurityFinding, 'key'>
@@ -283,14 +286,14 @@ function cookieFindings(setCookie: string | undefined, isHttps: boolean, url: st
   return out
 }
 
-function tlsFindings(page: AuditFetchResult, target: URL, url: string): FindingInput[] {
+function tlsFindings(page: AuditFetchResult, target: URL, url: string, expiryDays?: number[]): FindingInput[] {
   const tls = page.tlsInfo
   if (target.protocol !== 'https:' || !tls) return []
   const out: FindingInput[] = []
   const host = normalizedHost(target)
   const expired = !tls.valid || tls.daysRemaining < 0
-  // I4：≤7 天 critical、≤14 天 high、≤30 天 medium（對齊憑證到期通知的 7／14／21 天節奏）
-  const severity: SecurityScanSeverity = expired ? 'critical' : tls.daysRemaining <= 7 ? 'critical' : tls.daysRemaining <= 14 ? 'high' : tls.daysRemaining <= 30 ? 'medium' : 'info'
+  // I6：分級由 tls-expiry-settings 的門檻推導（預設 7／14／21：≤7 critical、≤14 high、≤21 medium），與到期通知、憑證總覽同一組數字
+  const severity: SecurityScanSeverity = expired ? 'critical' : certificateExpirySeverity(tls.daysRemaining, expiryDays) ?? 'info'
   if (expired || severity !== 'info') out.push({
     rule: expired ? 'tls.cert.expired' : 'tls.cert.expiring', category: 'tls', severity,
     title: expired ? 'TLS 憑證無效或已過期' : 'TLS 憑證即將過期',
@@ -307,6 +310,23 @@ function tlsFindings(page: AuditFetchResult, target: URL, url: string): FindingI
     cwe: ['CWE-297'], refs: ['https://developer.mozilla.org/en-US/docs/Web/Security/Certificates'], tags: ['passive', 'tls'],
   })
   return out
+}
+
+function isoDate(value: unknown): string | null {
+  const parsed = value instanceof Date ? value : typeof value === 'string' ? new Date(value) : null
+  return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null
+}
+
+/** I6：只取憑證的公開欄位（與 HTTP 監控寫入 monitors.tls_info 的形狀相同）；沒有到期日就不回。 */
+function certificateInfo(tls: AuditFetchResult['tlsInfo']): SecurityCertificateInfo | undefined {
+  const validTo = tls ? isoDate(tls.validTo) : null
+  if (!tls || !validTo) return undefined
+  return {
+    valid: tls.valid === true, issuer: clip(tls.issuer, 256), subject: clip(tls.subject, 256),
+    validFrom: isoDate(tls.validFrom), validTo, daysRemaining: Number(tls.daysRemaining),
+    fingerprint: clip(tls.fingerprint, 128), serialNumber: clip(tls.serialNumber, 128),
+    subjectAltName: (tls.subjectAltName || []).filter((name): name is string => typeof name === 'string').slice(0, 64).map(name => name.slice(0, 255)),
+  }
 }
 
 function redirectFindings(page: AuditFetchResult, target: URL, url: string): FindingInput[] {
@@ -572,7 +592,7 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
   if (enabled('fingerprint')) findings.push(...fp.findings)
   if (enabled('headers')) findings.push(...headerFindings(page.headers, page.finalUrl.startsWith('https:'), target.href))
   if (enabled('cookies')) findings.push(...cookieFindings(page.headers['set-cookie'], page.finalUrl.startsWith('https:'), target.href))
-  if (enabled('tls')) findings.push(...tlsFindings(page, target, target.href))
+  if (enabled('tls')) findings.push(...tlsFindings(page, target, target.href, deps.tlsExpiryDays))
   // P7-S1（單頁）：mixed content，只看已抓的 HTML
   if (enabled('tls')) {
     const csp = Object.entries(page.headers || {}).find(([key]) => key.toLowerCase() === 'content-security-policy')?.[1] ?? null
@@ -692,11 +712,12 @@ export async function runSecurityScan(input: SecurityScanInput, deps: SecuritySc
     .sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || Number(b.tags.includes('known-exploited')) - Number(a.tags.includes('known-exploited')) || a.key.localeCompare(b.key))
     .slice(0, MAX_FINDINGS)
   const { score, grade, riskLevel } = scoreFindings(sorted)
+  const certificate = target.protocol === 'https:' ? certificateInfo(page.tlsInfo) : undefined
 
   return {
     url: input.url, finalUrl: page.finalUrl, host: normalizedHost(target), profile,
     checkedAt: (deps.now || new Date()).toISOString(), durationMs: Date.now() - started,
-    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), ...(surface ? { surface } : {}), ...(input.auth ? { authenticated: true } : {}), warnings,
+    score, grade, riskLevel, findings: sorted, fingerprint: fp.fingerprint, ...(tlsSummary ? { tls: tlsSummary } : {}), ...(certificate ? { certificate } : {}), ...(crawlSummary ? { crawl: crawlSummary } : {}), ...(surface ? { surface } : {}), ...(input.auth ? { authenticated: true } : {}), warnings,
     limits: { maxProbes: MAX_PROBES, probesUsed, maxFindings: MAX_FINDINGS },
   }
 }

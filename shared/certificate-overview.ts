@@ -4,7 +4,15 @@
  * 剩餘天數一律用 validTo 對「現在」重算——快取裡的 daysRemaining 是檢查當下的值，可能已過時。
  */
 export type CertificateFilter = 'all' | 'soon' | 'expired'
-export const CERTIFICATE_SOON_DAYS = 30
+
+/**
+ * I6：「即將到期」與紅色的天數由伺服器依 TLS 到期門檻設定推導（server/utils/tls-expiry-settings.ts 的
+ * certificateExpiryWindow），API 會一併回傳；這裡不再寫死 30／14 天。
+ */
+export interface CertificateWindow {
+  soonDays: number
+  urgentDays: number
+}
 
 export interface CertificateRow {
   id: number
@@ -21,6 +29,10 @@ export interface CertificateRow {
   checkedAt: string | null
   /** 監控設定改過（configVersion 不同）或太久沒檢查：資料可能不是目前的憑證。 */
   stale: boolean
+  /** I6：最新一份安全掃描報告的 TLS 等級（沒有安全報告為 null）。 */
+  tlsGrade?: string | null
+  /** I6：有安全掃描報告（可連到監控詳情的報告面板）。 */
+  hasSecurityReport?: boolean
 }
 
 function text(value: unknown, max = 200): string { return typeof value === 'string' ? value.slice(0, max) : '' }
@@ -60,18 +72,18 @@ export function certificateRow(monitor: { id: number; name: string; active?: boo
   }
 }
 
-export function filterCertificates(rows: CertificateRow[], filter: CertificateFilter): CertificateRow[] {
+export function filterCertificates(rows: CertificateRow[], filter: CertificateFilter, window: CertificateWindow): CertificateRow[] {
   const kept = filter === 'expired' ? rows.filter(row => row.expired)
-    : filter === 'soon' ? rows.filter(row => !row.expired && row.daysRemaining <= CERTIFICATE_SOON_DAYS)
+    : filter === 'soon' ? rows.filter(row => !row.expired && row.daysRemaining <= window.soonDays)
       : rows
   return [...kept].sort((a, b) => a.daysRemaining - b.daysRemaining || a.name.localeCompare(b.name) || a.id - b.id)
 }
 
-/** 顏色分級：已過期／14 天內 danger、30 天內 warning，其餘 success。 */
-export function certificateTone(row: Pick<CertificateRow, 'expired' | 'daysRemaining'>): 'danger' | 'warning' | 'success' {
-  return row.expired || row.daysRemaining < 14 ? 'danger' : row.daysRemaining <= CERTIFICATE_SOON_DAYS ? 'warning' : 'success'
+/** 顏色分級：已過期／urgentDays 內 danger、soonDays 內 warning，其餘 success（預設門檻 7／14／21 → 14 天內紅、21 天內黃）。 */
+export function certificateTone(row: Pick<CertificateRow, 'expired' | 'daysRemaining'>, window: CertificateWindow): 'danger' | 'warning' | 'success' {
+  return row.expired || row.daysRemaining <= window.urgentDays ? 'danger' : row.daysRemaining <= window.soonDays ? 'warning' : 'success'
 }
 
-export function certificateCounts(rows: CertificateRow[]): Record<CertificateFilter, number> {
-  return { all: rows.length, soon: filterCertificates(rows, 'soon').length, expired: filterCertificates(rows, 'expired').length }
+export function certificateCounts(rows: CertificateRow[], window: CertificateWindow): Record<CertificateFilter, number> {
+  return { all: rows.length, soon: filterCertificates(rows, 'soon', window).length, expired: filterCertificates(rows, 'expired', window).length }
 }
