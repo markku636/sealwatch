@@ -74,7 +74,7 @@ export function toSarif(report: SecurityScanReport, toolVersion = '1'): Record<s
       tool: { driver: {
         name: 'SealWatch security scan',
         version: toolVersion,
-        informationUri: 'https://github.com/markku636/uptime-kuma-nuxt',
+        informationUri: 'https://github.com/markku636/sealwatch',
         rules: [...rules.values()].map(finding => ({
           id: finding.rule,
           name: finding.rule,

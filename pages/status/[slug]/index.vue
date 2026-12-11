@@ -1374,7 +1374,7 @@ function formatLastUpdated(date: Date | null) {
           <p v-if="statusPage?.showPoweredBy !== false" class="flex items-center justify-center gap-1">
             {{ $t('Powered by') }}
             <a 
-              href="https://github.com/markku636/uptime-kuma-nuxt" 
+              href="https://github.com/markku636/sealwatch" 
               target="_blank" 
               rel="noopener noreferrer"
               class="text-primary-500 hover:text-primary-600 hover:underline inline-flex items-center gap-1"

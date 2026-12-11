@@ -155,7 +155,7 @@ function formatUptime(seconds: number): string {
             <p class="text-green-400 font-medium">{{ $t('🎉 New version available: {version}', { version: latestVersion }) }}</p>
             <p class="text-gray-400 text-sm">{{ $t('Current: {version}', { version: currentVersion }) }}</p>
           </div>
-          <a href="https://github.com/markku636/uptime-kuma-nuxt/releases" target="_blank" class="btn btn-primary">
+          <a href="https://github.com/markku636/sealwatch/releases" target="_blank" class="btn btn-primary">
             {{ $t('View Release') }}
           </a>
         </div>

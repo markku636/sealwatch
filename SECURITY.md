@@ -4,7 +4,7 @@ SealWatch 是一套自我託管的監控系統。若你發現安全問題，請�
 
 ## 回報方式
 
-請使用本 repo 的 [私人安全通報](https://github.com/markku636/uptime-kuma-nuxt/security/advisories/new)，
+請使用本 repo 的 [私人安全通報](https://github.com/markku636/sealwatch/security/advisories/new)，
 並盡量附上：
 
 - 受影響的路由／功能與重現步驟
