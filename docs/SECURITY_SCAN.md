@@ -12,7 +12,20 @@ website scan（兩層 profile、擁有權驗證、統一 finding 格式），並
 （`website-security-audit`）。設定是 `{ url?, audit: {...}, security: {...} }`，`security` 收原本的
 `minScore`、`categories`、`failOn`、`ignoreRules`、`alertOnNew`、`crawl`；任一半可設 `enabled: false`。
 兩半都達標才 UP，心跳記較低的分數；兩份報告分別保存在監控詳情頁的「Website audit reports」與「Security scan reports」。
-排程永遠是被動掃描（`active_light` 需要人在場完成擁有權驗證）。舊的 `security-scan` 監控在啟動時自動轉換，行為不變。
+排程預設是被動掃描。舊的 `security-scan` 監控在啟動時自動轉換，行為不變。
+
+**排程的敏感路徑探測（選填，預設關）**：在監控的安全掃描設定勾選「檢查敏感路徑是否公開」（`security.exposure: { enabled: true, maxProbes?: 0–6 }`，
+預設 6）。每次排程時：
+
+1. 距離上次探測（最新一份有 `limits.probedAt` 的報告）不到 24 小時 → 不送探測，沿用上次的 exposure 發現（報告 `warnings` 記
+   `EXPOSURE_CARRIED`），避免發現在兩次探測之間被當成「已解決」。
+2. 否則用 **已儲存** 的驗證碼（`Setting securityScan.verifyTokens`，同 workspace＋host 最新的一組；不收任何使用者輸入）確認擁有權：
+   沒有驗證碼或已超過 90 天 → 不送任何請求，記 `OWNERSHIP_UNVERIFIED`／`OWNERSHIP_EXPIRED`；否則先查 DNS TXT，不符再讀一次驗證檔（GET）。
+3. 驗證通過才以 `active_light` 掃描，只跑 exposure 的 HEAD 探測（固定清單、不看內容、`strictPrivate` 守衛），**不跑偵測模板**；
+   報告記 `limits.probedAt`。驗證不通過時維持被動，心跳訊息加註 `ownership not verified, path probes skipped`
+   （到期為 `ownership verification expired, …`），監控詳情頁的報告面板也會提示。
+
+在 `/security-scan` 以 Active light 掃描且驗證通過後按「排程」，建立的監控會預設開啟這個選項（探測數沿用頁面上的上限）。
 排程掃描拿到的伺服器憑證會寫進監控的憑證快取（`monitors.tls_info`，與 HTTP 監控同一條寫入路徑），所以 Website Security audit
 監控也會出現在 `/monitors/certificates`（附最新報告的 TLS 等級），勾選「憑證到期通知」時沿用 HTTP 監控的到期通知。
 
@@ -61,7 +74,7 @@ grade A–F，並回傳最高嚴重度 `riskLevel`。
 | 首頁 GET（最多跟 2 跳轉址） | 1–3 | 既有 |
 | `http://` 升級探測 | **1** | 目標是 https 且為預設埠時才送；GET、`redirect: manual`（不跟轉址）、`strictPrivate` 守衛、逾時 3 秒、不帶登入標頭；連不上或回 5xx 只在報告 `warnings` 記 `HTTP_UPGRADE_PROBE_FAILED`，不產生 finding；`categories.redirect` 關閉時不送 |
 | 同網域爬蟲 | 0（預設）；開啟時最多 `maxPages` | 見下節 |
-| 敏感路徑 HEAD 探測 | 0（passive）；active_light 最多 6 | 見上文 |
+| 敏感路徑 HEAD 探測 | 0（passive）；active_light 最多 6；排程開啟路徑探測時每 24 小時最多 6（`maxProbes`） | 見上文；排程驗證擁有權時另有 0–1 個驗證檔 GET（只在有未過期的已存驗證碼、且 DNS TXT 不符時） |
 
 TLS 另有數個只做 handshake 的探測（不是 HTTP 請求）。
 

@@ -200,6 +200,15 @@
             @change="setSecurityConfig({ alertOnNew: ($event.target as HTMLInputElement).checked || undefined })" />
           {{ $t('Go down when a new high or critical finding appears') }}
         </label>
+        <!-- I5：敏感路徑探測，預設關；只對已驗證擁有權的網站 -->
+        <label class="flex items-start gap-2 text-sm text-toned">
+          <input type="checkbox" class="mt-1" :checked="securityConfig.exposure?.enabled === true" :disabled="loading" data-testid="wsa-security-exposure"
+            @change="setSecurityConfig({ exposure: ($event.target as HTMLInputElement).checked ? { enabled: true } : undefined })" />
+          <span>
+            {{ $t('Check exposed sensitive paths') }}
+            <span class="block text-xs text-secondary" data-testid="wsa-security-exposure-help">{{ $t('Only for sites whose ownership is verified: at most 6 HEAD requests every 24 hours to fixed paths (/.env, /.git/config and similar); response bodies are never read. Ownership is checked with the verification code you already placed from the security scan page; without it, or after it expires (90 days), no probe is sent.') }}</span>
+          </span>
+        </label>
         <p class="text-xs text-secondary">{{ $t('Passive scan only: headers, TLS, cookies, exposed files and known vulnerable libraries. No attack payloads are sent.') }}</p>
       </div>
     </div>
@@ -1784,7 +1793,7 @@ function setAuditConfig(patch: Partial<AuditFormConfig>): void {
   const next: AuditFormConfig = withoutUndefined({ ...auditConfig.value, ...patch })
   form.body = JSON.stringify(isWsa.value ? { ...bodyObject.value, audit: next } : next, null, 2)
 }
-interface SecurityFormConfig { minScore?: number; failOn?: string; alertOnNew?: boolean; crawl?: { maxPages: number }; enabled?: boolean; [key: string]: unknown }
+interface SecurityFormConfig { minScore?: number; failOn?: string; alertOnNew?: boolean; crawl?: { maxPages: number }; exposure?: { enabled: boolean; maxProbes?: number }; enabled?: boolean; [key: string]: unknown }
 const SECURITY_FAIL_LEVELS = ['critical', 'high', 'medium', 'low'] as const
 const sevLabelOf = (level: string) => ({ critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as Record<string, string>)[level] || level
 const securityConfig = computed<SecurityFormConfig>(() => bodyObject.value.security || {})

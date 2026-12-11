@@ -252,6 +252,7 @@
           </div>
         </div>
         <p v-if="securityTrial" class="text-sm text-secondary">{{ $t('Last trial: {result}', { result: securityTrial }) }}</p>
+        <p v-if="securityOwnershipNotice" role="status" class="text-sm text-amber-500" data-testid="security-ownership-notice">{{ securityOwnershipNotice }}</p>
         <MonitorSecurityFindingLifecycle :monitor-id="monitorId" :can-edit="canEdit" :refresh-key="String(securityReports[0]?.id || '')" />
         <p v-if="loadingSecurityReports" class="text-sm text-secondary">{{ $t('Loading…') }}</p>
         <p v-else-if="!securityReports.length" class="text-sm text-secondary">{{ $t('detailNoReports') }}</p>
@@ -1014,6 +1015,14 @@ function partTrialBody(kind: 'audit' | 'security') {
   return { ...monitor.value, url, type: 'website-security-audit', body: JSON.stringify(body) }
 }
 const securityReports = ref<any[]>([])
+// I5：最新一份排程報告略過路徑探測的原因（擁有權未驗證／驗證已到期）
+const securityOwnershipNotice = computed(() => {
+  const warnings: unknown[] = Array.isArray(securityReports.value[0]?.report?.warnings) ? securityReports.value[0].report.warnings : []
+  const has = (code: string) => warnings.some(warning => typeof warning === 'string' && warning.startsWith(code))
+  if (has('OWNERSHIP_EXPIRED')) return t('Ownership verification expired: path probes are skipped until you get a new verification code on the security scan page.')
+  if (has('OWNERSHIP_UNVERIFIED')) return t('Ownership not verified: path probes were skipped and this run used a passive scan.')
+  return ''
+})
 const loadingSecurityReports = ref(false)
 const runningSecurityScan = ref(false)
 const securityTrial = ref('')

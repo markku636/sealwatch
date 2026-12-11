@@ -1,12 +1,14 @@
 // 排程版弱點檢查：分數寫進心跳（ping=score），去敏感報告寫入既有 visualCheckArtifact，
 // 不發額外通知（沿用既有 DOWN／UP 通知）。S2：每份報告與 security_finding_states 對帳（生命週期＋分流）。
-// 排程永遠用 passive：active_light 需要擁有權 token 與即得驗證，不適合沒有人員在場的背景工作。
+// 排程預設 passive。I5：使用者在監控勾選 exposure.enabled 時，若該 host 用「已儲存」的驗證 token 通過擁有權驗證，
+// 才升成 active_light（只跑 exposure 的 HEAD 探測、不跑模板），每個監控每 24 小時最多探測一次；未驗證完全不送 HEAD。
 import { z } from 'zod'
 import { loadWorkspaceRules } from '../../security-scan/rules'
 import { Prisma } from '@prisma/client'
 import type { CheckResult } from '../checker'
-import { runSecurityScan } from '../../security-scan/scan'
-import type { SecurityCertificateInfo, SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
+import { runSecurityScan, scoreFindings, SEVERITY_RANK } from '../../security-scan/scan'
+import { settingTokenStore, verifyStoredOwnership, type StoredOwnershipStatus } from '../../security-scan/verify'
+import type { SecurityCertificateInfo, SecurityFinding, SecurityScanProfile, SecurityScanReport, SecurityRule } from '../../../../shared/types/security-scan'
 import { SECURITY_SCAN_CATEGORIES, SECURITY_SCAN_SEVERITIES } from '../../../../shared/types/security-scan'
 import { evaluateGate } from '../../../../shared/security-gate'
 import { diffFindings } from '../../../../utils/report-diff'
@@ -31,10 +33,30 @@ export const securityScanConfigSchema = z.object({
   alertOnNew: z.boolean().optional(),
   // 排程也可同網域爬蟲（最多 10 頁，比手動掃描的 25 頁低，避免每天對目標站送太多請求）
   crawl: z.object({ maxPages: z.number().int().min(2).max(10) }).strict().optional(),
+  // I5：敏感路徑探測（/.env、/.git/config…，HEAD、固定清單、不看內容）。預設關；只對用已儲存 token 驗證過擁有權的
+  // host 執行，每 24 小時最多一次、每次最多 maxProbes 個（預設 6）。
+  exposure: z.object({ enabled: z.boolean(), maxProbes: z.number().int().min(0).max(6).optional() }).strict().optional(),
 }).strict()
 
+/** I5：同一個監控兩次路徑探測至少間隔 24 小時。 */
+export const EXPOSURE_PROBE_INTERVAL_MS = 24 * 60 * 60 * 1000
+export const DEFAULT_EXPOSURE_PROBES = 6
+
+interface ScanInput {
+  url: string
+  categories?: Record<string, boolean | undefined>
+  crawl?: { maxPages: number }
+  profile?: SecurityScanProfile
+  maxProbes?: number
+}
+interface ScanOptions {
+  rules?: SecurityRule[]
+  tlsExpiryDays?: number[]
+  verifyOwnership?: () => Promise<boolean>
+}
+
 export interface SecurityScanCheckDeps {
-  scan: (input: { url: string; categories?: Record<string, boolean | undefined>; crawl?: { maxPages: number } }, options?: { rules?: SecurityRule[]; tlsExpiryDays?: number[] }) => Promise<SecurityScanReport>
+  scan: (input: ScanInput, options?: ScanOptions) => Promise<SecurityScanReport>
   saveReport?: (monitorId: number, report: SecurityScanReport) => Promise<void>
   /** 上一份已保存的報告（比對新發現用）；沒有就 null。 */
   loadPrevious?: (monitorId: number) => Promise<Pick<SecurityScanReport, 'findings'> | null>
@@ -44,6 +66,11 @@ export interface SecurityScanCheckDeps {
   syncFindings?: (monitor: { id: number; workspaceId: number; environmentId: number }, report: SecurityScanReport) => Promise<unknown>
   /** I6：憑證到期門檻（監控自己的 tlsExpiryDays 優先，否則全域設定）；沒注入就用預設。 */
   loadExpiryDays?: (monitor: { tlsExpiryDays?: unknown }) => Promise<number[]>
+  /** I5：用 Setting 裡已儲存的 token 驗證擁有權（不收使用者輸入）；沒注入就當作未驗證、不送任何探測。 */
+  verifyStoredOwnership?: (workspaceId: number, url: string) => Promise<StoredOwnershipStatus>
+  /** I5：最近一份「有做過路徑探測」的報告：探測時間與當時的 exposure 發現。 */
+  loadLastProbe?: (monitorId: number) => Promise<{ probedAt: string; findings: SecurityFinding[] } | null>
+  now?: () => number
 }
 
 /** I6：排程掃描把伺服器憑證交給 completeMonitorRun，經既有的 projectTLSCache 寫進 monitors.tls_info（也觸發既有的到期通知）。 */
@@ -98,6 +125,38 @@ const defaultLoadPrevious: NonNullable<SecurityScanCheckDeps['loadPrevious']> = 
   return metrics && Array.isArray(metrics.findings) ? metrics : null
 }
 
+const defaultLoadLastProbe: NonNullable<SecurityScanCheckDeps['loadLastProbe']> = async monitorId => {
+  const rows = await workerPrisma.$queryRaw<Array<{ probed_at: string | null; findings: unknown }>>(Prisma.sql`
+    SELECT metrics->'limits'->>'probedAt' AS probed_at, metrics->'findings' AS findings
+    FROM visual_check_artifacts
+    WHERE monitor_id = ${monitorId} AND viewport_label = 'security-report' AND metrics->'limits'->>'probedAt' IS NOT NULL
+    ORDER BY checked_at DESC, id DESC LIMIT 1`)
+  const row = rows[0]
+  if (!row?.probed_at || !Number.isFinite(Date.parse(row.probed_at))) return null
+  return { probedAt: row.probed_at, findings: Array.isArray(row.findings) ? row.findings as SecurityFinding[] : [] }
+}
+
+const workerTokenStore = settingTokenStore(workerPrisma as any)
+
+const OWNERSHIP_NOTES: Record<Exclude<StoredOwnershipStatus, 'verified'>, { warning: string; msg: string }> = {
+  'no-token': { warning: 'OWNERSHIP_UNVERIFIED: 這個網站沒有已儲存的擁有權驗證碼，略過路徑探測', msg: 'ownership not verified, path probes skipped' },
+  unverified: { warning: 'OWNERSHIP_UNVERIFIED: 擁有權驗證未通過（DNS TXT 與驗證檔都不符），略過路徑探測', msg: 'ownership not verified, path probes skipped' },
+  expired: { warning: 'OWNERSHIP_EXPIRED: 擁有權驗證已超過 90 天，改回被動掃描；請到安全掃描頁重新取得驗證碼', msg: 'ownership verification expired, path probes skipped' },
+}
+
+/** I5：24 小時內已探測過：沿用上次的 exposure 發現（避免發現在兩次探測之間被當成「已解決」），重新計分。 */
+function withCarriedExposure(report: SecurityScanReport, last: { probedAt: string; findings: SecurityFinding[] }): SecurityScanReport {
+  const carried = last.findings.filter(finding => finding && finding.category === 'exposure' && typeof finding.key === 'string' && SEVERITY_RANK[finding.severity] !== undefined)
+  const keys = new Set(report.findings.map(finding => finding.key))
+  const findings = [...report.findings, ...carried.filter(finding => !keys.has(finding.key))]
+    .sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || a.key.localeCompare(b.key))
+  return {
+    ...report, ...scoreFindings(findings), findings,
+    limits: { ...report.limits, probedAt: last.probedAt },
+    warnings: [...report.warnings.filter(warning => !warning.startsWith('EXPOSURE_SKIPPED')), `EXPOSURE_CARRIED: 沿用 ${last.probedAt} 的路徑探測結果（每 24 小時最多探測一次）`],
+  }
+}
+
 const SEVERE = new Set(['high', 'critical'])
 
 export async function checkSecurityScan(
@@ -109,6 +168,8 @@ export async function checkSecurityScan(
     loadTriaged: monitorId => loadTriagedKeys(workerPrisma, monitorId),
     syncFindings: (monitor, report) => syncFindingStates(workerPrisma, monitor, report),
     loadExpiryDays: monitor => loadTlsExpiryDays(workerPrisma as any, monitor.tlsExpiryDays),
+    verifyStoredOwnership: (workspaceId, url) => verifyStoredOwnership(workspaceId, url, { store: workerTokenStore }),
+    loadLastProbe: defaultLoadLastProbe,
   },
 ): Promise<SecurityScanCheckResult> {
   let config: z.infer<typeof securityScanConfigSchema>
@@ -123,9 +184,35 @@ export async function checkSecurityScan(
     const rules: SecurityRule[] = await loadWorkspaceRules(monitor.workspaceId, workerPrisma as any)
     let tlsExpiryDays: number[] | undefined
     if (deps.loadExpiryDays) { try { tlsExpiryDays = await deps.loadExpiryDays(monitor) } catch { /* 讀不到就用預設門檻 */ } }
-    const report = await deps.scan({ url: target, ...(config.categories ? { categories: config.categories } : {}), ...(config.crawl ? { crawl: config.crawl } : {}) }, { rules, ...(tlsExpiryDays ? { tlsExpiryDays } : {}) })
-    if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
     const scheduled = !monitor.includeTrialResponse && !!monitor.id
+    // I5：決定這次要不要做路徑探測（只有使用者勾選、排程、該類別沒關掉時才考慮）
+    let ownership: StoredOwnershipStatus | null = null
+    let carry: { probedAt: string; findings: SecurityFinding[] } | null = null
+    const maxProbes = config.exposure?.maxProbes ?? DEFAULT_EXPOSURE_PROBES
+    if (scheduled && config.exposure?.enabled && maxProbes > 0 && config.categories?.exposure !== false && monitor.workspaceId) {
+      const now = (deps.now || Date.now)()
+      let last: { probedAt: string; findings: SecurityFinding[] } | null = null
+      if (deps.loadLastProbe) { try { last = await deps.loadLastProbe(monitor.id) } catch { last = null } }
+      const lastAt = last ? Date.parse(last.probedAt) : NaN
+      if (last && Number.isFinite(lastAt) && now - lastAt < EXPOSURE_PROBE_INTERVAL_MS && lastAt <= now + 60_000) carry = last
+      else {
+        try { ownership = deps.verifyStoredOwnership ? await deps.verifyStoredOwnership(monitor.workspaceId, target) : 'unverified' } catch { ownership = 'unverified' }
+      }
+    }
+    const probe = ownership === 'verified'
+    let report = await deps.scan(
+      { url: target, ...(config.categories ? { categories: config.categories } : {}), ...(config.crawl ? { crawl: config.crawl } : {}), ...(probe ? { profile: 'active_light' as const, maxProbes } : {}) },
+      { rules, ...(tlsExpiryDays ? { tlsExpiryDays } : {}), ...(probe ? { verifyOwnership: async () => true } : {}) },
+    )
+    if (signal?.aborted) return { status: 0, ping: Date.now() - startTime, code: 'ABORTED', msg: 'Check aborted' }
+    let exposureNote = ''
+    if (probe && report.profile === 'active_light') report = { ...report, limits: { ...report.limits, probedAt: report.checkedAt } }
+    else if (carry) report = withCarriedExposure(report, carry)
+    else if (ownership && ownership !== 'verified') {
+      const note = OWNERSHIP_NOTES[ownership]
+      report = { ...report, warnings: [...report.warnings, note.warning] }
+      exposureNote = ` · ${note.msg}`
+    }
     let triaged = new Set<string>()
     if (scheduled && deps.loadTriaged) { try { triaged = await deps.loadTriaged(monitor.id) } catch { /* 讀不到分流就當沒有 */ } }
     const triagedKeys = triaged.size ? report.findings.filter(finding => triaged.has(stateKey(finding))).map(finding => finding.key) : []
@@ -159,7 +246,7 @@ export async function checkSecurityScan(
       ping: report.score,
       code: up ? 'SCAN_OK' : !scoreOk ? 'SCAN_LOW' : gate && !gate.passed ? 'SCAN_BLOCKING_FINDINGS' : 'SCAN_NEW_SEVERE',
       ...(scheduled && report.certificate ? { tlsInfo: report.certificate } : {}),
-      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${top ? ` · top: ${top.title}` : ''}`,
+      msg: `Scan ${report.score}/100 (${report.grade}) · ${report.riskLevel} · ${report.findings.length} findings${blocking}${newSevere.length ? ` · new ${newSevere[0]!.severity}: ${newSevere[0]!.title}${newSevere.length > 1 ? ` +${newSevere.length - 1}` : ''}` : ''}${gate?.ignored ? ` · ${gate.ignored} accepted` : ''}${exposureNote}${top ? ` · top: ${top.title}` : ''}`,
     }
   } catch (error: any) {
     return { status: 0, ping: Date.now() - startTime, code: 'SCAN_ERROR', msg: String(error?.message || error).slice(0, 200) }

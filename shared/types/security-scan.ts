@@ -97,7 +97,8 @@ export interface SecurityScanReport {
   /** I6：https 目標拿到憑證時存在（舊報告沒有）。 */
   certificate?: SecurityCertificateInfo
   warnings: string[]
-  limits: { maxProbes: number; probesUsed: number; maxFindings: number }
+  /** probedAt（I5）：這份報告的敏感路徑探測結果的時間（排程每 24 小時最多探測一次，期間沿用上次結果）。 */
+  limits: { maxProbes: number; probesUsed: number; maxFindings: number; probedAt?: string }
   /** P7-S1：同網域爬蟲摘要（只在要求爬蟲時存在）。findings 為 null 表示起始頁（其發現已在全部清單）。 */
   crawl?: {
     maxPages: number; pagesCrawled: number; robotsFound: boolean; timedOut: boolean
