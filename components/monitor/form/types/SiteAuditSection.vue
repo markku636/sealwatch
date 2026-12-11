@@ -39,13 +39,15 @@ interface AuditFormConfig { minScore?: number; keyword?: string; expectedStatus?
 
 const props = withDefaults(defineProps<{
   modelValue: string
+  /** 外殼的 form（欄位型區塊用；這個區塊只用 modelValue） */
+  form?: Record<string, any>
   loading?: boolean
   mode?: 'create' | 'edit'
   configuredFields?: string[]
   /** 'audit'＝WSA 裡的 audit 半段；不給＝舊 site-audit 型別（整份 body 就是健檢設定） */
   part?: 'audit'
 }>(), { loading: false, mode: 'create', configuredFields: () => [], part: undefined })
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string]; 'update:field': [key: string, value: unknown] }>()
 
 const AUDIT_CHECK_OPTIONS = [
   { id: 'tls', label: 'TLS' }, { id: 'dns', label: 'DNS' }, { id: 'headers', label: 'Headers' }, { id: 'meta', label: 'Metadata' },

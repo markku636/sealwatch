@@ -34,11 +34,13 @@ import SecurityScanSection from './SecurityScanSection.vue'
 
 const props = withDefaults(defineProps<{
   modelValue: string
+  /** 外殼的 form（欄位型區塊用；這個區塊只用 modelValue） */
+  form?: Record<string, any>
   loading?: boolean
   mode?: 'create' | 'edit'
   configuredFields?: string[]
 }>(), { loading: false, mode: 'create', configuredFields: () => [] })
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string]; 'update:field': [key: string, value: unknown] }>()
 const { t } = (useI18n as any)()
 
 const parts = computed<WsaParts>(() => wsaPartsFromBody(props.modelValue))

@@ -1,12 +1,19 @@
 // 監控表單：型別 → 區塊元件的對照（計劃書 20261211-1845 §3）。
 // 型別本身的資料（id／分組／名稱／預設間隔）在 shared/monitor-form-types.ts；shared 不能 import .vue，所以元件對照放這裡。
-// 這一輪（P1）只抽出網站安全健檢相關區塊；其他型別的區塊仍寫在 MonitorForm.vue，之後分批搬進來（P3–P6）。
+// P1 抽出網站安全健檢區塊；P3 起其他型別分批搬進來（P3 HTTP 群、P4 bruno／browser-flow…、P5 網路群、P6 服務群）。
+// 欄位型區塊（HTTP 群等）吃外殼的 form（props.form）並用 update:field 寫回，見 composables/useMonitorFormFields.ts。
+import HttpSection from './types/HttpSection.vue'
 import SiteAuditSection from './types/SiteAuditSection.vue'
 import WebsiteSecurityAuditSection from './types/WebsiteSecurityAuditSection.vue'
 
 // 值型別刻意用 object：Vue 的 Component 型別在這裡會讓 vue-tsc 推導過深（TS2589）
 export const MONITOR_FORM_SECTIONS: Readonly<Record<string, object>> = {
   'website-security-audit': WebsiteSecurityAuditSection,
+  // HTTP 群：同一個區塊（keyword／json-query 專屬欄位在區塊內依型別顯示）
+  http: HttpSection,
+  keyword: HttpSection,
+  'json-query': HttpSection,
+  elk: HttpSection,
   // 已合併的舊型別：DB 若還有（正常會在啟動時轉成 WSA），編輯時整份 body 就是健檢設定
   'site-audit': SiteAuditSection,
 }

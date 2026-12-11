@@ -222,6 +222,8 @@ export function monitorFormLinkFor(alias: WsaTypeAlias, url: string): string {
 /** 每個型別區塊都吃同一組 props；modelValue 是外殼的 form.body（JSON 字串） */
 export interface MonitorFormSectionProps {
   modelValue: string
+  /** 欄位型區塊（HTTP 群等）用：外殼的 form；寫入一律 emit('update:field', key, value) */
+  form?: Record<string, any>
   loading?: boolean
   mode?: 'create' | 'edit'
   configuredFields?: string[]

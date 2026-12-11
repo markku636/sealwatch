@@ -121,8 +121,8 @@
       />
     </div>
 
-    <!-- 型別專屬區塊（components/monitor/form/registry.ts）：目前是網站安全健檢（兩個勾選＋健檢＋安全）與舊 site-audit -->
-    <component :is="typeSection" v-if="typeSection" ref="typeSectionRef" v-model="form.body" :loading="loading" :mode="initialData?.id ? 'edit' : 'create'" :configured-fields="configuredFields" />
+    <!-- 型別專屬區塊（components/monitor/form/registry.ts）：網站安全健檢（兩個勾選＋健檢＋安全）、舊 site-audit、HTTP 群 -->
+    <component :is="typeSection" v-if="typeSection" ref="typeSectionRef" v-model="form.body" :form="form" :loading="loading" :mode="initialData?.id ? 'edit' : 'create'" :configured-fields="configuredFields" @update:field="setFormField" />
 
     <!-- 進階設定 JSON（browser-flow、兩站比較、網站安全健檢…） -->
     <AdvancedConfigJson v-if="showAdvancedConfig" v-model="form.body" v-model:error="advancedConfigError" :type="form.type" :loading="loading" />
@@ -297,353 +297,6 @@
           <input v-model="form.visualDetectBrokenImages" type="checkbox" class="checkbox" :disabled="loading" />
           <span>{{ $t('Check for broken images') }}</span>
         </label>
-      </div>
-    </div>
-
-    <!-- HTTP Settings -->
-    <div v-if="showHttpSettings" class="section-card">
-      <h2 class="section-title">{{ $t('HTTP Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Method') }}</label>
-          <CommonAppNativeSelect v-model="form.method" :aria-label="$t('Method')" class="select-field" :disabled="loading">
-            <option v-for="method in httpMethods" :key="method.value" :value="method.value">
-              {{ method.label }}
-            </option>
-          </CommonAppNativeSelect>
-        </div>
-
-        <div v-if="form.type === 'http' || form.type === 'keyword'" class="form-group">
-          <label class="input-label">{{ $t('Expected Keyword') }}</label>
-          <input 
-            v-model="form.keyword" 
-            type="text" 
-            class="input-field" 
-            placeholder="OK"
-            :disabled="loading"
-          />
-        </div>
-      </div>
-
-      <div class="mt-4 space-y-3">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input 
-            v-model="form.invertKeyword" 
-            type="checkbox" 
-            class="checkbox"
-            :disabled="loading"
-          />
-          <span class="text-gray-700 dark:text-gray-300">{{ $t('Invert Keyword (alert if found)') }}</span>
-        </label>
-
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input 
-            v-model="form.ignoreTls" 
-            type="checkbox" 
-            class="checkbox"
-            :disabled="loading"
-          />
-          <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
-        </label>
-
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input 
-            v-model="form.cacheBust" 
-            type="checkbox" 
-            class="checkbox"
-            :disabled="loading"
-          />
-          <span class="text-gray-700 dark:text-gray-300">{{ $t('Cache Bust (add random query string)') }}</span>
-        </label>
-      </div>
-
-      <!-- Remote Browser (for Keyword monitoring) -->
-      <div v-if="form.type === 'keyword'" class="mt-4">
-        <label class="flex items-center gap-2 cursor-pointer mb-2">
-          <input 
-            v-model="form.useRemoteBrowser" 
-            type="checkbox" 
-            class="checkbox"
-            :disabled="loading"
-          />
-          <span class="text-gray-700 dark:text-gray-300">{{ $t('Use Remote Browser') }}</span>
-        </label>
-        <p class="text-xs text-gray-400 mb-2">{{ $t('Use a Chromium-based browser to render JavaScript content before checking for keyword') }}</p>
-        <p class="text-xs text-amber-500 mb-2">{{ $t('Compatibility field: this deployment stores the selection but the bounded keyword checker does not execute remote browsers.') }}</p>
-        
-        <div v-if="form.useRemoteBrowser" class="mt-2">
-          <label class="input-label">{{ $t('Remote Browser') }}</label>
-          <CommonAppNativeSelect v-model="form.remoteBrowser" class="select-field" :disabled="loading">
-            <option :value="null">{{ $t('Auto Select') }}</option>
-            <option v-for="browser in remoteBrowsers" :key="browser.id" :value="browser.id">
-              {{ browser.name }}
-            </option>
-          </CommonAppNativeSelect>
-          <p class="text-xs text-gray-400 mt-1">
-            <NuxtLink to="/settings/remote-browsers" class="text-green-400 hover:underline">{{ $t('Manage Remote Browsers') }}</NuxtLink>
-          </p>
-        </div>
-      </div>
-
-      <!-- Proxy Selection -->
-      <div class="mt-4">
-        <label class="input-label">{{ $t('Proxy') }}</label>
-        <CommonAppNativeSelect v-model="form.proxyId" :aria-label="$t('Proxy')" class="select-field" :disabled="loading">
-          <option :value="null">{{ $t('Direct connection') }}</option>
-          <option v-if="form.proxyId" :value="form.proxyId" disabled>{{ $t('Previously configured proxy (unsupported)') }}</option>
-        </CommonAppNativeSelect>
-        <p class="text-xs text-gray-400 mt-1">{{ $t('HTTP proxy transport is unavailable in this checker. Clear any previous proxy before saving.') }}</p>
-      </div>
-
-      <!-- Accepted Status Codes -->
-      <div class="mt-4">
-        <label class="input-label">{{ $t('Accepted Status Codes') }}</label>
-        <input 
-          v-model="form.acceptedStatuscodes" 
-          type="text" 
-          class="input-field" 
-          placeholder="200-299"
-          :disabled="loading"
-        />
-        <p class="text-xs text-gray-400 mt-1">{{ $t('Select status codes which are considered as a successful response. Use comma to separate multiple codes (e.g., 200-299, 301, 302)') }}</p>
-      </div>
-
-      <!-- Max Redirects -->
-      <div class="mt-4">
-        <label class="input-label">{{ $t('Max Redirects') }}</label>
-        <input 
-          v-model.number="form.maxRedirects" :aria-label="$t('Max redirects')" 
-          type="number" 
-          class="input-field w-32" 
-          min="0"
-          max="10"
-          :disabled="loading"
-        />
-        <p class="text-xs text-gray-400 mt-1">{{ $t('Maximum number of redirects to follow (0–10). Set to 0 to disable.') }}</p>
-      </div>
-
-      <!-- HTTP Headers -->
-      <div class="mt-4">
-        <label class="input-label">{{ $t('HTTP Headers') }}</label>
-        <div class="space-y-2">
-          <div 
-            v-for="(header, index) in form.headers" 
-            :key="index" 
-            class="flex gap-2"
-          >
-            <input 
-              v-model="header.key" 
-              type="text" 
-              class="input-field flex-1" 
-              :placeholder="$t('Header Name')"
-              :disabled="loading"
-            />
-            <input 
-              v-model="header.value" 
-              type="text" 
-              class="input-field flex-1" 
-              :placeholder="$t('Header Value')"
-              :disabled="loading"
-            />
-            <button 
-              type="button" 
-              class="btn btn-outline text-red-400 hover:bg-red-500/20"
-              @click="removeHeader(index)"
-              :disabled="loading"
-            >
-              <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-        <button 
-          type="button" 
-          class="btn btn-outline text-sm mt-2"
-          @click="addHeader"
-          :disabled="loading"
-        >
-          <UIcon name="i-heroicons-plus" class="w-4 h-4 mr-1" />
-          {{ $t('Add Header') }}
-        </button>
-      </div>
-
-      <!-- Request Body (for POST/PUT/PATCH) -->
-      <div v-if="['POST', 'PUT', 'PATCH'].includes(form.method)" class="mt-4">
-        <label class="input-label">{{ $t('Request Body') }}</label>
-        <textarea 
-          v-model="form.body" 
-          class="input-field" 
-          rows="4" 
-          placeholder='{"key": "value"}'
-          :disabled="loading"
-        ></textarea>
-        <p class="text-xs text-gray-400 mt-1">{{ $t('JSON format for the request body') }}</p>
-      </div>
-
-      <!-- Authentication Method -->
-      <div class="mt-4">
-        <label class="input-label">{{ $t('Authentication Method') }}</label>
-        <CommonAppNativeSelect v-model="form.authMethod" :aria-label="$t('Authentication method')" class="select-field" :disabled="loading">
-          <option value="">{{ $t('None') }}</option>
-          <option value="basic">{{ $t('HTTP Basic Auth') }}</option>
-          <option v-if="['ntlm','mtls'].includes(form.authMethod)" :value="form.authMethod" disabled>{{ $t('Previously configured authentication (unsupported)') }}</option>
-          <option value="oauth2-cc">{{ $t('OAuth2: Client Credentials') }}</option>
-        </CommonAppNativeSelect>
-      </div>
-
-      <!-- Basic Auth / NTLM -->
-      <div v-if="form.authMethod === 'basic' || form.authMethod === 'ntlm'" class="mt-4 grid gap-4 md:grid-cols-2">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Username') }}</label>
-          <input 
-            v-model="form.basicAuthUser" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Password') }}</label>
-          <input 
-            v-model="form.basicAuthPass" 
-            type="password" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-        <div v-if="form.authMethod === 'ntlm'" class="form-group">
-          <label class="input-label">{{ $t('Domain') }}</label>
-          <input 
-            v-model="form.authDomain" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-        <div v-if="form.authMethod === 'ntlm'" class="form-group">
-          <label class="input-label">{{ $t('Workstation') }}</label>
-          <input 
-            v-model="form.authWorkstation" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-      </div>
-
-      <!-- OAuth2 Client Credentials -->
-      <div v-if="form.authMethod === 'oauth2-cc'" class="mt-4 grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Token URL') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.oauthTokenUrl" 
-            type="text" 
-            class="input-field" 
-            placeholder="https://auth.example.com/oauth/token"
-            :disabled="loading"
-          />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Client ID') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.oauthClientId" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Client Secret') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.oauthClientSecret" 
-            type="password" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Scopes') }}</label>
-          <input 
-            v-model="form.oauthScopes" 
-            type="text" 
-            class="input-field" 
-            :placeholder="$t('read write (space separated)')"
-            :disabled="loading"
-          />
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Audience') }}</label>
-          <input 
-            v-model="form.oauthAudience" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-      </div>
-
-      <!-- mTLS -->
-      <div v-if="form.authMethod === 'mtls'" class="mt-4 space-y-4">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Client Certificate') }} <span class="text-red-400">*</span></label>
-          <textarea 
-            v-model="form.tlsCert" 
-            class="input-field" 
-            rows="4" 
-            placeholder="-----BEGIN CERTIFICATE-----"
-            :disabled="loading"
-          ></textarea>
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('Client Key') }} <span class="text-red-400">*</span></label>
-          <textarea 
-            v-model="form.tlsKey" 
-            class="input-field" 
-            rows="4" 
-            placeholder="-----BEGIN PRIVATE KEY-----"
-            :disabled="loading"
-          ></textarea>
-        </div>
-        <div class="form-group">
-          <label class="input-label">{{ $t('CA Certificate') }}</label>
-          <textarea 
-            v-model="form.tlsCa" 
-            class="input-field" 
-            rows="4" 
-            placeholder="-----BEGIN CERTIFICATE-----"
-            :disabled="loading"
-          ></textarea>
-        </div>
-      </div>
-    </div>
-
-    <!-- JSON Query Settings -->
-    <div v-if="form.type === 'json-query'" class="section-card">
-      <h2 class="section-title">{{ $t('JSON Query Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('JSON Path') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.jsonPath" 
-            type="text" 
-            class="input-field" 
-            placeholder="$.data.status"
-            :disabled="loading"
-          />
-          <p class="text-xs text-gray-500 mt-1">{{ $t('Use JSONPath syntax (e.g., $.data.status)') }}</p>
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Expected Value') }}</label>
-          <input 
-            v-model="form.expectedValue" 
-            type="text" 
-            class="input-field" 
-            placeholder="ok"
-            :disabled="loading"
-          />
-        </div>
       </div>
     </div>
 
@@ -1477,7 +1130,6 @@ const { notifications, fetchNotifications } = useNotifications()
 const unconfiguredNotificationCount = computed(() => (notifications.value || []).filter(item => !Object.values((item as any).configured || {}).some(Boolean)).length)
 const { tags, fetchTags } = useTags()
 const { proxies, fetchProxies } = useProxies()
-const { remoteBrowsers, fetchRemoteBrowsers } = useRemoteBrowsers()
 
 // Cluster nodes state
 const nodesData = ref<Array<{ id: string; name?: string; healthy?: boolean }>>([])
@@ -1498,7 +1150,6 @@ onMounted(() => {
   fetchNotifications()
   fetchTags()
   fetchProxies()
-  fetchRemoteBrowsers()
   fetchClusterNodes()
 })
 
@@ -1780,16 +1431,6 @@ watch(() => form.type, async type => {
 
 const urlVariablePreview = useEnvironmentVariablePreview(toRef(form, 'url'))
 
-const httpMethods = [
-  { value: 'GET', label: 'GET' },
-  { value: 'POST', label: 'POST' },
-  { value: 'PUT', label: 'PUT' },
-  { value: 'PATCH', label: 'PATCH' },
-  { value: 'DELETE', label: 'DELETE' },
-  { value: 'HEAD', label: 'HEAD' },
-  { value: 'OPTIONS', label: 'OPTIONS' },
-]
-
 const gameTypes = [
   { value: 'minecraft', label: 'Minecraft' },
   { value: 'csgo', label: 'CS:GO / CS2' },
@@ -1882,13 +1523,9 @@ const toggleTag = (id: number) => {
   }
 }
 
-// HTTP Headers management
-const addHeader = () => {
-  form.headers.push({ key: '', value: '' })
-}
-
-const removeHeader = (index: number) => {
-  form.headers.splice(index, 1)
+// 型別區塊透過 update:field 寫回外殼的 form（區塊不直接改 props）
+function setFormField(key: string, value: unknown): void {
+  ;(form as Record<string, any>)[key] = value
 }
 
 // Available groups for parent selection
@@ -1983,13 +1620,15 @@ const handleSubmit = async (trial=false) => {
         data.body = JSON.stringify(form.url ? { ...config, [urlKey]: form.url } : config)
       }
       advancedConfigError.value = ''
-      typeSectionRef.value?.serialize(data)
     } catch (error: any) {
       advancedConfigError.value = t('Invalid JSON config: {error}', { error: error?.message || String(error) })
       await revealFormError()
       return
     }
   }
+
+  // 型別區塊自己的欄位（WSA 正規化 body、HTTP 群的 redirects／cache bust／JSON Query…）
+  typeSectionRef.value?.serialize(data)
 
   // HTTP-based monitors
   if (showUrlField.value) {
@@ -2057,12 +1696,6 @@ const handleSubmit = async (trial=false) => {
         data.tlsCa = form.tlsCa || undefined
       }
     }
-  }
-
-  // JSON Query specific
-  if (form.type === 'json-query') {
-    data.jsonPath = form.jsonPath
-    data.expectedValue = form.expectedValue
   }
 
   // gRPC specific
@@ -2195,17 +1828,6 @@ const handleSubmit = async (trial=false) => {
     }
     visualConfigError.value = ''
     data.visualConfig = candidate
-  }
-
-  // Max redirects for HTTP
-  if (showHttpSettings.value) {
-    data.maxRedirects = form.maxRedirects
-    data.cacheBust = form.cacheBust
-    
-    // Remote Browser (for keyword monitoring)
-    if (form.type === 'keyword' && form.useRemoteBrowser) {
-      data.remoteBrowserId = form.remoteBrowser == null ? null : Number(form.remoteBrowser)
-    }
   }
 
   data.notifications=Object.keys(form.notificationIDList).filter(id=>form.notificationIDList[Number(id)]).map(Number)
