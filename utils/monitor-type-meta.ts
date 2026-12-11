@@ -14,6 +14,7 @@ export const MONITOR_TYPE_META: Record<string, MonitorTypeMetaValue> = {
   elk: { label: 'ELK / Elasticsearch', icon: 'i-heroicons-magnifying-glass-circle' },
   'visual-diff': { label: 'Visual diff', icon: 'i-heroicons-photo' },
   bruno: { label: 'Bruno', icon: 'i-heroicons-beaker' },
+  'bruno-suite': { label: 'Bruno suite (multi-step)', icon: 'i-heroicons-queue-list' },
   'browser-flow': { label: 'Browser flow', icon: 'i-heroicons-cursor-arrow-rays' },
   'website-security-audit': { label: 'Website Security audit', icon: 'i-heroicons-shield-check' },
   'site-audit': { label: 'Website audit', icon: 'i-heroicons-magnifying-glass-circle' },

@@ -123,6 +123,23 @@ test('a suite can opt into a bounded schedule and reject unsupported intervals',
   assert.equal(off.data.nextRunAt, null)
 })
 
+// 計劃書 20261212-0010 P1：掛到 bruno-suite 監控的 collection 由監控排程，不再接受新的套件排程；手動執行照舊
+test('a suite attached to a bruno-suite monitor rejects its own schedule but still runs manually', { timeout: 40000 }, async () => {
+  const body = manifest('Attached flow')
+  const prepared = await data(await request('/api/v1/bruno/tests/preview', 'POST', owner, scope, body))
+  const suite = await data(await request('/api/v1/bruno/tests', 'POST', owner, scope, { ...body, digest: prepared.digest }))
+  const monitor = await data(await request('/api/v1/monitors', 'POST', owner, scope, { name: 'Attached monitor', type: 'bruno-suite', active: false,
+    body: JSON.stringify({ version: 1, suiteIds: [suite.data.id] }) }))
+  assert.equal((await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 300 })).status, 409)
+  const kept = await data(await request(`/api/v1/bruno/tests/${suite.data.id}`, 'PUT', owner, scope, { scheduleIntervalSec: 0, name: 'Attached flow renamed' }))
+  assert.equal(kept.data.monitorId, monitor.data.id)
+  const run = await data(await request(`/api/v1/bruno/tests/${suite.data.id}/run`, 'POST', owner, scope))
+  assert.equal(run.data.status, 'pass')
+  const row = await prisma.brunoTestRun.findFirstOrThrow({ where: { id: BigInt(run.data.runId) } })
+  assert.equal(row.trigger, 'manual')
+  assert.equal(row.monitorRunId, null)
+})
+
 test('unsafe extraction blocks suite creation and concurrent runs are rejected', { timeout: 40000 }, async () => {
   const body = manifest('Rejected flow')
   body.files[1]!.content = body.files[1]!.content.replace('token: res.body.token', 'token: bru.setVar("t", res.body.token)')

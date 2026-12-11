@@ -6,6 +6,7 @@ import {
   checkJsonQuery,
   checkElk,
   checkBruno,
+  checkBrunoSuite,
   checkGrpcKeyword,
   checkMongoDB,
   checkMySQL,
@@ -75,6 +76,10 @@ export async function checkMonitor(monitor: any, signal?: AbortSignal): Promise<
 
       case 'bruno':
         return await checkBruno(monitor, startTime, signal)
+
+      // 一個監控依序跑多個 Bruno collection（bruno_test_suites.monitor_id）
+      case 'bruno-suite':
+        return await checkBrunoSuite(monitor, startTime, signal)
       
       case 'grpc-keyword':
         return await checkGrpcKeyword(monitor, startTime)

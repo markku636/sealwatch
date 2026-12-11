@@ -11,6 +11,11 @@ export default defineEventHandler(async event => {
   const parsed = brunoTestUpdateSchema.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, message: parsed.error.issues[0]?.message || 'Invalid update' })
   const body = parsed.data
+  // 已掛到 bruno-suite 監控的 collection 由監控排程，不再接受新的套件排程（計劃書 20261212-0010 §2.4）；
+  // 原樣送回既有值（/bruno-tests/:id 存檔會帶）或設成 0 仍放行，舊排程器也不會撈已掛載的列
+  if (row.monitorId && body.scheduleIntervalSec && body.scheduleIntervalSec !== row.scheduleIntervalSec) {
+    throw createError({ statusCode: 409, message: 'This collection is scheduled by its monitor; change the interval on the monitor instead' })
+  }
   const definition = typeof row.definition === 'string' ? JSON.parse(row.definition) : row.definition
   if (body.name) definition.name = body.name
   if (body.failFast !== undefined) definition.failFast = body.failFast

@@ -6,7 +6,7 @@ import { PUSH_MONITOR_TYPES, SCHEDULED_MONITOR_TYPES } from '../shared/monitor-t
 const SCORE = new Set(['website-security-audit', 'site-audit', 'security-scan', 'site-compare'])
 
 test('pingLabel shows a score for the 4 score types and milliseconds for the other scheduled types', () => {
-  assert.equal(SCHEDULED_MONITOR_TYPES.length, 16)
+  assert.equal(SCHEDULED_MONITOR_TYPES.length, 17)
   for (const type of [...SCHEDULED_MONITOR_TYPES, ...PUSH_MONITOR_TYPES]) {
     const label = pingLabel({ type, heartbeats: [{ ping: 85 }] })
     if (SCORE.has(type)) {

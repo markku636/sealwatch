@@ -63,6 +63,7 @@ model Monitor {
   notificationOutbox NotificationOutbox[]
   configVersion Int @default(1) @map("config_version")
   brunoSources BrunoSource[]
+  brunoSuites BrunoTestSuite[]
   // FK (group_id, workspace_id) -> monitor_groups is defined in SQL with ON DELETE SET NULL (group_id).
   groupId Int? @map("group_id")
   @@unique([id, workspaceId, environmentId], map: "monitors_id_workspace_environment_key")
@@ -666,12 +667,17 @@ model BrunoTestSuite {
   sourceFingerprint String @map("source_fingerprint") @db.VarChar(64)
   scheduleIntervalSec Int? @map("schedule_interval_sec")
   nextRunAt DateTime? @map("next_run_at") @db.Timestamptz(3)
+  // 所屬的 bruno-suite 監控（NULL＝未掛載）與在監控內的執行順序；刪監控連 collection 一起刪
+  monitorId Int? @map("monitor_id")
+  position Int @default(0)
   createdBy Int @map("created_by")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  monitor Monitor? @relation(fields: [monitorId, workspaceId, environmentId], references: [id, workspaceId, environmentId], onDelete: Cascade, map: "bruno_test_suites_monitor_fkey")
   runs BrunoTestRun[]
   @@unique([workspaceId, environmentId, collectionId, name], map: "bruno_test_suite_identity")
+  @@index([monitorId, position], map: "bruno_test_suite_monitor")
   @@map("bruno_test_suites")
 }
 
@@ -684,9 +690,14 @@ model BrunoTestRun {
   finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
   triggeredBy Int @map("triggered_by")
   summary Json
+  // bruno-suite 監控觸發時才有：monitorRunId＝那次心跳的 run_id（試跑為 NULL）；trigger＝manual／schedule／monitor
+  monitorId Int? @map("monitor_id")
+  monitorRunId String? @map("monitor_run_id") @db.Uuid
+  trigger String @default("manual") @db.VarChar(16)
   suite BrunoTestSuite @relation(fields: [suiteId], references: [id], onDelete: Cascade)
   steps BrunoTestStep[]
   @@index([workspaceId, suiteId, startedAt], map: "bruno_test_run_scope")
+  @@index([monitorId, startedAt(sort: Desc)], map: "bruno_test_run_monitor")
   @@map("bruno_test_runs")
 }
 

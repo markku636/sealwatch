@@ -160,6 +160,7 @@ export function suiteDTO(row: any) {
     collectionId: row.collectionId, name: row.name,
     steps: definition?.steps?.length || 0, failFast: !!definition?.failFast, timeoutSec: definition?.timeoutSec || 180,
     secretNames: definition?.secretNames || [], scheduleIntervalSec: row.scheduleIntervalSec ?? null,
-    nextRunAt: row.nextRunAt || null, createdAt: row.createdAt, updatedAt: row.updatedAt,
+    nextRunAt: row.nextRunAt || null, monitorId: row.monitorId ?? null, position: row.position ?? 0,
+    createdAt: row.createdAt, updatedAt: row.updatedAt,
   }
 }
