@@ -1560,7 +1560,6 @@
   "Save keys": "Save keys",
   "Save settings": "Save settings",
   "Saving…": "Saving…",
-  "Select at least one source. Personal mode enables all seven; enterprise mode enables the six with confirmed commercial-use terms.": "Select at least one source. Personal mode enables all seven; enterprise mode enables the six with confirmed commercial-use terms.",
   "Update complete": "Update complete",
   "Update interval": "Update interval",
   "Update now": "Update now",
@@ -4991,5 +4990,9 @@
   "detailSettingRetryInterval": "Retry interval",
   "detailSettingNotifications": "Notification channels",
   "detailSettingNone": "None",
-  "detailSettingCreated": "Created"
+  "detailSettingCreated": "Created",
+  "Recommended": "Recommended",
+  "Package advisories matched by package name; of little use for passive website scans.": "Package advisories matched by package name; of little use for passive website scans.",
+  "Recommended sources are selected by default. If sources were saved in Settings › Vulnerability database, that choice is used.": "Recommended sources are selected by default. If sources were saved in Settings › Vulnerability database, that choice is used.",
+  "Select at least one source. Recommended sources are selected until you save your own choice; enterprise mode leaves out sources whose commercial-use terms are unverified.": "Select at least one source. Recommended sources are selected until you save your own choice; enterprise mode leaves out sources whose commercial-use terms are unverified."
 }

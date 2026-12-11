@@ -27,6 +27,8 @@ const ALL_KEYS = [
 ]
 
 const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL']
+// 沒存過設定時的預設來源（常用必要的四個）
+const DEFAULT_SOURCES = ['CISA KEV', 'NVD API 2.0', 'OWASP Top 10', 'EUVD']
 const validConfig = { enabled: true, intervalHours: 12, sources: ['CISA KEV', 'OWASP Top 10'] }
 const disabledConfig = { enabled: false, intervalHours: 24, sources: FIVE_SOURCES }
 
@@ -37,9 +39,9 @@ function assertNoKeyContent(raw: string, body: any) {
   const d = body.data
   assert.equal(typeof d.nvdApiKeyConfigured, 'boolean')
   assert.equal(typeof d.githubTokenConfigured, 'boolean')
-  // 回應只含約定的五個欄位，沒有 value / 金鑰欄位，永不回傳金鑰內容。
+  // 回應只含約定的六個欄位，沒有 value / 金鑰欄位，永不回傳金鑰內容。
   assert.deepEqual(Object.keys(d).sort(),
-    ['config', 'githubTokenConfigured', 'lastResult', 'lastRunAt', 'nvdApiKeyConfigured'].sort())
+    ['config', 'configured', 'githubTokenConfigured', 'lastResult', 'lastRunAt', 'nvdApiKeyConfigured'].sort())
   for (const forbidden of ['value', 'nvdApiKey', 'githubToken', 'securityFeedNvdKey', 'securityFeedGithubToken']) {
     assert.ok(!(forbidden in d), `不得回傳 ${forbidden} 欄位`)
   }
@@ -71,7 +73,8 @@ test('1+2. owner + viewer 成員；GET 回預設值／空狀態且永不回傳�
   assert.deepEqual(body.data.config, DEFAULT_AUTO_UPDATE_CONFIG)
   assert.equal(body.data.config.enabled, false)
   assert.equal(body.data.config.intervalHours, 24)
-  assert.deepEqual(body.data.config.sources, FIVE_SOURCES)
+  assert.deepEqual(body.data.config.sources, DEFAULT_SOURCES)
+  assert.equal(body.data.configured, false, '沒存過來源設定')
   assert.equal(body.data.lastRunAt, null)
   assert.equal(body.data.lastResult, null)
 
@@ -95,6 +98,7 @@ test('3. PUT 合法 payload 寫入並由 GET 讀回', async () => {
   assert.deepEqual(saved.data.config, validConfig)
   const read = await data(await request(URL, 'GET', owner, scope))
   assert.deepEqual(read.data.config, validConfig)
+  assert.equal(read.data.configured, true, '存過之後 configured=true，前端沿用已存的來源')
 })
 
 test('4. PUT 非法 body 回 400（多餘欄位／非法 interval／空 sources／未知來源）', async () => {

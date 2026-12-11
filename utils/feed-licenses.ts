@@ -89,6 +89,40 @@ export function defaultSourcesForMode(mode: FeedDeploymentMode, sources: string[
   return [...sources]
 }
 
+/** 頁面上列出的七個來源（與 server/services/security-scan/feeds.ts 的 FEED_SOURCES 同順序；unit test 對齊）。 */
+export const ALL_FEED_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL'] as const
+
+/**
+ * 第一次打開（還沒存過來源設定）時預設勾選的「常用必要」來源；與伺服器端 RECOMMENDED_FEED_SOURCES 相同。
+ * KEV＝已知遭利用（必要）、NVD＝CVE 主資料、OWASP＝內建規則、EUVD＝歐盟 CVE 彙整（企業模式因授權未確認而排除）。
+ */
+export const RECOMMENDED_FEED_SOURCES = ['CISA KEV', 'NVD API 2.0', 'OWASP Top 10', 'EUVD'] as const
+
+/** 簽章多是套件名（npm、PyPI…）的來源：對被動網站掃描幫助小、曾造成誤報，保留可選但不預設。 */
+export const PACKAGE_FEED_SOURCES = ['OSV', 'GitHub Advisory', 'CIRCL'] as const
+
+export function isRecommendedFeed(source: string): boolean {
+  return (RECOMMENDED_FEED_SOURCES as readonly string[]).includes(source)
+}
+
+export function isPackageFeed(source: string): boolean {
+  return (PACKAGE_FEED_SOURCES as readonly string[]).includes(source)
+}
+
+/** 依模式取得預設勾選：建議來源，再套用企業模式的授權篩選（保留順序）。 */
+export function recommendedSourcesForMode(mode: FeedDeploymentMode): string[] {
+  return defaultSourcesForMode(mode, [...RECOMMENDED_FEED_SOURCES])
+}
+
+/** 讀瀏覽器記住的個人／企業模式；不能用 storage 或沒存過就是個人模式。 */
+export function storedFeedMode(): FeedDeploymentMode {
+  try {
+    return globalThis.localStorage?.getItem(FEED_MODE_STORAGE_KEY) === 'enterprise' ? 'enterprise' : 'personal'
+  } catch {
+    return 'personal'
+  }
+}
+
 /** 授權分類轉成顯示用短標籤。 */
 export function commercialBadge(use: FeedCommercialUse): string {
   switch (use) {

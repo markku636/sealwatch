@@ -9,12 +9,26 @@ import {
   isAutoUpdateDue,
 } from '../server/services/security-scan/auto-update-config'
 
-const FIVE_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL']
+// 2026-12-12：沒存過設定時預設只勾常用必要的來源（KEV／NVD／OWASP／EUVD），套件生態系來源（OSV／GitHub Advisory／CIRCL）不預設
+const DEFAULT_SOURCES = ['CISA KEV', 'NVD API 2.0', 'OWASP Top 10', 'EUVD']
 
-test('DEFAULT_AUTO_UPDATE_CONFIG: disabled / 24h / 五源', () => {
+test('DEFAULT_AUTO_UPDATE_CONFIG: disabled / 24h / 建議來源', () => {
   assert.equal(DEFAULT_AUTO_UPDATE_CONFIG.enabled, false)
   assert.equal(DEFAULT_AUTO_UPDATE_CONFIG.intervalHours, 24)
-  assert.deepEqual([...DEFAULT_AUTO_UPDATE_CONFIG.sources], FIVE_SOURCES)
+  assert.deepEqual([...DEFAULT_AUTO_UPDATE_CONFIG.sources], DEFAULT_SOURCES)
+  for (const packageFeed of ['OSV', 'GitHub Advisory', 'CIRCL']) assert.ok(!DEFAULT_AUTO_UPDATE_CONFIG.sources.includes(packageFeed as any), packageFeed)
+})
+
+test('已存過的來源（含套件生態系來源、全部七個）原樣保留，不被新預設覆蓋', () => {
+  const all = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL']
+  assert.deepEqual([...normalizeAutoUpdateConfig({ sources: all }).sources], all)
+  assert.deepEqual([...normalizeAutoUpdateConfig({ sources: ['OSV'] }).sources], ['OSV'])
+})
+
+test('DEFAULT_AUTO_UPDATE_CONFIG 被修改不影響 normalize 回傳的預設', () => {
+  const first = normalizeAutoUpdateConfig(null)
+  first.sources.push('OSV')
+  assert.deepEqual([...normalizeAutoUpdateConfig(null).sources], DEFAULT_SOURCES)
 })
 
 test('AUTO_UPDATE_INTERVALS 與五個 Setting key 固定', () => {
@@ -31,7 +45,7 @@ test('normalize: null / 字串等非物件 → 回預設', () => {
     const config = normalizeAutoUpdateConfig(raw)
     assert.equal(config.enabled, false)
     assert.equal(config.intervalHours, 24)
-    assert.deepEqual([...config.sources], FIVE_SOURCES)
+    assert.deepEqual([...config.sources], DEFAULT_SOURCES)
   }
 })
 
@@ -57,10 +71,10 @@ test('normalize: 過濾未知來源並去重', () => {
   assert.deepEqual([...config.sources], ['OSV', 'CISA KEV'])
 })
 
-test('normalize: 空 sources / 全被過濾 / 非陣列 → 回預設五源', () => {
+test('normalize: 空 sources / 全被過濾 / 非陣列 → 回預設建議來源', () => {
   for (const sources of [[], ['Bogus'], 'OSV', null, undefined, 7]) {
     const config = normalizeAutoUpdateConfig({ sources })
-    assert.deepEqual([...config.sources], FIVE_SOURCES)
+    assert.deepEqual([...config.sources], DEFAULT_SOURCES)
   }
 })
 

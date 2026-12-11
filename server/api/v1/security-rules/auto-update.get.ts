@@ -4,6 +4,7 @@
 import { prisma } from '~/server/utils/prisma'
 import { requireWorkspace } from '~/server/utils/workspace'
 import { readAutoUpdateConfig, readAutoUpdateStatus } from '~/server/services/security-scan/auto-update'
+import { AUTO_UPDATE_KEYS } from '~/server/services/security-scan/auto-update-config'
 
 export default defineEventHandler(async event => {
   await requireWorkspace(event)
@@ -12,15 +13,17 @@ export default defineEventHandler(async event => {
     readAutoUpdateStatus(),
   ])
   const rows = await prisma.setting.findMany({
-    where: { key: { in: ['securityFeedNvdKey', 'securityFeedGithubToken'] } },
+    where: { key: { in: ['securityFeedNvdKey', 'securityFeedGithubToken', AUTO_UPDATE_KEYS.sources] } },
     select: { key: true, value: true },
   })
-  // 只判斷「有沒有值」；row.value 絕對不放進回應。
+  // 只判斷「有沒有值」；row.value 絕對不放進回應（來源設定只回 configured 布林）。
   const has = (key: string) => rows.some(row => row.key === key && !!row.value)
   return {
     ok: true,
     data: {
       config,
+      // 是否存過來源設定：沒存過時 config.sources 是建議預設，前端可依個人／企業模式再調整預設勾選。
+      configured: rows.some(row => row.key === AUTO_UPDATE_KEYS.sources),
       lastRunAt: status.lastRunAt,
       lastResult: status.lastResult,
       nvdApiKeyConfigured: has('securityFeedNvdKey'),

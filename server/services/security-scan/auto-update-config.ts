@@ -1,7 +1,7 @@
 // 漏洞資料庫自動更新的「純設定」層：不載入任何 Nitro runtime 相依，
 // 讓 `npm test`（tsx --test）可直接載入，也讓 API 與 scheduler 共用同一份正規化邏輯。
 // 抓取／寫庫的執行層放在另一個 runtime 模組，這裡只負責設定值的驗證與到期判斷。
-import { FEED_SOURCES, type FeedSource } from './feeds'
+import { FEED_SOURCES, RECOMMENDED_FEED_SOURCES, type FeedSource } from './feeds'
 
 export const AUTO_UPDATE_INTERVALS = [6, 12, 24, 168] as const
 export type AutoUpdateInterval = (typeof AUTO_UPDATE_INTERVALS)[number]
@@ -15,7 +15,8 @@ export interface AutoUpdateConfig {
 export const DEFAULT_AUTO_UPDATE_CONFIG: AutoUpdateConfig = {
   enabled: false,
   intervalHours: 24,
-  sources: [...FEED_SOURCES],
+  // 沒存過設定時的預設：常用必要的來源（見 feeds.ts RECOMMENDED_FEED_SOURCES），不是全部七個。
+  sources: [...RECOMMENDED_FEED_SOURCES],
 }
 
 // 既有 Setting 表（key/value/type，無 workspaceId、無 migration）用的五個 key。
@@ -47,7 +48,7 @@ export function normalizeAutoUpdateConfig(raw: unknown): AutoUpdateConfig {
       intervalHours = numericInterval as AutoUpdateInterval
     }
 
-    // sources 必須是陣列：過濾出 FEED_SOURCES 內的值並去重；結果為空則回預設五源。
+    // sources 必須是陣列：過濾出 FEED_SOURCES 內的值並去重；結果為空則回預設（建議來源）。
     let sources: FeedSource[] = [...DEFAULT_AUTO_UPDATE_CONFIG.sources]
     if (Array.isArray(obj.sources)) {
       const valid = new Set<string>(FEED_SOURCES as readonly string[])

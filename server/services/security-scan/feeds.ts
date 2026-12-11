@@ -6,6 +6,16 @@ import type { SecurityRuleInput } from '../../utils/security-rule-input'
 export const FEED_SOURCES = ['CISA KEV', 'OSV', 'NVD API 2.0', 'GitHub Advisory', 'OWASP Top 10', 'EUVD', 'CIRCL'] as const
 export type FeedSource = typeof FEED_SOURCES[number]
 
+/**
+ * 還沒存過設定時預設勾選的來源（與 utils/feed-licenses.ts 的 RECOMMENDED_FEED_SOURCES 相同，unit test 對齊）。
+ * - CISA KEV：已知遭實際利用的漏洞，必要。
+ * - NVD API 2.0：CVE 主資料，產品名取自 CPE，網站指紋比得到。
+ * - OWASP Top 10：內建規則的分類來源，不需連外。
+ * - EUVD：歐盟 CVE 彙整，補 NVD 延遲；授權未確認，企業模式由前端排除。
+ * OSV／GitHub Advisory／CIRCL 的簽章多是套件名（npm、PyPI 等），對被動網站掃描幫助小且曾造成誤報，保留可選、不預設。
+ */
+export const RECOMMENDED_FEED_SOURCES: readonly FeedSource[] = ['CISA KEV', 'NVD API 2.0', 'OWASP Top 10', 'EUVD']
+
 const MAX_BYTES = 12_000_000
 const MAX_RULES_PER_FEED = 60
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
