@@ -42,7 +42,8 @@ test('scheduled exposure probing: opt-in checkbox saves the config and the detai
     await page.goto(`${base}/monitors/${id}/edit`, {waitUntil:'networkidle'})
     await page.getByTestId('wsa-security-exposure').uncheck()
     await page.locator('form button[type="submit"]').click()
-    await page.waitForURL(url => /\/monitors\/\d+$/.test(url.pathname), {timeout:20000})
+    // 編輯頁存檔後回監控列表（新增才進詳情頁）
+    await page.waitForURL(url => url.pathname === '/monitors', {timeout:20000})
     const after = JSON.parse((await data(await request(`/api/v1/monitors/${id}`, 'GET', identity, scope))).data.body)
     assert.equal(after.security.exposure, undefined)
     assert.deepEqual(errors, [])

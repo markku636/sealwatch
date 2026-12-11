@@ -344,6 +344,21 @@ iterate/uptime-security-20261211 ──(ff / merge)──▶ iterate/uptime-2026
 
 未做：部署、push、R-live（需要使用者登入正式站）——留給主 session。
 
+### 2026-12-11 部署、I4–I6、建立監控回饋修正（主 session）
+
+| 項 | commit | 驗證 |
+| --- | --- | --- |
+| 部署 I1–I3 | `66aa718`→`de76918` | `deploy-lab.mjs` 兩個網域、build id 都對；第一次部署圖示全不見：deploy worktree 的 node_modules（11-30）缺 `@iconify-json/heroicons／lucide／simple-icons` → `npm ci`（再 `git restore yarn.lock`）後重部署恢復 |
+| I4 被動檢查擴充（Sonnet 子代理） | `f2f652f`、`3e68238`，合併 `de76918` | 新規則：HTTP 未升級／明文服務、HSTS 缺 includeSubDomains／未達 preload、CORS 過寬、COOP／CORP 缺、舊 X-XSS-Protection、SHA-1 簽章；unit 全過 |
+| I6 憑證門檻一致化 | `8583c42` | 門檻來自 tls-expiry 設定（預設 7/14/21）；WSA 監控寫 `tlsInfo` 並出現在 `/monitors/certificates`；整合 `certificate-overview` 2/2 |
+| I5 排程路徑探測 | `504dd7d`，合併 `1ae6ccc`（解 `security-scan-checker.ts` 衝突，兩邊都留） | 預設關、需已驗證擁有權、24 小時最多 6 個 HEAD；整合 `security-exposure-scheduled` 1/1 |
+| 建立沒反應 | `0c4ae7d` | 根因：Nuxt UI 通知的定位 class 沒產生（`main.css` 沒 `@import "@nuxt/ui"`），全站 toast 都跑到頁面最底下看不到；加 `@source inline(...)`＋不透明底色；名稱空白時欄位提示並捲動聚焦；整合 `monitor-create-feedback-browser` 通過；lab 已部署 |
+| I5／I6 整合測試補跑 | 本 commit | 第一次失敗兩處都是測試假設：等級欄 innerText 沒空白（`BSecurity`）、編輯存檔回 `/monitors` 不是詳情頁；修測試後 3/3 |
+
+最終：unit 672/672、typecheck ✅。行為變化（要讓使用者知道）：預設門檻下憑證剩 22–30 天不再扣分、「即將到期」從 30 天縮成 21 天；I4 新規則會讓部分監控少幾分。
+
+仍未做：R-live（登入後實際畫面，需使用者）、`main` 合併、MCP `get_security_overview`、deploy repo chart 與 repo chart 不一致（另開 Spec）。
+
 ## 10. AI 協作紀錄
 
 - 目標確認：使用者要「監控頁面優化＋資安檢查」，補充「security 看不到報告」為第一優先。

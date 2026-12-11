@@ -108,7 +108,8 @@ test('website security audit certificates join the overview and the soon window 
     await page.goto(`${base}/monitors/certificates`)
     await page.getByTestId('cert-table').waitFor()
     await page.waitForFunction(() => /30/.test(document.querySelector('[data-testid=cert-filter-soon]')?.textContent || ''))
-    assert.deepEqual(await page.getByTestId('cert-tls-grade').allInnerTexts().then(texts => texts.map(text => text.trim().split(/\s+/)[0])), ['B', '—'])
+    // 等級與「Security report」連結之間沒有文字空白（靠 ml-2 分開），取第一個子元素的字
+    assert.deepEqual(await page.getByTestId('cert-tls-grade').evaluateAll(cells => cells.map(cell => (cell.firstElementChild?.textContent || '').trim())), ['B', '—'])
     assert.equal(await page.getByTestId('cert-security-report').getAttribute('href'), `/monitors/${wsa}#security`)
     assert.match(await page.getByTestId('cert-days').first().getAttribute('class') || '', /badge-warning/)
     await page.screenshot({path:'.data/validation-logs/certificates-wsa.png', fullPage:true})
