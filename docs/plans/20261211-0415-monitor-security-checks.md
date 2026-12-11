@@ -359,7 +359,9 @@ iterate/uptime-security-20261211 ──(ff / merge)──▶ iterate/uptime-2026
 
 MCP `get_security_overview` 補做（下一個 commit）：沿用 `server/utils/security-overview.ts`，`onlyAttention` 篩低於門檻／未處理高風險／down；`mcp.integration` 20/20。
 
-仍未做：R-live（登入後實際畫面，需使用者）、`main` 合併、deploy repo chart 與 repo chart 不一致（另開 Spec）。
+chart 對齊：deploy repo `41097f59` 補上 `autoscaling.yaml`、`db-budget.yaml`、`application.yaml` 的 autoscaling 判斷與 values（lab 值 `helm template` 前後逐字相同）；repo 補回 deploy repo 才有的 `artifact-prune.yaml`。兩份 chart 只剩 `values-lab.yaml`（由 `deploy-lab.mjs` 寫）不同。
+
+仍未做：R-live（登入後實際畫面，需使用者）、`main` 合併。
 
 ## 10. AI 協作紀錄
 

@@ -1,0 +1,48 @@
+{{- if .Values.artifact.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uptime-artifact-prune
+  labels:
+    monitoring.owner: {{ .Values.owner | quote }}
+spec:
+  schedule: "17 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # The prune job must still run during DiskPressure — that pressure is
+          # usually caused by the very releases this job removes.
+          tolerations:
+            - {key: node.kubernetes.io/disk-pressure, operator: Exists, effect: NoSchedule}
+          securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+          containers:
+            - name: prune
+              image: python:3.13.11-slim-bookworm
+              imagePullPolicy: IfNotPresent
+              command: [sh, -ec]
+              args:
+                - >-
+                  ls -1dt /artifacts/releases/* 2>/dev/null | tail -n +3 | while read -r d; do
+                  rm -rf -- "$d"; done;
+                  echo "artifact releases kept: $(ls -1dt /artifacts/releases/* 2>/dev/null | wc -l)"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 64Mi}
+                limits: {cpu: "1", memory: 256Mi}
+              volumeMounts:
+                - {name: artifacts, mountPath: /artifacts}
+          volumes:
+            - name: artifacts
+              persistentVolumeClaim: {claimName: uptime-artifacts}
+{{- end }}
