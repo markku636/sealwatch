@@ -6,6 +6,14 @@ import BrowserFlowSection from './types/BrowserFlowSection.vue'
 import BrunoSection from './types/BrunoSection.vue'
 import CompositeSection from './types/CompositeSection.vue'
 import HttpSection from './types/HttpSection.vue'
+import DnsSection from './types/DnsSection.vue'
+import GrpcKeywordSection from './types/GrpcKeywordSection.vue'
+import GrpcSection from './types/GrpcSection.vue'
+import PingSection from './types/PingSection.vue'
+import RadiusSection from './types/RadiusSection.vue'
+import SnmpSection from './types/SnmpSection.vue'
+import TcpSection from './types/TcpSection.vue'
+import WebsocketSection from './types/WebsocketSection.vue'
 import SiteAuditSection from './types/SiteAuditSection.vue'
 import SiteCompareSection from './types/SiteCompareSection.vue'
 import VisualDiffSection from './types/VisualDiffSection.vue'
@@ -24,6 +32,15 @@ export const MONITOR_FORM_SECTIONS: Readonly<Record<string, object>> = {
   'visual-diff': VisualDiffSection,
   'site-compare': SiteCompareSection,
   composite: CompositeSection,
+  // 網路群（tailscale-ping 沒有專屬欄位，只用外殼的 hostname）
+  tcp: TcpSection,
+  ping: PingSection,
+  dns: DnsSection,
+  websocket: WebsocketSection,
+  grpc: GrpcSection,
+  'grpc-keyword': GrpcKeywordSection,
+  snmp: SnmpSection,
+  radius: RadiusSection,
   // 已合併的舊型別：DB 若還有（正常會在啟動時轉成 WSA），編輯時整份 body 就是健檢設定
   'site-audit': SiteAuditSection,
 }

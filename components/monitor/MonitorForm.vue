@@ -111,80 +111,6 @@
     <!-- 進階設定 JSON（網站安全健檢、舊 site-audit／security-scan；browser-flow 與兩站比較的在各自區塊內） -->
     <AdvancedConfigJson v-if="showAdvancedConfig" v-model="form.body" v-model:error="advancedConfigError" :type="form.type" :loading="loading" />
 
-    <!-- gRPC Settings -->
-    <div v-if="form.type === 'grpc-keyword'" class="section-card">
-      <h2 class="section-title">{{ $t('gRPC Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('gRPC URL') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.grpcUrl" 
-            type="text" 
-            class="input-field" 
-            placeholder="localhost:50051"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Service Name') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.grpcServiceName" 
-            type="text" 
-            class="input-field" 
-            placeholder="mypackage.MyService"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Method') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.grpcMethod" 
-            type="text" 
-            class="input-field" 
-            placeholder="HealthCheck"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Proto Definition') }}</label>
-          <textarea 
-            v-model="form.grpcProtoContent" 
-            class="input-field" 
-            rows="6" 
-            :placeholder="$t('Paste your .proto file content here')"
-            :disabled="loading"
-          ></textarea>
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Request Body (JSON)') }}</label>
-          <textarea 
-            v-model="form.grpcBody" 
-            class="input-field" 
-            rows="3" 
-            placeholder='{"key": "value"}'
-            :disabled="loading"
-          ></textarea>
-        </div>
-      </div>
-
-      <div class="mt-4">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input 
-            v-model="form.grpcEnableTls" 
-            type="checkbox" 
-            class="checkbox"
-            :disabled="loading"
-          />
-          <span class="text-gray-700 dark:text-gray-300">{{ $t('Enable TLS') }}</span>
-        </label>
-      </div>
-    </div>
-
     <!-- Database Settings -->
     <div v-if="showDatabaseSettings" class="section-card">
       <h2 class="section-title">{{ $t('Database Settings') }}</h2>
@@ -355,179 +281,6 @@
       </div>
     </div>
 
-    <!-- SNMP Settings -->
-    <div v-if="form.type === 'snmp'" class="section-card">
-      <h2 class="section-title">{{ $t('SNMP Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Community String') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.snmpCommunity" 
-            type="password" 
-            class="input-field" 
-            placeholder="public"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('OID') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.snmpOid" 
-            type="text" 
-            class="input-field" 
-            placeholder="1.3.6.1.4.1.9.6.1.101"
-            pattern="^([0-2])((\.0)|(\.[1-9][0-9]*))*$"
-            :disabled="loading"
-          />
-          <p class="text-xs text-gray-400 mt-1">{{ $t('Object Identifier (e.g., 1.3.6.1.4.1.9.6.1.101)') }}</p>
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('SNMP Version') }}</label>
-          <CommonAppNativeSelect v-model="form.snmpVersion" class="select-field" :disabled="loading">
-            <option value="1">SNMPv1</option>
-            <option value="2c">SNMPv2c</option>
-          </CommonAppNativeSelect>
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Expected Value') }}</label>
-          <input 
-            v-model="form.expectedValue" 
-            type="text" 
-            class="input-field" 
-            :placeholder="$t('Optional expected value')"
-            :disabled="loading"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- DNS Settings -->
-    <div v-if="form.type === 'dns'" class="section-card">
-      <h2 class="section-title">{{ $t('DNS Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group">
-          <label class="input-label" for="dns-resolver">{{ $t('DNS Server') }}</label>
-          <input 
-            id="dns-resolver"
-            v-model="form.dnsResolveServer" 
-            type="text" 
-            class="input-field" 
-            placeholder="1.1.1.1"
-            :disabled="loading"
-          />
-          <p class="text-xs text-secondary mt-1">{{ $t('IP address of the resolver. Leave empty to use the system resolver.') }}</p>
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('DNS Server Port') }}</label>
-          <input 
-            v-model.number="form.dnsPort" 
-            type="number" 
-            class="input-field" 
-            placeholder="53"
-            min="1"
-            max="65535"
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Record Type') }}</label>
-          <CommonAppNativeSelect v-model="form.dnsResolveType" class="select-field" :disabled="loading">
-            <option value="A">A</option>
-            <option value="AAAA">AAAA</option>
-            <option value="CAA">CAA</option>
-            <option value="CNAME">CNAME</option>
-            <option value="MX">MX</option>
-            <option value="NS">NS</option>
-            <option value="PTR">PTR</option>
-            <option value="SOA">SOA</option>
-            <option value="SRV">SRV</option>
-            <option value="TXT">TXT</option>
-          </CommonAppNativeSelect>
-        </div>
-
-        <div class="form-group">
-          <label class="input-label" for="dns-expected">{{ $t('Expected values') }}</label>
-          <input id="dns-expected" v-model="form.expectedValue" type="text" class="input-field" placeholder="93.184.216.34, 93.184.216.35" :disabled="loading" data-testid="dns-expected" />
-          <p class="text-xs text-secondary mt-1">{{ $t('Optional, comma-separated. Every value must match a record (or a field of it, such as the MX host). Case and a trailing dot are ignored.') }}</p>
-        </div>
-      </div>
-      <div class="mt-4 space-y-2" data-testid="dns-settings">
-        <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test lookup') }}</button>
-        <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-        <p v-if="trialResult" data-testid="dns-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
-      </div>
-    </div>
-
-    <!-- Radius Settings -->
-    <div v-if="form.type === 'radius'" class="section-card">
-      <h2 class="section-title">{{ $t('Radius Settings') }}</h2>
-      
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group">
-          <label class="input-label">{{ $t('Username') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.radiusUsername" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Password') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.radiusPassword" 
-            type="password" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group md:col-span-2">
-          <label class="input-label">{{ $t('Shared Secret') }} <span class="text-red-400">*</span></label>
-          <input 
-            v-model="form.radiusSecret" 
-            type="password" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Called Station ID') }}</label>
-          <input 
-            v-model="form.radiusCalledStationId" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="input-label">{{ $t('Calling Station ID') }}</label>
-          <input 
-            v-model="form.radiusCallingStationId" 
-            type="text" 
-            class="input-field" 
-            :disabled="loading"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- Ping Settings -->
-    <div v-if="form.type === 'ping'" class="section-card">
-      <h2 class="section-title">{{ $t('Ping Settings') }}</h2>
-      <p class="text-sm text-secondary">{{ $t('Packet count, packet size and numeric output are not executed by the distributed worker in this deployment. Use an external probe if you need them.') }}</p>
-    </div>
-
     <div v-if="showHttpSettings" class="section-card space-y-4">
       <MonitorAssertionEditor v-model="assertions" :disabled="loading || !canEdit" @validity="assertionsValid=$event" />
       <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !assertionsValid" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test request and assertions') }}</button>
@@ -535,57 +288,6 @@
       <div v-if="trialResult"><p>{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · {{ trialResult.code }} · {{ Math.round(trialResult.ping) }} ms</p><p v-if="trialResult.traceId" class="text-xs text-secondary" data-testid="trial-trace">{{ $t('Trace ID') }}: <a v-if="trialResult.traceUrl" :href="trialResult.traceUrl" target="_blank" rel="noopener noreferrer" class="font-mono text-green-400 hover:underline">{{ trialResult.traceId }}</a><code v-else class="font-mono">{{ trialResult.traceId }}</code></p><MonitorAssertionResults :result="trialResult.assertionResults" /></div>
     </div>
     <!-- Monitor Conditions are not evaluated by this runtime -->
-    <div v-if="form.type === 'tcp'" class="section-card space-y-3" data-testid="tcp-settings">
-      <p class="text-sm text-secondary">{{ $t('Opens a TCP connection to the host and port and closes it right away. No data is sent. Use Upside Down Mode to alert when a port that should be closed is open.') }}</p>
-      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname || !form.port" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
-      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-      <p v-if="trialResult" data-testid="tcp-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
-    </div>
-
-    <div v-if="form.type === 'websocket'" class="section-card space-y-3" data-testid="websocket-settings">
-      <h2 class="section-title">{{ $t('WebSocket') }}</h2>
-      <p class="text-sm text-secondary">{{ $t('Connects to the ws:// or wss:// URL and completes the WebSocket handshake. Optionally sends a text message and waits for a reply that contains the expected text.') }}</p>
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="form-group">
-          <label class="input-label" for="ws-message">{{ $t('Message to send (optional)') }}</label>
-          <textarea id="ws-message" v-model="form.body" rows="3" maxlength="4096" class="input-field font-mono text-xs" :placeholder="configuredFields.includes('body') ? $t('Configured — leave blank to keep') : '{&quot;type&quot;:&quot;ping&quot;}'" :disabled="loading" data-testid="ws-message"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="input-label" for="ws-expect">{{ $t('Reply must contain (optional)') }}</label>
-          <input id="ws-expect" v-model="form.keyword" type="text" maxlength="500" class="input-field" placeholder="pong" :disabled="loading" data-testid="ws-expect" />
-          <p class="text-xs text-secondary mt-1">{{ $t('Without a message, waits for the server to push a matching message.') }}</p>
-        </div>
-      </div>
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input v-model="form.ignoreTls" type="checkbox" class="checkbox" :disabled="loading" />
-        <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
-      </label>
-      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || (!form.url && !configuredFields.includes('url'))" data-testid="ws-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
-      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-      <p v-if="trialResult" data-testid="ws-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
-    </div>
-
-    <div v-if="form.type === 'grpc'" class="section-card space-y-3" data-testid="grpc-settings">
-      <h2 class="section-title">{{ $t('gRPC health') }}</h2>
-      <p class="text-sm text-secondary">{{ $t('Calls the standard grpc.health.v1.Health/Check method on the host and port. UP when the service reports SERVING. No .proto file is needed.') }}</p>
-      <div class="form-group">
-        <label class="input-label" for="grpc-service">{{ $t('Service name (optional)') }}</label>
-        <input id="grpc-service" v-model="form.grpcServiceName" type="text" maxlength="200" class="input-field" placeholder="my.package.MyService" :disabled="loading" data-testid="grpc-service" />
-        <p class="text-xs text-secondary mt-1">{{ $t('Leave empty to check the overall server health.') }}</p>
-      </div>
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input v-model="form.grpcEnableTls" type="checkbox" class="checkbox" :disabled="loading" data-testid="grpc-tls" />
-        <span class="text-gray-700 dark:text-gray-300">{{ $t('Use TLS') }}</span>
-      </label>
-      <label v-if="form.grpcEnableTls" class="flex items-center gap-2 cursor-pointer">
-        <input v-model="form.ignoreTls" type="checkbox" class="checkbox" :disabled="loading" />
-        <span class="text-gray-700 dark:text-gray-300">{{ $t('Ignore TLS/SSL Certificate') }}</span>
-      </label>
-      <button type="button" class="btn btn-outline" :disabled="trialLoading || loading || !canEdit || !form.hostname || !form.port" data-testid="grpc-trial" @click="handleSubmit(true)">{{ trialLoading ? $t('Checking…') : $t('Test connection') }}</button>
-      <p v-if="trialError" role="alert" class="text-red-400">{{ trialError }}</p>
-      <p v-if="trialResult" data-testid="grpc-trial-result">{{ trialResult.status===1 ? $t('Check passed') : $t('Check failed') }} · <CommonCheckCode :code="trialResult.code" /> · {{ Math.round(trialResult.ping) }} ms</p>
-    </div>
-
     <div v-if="supportsConditions" class="section-card">
       <h2 class="section-title">{{ $t('Monitor Conditions') }}</h2>
       <p class="text-sm text-secondary">{{ $t('Custom conditions are not evaluated for this monitor type in this deployment. Use HTTP response assertions (available for HTTP-based monitors) instead.') }}</p>
@@ -1378,8 +1080,6 @@ const handleSubmit = async (trial=false) => {
     upsideDown: form.upsideDown,
   }
 
-  // WebSocket：body 是連上後要送的文字（空白＝只做握手）。body 是加密欄位：編輯時空白＝保留原值（下方 secretFieldNames 會刪掉空字串），要清除用「Clear configured body」
-  if (form.type === 'websocket') data.body = form.body
   if (showAdvancedConfig.value) {
     try {
       const config = JSON.parse(form.body || '{}')
@@ -1465,23 +1165,6 @@ const handleSubmit = async (trial=false) => {
     }
   }
 
-  // gRPC specific
-  if (form.type === 'grpc') {
-    data.grpcServiceName = form.grpcServiceName.trim() || null
-    data.grpcEnableTls = form.grpcEnableTls === true
-    data.ignoreTls = form.grpcEnableTls === true && form.ignoreTls === true
-  }
-  if (form.type === 'grpc-keyword') {
-    data.grpcUrl = form.grpcUrl
-    data.grpcServiceName = form.grpcServiceName
-    data.grpcMethod = form.grpcMethod
-    data.grpcProtoContent = form.grpcProtoContent || undefined
-    data.grpcBody = form.grpcBody || undefined
-    data.grpcEnableTls = form.grpcEnableTls
-    data.keyword = form.keyword || null
-    data.invertKeyword = form.invertKeyword
-  }
-
   // Hostname-based monitors
   if (showHostnameField.value) {
     data.hostname = form.hostname
@@ -1524,30 +1207,6 @@ const handleSubmit = async (trial=false) => {
   // Game server specific
   if (form.type === 'gamedig') {
     data.game = form.game
-  }
-
-  // SNMP specific
-  if (form.type === 'snmp') {
-    data.radiusSecret = form.snmpCommunity // Community string uses the sealed secret field
-    data.snmpOid = form.snmpOid
-    data.snmpVersion = form.snmpVersion
-    data.expectedValue = form.expectedValue
-  }
-
-  // DNS specific
-  if (form.type === 'dns') {
-    data.dnsResolver = form.dnsResolveServer.trim() || null
-    data.port = form.dnsPort
-    data.dnsRecordType = form.dnsResolveType
-    data.expectedValue = form.expectedValue.trim() || null
-  }
-
-  // Radius specific
-  if (form.type === 'radius') {
-    data.radiusUsername = form.radiusUsername
-    data.radiusSecret = form.radiusSecret || form.radiusPassword
-    data.radiusCalledStationId = form.radiusCalledStationId || undefined
-    data.radiusCallingStationId = form.radiusCallingStationId || undefined
   }
 
   data.notifications=Object.keys(form.notificationIDList).filter(id=>form.notificationIDList[Number(id)]).map(Number)
