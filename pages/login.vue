@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <div class="w-full max-w-sm">
-      <form @submit.prevent="handleLogin" class="space-y-6">
+      <form @submit.prevent="handleLogin" class="space-y-5">
         <!-- Brand -->
         <div class="login-brand">
           <img src="/sealwatch-login.png" alt="SealWatch" class="login-brand-image brand-logo-light" />
@@ -86,7 +86,7 @@
         </div>
 
         <!-- Submit -->
-        <button type="submit" class="btn btn-primary w-full mt-4" :disabled="loading">
+        <button type="submit" class="btn btn-primary w-full mt-2" :disabled="loading">
           <span v-if="loading" class="spinner w-4 h-4 mr-2"></span>
           {{ $t('Login') }}
         </button>

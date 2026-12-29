@@ -6,7 +6,7 @@
     </div>
 
     <div class="flex flex-col lg:flex-row gap-6">
-      <label class="lg:hidden block text-sm">{{ $t('Settings section') }}<CommonAppNativeSelect :aria-label="$t('Settings section')" class="form-control mt-2" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{ $t(item.label) }}</option></CommonAppNativeSelect></label>
+      <label class="lg:hidden flex flex-col gap-2 text-sm text-secondary">{{ $t('Settings section') }}<CommonAppNativeSelect :aria-label="$t('Settings section')" class="form-control w-full" v-model="selectedSettingsPage"><option v-for="item in settingsNav" :key="item.to" :value="item.to">{{ $t(item.label) }}</option></CommonAppNativeSelect></label>
       <!-- Settings Sidebar -->
       <div class="hidden lg:block lg:w-72 flex-shrink-0">
         <div class="settings-sidebar">
@@ -24,7 +24,7 @@
                 class="settings-nav-item"
                 :class="{ 'settings-nav-item-active': isActive(item.to) }"
               >
-                <UIcon :name="item.icon" class="w-5 h-5 flex-shrink-0" />
+                <UIcon :name="item.icon" class="w-4 h-4 flex-shrink-0" />
                 <span>{{ $t(item.label) }}</span>
               </NuxtLink>
             </nav>
@@ -132,9 +132,9 @@ const isActive = (path: string) => barePath.value === path
 </script>
 
 <style scoped>
+/* 外層 <main> 已經有 px-4/6/8 py-8，這裡不再加內距（原本 1.5rem 疊上去，標題上方空了 56px） */
 .settings-page {
   width: 100%;
-  padding: 1.5rem;
 }
 
 .settings-sidebar {
@@ -148,12 +148,13 @@ const isActive = (path: string) => barePath.value === path
 }
 
 .settings-group { margin-bottom: 1rem; }
+.settings-group:last-of-type { margin-bottom: 0; }
 .settings-group-label {
   font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-tertiary);
-  padding: 0.25rem 1rem 0.35rem;
+  padding: 0.25rem 0.75rem 0.375rem;
   font-weight: 600;
 }
 .settings-search {
@@ -178,9 +179,10 @@ const isActive = (path: string) => barePath.value === path
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
   color: var(--text-secondary);
+  font-size: 0.875rem;
   transition: all 0.2s ease;
   border: 1px solid transparent;
 }
@@ -205,18 +207,13 @@ const isActive = (path: string) => barePath.value === path
   box-shadow: 0 12px 24px -12px var(--shadow-color);
 }
 
+/* 與下方內文的 p-4 sm:p-6 同一條左緣 */
 .settings-content-header {
-  padding: 1rem 1.5rem;
+  padding: 1rem;
   border-bottom: 1px solid var(--border-color);
 }
-
-@media (max-width: 1024px) {
-  .settings-page {
-    padding: 1rem;
-  }
+@media (min-width: 640px) {
+  .settings-content-header { padding: 1rem 1.5rem; }
 }
-</style>
 
-<style scoped>
-@media(max-width:639px){.settings-page{padding:0}}
 </style>

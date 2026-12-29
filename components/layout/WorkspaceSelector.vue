@@ -16,7 +16,7 @@
     >
       <option v-for="item in current.environments" :key="item.id" :value="item.id">{{ item.name }}</option>
     </CommonAppNativeSelect>
-    <NuxtLink to="/settings/workspaces" :aria-label="$t('Manage workspace')" class="shrink-0 text-muted hover:text-primary"><UIcon name="i-heroicons-cog-6-tooth" /></NuxtLink>
+    <NuxtLink to="/settings/workspaces" :aria-label="$t('Manage workspace')" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-muted hover:text-primary hover:bg-[var(--hover-bg)]"><UIcon name="i-heroicons-cog-6-tooth" class="w-4 h-4" /></NuxtLink>
   </div>
 </template>
 <script setup lang="ts">

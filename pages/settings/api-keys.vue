@@ -70,13 +70,12 @@ function copyToClipboard(text: string) {
 
 <template>
   <div>
-    <div class="flex justify-between items-center mb-6">
-      <h4 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('API Keys') }}</h4>
-      <button v-if="canManage" class="btn btn-primary" @click="showForm = true">{{ $t('Generate Key') }}</button>
-    </div>
-
-    <div class="alert alert-info mb-6">
-      {{ $t('API keys allow external applications to access the SealWatch API. Keep your keys secure.') }}
+    <!-- 頁面標題已由設定頁外框的內容標題顯示，這裡不再重複一次「API 金鑰」 -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+      <p class="text-sm text-secondary">
+        {{ $t('API keys allow external applications to access the SealWatch API. Keep your keys secure.') }}
+      </p>
+      <button v-if="canManage" class="btn btn-primary shrink-0 self-start sm:self-auto" @click="showForm = true">{{ $t('Generate Key') }}</button>
     </div>
 
     <p v-if="!canManage" class="text-muted mb-4">{{ $t('Workspace owners manage API keys.') }}</p>
@@ -87,24 +86,23 @@ function copyToClipboard(text: string) {
       <button v-if="canManage" class="btn btn-primary" @click="showForm = true">{{ $t('Generate Your First Key') }}</button>
     </div>
 
-    <div v-else class="section-card">
-      <div class="space-y-3">
-        <div v-for="key in apiKeys" :key="key.id" class="flex justify-between items-center p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-          <div>
-            <span class="font-medium text-gray-900 dark:text-white">{{ key.name }}</span>
-            <span class="text-xs ml-2 px-2 py-0.5 rounded" :class="key.active ? 'bg-emerald-500/20 text-emerald-500' : 'bg-gray-500/20 text-gray-400'">
-              {{ key.active ? $t('Active') : $t('Disabled') }}
-            </span>
-            <span class="text-sm ml-2">{{ key.scope }} · {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name : $t('mcpAllEnvironments') }}</span>
-            <span class="text-sm text-gray-600 dark:text-gray-400 ml-2">{{ $t('Created: {date}', { date: new Date(key.createdAt).toLocaleDateString() }) }}</span>
-          </div>
-          <div v-if="canManage" class="flex gap-2">
-            <button class="btn btn-secondary" @click="toggleKey(key)">{{ key.active ? $t('Disable') : $t('Enable') }}</button>
-            <button class="btn btn-danger" @click="deleteKey(key.id)">{{ $t('Delete') }}</button>
-          </div>
+    <!-- 列表直接放在設定內容卡裡，不再外包一層 section-card（卡片套卡片、內距疊兩層） -->
+    <ul v-else class="api-key-list">
+      <li v-for="key in apiKeys" :key="key.id" class="api-key-row">
+        <div class="min-w-0 flex-1 basis-64 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="font-medium text-primary truncate">{{ key.name }}</span>
+          <span class="text-xs px-2 py-0.5 rounded" :class="key.active ? 'bg-emerald-500/20 text-emerald-500' : 'bg-gray-500/20 text-gray-400'">
+            {{ key.active ? $t('Active') : $t('Disabled') }}
+          </span>
+          <span class="text-sm text-secondary">{{ key.scope }} · {{ key.environmentId ? current?.environments.find(e => e.id === key.environmentId)?.name : $t('mcpAllEnvironments') }}</span>
+          <span class="text-sm text-secondary">{{ $t('Created: {date}', { date: new Date(key.createdAt).toLocaleDateString() }) }}</span>
         </div>
-      </div>
-    </div>
+        <div v-if="canManage" class="flex shrink-0 gap-2">
+          <button class="btn btn-secondary" @click="toggleKey(key)">{{ key.active ? $t('Disable') : $t('Enable') }}</button>
+          <button class="btn btn-danger" @click="deleteKey(key.id)">{{ $t('Delete') }}</button>
+        </div>
+      </li>
+    </ul>
 
     <div v-if="showForm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4">
@@ -134,3 +132,23 @@ function copyToClipboard(text: string) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.api-key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+/* 列用 bg-primary＋邊框：在設定內容卡（bg-secondary）上分得出來，暗色的「停用」按鈕（#334155）也不會跟列底色融在一起 */
+.api-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-primary);
+}
+</style>
